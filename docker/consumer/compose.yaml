@@ -28,6 +28,10 @@ services:
     depends_on:
       verdaccio: { condition: service_healthy }
       postgres: { condition: service_healthy }
+    # Kept between runs, so what Backstage depends on is downloaded once (TST-REL-7). Our own packages are removed
+    # from it before the install.
+    volumes:
+      - ${CONSUMER_YARN_CACHE:-../../.docker-app/yarn-cache}:/root/.yarn/berry/cache
     # Host ports are 13000 and 17007 so the test does not collide with a Backstage you already have running
     ports:
       [
