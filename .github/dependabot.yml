@@ -1,11 +1,33 @@
 version: 2
 updates:
+  # One pull request per ecosystem per week, so updates do not pile up
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ['*']
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 1
+    groups:
+      npm:
+        patterns: ['*']
+    ignore:
+      # These majors do not work with the Backstage release this repository builds on: Backstage's
+      # express-promise-router needs express 4, its UI needs React 18, and jsdom 31 fails under Jest (no MessagePort).
+      # Revisit them when Backstage moves.
+      - dependency-name: express
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/express'
+        update-types: ['version-update:semver-major']
+      - dependency-name: react-dom
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/react-dom'
+        update-types: ['version-update:semver-major']
+      - dependency-name: jsdom
+        update-types: ['version-update:semver-major']

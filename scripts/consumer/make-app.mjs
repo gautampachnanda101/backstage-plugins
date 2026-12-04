@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { applyEdit, extraGuides, extractSteps } from './steps.mjs';
+import { applyEdit, extraGuides, extractSteps, registryRc } from './steps.mjs';
 
 const appDir = resolve(process.argv[2] ?? '/app');
 // Set while the packages are only on the throw-away registry; unset once they are on npmjs.com
@@ -62,18 +62,8 @@ run(
 
 // Before a release our packages come from the throw-away registry; everything else comes from the default one
 if (registry) {
-  const host = new URL(registry).hostname;
   const rc = join(appDir, '.yarnrc.yml');
-  // The stock file may already set a minimum package age. Packages published seconds ago are younger than that,
-  // so it is lowered for this pre-release run only; a release from npmjs.com leaves the stock value alone.
-  const stock = readFileSync(rc, 'utf8');
-  const lowered = /^npmMinimalAgeGate:/m.test(stock)
-    ? stock.replace(/^npmMinimalAgeGate:.*$/m, 'npmMinimalAgeGate: 0')
-    : `${stock}\nnpmMinimalAgeGate: 0\n`;
-  writeFileSync(
-    rc,
-    `${lowered}\nunsafeHttpWhitelist:\n  - ${host}\nnpmScopes:\n  gautampachnanda101:\n    npmRegistryServer: "${registry}"\n`,
-  );
+  writeFileSync(rc, registryRc(readFileSync(rc, 'utf8'), registry));
 }
 run('yarn', ['install'], { cwd: appDir });
 

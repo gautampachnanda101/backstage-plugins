@@ -132,3 +132,35 @@ test('T-TST-REL-2 the real install guide has the steps the Docker test needs', (
   assert.ok(steps.some(s => s.file === 'app-config.local.yaml' && s.append));
   assert.ok(steps.some(s => /docs\/adr\/0001/.test(s.file ?? '')));
 });
+
+test('T-TST-REL-1 the generated app sends our scope, and only our scope, to the throw-away registry', async () => {
+  const { existsSync, readdirSync, readFileSync } = await import('node:fs');
+  const { NPM_SCOPE, registryRc } = await import('./steps.mjs');
+  const root = new URL('../../plugins/', import.meta.url);
+  const names = readdirSync(root)
+    .filter(d => existsSync(new URL(`${d}/package.json`, root)))
+    .map(
+      d =>
+        JSON.parse(readFileSync(new URL(`${d}/package.json`, root), 'utf8'))
+          .name,
+    );
+  assert.ok(names.length > 0);
+  for (const name of names) assert.ok(name.startsWith(`@${NPM_SCOPE}/`), name);
+
+  const rc = registryRc('nodeLinker: node-modules\n', 'http://verdaccio:4873');
+  assert.match(
+    rc,
+    new RegExp(
+      `npmScopes:\\n  ${NPM_SCOPE}:\\n    npmRegistryServer: "http://verdaccio:4873"`,
+    ),
+  );
+  assert.match(rc, /npmMinimalAgeGate: 0/);
+  assert.match(rc, /unsafeHttpWhitelist:\n {2}- verdaccio/);
+  // a stock minimum age is lowered, not duplicated
+  const lowered = registryRc(
+    'npmMinimalAgeGate: 3d\n',
+    'http://verdaccio:4873',
+  );
+  assert.equal(lowered.match(/npmMinimalAgeGate/g).length, 1);
+  assert.match(lowered, /npmMinimalAgeGate: 0/);
+});
