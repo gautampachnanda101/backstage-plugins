@@ -39,6 +39,8 @@ test('T-TST-REL-6 publishing uses npm trusted publishing: provenance, an OIDC to
   assert.equal(job.permissions.contents, 'read');
   const text = JSON.stringify(release);
   assert.doesNotMatch(text, /NPM_TOKEN|NODE_AUTH_TOKEN|changesets\/action/);
+  // setup-node's registry-url exports a placeholder NODE_AUTH_TOKEN, which npm then uses instead of the OIDC identity
+  assert.doesNotMatch(JSON.stringify(release), /registry-url/);
   assert.match(runs(release), /release-plan\.mjs/);
   assert.match(runs(release), /npm publish .*--provenance/);
   assert.match(runs(release), /npm publish .*--ignore-scripts/);
