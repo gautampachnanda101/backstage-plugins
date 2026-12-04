@@ -1,0 +1,30 @@
+name: Consumer test
+on:
+  pull_request:
+    paths:
+      - 'plugins/**'
+      - 'docs/user-guide/**'
+      - 'scripts/consumer/**'
+      - 'docker/consumer/**'
+      - '.github/workflows/consumer.yml'
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  consumer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: ${{ github.event_name == 'schedule' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .tool-versions
+      - run: node .yarn/releases/yarn-4.19.0.cjs install --immutable
+      - run: node .yarn/releases/yarn-4.19.0.cjs build:all
+      - run: node .yarn/releases/yarn-4.19.0.cjs test:consumer
