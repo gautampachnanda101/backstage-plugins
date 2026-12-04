@@ -1,7 +1,7 @@
 ---
 id: SPEC-08
 title: Frontend plugin
-package: '@backstage-community/plugin-decision-records'
+package: '@gautampachnanda101/plugin-decision-records'
 depends_on: [SPEC-01, SPEC-04, SPEC-07, SPEC-09]
 adrs: [ADR003, ADR012, ADR013, ADR016, ADR017, ADR018]
 milestone: M5–M6
@@ -19,7 +19,7 @@ req_prefix: FE
 
 |              |                                                                                                                            |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Package      | `@backstage-community/plugin-decision-records` (`frontend-plugin`)                                                         |
+| Package      | `@gautampachnanda101/plugin-decision-records` (`frontend-plugin`)                                                          |
 | Entry points | `src/alpha.tsx` (new frontend system, primary), `src/index.ts` (legacy `createPlugin` exports)                             |
 | Owns         | Pages, entity cards and contents, the `DecisionRecordsApi` client, charts, graph list view, markdown and diagram rendering |
 | Must not     | Import node or backend packages, hard-code status names, use colour as the only signal, or call SCM or Confluence directly |
@@ -353,4 +353,4 @@ These tests cover MUST rules that the area test lists above do not.
 
 - [ ] Every T-FE test passes with 100% coverage, including jest-axe in every component test.
 - [ ] The Playwright end-to-end tests from SPEC-10 pass against the dev app, including the forced-colors and 320 px runs.
-- [ ] Screenshots of every page are attached to the PR, as the community-plugins checklist requires.
+- [ ] Screenshots of every page are attached to the PR, so a reviewer can see each page.

@@ -10,7 +10,7 @@ date: 2026-12-02
 
 ## Context
 
-The decision-records plugin suite is meant to become a Backstage community plugin.
+The decision-records plugin suite is an open-source Backstage plugin suite, published from this repository (ADR025).
 Contributors and reviewers need to know why the design is the way it is.
 
 ## Decision

@@ -1,7 +1,7 @@
 ---
 id: SPEC-05
 title: SCM providers (GitHub, GitLab, Bitbucket, Azure DevOps, local)
-package: '@backstage-community/plugin-catalog-backend-module-decision-records'
+package: '@gautampachnanda101/plugin-catalog-backend-module-decision-records'
 depends_on: [SPEC-02]
 adrs: [ADR005, ADR009, ADR014]
 milestone: M3
@@ -31,7 +31,7 @@ req_prefix: SCM
 - **SCM-ALL-1** MUST pass the shared contract suite `scmProviderContract` from `plugin-decision-records-node/testUtils`.
 - **SCM-ALL-2** MUST use the **reader** identity for every read and the **author** identity only in `openPullRequest`. It MUST throw `NotAllowedError` when no author identity is configured for the host.
 - **SCM-ALL-3** MUST wrap every vendor call in a per-host `p-limit(LIMITS.perHostConcurrency)` (from the Backstage tree).
-- **SCM-ALL-4** MUST honour rate limits: back off and retry at most 3 times. GitHub uses `@octokit/plugin-throttling` and `@octokit/plugin-retry`. The other providers read `Retry-After` and `RateLimit-*`/`X-RateLimit-*` themselves.
+- **SCM-ALL-4** MUST honour rate limits: back off and retry at most 3 times. Every provider uses the same in-house `HostGate` (concurrency, retry, circuit), which reads `Retry-After` and `RateLimit-*`/`X-RateLimit-*`. The Octokit throttling and retry plugins are not used (ADR019 §4, so that the provider runs on whatever `@octokit/core` the end user's app already has).
 - **SCM-ALL-5** MUST open a circuit for a host after 5 consecutive 5xx or network errors. Calls to that host fail fast for 60 s.
 - **SCM-ALL-6** MUST pass errors through `redactError` with all of the host's secrets.
 - **SCM-ALL-7** MUST compare webhook signatures with `crypto.timingSafeEqual`, over buffers of equal length.
@@ -39,6 +39,7 @@ req_prefix: SCM
 - **SCM-ALL-9** SHOULD verify each endpoint below against the vendor's current REST docs before implementing. If a documented endpoint differs, use the documented one and note it in `QUESTIONS.md`.
 - **SCM-ALL-10** MUST record a PR in `pr_records` only when at least one of its changed paths is a record path.
 - **SCM-ALL-11** MUST obtain credentials and request headers only through `@backstage/integration`: `ScmIntegrations`, `DefaultGithubCredentialsProvider`, `DefaultAzureDevOpsCredentialsProvider`, `getGitLabRequestOptions`, `getBitbucketCloudRequestOptions` and `getBitbucketServerRequestOptions`. Verify these names in the installed typings.
+- **SCM-ALL-13** MUST ship an opt-in live smoke test per provider, run with `yarn test:live` and skipped (not failed) when its environment variables are absent. For GitHub it MUST work for **both** account types, through `integrations.github` and `DefaultGithubCredentialsProvider`: an organisation with a **GitHub App** (`LIVE_GITHUB_APP_ID`, `LIVE_GITHUB_CLIENT_ID`, `LIVE_GITHUB_CLIENT_SECRET`, `LIVE_GITHUB_PRIVATE_KEY_FILE`), or a personal account with a read-only **token** (`LIVE_GITHUB_TOKEN`). The repository is `LIVE_GITHUB_REPO` (`owner/name`). It MUST only read, MUST NOT log or write any of these values, and MUST check each mocked endpoint's response shape against the real API.
 - **SCM-ALL-12** MUST use `fetch` for GitLab, Bitbucket and Azure DevOps. `@octokit/rest` (from the Backstage tree) is the only vendor client, and only for GitHub. No other vendor SDK is allowed (ADR019).
 
 ### Tests
@@ -48,6 +49,7 @@ req_prefix: SCM
 - [ ] **T-SCM-ALL-3** the circuit opens after 5 errors and closes after 60 s, using fake timers (SCM-ALL-5)
 - [ ] **T-SCM-ALL-4** an error response that echoes the token is redacted (SCM-ALL-6)
 - [ ] **T-SCM-ALL-5** credentials and headers come from mocked `@backstage/integration` helpers, never from raw config reads (SCM-ALL-11)
+- [ ] **T-SCM-ALL-7** with no live-test variables set, `yarn test:live` skips every live test and exits 0; with the variables set, no log line or output file contains it (SCM-ALL-13)
 - [ ] **T-SCM-ALL-6** an import-graph test: provider modules import no vendor SDK other than `@octokit/*` in the GitHub provider (SCM-ALL-12)
 
 ## 2. GitHub / GitHub Enterprise Server
@@ -55,22 +57,24 @@ req_prefix: SCM
 ### Rules
 
 - **SCM-GH-1** MUST authenticate reads through `DefaultGithubCredentialsProvider`, i.e. the GitHub App configured under `integrations.github[].apps[]` (ADR021). It MUST NOT add its own GitHub credential block for reading, and MUST read the webhook secret from the integration's `webhookSecret`.
-- **SCM-GH-2** MAY accept a classic `token` in `integrations.github` for the reader. BE-CFG-2 then warns about it.
-- **SCM-GH-2a** MUST open pull requests with the requesting user's own GitHub token (on-behalf-of), or with a dedicated App from `decisionRecords.authoring.github.app` using `@octokit/auth-app`, and NEVER with the integration App (ADR021 §4).
+- **SCM-GH-2** MUST accept a `token` in `integrations.github` for the reader, so that **personal accounts** work: Backstage's GitHub App integration only handles organisation installations. The same `DefaultGithubCredentialsProvider` serves both, so the provider has one code path. A fine-grained, read-only token is the recommended kind. BE-CFG-2 warns about a classic token in production.
+- **SCM-GH-2a** MUST open pull requests with the requesting user's own GitHub token (on-behalf-of), or with a dedicated App from `decisionRecords.authoring.github.app`, and NEVER with the integration App (ADR021 §4). The App flow is: sign a JWT (RS256, `iat` = now − 60 s, `exp` = `iat` + 600 s), find the installation with `GET /repos/{owner}/{repo}/installation` (or use the configured `installationId`), then `POST /app/installations/{id}/access_tokens` limited to that one repository with `contents: write` and `pull_requests: write`. The installation token is cached until one minute before it expires. This is implemented here (about 100 lines) and not with `@octokit/auth-app`, so that the key can stay outside the process (SCM-GH-2b, ADR019).
+- **SCM-GH-2b** The App's key MUST be given by exactly one of `privateKey` (PEM), `privateKeyFile`, or `signer` of type `vault-transit` (`address`, `keyName`, optional `mount`, `token`). With a Vault signer the process asks Vault Transit to sign (`POST /v1/{mount}/sign/{key}/sha2-256` with `signature_algorithm: pkcs1v15`); the key never leaves Vault and is never read from configuration. Errors MUST name the setting and MUST NOT carry the key, the token or a signature. `privateKey` and `signer.token` are `@visibility secret`.
+- **SCM-GH-2c** The package's default export MUST be a feature loader that installs both the catalog module and the authoring module (`decisionRecordsAuthoringModule`, plugin `decision-records`, which registers the providers through `decisionAuthoringScmExtensionPoint`), so one `backend.add(import(...))` is enough. In development with `dev.localRepos.enabled` the local provider comes first, so demo pull requests are written to disk; it is never offered in production.
 - **SCM-GH-3** MUST use these endpoints (or GraphQL equivalents with the same data):
 
-  | Need             | Endpoint                                                                                                           |
-  | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-  | discovery        | `GET /orgs/{org}/repos?type=all&per_page=100`, or `GET /installation/repositories`                                 |
-  | head SHA         | `GET /repos/{o}/{r}/commits/{default_branch}` (`Accept: application/vnd.github.sha`)                               |
-  | metadata         | `GET /repos/{o}/{r}` (topics, archived, visibility)                                                                |
-  | read principals  | `GET /repos/{o}/{r}/teams`, `GET /repos/{o}/{r}/collaborators?affiliation=direct`                                  |
-  | commits per path | `GET /repos/{o}/{r}/commits?path=&since=`                                                                          |
-  | PRs for commit   | `GET /repos/{o}/{r}/commits/{sha}/pulls`                                                                           |
-  | PR detail        | `GET /repos/{o}/{r}/pulls/{n}` (comments, review_comments), `/pulls/{n}/reviews`, `/pulls/{n}/files`               |
-  | review threads   | GraphQL `pullRequest.reviewThreads { totalCount, nodes { isResolved } }`                                           |
-  | branches         | `GET /repos/{o}/{r}/branches`, then `GET /compare/{default}...{branch}` for files touched                          |
-  | open PR          | `POST /git/refs`, `PUT /contents/{path}` (on the new branch), `POST /pulls`, `POST /pulls/{n}/requested_reviewers` |
+  | Need             | Endpoint                                                                                                                         |
+  | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+  | discovery        | `GET /orgs/{org}/repos?type=all&per_page=100`, or `GET /installation/repositories`                                               |
+  | head SHA         | `GET /repos/{o}/{r}/commits/{default_branch}` (`Accept: application/vnd.github.sha`)                                             |
+  | metadata         | `GET /repos/{o}/{r}` (topics, archived, visibility)                                                                              |
+  | read principals  | `GET /repos/{o}/{r}/teams`, `GET /repos/{o}/{r}/collaborators?affiliation=direct`                                                |
+  | commits per path | `GET /repos/{o}/{r}/commits?path=&since=`                                                                                        |
+  | PRs              | `GET /repos/{o}/{r}/pulls?state=all&sort=updated&direction=desc&per_page=50`, filtered by `updated_at` and by `/pulls/{n}/files` |
+  | PR detail        | `GET /repos/{o}/{r}/pulls/{n}` (comments, review_comments), `/pulls/{n}/reviews`, `/pulls/{n}/files`                             |
+  | review threads   | GraphQL `pullRequest.reviewThreads { totalCount, nodes { isResolved } }`                                                         |
+  | branches         | `GET /repos/{o}/{r}/branches`, then `GET /compare/{default}...{branch}` for files touched                                        |
+  | open PR          | `POST /git/refs`, `PUT /contents/{path}` (on the new branch), `POST /pulls`, `POST /pulls/{n}/requested_reviewers`               |
 
 - **SCM-GH-4** MUST verify webhooks with `X-Hub-Signature-256 = 'sha256=' + hex(HMAC_SHA256(secret, rawBody))`. The delivery id is `X-GitHub-Delivery`.
 - **SCM-GH-5** MUST map `X-GitHub-Event` to `RepoEvent.type` as follows. Other events → undefined.
@@ -88,7 +92,15 @@ req_prefix: SCM
 - [ ] **T-SCM-GH-2** the openPullRequest call sequence, and that the default branch is never written (SCM-GH-3, NODE-SCM-3)
 - [ ] **T-SCM-GH-3** signature valid, invalid, missing, and second secret (SCM-GH-4)
 - [ ] **T-SCM-GH-4** event mapping table (SCM-GH-5)
-- [ ] **T-SCM-GH-5** JWT signer injection; the key is never read from config in KMS mode (SCM-GH-1)
+- [ ] **T-SCM-GH-6** with only an `integrations.github` token (no App) the provider reads with that token, and never sends it to a different host (SCM-GH-2)
+- [ ] **T-SCM-GH-7** the module always registers the GitHub provider (Backstage adds `github.com` by default), and a scan reads the GitHub API through it (SCM-GH-1)
+- [ ] **T-SCM-GH-8** a GitHub App's installation token from the credentials provider is used for reads, and every App secret is redacted from errors (SCM-GH-1, SCM-ALL-6)
+- [ ] **T-SCM-GH-5** the Vault signer signs through Transit, reads its token when needed, never carries the token in an error, and refuses a malformed answer; with it the key is never read from configuration (SCM-GH-2b)
+- [ ] **T-SCM-GH-9** the App JWT is RS256, valid for under ten minutes, with clock skew allowed (SCM-GH-2a)
+- [ ] **T-SCM-GH-10** the installation is found for the repository, the token is limited to that repository and to pull requests, and is cached until a minute before it expires (SCM-GH-2a)
+- [ ] **T-SCM-GH-11** a pull request is opened as the authoring App and never with the reader credentials; the requesting user's own token wins; an App that is not installed is reported as not found without any credential in the message (SCM-GH-2a)
+- [ ] **T-SCM-GH-12** `readAuthoringApp` returns nothing without the setting, reads the key from config or from a file, and refuses an App without an `appId` (SCM-GH-2b)
+- [ ] **T-SCM-GH-13** the authoring providers are GitHub, with the local provider first only in development, and the authoring module gives them to the decision-records backend (SCM-GH-2c)
 
 ## 3. GitLab (SaaS and self-managed)
 

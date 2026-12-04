@@ -1,7 +1,7 @@
 ---
 id: SPEC-06
 title: Confluence publisher module
-package: '@backstage-community/plugin-decision-records-backend-module-confluence'
+package: '@gautampachnanda101/plugin-decision-records-backend-module-confluence'
 depends_on: [SPEC-02, SPEC-04]
 adrs: [ADR008, ADR015, ADR016, ADR017]
 milestone: M7
@@ -18,7 +18,7 @@ req_prefix: CONF
 
 |          |                                                                                                                                             |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Package  | `@backstage-community/plugin-decision-records-backend-module-confluence` (`backend-plugin-module`, pluginId `decision-records`)             |
+| Package  | `@gautampachnanda101/plugin-decision-records-backend-module-confluence` (`backend-plugin-module`, pluginId `decision-records`)              |
 | Owns     | `ConfluencePublisher`, the storage-format renderer, the page-tree builder, the restriction verifier                                         |
 | Used by  | `PublishService` (SPEC-04 BE-PUB-\*)                                                                                                        |
 | Must not | Delete pages, publish to spaces outside the allowlist, publish private records without `allowPrivate`, or emit macros outside the allowlist |

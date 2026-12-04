@@ -1,7 +1,7 @@
 ---
 id: SPEC-04
 title: Backend plugin (database, REST API, services, webhooks, diagrams, audit, config)
-package: '@backstage-community/plugin-decision-records-backend'
+package: '@gautampachnanda101/plugin-decision-records-backend'
 depends_on: [SPEC-01, SPEC-02]
 adrs: [ADR004, ADR006, ADR008, ADR009, ADR011, ADR014, ADR015, ADR016, ADR018]
 milestone: M4
@@ -18,7 +18,7 @@ req_prefix: BE
 
 |          |                                                                                                                                       |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Package  | `@backstage-community/plugin-decision-records-backend` (`backend-plugin`, pluginId `decision-records`)                                |
+| Package  | `@gautampachnanda101/plugin-decision-records-backend` (`backend-plugin`, pluginId `decision-records`)                                 |
 | Owns     | The DB schema, `/api/decision-records/*`, the store service factory, the template, lifecycle and publisher registries, the daily jobs |
 | Used by  | The frontend (HTTP), the catalog module (store service), the search module (HTTP)                                                     |
 | Must not | Return data from repos the user cannot read, store secrets, or compute metrics on the request path                                    |

@@ -7,6 +7,8 @@ date: 2026-12-02
 ---
 
 > **Decision:** Build a new `decision-records` community workspace that interoperates with the existing plugin-adr.
+>
+> **Update:** [ADR025](adr025-publish-from-this-repository.md) changes where the packages are published and their scope. The interoperation with plugin-adr stands.
 
 ## Context
 
@@ -23,7 +25,7 @@ metrics, publishing) would change that plugin's model at its foundations.
 ## Decision
 
 Create a new workspace, `decision-records`, with packages
-`@backstage-community/plugin-decision-records*`. It interoperates with plugin-adr
+`@gautampachnanda101/plugin-decision-records*`. It interoperates with plugin-adr
 in three ways:
 
 - the scanner honors `backstage.io/adr-location`;

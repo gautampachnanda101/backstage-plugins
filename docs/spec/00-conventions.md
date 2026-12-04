@@ -3,7 +3,7 @@ id: SPEC-00
 title: Conventions, tooling and workflow
 package: all
 depends_on: [SPEC-README]
-adrs: [ADR010, ADR011, ADR012, ADR017, ADR018]
+adrs: [ADR010, ADR011, ADR012, ADR017, ADR018, ADR025]
 milestone: M0
 req_prefix: CNV
 ---
@@ -70,7 +70,7 @@ req_prefix: CNV
 
 ## 4. Packages
 
-| Folder under `plugins/`                            | npm name (`@backstage-community/…`)                       | `backstage.role`                           |
+| Folder under `plugins/`                            | npm name (`@gautampachnanda101/…`)                        | `backstage.role`                           |
 | -------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------ |
 | `decision-records-common`                          | `plugin-decision-records-common`                          | `common-library`                           |
 | `decision-records-node`                            | `plugin-decision-records-node`                            | `node-library`                             |
@@ -83,12 +83,25 @@ req_prefix: CNV
 
 The dev app lives in `packages/app` (new frontend system) and `packages/backend`.
 
+- **CNV-APP-1** MUST NOT depend on a third-party web service for the dev app's home page. The stock Random Joke widget (`home-page-widget:home/random-joke`) calls one from the browser, so `app-config.yaml` and the Docker demo configuration (TST-IMG-2) disable it. The consumer test (TST-REL-1) is the opposite on purpose: it uses the stock app unchanged.
+- [ ] **T-CNV-APP-1** `app-config.yaml` and the generated Docker demo configuration set `home-page-widget:home/random-joke` to `false` under `app.extensions` (covers CNV-APP-1)
+
 ### Rules
 
 - **CNV-PKG-1** MUST set `backstage.pluginId: "decision-records"` and list all eight packages in `backstage.pluginPackages`.
-- **CNV-PKG-2** MUST set `repository.directory: "workspaces/decision-records/plugins/<folder>"` and `publishConfig.access: public`.
+- **CNV-PKG-2** MUST set `repository.url` to this repository, `repository.directory: "plugins/<folder>"`, `homepage` and `bugs` to this repository, and `publishConfig.access: public`.
 - **CNV-PKG-3** MUST respect the dependency direction `common ← node ← {catalog-module, backend, confluence-module, search-module}` and `common ← frontend`.
 - **CNV-PKG-4** MUST NOT import a node or backend package from the frontend.
+- **CNV-PKG-5** MUST name every package `@gautampachnanda101/<name>` (ADR025). The scopes `@backstage-community` and `@backstage` MUST NOT be used for our packages.
+
+## 4b. Releasing (ADR025)
+
+### Rules
+
+- **CNV-REL-1** MUST publish only from `.github/workflows/release.yml` on `main`, through changesets, to npmjs.com with provenance and public access.
+- **CNV-REL-2** MUST NOT publish unless the consumer test (TST-REL-1) passed on the same commit.
+- **CNV-REL-3** MUST keep every package name, repository URL and install command in the documentation equal to what the `package.json` files say (TST-DOC-2).
+- **CNV-REL-4** MUST update `docs/user-guide/` in the same change as any change to behaviour or configuration that an end user can see (TST-DOC-3).
 
 ## 5. Coding standards
 

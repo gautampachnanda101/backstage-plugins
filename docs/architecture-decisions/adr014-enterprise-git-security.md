@@ -138,7 +138,7 @@ This ADR **extends ADR009**. Where the two overlap, this ADR wins.
 - A threat model (STRIDE) is kept in `docs/design/security.md`, and security
   tests are part of the 100% coverage gate (ADR010): signature failures, replay,
   permission denial, sanitisation and secret redaction.
-- `SECURITY.md` follows the community-plugins disclosure process.
+- `SECURITY.md` explains how to report a vulnerability privately, and what to expect in reply.
 
 ## Consequences
 

@@ -10,7 +10,7 @@ description: Overall design of the decision-records plugin suite. Individual dec
 
 ## Context
 
-Teams record architecture decisions (ADRs) and proposals (RFCs) in scattered repos, with different templates and no org-wide view. This project is an **open-source Backstage community plugin suite**, targeted at `backstage/community-plugins`. It:
+Teams record architecture decisions (ADRs) and proposals (RFCs) in scattered repos, with different templates and no org-wide view. This project is an **open-source Backstage plugin suite**, published to npm from this repository under the `@gautampachnanda101` scope (ADR025). It:
 
 - makes **ADR** and **RFC** first-class catalog kinds, related to Components, Systems, Domains, APIs, Groups and to each other;
 - supports every template on adr.github.io/adr-templates, plus custom templates;
@@ -20,21 +20,21 @@ Teams record architecture decisions (ADRs) and proposals (RFCs) in scattered rep
 - supports tags and labels, search, a dashboard, health metrics and adoption metrics;
 - **publishes to Confluence**, both by automatic sync and with a manual button, through a pluggable publisher extension point.
 
-**Relation to the existing `workspaces/adr`** (`@backstage-community/plugin-adr*`, maintainer @kuangp): that plugin is read-only, MADR-only, has no RFCs, templates, authoring, orgs or metrics, and is attached to entities by annotation. This suite is a **new workspace, `decision-records`**, that interoperates with it:
+**Relation to the existing `workspaces/adr`** (`@backstage-community/plugin-adr*`): that plugin is read-only, MADR-only, has no RFCs, templates, authoring, orgs or metrics, and is attached to entities by annotation. This suite is **a separate set of packages** that interoperates with it:
 
 - it honors the `backstage.io/adr-location` annotation as a scan source;
 - it ships a migration guide;
-- the proposal issue explains why it is separate (catalog kinds, RFCs, authoring, metrics, publishing).
+- the README explains why it is separate (catalog kinds, RFCs, authoring, metrics, publishing).
 
-This repository is laid out as a community-plugins workspace, so it can be moved into `workspaces/decision-records` unchanged.
+This repository follows the community-plugins layout (changesets, API reports, a dev app), so a later proposal to community-plugins stays possible (ADR025 §7).
 
 ## Community-plugins conventions to follow
 
 - Workspace layout as produced by `yarn create-workspace`:
   - root `package.json` named `@internal/decision-records`, `private`
   - root files: `backstage.json`, `bcp.json`, `app-config.yaml`, `.changeset/`, `plugins/`, `packages/` (dev app)
-  - root scripts: `new` = `backstage-cli new --scope @backstage-community`, `build:api-reports`, `build:knip-reports`, `dev`, `lint`, `test`, `fix`
-- Package names follow the `@backstage-community/plugin-decision-records*` pattern (naming per ADR-011).
+  - root scripts: `new` = `backstage-cli new --scope @gautampachnanda101`, `build:api-reports`, `build:knip-reports`, `dev`, `lint`, `test`, `fix`
+- Package names follow the `@gautampachnanda101/plugin-decision-records*` pattern (naming per ADR-011).
 - Apache-2.0 license; yarn; prettier; each plugin has its own README.
 - Each plugin has a `dev/index.ts` standalone runner. The workspace `yarn dev` runs the full app.
 - Clean API reports with **no warnings** (`yarn build:api-reports`), and knip reports.
@@ -61,7 +61,7 @@ decision-records/                       (this repo root)
   docs/                                 # config reference, migration-from-plugin-adr, proposal draft
 ```
 
-Each plugin is published as `@backstage-community/plugin-<dir>`. Backend modules use the `-backend-module-` naming.
+Each plugin is published as `@gautampachnanda101/plugin-<dir>`. Backend modules use the `-backend-module-` naming.
 
 ## 1. Domain model (`decision-records-common`)
 
@@ -315,7 +315,7 @@ UI mockups (Design Component sources) are in [mockups/](mockups/): `Main` (Explo
 
 ## Milestones
 
-1. Scaffold the workspace with community conventions: `.nvmrc` 24, changesets, api-reports, knip, CI. Build `decision-records-common` (kinds, parser, all built-in templates) with tests. Draft `docs/proposal.md` for the community-plugins issue.
+1. Scaffold the workspace with community conventions: `.nvmrc` 24, changesets, api-reports, knip, CI. Build `decision-records-common` (kinds, parser, all built-in templates) with tests. Draft `docs/proposal.md` in case a community-plugins proposal is made later (ADR025 §7).
 2. Catalog module: provider, processor and org provider, plus fixtures. Result: ADR/RFC entities appear in the catalog.
 3. Backend: DB, org units, templates, status history, metrics jobs and APIs.
 4. Frontend: entity page, cards, Explore, Orgs and Templates.

@@ -3,7 +3,7 @@ id: SPEC-11
 title: Milestones and ordered task list
 package: all
 depends_on: [SPEC-00]
-adrs: [ADR010]
+adrs: [ADR010, ADR025]
 milestone: all
 req_prefix: n/a
 ---
@@ -76,7 +76,8 @@ Done when: observable result beyond "tests pass"
 - [ ] **M3-T8 · Mirrors.** Spec: CAT-MIR-1 … CAT-MIR-4. Tests: T-CAT-MIR-1.
 - [ ] **M3-T9 · Org entity provider.** Spec: CAT-ORG-1 … CAT-ORG-4. Tests: T-CAT-ORG-1 … -3.
 - [ ] **M3-T10 · Events.** Spec: CAT-EVT-1 … CAT-EVT-4. Tests: T-CAT-EVT-1 … -3.
-- [ ] **M3-T11 · GitHub provider.** Spec: SCM-ALL-\*, SCM-GH-1 … SCM-GH-5. Tests: T-SCM-ALL-1 … -4, T-SCM-GH-1 … -5.
+- [ ] **M3-T11 · GitHub provider.** (first release scope: GitHub only, ADR025) Spec: SCM-ALL-\*, SCM-GH-1 … SCM-GH-5. Tests: T-SCM-ALL-1 … -4, T-SCM-GH-1 … -5.
+- [ ] **M3-T11a · GitHub live smoke test and `HostGate`.** Spec: SCM-ALL-4, SCM-ALL-5, SCM-ALL-13. Tests: T-SCM-ALL-2, -3, -7. Done when: `yarn test:live` reads a real repository, and the dev app shows real (not "Demo data") pull request figures for it.
 - [ ] **M3-T12 · GitLab provider.** Spec: SCM-GL-1 … SCM-GL-4. Tests: T-SCM-GL-1 … -3.
 - [ ] **M3-T13 · Bitbucket provider.** Spec: SCM-BB-1 … SCM-BB-4. Tests: T-SCM-BB-1, -2.
 - [ ] **M3-T14 · Azure DevOps provider.** Spec: SCM-AZ-1 … SCM-AZ-4. Tests: T-SCM-AZ-1 … -3.
@@ -141,9 +142,16 @@ Done when: observable result beyond "tests pass"
 
 ## M9 · Hardening and release
 
+- [ ] **M9-T0a · Scope and metadata.** Spec: CNV-PKG-2, CNV-PKG-5. Tests: T-TST-REL-5. Done when: every package, import, document and the spec use `@gautampachnanda101`, and `repository` fields point at this repository.
+- [ ] **M9-T0b · Pack check.** Spec: TST-REL-5. Tests: T-TST-REL-1.
+- [ ] **M9-T0c · Documentation checks.** Spec: TST-DOC-2, TST-DOC-3, CNV-REL-3, CNV-REL-4. Tests: T-TST-DOC-2, T-TST-DOC-3.
+- [ ] **M9-T0d · End-user guide.** Spec: TST-DOC-1. Tests: T-TST-DOC-1. Done when: `docs/user-guide/` exists and `yarn check:docs` passes.
+- [ ] **M9-T0e · Consumer test in Docker.** Spec: TST-REL-1 … TST-REL-4. Tests: T-TST-REL-2 … -4. Done when: `yarn test:consumer` passes locally.
+- [ ] **M9-T0f · Release workflow.** Spec: CNV-REL-1, CNV-REL-2, TST-CI-7. Tests: T-TST-REL-6. Done when: `.github/workflows/ci.yml` and `release.yml` exist and `RELEASING.md` explains the secret and the steps.
+- [ ] **M9-T0g · Ready-to-run image.** Spec: TST-IMG-1…4. Tests: T-TST-IMG-1…3. Done when: `yarn docker:demo` builds the stock image with the plugins, starts it with Postgres, passes the smoke checks, and `docs/user-guide/docker.md` explains demo and real use.
 - [ ] **M9-T1 · End-to-end journeys.** Tests: T-TST-E2E-1 … -6.
 - [ ] **M9-T2 · Accessibility suites.** Spec: TST-A11Y-1 … TST-A11Y-5. Done when: the ACR draft is in `docs/accessibility/ACR.md`.
 - [ ] **M9-T2a · Offline run.** Spec: TST-CI-6. Done when: the end-to-end suite passes with external network blocked.
 - [ ] **M9-T3 · Security suites.** Spec: TST-SEC-1 … TST-SEC-6.
-- [ ] **M9-T4 · Docs.** Done when: every package README, `docs/config-reference.md` and `docs/migration-from-plugin-adr.md` exist, and `SECURITY.md` follows the community-plugins process.
-- [ ] **M9-T5 · Community proposal.** Done when: `docs/proposal.md` is ready to paste into a community-plugins "new plugin" issue.
+- [x] **M9-T4 · Docs.** Done when: every package README and `docs/migration-from-plugin-adr.md` exist, `docs/config-reference.md` points at the user guide's configuration page, and `SECURITY.md` explains how to report a vulnerability.
+- [ ] **M9-T5 · Community proposal (optional, ADR025 §7).** Done when: `docs/proposal.md` is ready to paste into a community-plugins "new plugin" issue.

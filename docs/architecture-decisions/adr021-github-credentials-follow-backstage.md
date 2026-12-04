@@ -29,7 +29,7 @@ a second, write-capable App in the same organisation and a parallel credential b
    - **on-behalf-of**: the user's own GitHub token from their Backstage sign-in session, short-lived and never
      stored (default for GitHub); or
    - a **dedicated plugin App** configured under `decisionRecords.authoring.github.app`, with _Contents_ and
-     _Pull requests_ write access on opted-in repositories only, authenticated with `@octokit/auth-app`.
+     _Pull requests_ write access on opted-in repositories only, authenticated with a small App flow in this package (SCM-GH-2a): a signed JWT, then an installation token limited to one repository. The key is a PEM, a file, or stays in Vault (SCM-GH-2b); `@octokit/auth-app` is not used, so a signer can be injected.
 5. Other SCMs follow the same rule: the reader uses `integrations.<scm>` and the author identity is separate.
 
 ## Consequences
@@ -37,3 +37,5 @@ a second, write-capable App in the same organisation and a parallel credential b
 - No credential duplication; one place (`integrations`) to rotate reader credentials.
 - Org owners see one Backstage App plus, optionally, one narrowly scoped authoring App.
 - The `decisionRecords.identities` block of SPEC-04 §8 is reduced to `authoring` and `privacy`.
+
+> **Update (2026-12-04):** Backstage's GitHub integration handles organisation installations only, not personal repositories. The reader therefore also accepts `integrations.github[].token` (SCM-GH-2), recommended as a fine-grained read-only token, so that personal accounts work. Organisations should still prefer the App.

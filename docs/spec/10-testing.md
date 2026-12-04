@@ -3,7 +3,7 @@ id: SPEC-10
 title: Testing strategy, fixtures and quality gates
 package: all
 depends_on: [SPEC-00]
-adrs: [ADR010, ADR011, ADR014, ADR017]
+adrs: [ADR010, ADR011, ADR014, ADR017, ADR025]
 milestone: every milestone
 req_prefix: TST
 ---
@@ -79,7 +79,57 @@ req_prefix: TST
 - **TST-CI-3** MUST run CodeQL and dependency review, and `yarn npm audit --severity high` MUST report no findings.
 - **TST-CI-4** MUST fail when any `*.bench.test.ts` exceeds its budget.
 - **TST-CI-5** MUST run `yarn check:deps` (CNV-DEP-7) and publish an SBOM (CycloneDX) as a build artifact.
+- **TST-CI-7** MUST run the consumer test (TST-REL-1) on every PR that changes `plugins/`, `docs/user-guide/` or `scripts/consumer/`, and again in the release workflow before publishing.
 - **TST-CI-6** MUST run the end-to-end suite a second time with **all non-localhost network blocked** (Playwright `route('**', abort-unless-localhost)`, plus backend `HTTP(S)_PROXY` pointing at a refusing proxy). The run fails on any attempted external request: no CDN, no fonts, no telemetry, no public renderer (ADR019 §1).
+
+## 6. Release verification and the end-user guide (ADR025)
+
+### Purpose
+
+Prove that the packages an end user installs from npm work in a fresh Backstage app, and that the guide they follow is correct.
+
+### Rules
+
+- **TST-REL-1** MUST provide `yarn test:consumer`, which starts a throw-away npm registry and Postgres in Docker, publishes every non-private package to that registry, installs them into a fresh app and runs the smoke journeys against it.
+- **TST-REL-1a** MUST NOT collide with a Backstage already running on the host: the app is published on host ports 13000 (frontend) and 17007 (backend), overridable with `CONSUMER_FRONTEND_PORT` and `CONSUMER_BACKEND_PORT`, and listens on `0.0.0.0` inside the container. Yarn's immutable-install and minimum-package-age protections are switched off only inside that throw-away container, because the packages were published seconds earlier and the app's lockfile is new. The guide itself tells users not to switch them off (troubleshooting).
+- **TST-REL-2** MUST create the app with `@backstage/create-app` at the release in `backstage.json`, and MUST install and configure the packages only through `docs/user-guide/install.md`, by running its blocks in order: every `sh consumer-step` block as a shell command in the app folder, and every `consumer-edit` block as a file edit (`file="…"` plus either `before="…"`, which inserts the block above the first line that contains that text, or `append`, which adds it to the end of the file and creates the file if needed). A step the guide does not contain is not run.
+- **TST-REL-3** MUST check, over HTTP against the running consumer app: the frontend is served, a guest can sign in, the catalog lists the guide's sample ADR, and the decision-records and org-units backends answer.
+- **TST-REL-3a** SHOULD, once M9-T1 exists, also run the Playwright journeys T-TST-E2E-1 and T-TST-E2E-4 with axe (TST-A11Y-2) against the consumer app.
+- **TST-REL-4** SHOULD run the consumer test weekly against the newest `@backstage/create-app`, and report a failure without blocking releases (CNV-COMPAT-3).
+- **TST-REL-5** MUST fail a package when `yarn pack` output has no `dist` folder, has a `workspace:` dependency, ships test or fixture files, or lists a `main` or `types` entry that is missing.
+- **TST-DOC-1** MUST provide `docs/user-guide/` with `README.md`, `install.md`, `configure.md`, `use.md`, `upgrade.md` and `troubleshooting.md`, written in plain language: second person, short sentences, every term explained where it first appears, and every setting shown with what it does, its default and an example.
+- **TST-DOC-2** MUST check, with `yarn check:docs`, that every user-facing document (the README files and `docs/user-guide/`) names only packages that exist; that no document uses the old scope (`@backstage-community`) for one of our packages; that no document links to another copy of this repository; and that every relative link points to a file and anchor that exist. Specs may name packages that are planned.
+- **TST-DOC-3** MUST check, with `yarn check:docs`, that every configuration key declared in a package's `config.d.ts` appears in `docs/user-guide/configure.md`, and every key documented there is declared.
+
+### Tests
+
+- [ ] **T-TST-REL-1** the pack check reports a package without `dist`, with a `workspace:` dependency, with test files, or with a missing `main` → fails; a good package → passes (covers TST-REL-5)
+- [ ] **T-TST-REL-2** the consumer harness extracts the `sh consumer-step` and `consumer-edit` blocks from the guide in order, applies an edit before a line or at the end of a file, and ignores other blocks (covers TST-REL-2)
+- [ ] **T-TST-REL-3** the consumer test in Docker publishes, installs, starts the app and passes the HTTP checks (covers TST-REL-1, TST-REL-3)
+- [ ] **T-TST-REL-4** the scheduled workflow runs the consumer test with the newest create-app and does not gate releases (covers TST-REL-4)
+- [ ] **T-TST-DOC-1** the guide files exist and each has a title, a summary line and no unexplained abbreviation from the glossary list (covers TST-DOC-1)
+- [ ] **T-TST-DOC-2** the docs check reports an unknown package, a `@backstage-community` name, a foreign repository link and a broken link → fails; the repository's documents → pass (covers TST-DOC-2, CNV-REL-3)
+- [ ] **T-TST-DOC-3** the docs check reports a declared key missing from `configure.md` and a documented key that is not declared → fails (covers TST-DOC-3, CNV-REL-4)
+- [ ] **T-TST-REL-5** every package name in `plugins/*/package.json` starts with `@gautampachnanda101/`, and `repository` fields point at this repository (covers CNV-PKG-2, CNV-PKG-5)
+- [ ] **T-TST-REL-6** the release workflow publishes only on `main`, with provenance, after the consumer job succeeded (covers CNV-REL-1, CNV-REL-2, TST-CI-7)
+
+### The ready-to-run image (stock Backstage + our plugins)
+
+- **TST-IMG-1** MUST provide `yarn docker:build`, which builds a production image of a stock Backstage app that installs the plugins only through `docs/user-guide/install.md` (TST-REL-2). The image is built with the Dockerfile that `@backstage/create-app` generates (`packages/backend/Dockerfile`), unmodified. No plugin source is copied into it: the packages come from the registry (the throw-away one before a release, npmjs.com after).
+- **TST-IMG-2** MUST provide `yarn docker:demo`, which builds that image and starts it with Postgres from `docker/stock/compose.yaml`. Running it again replaces the demo that is already running, and clears its database. The demo has the same catalog as the repository's demo app: its allowed kinds, its example entities (systems, components, users) from `examples/`, which is mounted into the container, its pre-built TechDocs and its app extensions, all taken from `app-config.yaml` and `config/techdocs-prebuilt.yaml`, so that every `decision-for` reference resolves and Docs pages are not empty. The demo mode shows the guide's sample records, needs no credentials and no internet after the build, and is served by the backend alone on `DECISIONS_PORT` (default 7007). The container image is the same in demo and real use: only configuration differs.
+- **TST-IMG-3** MUST support real use of the same image with a GitHub App or token through Backstage's `integrations.github` and `decisionRecords.discovery`, and explain it in `docs/user-guide/docker.md`. Settings in that page are checked by TST-DOC-3.
+- **TST-IMG-4** MUST run the smoke checks of TST-REL-3 against the running demo, so the image that people run is the image that is tested. `yarn docker:demo` MUST fail, and say why, when Docker is missing or the port is taken.
+- **TST-IMG-5** MUST include a HashiCorp Vault container in the demo stack (a pinned image in dev mode, for trying only) with a one-shot setup job that enables the Transit engine, creates an RSA key for the GitHub App, writes a sample secret, and creates a token that may only sign with that key (policy `backstage-signer`). The app is configured with that token and the `vault-transit` signer (SCM-GH-2a, T-SCM-GH-5), so no private key is in the app's settings.
+- **TST-IMG-6** MUST provide `yarn docker:vault-check`, which proves against the running Vault: the signer token makes a GitHub App JWT whose signature verifies with Vault's public key; the same token is refused when it tries to read the key material and when it tries to read the secrets engine.
+- **TST-IMG-7** MUST show decisions linked to what they are about: the demo records are `decision-for` a component, a system, a domain, an API and a resource, and every one of those entities exists in the demo catalog (`examples/examples.yaml`), so no record page warns of a relation that cannot be found.
+- **TST-IMG-8** The demo image MUST include Tech Insights: its backend, its jsonfc checker, its page, and the decision-records fact retriever, installed by the steps of `docs/user-guide/tech-insights.md` (the builder runs them with `CONSUMER_EXTRAS=tech-insights`). The consumer test (TST-REL-1) does not, so it stays the stock minimal install. The demo configuration carries the `techInsights` section of `app-config.yaml`, and the smoke checks (TST-IMG-4) see the Tech Insights backend answer and a decision fact for a record.
+- [ ] **T-TST-IMG-8** every entity that a demo decision is for exists in the example catalog, and the demo has decisions for a component, a system, a domain, an API and a resource (covers TST-IMG-7)
+- [ ] **T-TST-IMG-9** the guide page for Tech Insights has runnable steps, and the builder runs them only when `CONSUMER_EXTRAS` asks for them; the demo configuration carries `techInsights` (covers TST-IMG-8)
+- [ ] **T-TST-IMG-1** the image build uses the Dockerfile generated by create-app and copies nothing from `plugins/` (covers TST-IMG-1)
+- [ ] **T-TST-IMG-2** `docker/stock/compose.yaml` has Postgres with a health check, the app waiting for it, the published port taken from `DECISIONS_PORT`, and the sample records mounted read-only (covers TST-IMG-2)
+- [ ] **T-TST-IMG-6** the compose file has a pinned Vault image with a health check and a setup job that the app waits for, and the app's authoring settings use the Vault signer and carry no private key (covers TST-IMG-5)
+- [ ] **T-TST-IMG-7** the setup script gives the signer token a policy that allows signing with the one key and nothing else (covers TST-IMG-5, TST-IMG-6)
+- [ ] **T-TST-IMG-3** `yarn docker:demo` ends with the smoke checks green against the running image (covers TST-IMG-4; needs Docker)
 
 ## Done when
 
