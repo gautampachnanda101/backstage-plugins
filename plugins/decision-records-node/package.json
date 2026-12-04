@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-decision-records-node",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Backend shared library for the decision-records plugins: provider interfaces, settings resolution and extension points",
   "backstage": {
     "role": "node-library",

@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-decision-records-common",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Common types, lifecycles, templates and parser for the decision-records plugins",
   "backstage": {
     "role": "common-library",

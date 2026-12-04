@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-org-units-backend",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Backend for the org-units plugin: the organisation tree, its REST API and its database",
   "backstage": {
     "role": "backend-plugin",
