@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-org-units",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Frontend for the org-units plugin: the organisation tree as a page with its own sidebar entry",
   "backstage": {
     "role": "frontend-plugin",
