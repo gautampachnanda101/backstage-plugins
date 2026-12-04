@@ -3,8 +3,13 @@
  * the frontend is served, a guest can sign in, the catalog lists the sample record of the guide as an ADR,
  * and the decision-records and org-units backends answer.
  */
-const FRONT = process.env.CONSUMER_FRONTEND ?? 'http://localhost:13000';
-const BACK = process.env.CONSUMER_BACKEND ?? 'http://localhost:17007';
+/** Where the app is. Read when the checks run, not when this file is loaded, so a caller can set it first. */
+export function addresses(env, given) {
+  return {
+    front: given.front ?? env.CONSUMER_FRONTEND ?? 'http://localhost:13000',
+    back: given.back ?? env.CONSUMER_BACKEND ?? 'http://localhost:17007',
+  };
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function until(what, fn, { timeoutMs, everyMs = 3000 }) {
@@ -25,7 +30,13 @@ async function until(what, fn, { timeoutMs, everyMs = 3000 }) {
 }
 
 /** Runs every check; returns the list of what passed. Throws on the first failure. */
-export async function smoke({ sample = 'PostgreSQL', rich = false } = {}) {
+export async function smoke({
+  sample = 'PostgreSQL',
+  rich = false,
+  front,
+  back,
+} = {}) {
+  const { front: FRONT, back: BACK } = addresses(process.env, { front, back });
   const passed = [];
   const ok = name => {
     passed.push(name);
@@ -110,5 +121,18 @@ export async function smoke({ sample = 'PostgreSQL', rich = false } = {}) {
   if (rich && !(units.items?.length > 0))
     throw new Error('the demo organisation tree is empty');
   if (rich) ok(`the organisation tree has ${units.items.length} units`);
+  if (rich) {
+    // Tech Insights is in the demo image (TST-IMG-8): its checks are served, and the decision facts are registered
+    const checks = await get('/api/tech-insights/checks');
+    if (!Array.isArray(checks) || checks.length === 0)
+      throw new Error('Tech Insights has no checks');
+    ok(`Tech Insights serves ${checks.length} checks`);
+    const schemas = await get(
+      '/api/tech-insights/fact-schemas?ids[]=decisionRecordsFactRetriever',
+    );
+    if (!JSON.stringify(schemas).includes('isStaleOpen'))
+      throw new Error('the decision facts are not registered in Tech Insights');
+    ok('the decision facts are registered in Tech Insights');
+  }
   return passed;
 }

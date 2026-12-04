@@ -234,3 +234,31 @@ test('T-TST-IMG-9 the demo configuration carries the techInsights section of the
     undefined,
   );
 });
+
+test('T-TST-IMG-4 the smoke checks use the address they are given, not one fixed when the file is loaded', async () => {
+  const { addresses } = await import('../consumer/smoke.mjs');
+  assert.deepEqual(addresses({}, {}), {
+    front: 'http://localhost:13000',
+    back: 'http://localhost:17007',
+  });
+  assert.deepEqual(
+    addresses(
+      { CONSUMER_FRONTEND: 'http://f', CONSUMER_BACKEND: 'http://b' },
+      {},
+    ),
+    { front: 'http://f', back: 'http://b' },
+  );
+  // an address passed to the call wins over the environment: the demo passes its own port
+  assert.deepEqual(
+    addresses(
+      { CONSUMER_BACKEND: 'http://b' },
+      { front: 'http://localhost:7100', back: 'http://localhost:7100' },
+    ),
+    { front: 'http://localhost:7100', back: 'http://localhost:7100' },
+  );
+});
+
+test('T-TST-IMG-4 the demo passes the address of its own port to the smoke checks', () => {
+  const run = readFileSync(new URL('./run.mjs', import.meta.url), 'utf8');
+  assert.match(run, /smoke\(\{[^}]*front: `http:\/\/localhost:\$\{port\}`/s);
+});

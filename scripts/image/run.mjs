@@ -110,9 +110,12 @@ try {
         DECISIONS_PORT: String(port),
         DECISIONS_IMAGE: tag,
       });
-      process.env.CONSUMER_FRONTEND = `http://localhost:${port}`;
-      process.env.CONSUMER_BACKEND = `http://localhost:${port}`;
-      await smoke({ sample: 'gRPC', rich: true });
+      await smoke({
+        sample: 'gRPC',
+        rich: true,
+        front: `http://localhost:${port}`,
+        back: `http://localhost:${port}`,
+      });
       run('node', ['scripts/image/vault-check.mjs'], {
         VAULT_PORT: process.env.VAULT_PORT ?? '8200',
       });
