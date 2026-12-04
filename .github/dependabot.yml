@@ -1,6 +1,8 @@
 version: 2
 updates:
-  # One pull request per ecosystem per week, so updates do not pile up
+  # One pull request per ecosystem per week, with minor and patch updates only. Major versions are left to a
+  # person: this repository builds on one Backstage release, and its pinned majors (express 4, React 18, TypeScript 5,
+  # zod 3, jsdom 27 and others) only move when Backstage does.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -17,17 +19,7 @@ updates:
     groups:
       npm:
         patterns: ['*']
+        update-types: [minor, patch]
     ignore:
-      # These majors do not work with the Backstage release this repository builds on: Backstage's
-      # express-promise-router needs express 4, its UI needs React 18, and jsdom 31 fails under Jest (no MessagePort).
-      # Revisit them when Backstage moves.
-      - dependency-name: express
-        update-types: ['version-update:semver-major']
-      - dependency-name: '@types/express'
-        update-types: ['version-update:semver-major']
-      - dependency-name: react-dom
-        update-types: ['version-update:semver-major']
-      - dependency-name: '@types/react-dom'
-        update-types: ['version-update:semver-major']
-      - dependency-name: jsdom
+      - dependency-name: '*'
         update-types: ['version-update:semver-major']
