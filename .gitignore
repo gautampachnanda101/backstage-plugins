@@ -25,9 +25,14 @@ node_modules/
 !.yarn/versions
 
 
-# dotenv environment variables file
+# dotenv environment variables files (an example file may be committed)
 .env
-.env.test
+.env.*
+!.env.example
+
+# Private keys, such as a GitHub App key
+*.pem
+*.key
 
 # Build output
 dist
