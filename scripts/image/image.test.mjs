@@ -262,3 +262,41 @@ test('T-TST-IMG-4 the demo passes the address of its own port to the smoke check
   const run = readFileSync(new URL('./run.mjs', import.meta.url), 'utf8');
   assert.match(run, /smoke\(\{[^}]*front: `http:\/\/localhost:\$\{port\}`/s);
 });
+
+test('T-TST-IMG-10 the public example repositories are the ones that can be read live; the made-up Acme ones never are', async () => {
+  const { liveRepos } = await import('./demo-config.mjs');
+  assert.deepEqual(
+    liveRepos({
+      decisionRecords: {
+        discovery: {
+          repos: [
+            'https://github.com/acme/architecture',
+            { url: 'https://github.com/backstage/backstage', ref: 'master' },
+            'https://github.com/adr/madr',
+            { url: 'https://github.com/acme/payments-api' },
+          ],
+        },
+      },
+    }),
+    ['backstage/backstage', 'adr/madr'],
+  );
+  assert.deepEqual(liveRepos({ decisionRecords: {} }), []);
+});
+
+test('T-TST-IMG-10 with a GitHub token the demo reads the public repositories live, and without one it stays on the sample files', async () => {
+  const { liveEnv } = await import('./plan.mjs');
+  assert.deepEqual(liveEnv({ GITHUB_TOKEN: 'x' }, ['a/b', 'c/d']), {
+    DECISIONS_LIVE_REPOS: '["a/b","c/d"]',
+  });
+  assert.deepEqual(liveEnv({}, ['a/b']), {});
+  assert.deepEqual(
+    liveEnv({ GITHUB_TOKEN: 'x', DECISIONS_LIVE: '0' }, ['a/b']),
+    {},
+  );
+  assert.deepEqual(liveEnv({ GITHUB_TOKEN: 'x' }, []), {});
+  assert.equal(
+    compose.services.app.environment
+      .APP_CONFIG_decisionRecords_dev_localRepos_live,
+    '${DECISIONS_LIVE_REPOS:-[]}',
+  );
+});

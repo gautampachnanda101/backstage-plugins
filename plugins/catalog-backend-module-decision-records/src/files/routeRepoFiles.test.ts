@@ -40,4 +40,21 @@ describe('routeRepoFiles', () => {
     });
     expect(files.ref(repo('github.com'))).toBe('remote-ref');
   });
+
+  it('T-SCM-LOC-4 a repository that is read live goes to the remote reader, even on the local host', async () => {
+    const files = routeRepoFiles({
+      local: fake('local'),
+      localHost: 'github.com',
+      remote: fake('remote'),
+      live: r => r.owner === 'a' && r.name === 'b',
+    });
+    expect(files.ref(repo('github.com'))).toBe('remote-ref');
+    expect(await files.readText(repo('github.com'), 'x')).toBe('remote-text');
+    expect(await files.listMarkdown(repo('github.com'), '')).toEqual([
+      'remote.md',
+    ]);
+    expect(files.ref({ ...repo('github.com'), name: 'other' })).toBe(
+      'local-ref',
+    );
+  });
 });

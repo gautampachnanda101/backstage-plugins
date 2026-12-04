@@ -13,6 +13,7 @@ import express from 'express';
 import request from 'supertest';
 import { computeMetrics } from '../metrics/computeMetrics';
 import { DEFAULT_WEIGHTS } from '../metrics/computeHealth';
+import { ScmUsageStore } from '../services/scmUsage';
 import { createRouter } from './createRouter';
 
 const units = [
@@ -39,6 +40,7 @@ const adr = (name: string, org: string, extra = {}) => ({
 });
 
 function build(opts: { allow?: boolean } = {}) {
+  const usage = new ScmUsageStore(() => Date.UTC(2026, 11, 4, 12));
   const openPr = jest.fn(async () => ({
     prs: [
       {
@@ -96,6 +98,7 @@ function build(opts: { allow?: boolean } = {}) {
       templates: new TemplateRegistry(),
       authoring: { openPr },
       dataSource: 'demo',
+      usage,
       scoring: { weights: DEFAULT_WEIGHTS, staleProposalDays: 30 },
       findings: new FindingCatalogue({
         NO_NUMBER: { label: 'Missing ADR number' },
@@ -103,7 +106,7 @@ function build(opts: { allow?: boolean } = {}) {
     }),
   );
   app.use(mockErrorHandler());
-  return { app, rules, openPr };
+  return { app, rules, openPr, usage };
 }
 const asUser = mockCredentials.user.header();
 
@@ -342,6 +345,74 @@ describe('decision-records router', () => {
           .set('Authorization', mockCredentials.none.header())
       ).status,
     ).toBe(401);
+  });
+
+  describe('source control API usage', () => {
+    const sample = [
+      {
+        host: 'github.com',
+        requests: 4,
+        failures: 1,
+        retries: 0,
+        rateLimited: 0,
+        circuitOpen: false,
+        token: 'must-not-be-kept',
+      },
+    ];
+
+    it('T-BE-USAGE-1 is empty until the catalog module has sent something', async () => {
+      const { app } = build();
+      const r = await request(app)
+        .get('/scm-usage')
+        .set('Authorization', asUser);
+      expect(r.status).toBe(200);
+      expect(r.body).toEqual({ hosts: [] });
+    });
+
+    it('T-BE-USAGE-1 keeps what a service sends, without unknown fields, and shows it to users', async () => {
+      const { app } = build();
+      const post = await request(app)
+        .post('/internal/scm-usage')
+        .set('Authorization', mockCredentials.service.header())
+        .send(sample);
+      expect(post.status).toBe(204);
+      const r = await request(app)
+        .get('/scm-usage')
+        .set('Authorization', asUser);
+      expect(r.body.updatedAt).toBe('2026-12-04T12:00:00.000Z');
+      expect(r.body.hosts).toEqual([
+        {
+          host: 'github.com',
+          requests: 4,
+          failures: 1,
+          retries: 0,
+          rateLimited: 0,
+          circuitOpen: false,
+        },
+      ]);
+    });
+
+    it('T-BE-USAGE-1 refuses users posting, and refuses a malformed body', async () => {
+      const { app } = build();
+      const asPerson = await request(app)
+        .post('/internal/scm-usage')
+        .set('Authorization', asUser)
+        .send(sample);
+      expect(asPerson.status).toBe(403);
+      const bad = await request(app)
+        .post('/internal/scm-usage')
+        .set('Authorization', mockCredentials.service.header())
+        .send([{ host: 'github.com' }]);
+      expect(bad.status).toBe(400);
+    });
+
+    it('T-BE-USAGE-1 refuses anonymous reads', async () => {
+      const { app } = build();
+      const r = await request(app)
+        .get('/scm-usage')
+        .set('Authorization', mockCredentials.none.header());
+      expect(r.status).toBe(401);
+    });
   });
 
   it('says where git data comes from', async () => {

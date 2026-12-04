@@ -8,12 +8,13 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { parse } from 'yaml';
 import { join, resolve } from 'node:path';
 import { REGISTRY, publishToRegistry } from '../consumer/registry.mjs';
 import { smoke } from '../consumer/smoke.mjs';
-import { writeDemoConfig } from './demo-config.mjs';
-import { builderArgs, stockBuildArgs } from './plan.mjs';
+import { liveRepos, writeDemoConfig } from './demo-config.mjs';
+import { builderArgs, liveEnv, stockBuildArgs } from './plan.mjs';
 
 const command = process.argv[2];
 const port = Number(process.env.DECISIONS_PORT ?? 7007);
@@ -109,6 +110,11 @@ try {
       run('docker', [...stock, 'up', '-d'], {
         DECISIONS_PORT: String(port),
         DECISIONS_IMAGE: tag,
+        // with a GitHub token the public example repositories are read live (SCM-LOC-6)
+        ...liveEnv(
+          process.env,
+          liveRepos(parse(readFileSync('app-config.yaml', 'utf8'))),
+        ),
       });
       await smoke({
         sample: 'gRPC',

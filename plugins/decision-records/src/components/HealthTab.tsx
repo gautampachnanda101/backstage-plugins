@@ -3,12 +3,25 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAsync } from './useAsync';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
+import type { HostUsage } from '@gautampachnanda101/plugin-decision-records-common';
 import type { HealthPage } from '../api/types';
 import { entityPath } from './entityLink';
 import { DemoDataNotice } from './DemoDataNotice';
 import { Notice, Panel, Table, Td, UnitSelect, Page } from './ui';
 
 const PAGE = 25;
+
+const LOW_LIMIT_PERCENT = 10;
+
+function limitText(r: HostUsage['rateLimit']): string {
+  if (!r) return 'Not reported';
+  const text = `${r.remaining} of ${r.limit}, resets ${new Date(
+    r.resetAt,
+  ).toUTCString()}`;
+  return r.remaining * 100 < r.limit * LOW_LIMIT_PERCENT
+    ? `Nearly used up: ${text}`
+    : text;
+}
 
 /** Records ranked by health, worst first, loaded a page at a time (ADR011). */
 export function HealthTab() {
@@ -20,6 +33,7 @@ export function HealthTab() {
   const [loading, setLoading] = useState(true);
   const units = useAsync(() => api.orgUnits(), [api]);
   const scoring = useAsync(() => api.scoring(), [api]);
+  const usage = useAsync(() => api.scmUsage(), [api]);
 
   useEffect(() => {
     setPages([]);
@@ -117,6 +131,53 @@ export function HealthTab() {
                 <Td>{i.label}</Td>
                 <Td>{i.description}</Td>
                 <Td numeric>{i.maxPoints}</Td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Panel>
+      <Panel
+        id="scm-usage"
+        title="Source control API usage"
+        description={`Calls Backstage made to GitHub since it started${
+          usage.value?.updatedAt
+            ? `, last reported ${new Date(usage.value.updatedAt).toUTCString()}`
+            : ''
+        }. A limit under ${LOW_LIMIT_PERCENT}% left is marked as nearly used up.`}
+      >
+        {usage.error && (
+          <Notice kind="info">
+            The API usage is not available: {usage.error.message}
+          </Notice>
+        )}
+        {usage.value && usage.value.hosts.length === 0 && (
+          <Notice kind="info">
+            No source control calls reported yet. The demo reads local folders
+            and makes none; real calls appear after the next scan.
+          </Notice>
+        )}
+        {usage.value && usage.value.hosts.length > 0 && (
+          <Table
+            caption="Source control API usage by host"
+            columns={[
+              'Host',
+              'Calls',
+              'Failed',
+              'Retries',
+              'Rate limited',
+              'Circuit',
+              'Limit left',
+            ]}
+          >
+            {usage.value.hosts.map(h => (
+              <tr key={h.host}>
+                <Td>{h.host}</Td>
+                <Td numeric>{h.requests}</Td>
+                <Td numeric>{h.failures}</Td>
+                <Td numeric>{h.retries}</Td>
+                <Td numeric>{h.rateLimited}</Td>
+                <Td>{h.circuitOpen ? 'Paused (circuit open)' : 'Closed'}</Td>
+                <Td>{limitText(h.rateLimit)}</Td>
               </tr>
             ))}
           </Table>

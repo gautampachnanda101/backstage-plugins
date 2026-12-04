@@ -12,12 +12,14 @@ import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
 import type { Config } from '@backstage/config';
 import { ScmIntegrations } from '@backstage/integration';
 import {
+  HostUsage,
   LifecycleRegistry,
   TemplateRegistry,
 } from '@gautampachnanda101/plugin-decision-records-common';
 import {
   OrgRule,
   OrgUnit,
+  RepoRef,
   ScmProvider,
 } from '@gautampachnanda101/plugin-decision-records-node';
 import { readModuleConfig } from './config';
@@ -31,6 +33,7 @@ import {
   OrgEntityProvider,
 } from './org';
 import { DecisionRecordProcessor } from './processor';
+import { createUsagePublisher } from './usage';
 import { DecisionRecordEntityProvider, DiscoveredRepo } from './provider';
 import {
   CatalogRepoSource,
@@ -121,10 +124,14 @@ export function createDecisionRecordsCatalog(
   // App for organisations, a read-only token for personal accounts.
   // ScmIntegrations always includes github.com, so this provider is always available.
   providers.push(new GithubScmProvider({ integrations, salt: mc.salt }));
+  // Some repositories can be read live while the rest come from folders (SCM-LOC-6)
+  const live = new Set(mc.localRepos.live);
+  const isLive = (r: RepoRef) => live.has(`${r.owner}/${r.name}`);
   const files = routeRepoFiles({
     local,
     localHost: mc.localRepos.hostAlias,
     remote: new UrlReaderRepoFiles(deps.urlReader),
+    live: isLive,
   });
 
   const serviceDirectory = (
@@ -153,6 +160,31 @@ export function createDecisionRecordsCatalog(
     ],
     logger,
   );
+
+  // The API usage of the providers goes to the decision-records backend, which shows it on the Health tab (CAT-USAGE-1)
+  const publishUsage = createUsagePublisher({
+    sources: providers as Array<ScmProvider & { usage?: () => HostUsage[] }>,
+    logger,
+    post: async body => {
+      const { token } = await auth.getPluginRequestToken({
+        onBehalfOf: await auth.getOwnServiceCredentials(),
+        targetPluginId: 'decision-records',
+      });
+      return deps.fetch(
+        `${await deps.discovery.getBaseUrl(
+          'decision-records',
+        )}/internal/scm-usage`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body,
+        },
+      );
+    },
+  });
 
   let units: OrgUnit[] = [];
   let rules: OrgRule[] = [];
@@ -199,30 +231,38 @@ export function createDecisionRecordsCatalog(
 
   const scan: DecisionRecordEntityProviderScan = async (d, repoSlug, opts) => {
     const provider = providers.find(
-      p => p.type === d.repo.scm && p.supports(d.repo.host),
+      p =>
+        p.type === d.repo.scm &&
+        p.supports(d.repo.host) &&
+        !(isLive(d.repo) && p instanceof LocalScmProvider),
     );
     if (!provider) {
       throw new Error(`no SCM provider is registered for ${d.repo.host}`);
     }
-    return scanRepo(
-      d.repo,
-      {
-        provider,
-        files,
-        templates,
-        lifecycles,
-        policy: mc.rules,
-        app: mc.appDefaults,
-        units,
-        rules,
-        inlineConfig: d.inlineConfig,
-        namespace: mc.namespace,
-        repoSlug,
-        cache,
-        logger,
-      },
-      opts,
-    );
+    try {
+      return await scanRepo(
+        d.repo,
+        {
+          provider,
+          files,
+          templates,
+          lifecycles,
+          policy: mc.rules,
+          app: mc.appDefaults,
+          units,
+          rules,
+          inlineConfig: d.inlineConfig,
+          namespace: mc.namespace,
+          repoSlug,
+          cache,
+          logger,
+        },
+        opts,
+      );
+    } finally {
+      // whatever the scan did, the numbers so far are worth showing
+      await publishUsage();
+    }
   };
 
   const entityProvider = new DecisionRecordEntityProvider({
@@ -269,7 +309,10 @@ export function createDecisionRecordsCatalog(
       taxonomy: mc.taxonomy,
     }),
     schedule: mc.schedule,
-    refreshOrgs: () => orgProvider.refresh(),
+    refreshOrgs: async () => {
+      await orgProvider.refresh();
+      await publishUsage();
+    },
     beforeRefresh,
     catalogSources,
     exists,

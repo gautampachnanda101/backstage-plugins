@@ -40,6 +40,7 @@ req_prefix: SCM
 - **SCM-ALL-10** MUST record a PR in `pr_records` only when at least one of its changed paths is a record path.
 - **SCM-ALL-11** MUST obtain credentials and request headers only through `@backstage/integration`: `ScmIntegrations`, `DefaultGithubCredentialsProvider`, `DefaultAzureDevOpsCredentialsProvider`, `getGitLabRequestOptions`, `getBitbucketCloudRequestOptions` and `getBitbucketServerRequestOptions`. Verify these names in the installed typings.
 - **SCM-ALL-13** MUST ship an opt-in live smoke test per provider, run with `yarn test:live` and skipped (not failed) when its environment variables are absent. For GitHub it MUST work for **both** account types, through `integrations.github` and `DefaultGithubCredentialsProvider`: an organisation with a **GitHub App** (`LIVE_GITHUB_APP_ID`, `LIVE_GITHUB_CLIENT_ID`, `LIVE_GITHUB_CLIENT_SECRET`, `LIVE_GITHUB_PRIVATE_KEY_FILE`), or a personal account with a read-only **token** (`LIVE_GITHUB_TOKEN`). The repository is `LIVE_GITHUB_REPO` (`owner/name`). It MUST only read, MUST NOT log or write any of these values, and MUST check each mocked endpoint's response shape against the real API.
+- **SCM-ALL-14** MUST count, for each host it calls: requests, failed requests, retries, rate-limited responses (429, or 403 with a rate-limit header), and whether the circuit is open; and keep the latest rate limit the host reported (`limit`, `remaining`, `resetAt`, from the `x-ratelimit-*` headers). A provider exposes this as `usage()`. The numbers never contain a token, a URL, a path or any repository content. Counts are since the process started.
 - **SCM-ALL-12** MUST use `fetch` for GitLab, Bitbucket and Azure DevOps. `@octokit/rest` (from the Backstage tree) is the only vendor client, and only for GitHub. No other vendor SDK is allowed (ADR019).
 
 ### Tests
@@ -47,6 +48,7 @@ req_prefix: SCM
 - [ ] **T-SCM-ALL-1** every provider runs the contract suite against msw handlers (SCM-ALL-1 … SCM-ALL-3)
 - [ ] **T-SCM-ALL-2** a 429 with `Retry-After`, then success (SCM-ALL-4)
 - [ ] **T-SCM-ALL-3** the circuit opens after 5 errors and closes after 60 s, using fake timers (SCM-ALL-5)
+- [ ] **T-SCM-ALL-14** the gate counts retries, rate-limited responses and an open circuit; the GitHub provider counts requests and failures and keeps the last rate limit seen on a success or an error; none of it contains a token or a path (SCM-ALL-14)
 - [ ] **T-SCM-ALL-4** an error response that echoes the token is redacted (SCM-ALL-6)
 - [ ] **T-SCM-ALL-5** credentials and headers come from mocked `@backstage/integration` helpers, never from raw config reads (SCM-ALL-11)
 - [ ] **T-SCM-ALL-7** with no live-test variables set, `yarn test:live` skips every live test and exits 0; with the variables set, no log line or output file contains it (SCM-ALL-13)
@@ -193,9 +195,11 @@ This provider lets the dev app and the end-to-end tests run against `fixtures/re
 - **SCM-LOC-3** MUST provide a matching `UrlReaderService` factory for `local://` URLs (`readUrl` and `search`). It MUST reject paths outside the fixtures root.
 - **SCM-LOC-4** MUST read activity from an optional `fixtures/repos/<owner>/<name>/.activity.json`, validated against `RepoActivity`.
 - **SCM-LOC-5** MUST make `openPullRequest` write the files to `fixtures/out/<owner>/<name>/<branch>/` and return a fake URL.
+- **SCM-LOC-6** MAY read some repositories live while the rest come from folders: `decisionRecords.dev.localRepos.live` lists `owner/name` repositories that are read from the real provider (with the credentials of `integrations`), even though `enabled` is true. The choice is made per repository and is the same for its files, its scan and its git activity; every other repository on the alias host is read from its folder. It does nothing when `enabled` is false.
 
 ### Tests
 
+- [ ] **T-SCM-LOC-4** a repository listed under `live` is scanned through the GitHub provider and its files are read through the UrlReader, while an unlisted one on the same host still comes from its folder (SCM-LOC-6)
 - [ ] **T-SCM-LOC-1** refused in production (SCM-LOC-1)
 - [ ] **T-SCM-LOC-2** traversal outside the root is rejected (SCM-LOC-3)
 - [ ] **T-SCM-LOC-3** the contract suite passes (SCM-ALL-1)

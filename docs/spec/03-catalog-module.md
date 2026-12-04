@@ -102,11 +102,13 @@ export const catalogModuleDecisionRecords = createBackendModule({
 - **CAT-SCHED-1a** MUST also start a full scan shortly after every start (20 s), through the scheduler's `triggerTask`, even when the scheduler remembers a recent run: Backstage keeps the time of the next run in the database, so without this a restart or a changed configuration would wait up to a full cycle. It retries while the task does not exist yet, does nothing when the task is already running, and logs any other failure without stopping the backend. Unchanged repositories are skipped (ADR011), so the extra scan is cheap.
 - **CAT-SCHED-2** MUST run a full scan over repos through `p-limit(decisionRecords.discovery.concurrency ?? 8)`.
 - **CAT-SCHED-3** MUST process delta scans through an in-memory queue that de-duplicates by `repoKey`, with at most 2 in flight.
+- **CAT-USAGE-1** MUST send the providers' API usage (SCM-ALL-14) to the decision-records backend (`POST /internal/scm-usage`, with a service token) after each scan and each organisation refresh, and at most once every 10 seconds. A failure to send is logged at debug level and never fails a scan.
 
 ### Tests
 
 - [ ] **T-CAT-SCHED-1** the task is registered with the exact options (CAT-SCHED-1)
 - [ ] **T-CAT-SCHED-3** after the delay the full-scan task is triggered once; a task that does not exist yet is retried, one that is running is left alone, any other failure is logged, and the retries are bounded (CAT-SCHED-1a)
+- [ ] **T-CAT-USAGE-1** after a scan the usage of every provider that has any is posted with a service token; a second scan within 10 seconds posts nothing; a failing backend does not fail the scan (CAT-USAGE-1)
 - [ ] **T-CAT-SCHED-2** three enqueues of the same repo produce one scan, and the concurrency cap holds (CAT-SCHED-2, CAT-SCHED-3)
 
 ## 4. Scanning one repo

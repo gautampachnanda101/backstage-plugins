@@ -17,6 +17,7 @@ import { Entity } from '@backstage/catalog-model';
 import type { EntityProvider } from '@backstage/plugin-catalog-node';
 import type { EntityProviderConnection } from '@backstage/plugin-catalog-node';
 import { GithubCredentialsProvider } from '@backstage/integration';
+import type { HostUsage } from '@gautampachnanda101/plugin-decision-records-common';
 import { LifecycleRegistry } from '@gautampachnanda101/plugin-decision-records-common';
 import { lifecycleSchema } from '@gautampachnanda101/plugin-decision-records-common';
 import { LocationSpec } from '@backstage/plugin-catalog-node';
@@ -347,6 +348,7 @@ export class GithubScmProvider implements ScmProvider {
   ): RepoEvent | undefined;
   // (undocumented)
   readonly type: 'github';
+  usage(): HostUsage[];
   // (undocumented)
   verifyWebhook(req: RawWebhookRequest, secrets: string[]): WebhookVerification;
 }
@@ -372,6 +374,11 @@ export class HostGate {
   constructor(opts?: HostGateOptions);
   // (undocumented)
   run<T>(fn: () => Promise<T>): Promise<T>;
+  stats(): {
+    retries: number;
+    rateLimited: number;
+    circuitOpen: boolean;
+  };
 }
 
 // @public
@@ -405,6 +412,8 @@ export class HttpOrgDirectory implements OrgDirectory {
       url: string,
       init: {
         headers: Record<string, string>;
+        method?: string;
+        body?: string;
       },
     ) => Promise<{
       ok: boolean;
@@ -555,6 +564,7 @@ export interface ModuleConfig {
     root: string;
     outDir: string;
     hostAlias: string;
+    live: string[];
   };
   // (undocumented)
   namespace: string;
@@ -654,6 +664,7 @@ export function routeRepoFiles(parts: {
   local?: RepoFiles;
   localHost: string;
   remote: RepoFiles;
+  live?: (repo: RepoRef) => boolean;
 }): RepoFiles;
 
 // @public

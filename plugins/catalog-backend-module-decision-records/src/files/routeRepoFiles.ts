@@ -6,9 +6,13 @@ export function routeRepoFiles(parts: {
   local?: RepoFiles;
   localHost: string;
   remote: RepoFiles;
+  /** repositories that are read live even on the local host (SCM-LOC-6) */
+  live?: (repo: RepoRef) => boolean;
 }): RepoFiles {
   const pick = (repo: RepoRef): RepoFiles =>
-    parts.local && repo.host === parts.localHost ? parts.local : parts.remote;
+    parts.local && repo.host === parts.localHost && !parts.live?.(repo)
+      ? parts.local
+      : parts.remote;
   return {
     ref: repo => pick(repo).ref(repo),
     readText: (repo, path) => pick(repo).readText(repo, path),

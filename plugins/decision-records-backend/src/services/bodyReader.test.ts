@@ -72,6 +72,28 @@ describe('createBodyReader', () => {
     await expect(read('https://github.com/acme')).rejects.toThrow(/source URL/);
   });
 
+  it('T-SCM-LOC-4 reads a repository listed as live through the URL reader, even in development mode', async () => {
+    const urlReader = {
+      readUrl: jest.fn(async () => ({
+        buffer: async () => Buffer.from('# live'),
+      })),
+    };
+    const read = createBodyReader({
+      urlReader: urlReader as any,
+      local: {
+        root: '/nonexistent',
+        hostAlias: 'github.com',
+        live: ['acme/architecture'],
+      },
+    });
+    expect(await read(url)).toBe('# live');
+    expect(urlReader.readUrl).toHaveBeenCalledWith(url);
+    // another repository on the same host is still read from a folder
+    await expect(
+      read('https://github.com/acme/other/blob/main/docs/adr/0001-x.md'),
+    ).rejects.toThrow(/not found/);
+  });
+
   it('refuses oversized content', async () => {
     const urlReader = {
       readUrl: async () => ({

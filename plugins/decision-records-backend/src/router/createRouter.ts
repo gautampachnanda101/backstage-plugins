@@ -15,6 +15,7 @@ import {
   decisionMetricsReadPermission,
   decisionOrgManagePermission,
   decisionRecordCreatePermission,
+  parseHostUsages,
   renderSkeleton,
 } from '@gautampachnanda101/plugin-decision-records-common';
 import type { OrgUnit } from '@gautampachnanda101/plugin-decision-records-node';
@@ -27,6 +28,7 @@ import type { AuthoringService } from '../services/AuthoringService';
 import type { MetricsService } from '../services/MetricsService';
 import type { OrgRuleService } from '../services/OrgRuleService';
 import type { RecordBodyService } from '../services/RecordBodyService';
+import type { ScmUsageStore } from '../services/scmUsage';
 
 export interface RouterOptions {
   httpAuth: HttpAuthService;
@@ -42,7 +44,9 @@ export interface RouterOptions {
   authoring: Pick<AuthoringService, 'openPr'>;
   findings: Pick<FindingCatalogue, 'all' | 'fallback'>;
   /** Where git data comes from: 'demo' reads local checkouts and fixture files, 'scm' reads the configured SCM. */
-  dataSource: 'demo' | 'scm';
+  dataSource: 'demo' | 'scm' | 'mixed';
+  /** The latest source control API usage the catalog module sent. */
+  usage: Pick<ScmUsageStore, 'get' | 'set'>;
   /** The health weights and stale limit in force, so the interface can explain the score. */
   scoring: { weights: HealthWeights; staleProposalDays?: number };
 }
@@ -103,6 +107,24 @@ export function createRouter(o: RouterOptions): express.Router {
   router.get('/about', async (req, res) => {
     await user(req);
     res.json({ dataSource: o.dataSource });
+  });
+
+  router.get('/scm-usage', async (req, res) => {
+    await user(req);
+    res.json(o.usage.get());
+  });
+
+  // Service-only: the catalog module reports how much the source control hosts were asked (BE-USAGE-1).
+  router.post('/internal/scm-usage', async (req, res) => {
+    await o.httpAuth.credentials(req, { allow: ['service'] });
+    let hosts;
+    try {
+      hosts = parseHostUsages(req.body);
+    } catch {
+      throw new InputError('The API usage is not valid');
+    }
+    o.usage.set(hosts);
+    res.status(204).end();
   });
 
   router.get('/findings', async (req, res) => {

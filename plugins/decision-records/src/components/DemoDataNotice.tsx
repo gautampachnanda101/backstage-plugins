@@ -10,7 +10,17 @@ import { Notice } from './ui';
 export function DemoDataNotice() {
   const api = useApi(decisionRecordsApiRef);
   const about = useAsync(() => api.about(), [api]);
-  if (about.value?.dataSource !== 'demo') return null;
+  const source = about.value?.dataSource;
+  if (source === 'mixed')
+    return (
+      <Notice kind="info">
+        Some of these figures are demo data: for the repositories read from
+        sample folders, the pull requests, approvals and review comments are
+        sample files. The other repositories are read live from the source
+        control provider.
+      </Notice>
+    );
+  if (source !== 'demo') return null;
   return (
     <Notice kind="info">
       Demo data: the pull requests, approvals and review comments behind these

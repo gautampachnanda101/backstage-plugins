@@ -1,3 +1,4 @@
+import type { HostUsage } from '@gautampachnanda101/plugin-decision-records-common';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import {
@@ -139,6 +140,29 @@ type ThreadsResult = {
   };
 };
 
+type HostCounts = {
+  requests: number;
+  failures: number;
+  rateLimit?: NonNullable<HostUsage['rateLimit']>;
+};
+
+/** Keeps the rate limit a response reports (`x-ratelimit-*`); a response without a usable one leaves the last alone. */
+function noteRateLimit(
+  counts: HostCounts,
+  headers: Record<string, unknown> | undefined,
+): void {
+  if (headers?.['x-ratelimit-limit'] === undefined) return;
+  const [limit, remaining, reset] = ['limit', 'remaining', 'reset'].map(k =>
+    Number(headers[`x-ratelimit-${k}`]),
+  );
+  if (![limit, remaining, reset].every(Number.isFinite)) return;
+  counts.rateLimit = {
+    limit,
+    remaining,
+    resetAt: new Date(reset * 1000).toISOString(),
+  };
+}
+
 type Client = { octokit: Octokit; secrets: string[]; authenticated: boolean };
 
 /**
@@ -151,6 +175,7 @@ export class GithubScmProvider implements ScmProvider {
   readonly type = 'github' as const;
   private readonly credentials: GithubCredentialsProvider;
   private readonly gates = new Map<string, HostGate>();
+  private readonly counts = new Map<string, HostCounts>();
 
   constructor(private readonly opts: GithubScmProviderOptions) {
     this.credentials =
@@ -646,10 +671,46 @@ export class GithubScmProvider implements ScmProvider {
       baseUrl: integration.config.apiBaseUrl,
     });
     const gate = this.gateOf(host);
+    const counts = this.countsOf(host);
     octokit.hook.wrap('request', async (request, options) =>
-      gate.run(async () => request(options)),
+      gate.run(async () => {
+        counts.requests++;
+        try {
+          const res = await request(options);
+          noteRateLimit(counts, res.headers);
+          return res;
+        } catch (e) {
+          counts.failures++;
+          noteRateLimit(
+            counts,
+            (e as { response?: { headers?: Record<string, unknown> } }).response
+              ?.headers,
+          );
+          throw e;
+        }
+      }),
     );
     return { octokit, secrets, authenticated: Boolean(token) };
+  }
+
+  /** What each host has been asked since the process started, and its last reported rate limit (SCM-ALL-14). */
+  usage(): HostUsage[] {
+    return [...this.counts].map(([host, c]) => ({
+      host,
+      requests: c.requests,
+      failures: c.failures,
+      ...this.gateOf(host).stats(),
+      ...(c.rateLimit ? { rateLimit: c.rateLimit } : {}),
+    }));
+  }
+
+  private countsOf(host: string): HostCounts {
+    let counts = this.counts.get(host);
+    if (!counts) {
+      counts = { requests: 0, failures: 0 };
+      this.counts.set(host, counts);
+    }
+    return counts;
   }
 
   private gateOf(host: string): HostGate {

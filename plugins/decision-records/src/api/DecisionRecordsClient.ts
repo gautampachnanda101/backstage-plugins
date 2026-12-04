@@ -13,6 +13,7 @@ import type {
   OrgUnit,
   RecordBody,
   About,
+  ScmUsage,
   Scoring,
 } from './types';
 
@@ -31,6 +32,7 @@ export interface DecisionRecordsApi {
   findings(): Promise<Findings>;
   scoring(): Promise<Scoring>;
   about(): Promise<About>;
+  scmUsage(): Promise<ScmUsage>;
 }
 
 /** Identifies an ADR or RFC. @public */
@@ -86,6 +88,10 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
 
   about() {
     return this.request<About>('/about');
+  }
+
+  scmUsage() {
+    return this.request<ScmUsage>('/scm-usage');
   }
 
   dashboard(unit?: string) {

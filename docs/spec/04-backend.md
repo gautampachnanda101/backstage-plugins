@@ -310,7 +310,9 @@ export interface AuthoringRequest {
 | GET               | `/lifecycles`                                                | auth                           | `kind?`                                                  | `Lifecycle[]`                                                                 |
 | POST, PUT, DELETE | `/lifecycles[/:id]`                                          | lifecycle.manage               | `Lifecycle`                                              | 201 / 200 / 204                                                               |
 | GET               | `/findings`                                                  | auth                           | none                                                     | `{ items: FindingDefinition[], fallback }`                                    |
-| GET               | `/about`                                                     | auth                           | none                                                     | `{ dataSource: 'demo' \| 'scm' }`                                             |
+| GET               | `/about`                                                     | auth                           | none                                                     | `{ dataSource: 'demo' \| 'scm' \| 'mixed' }`                                  |
+| GET               | `/scm-usage`                                                 | auth                           | none                                                     | `{ hosts: HostUsage[], updatedAt?: string }`                                  |
+| POST              | `/internal/scm-usage`                                        | service                        | `HostUsage[]` (at most 20)                               | `204`                                                                         |
 | GET               | `/metrics/scoring`                                           | metrics.read                   | none                                                     | `{ total: 100, items: ScoringItem[] }`                                        |
 | GET               | `/templates`                                                 | auth                           | `kind?`                                                  | `TemplateDefinition[]` (≤200)                                                 |
 | POST, PUT, DELETE | `/templates[/:id]`                                           | template.manage                | `TemplateDefinition`                                     | 201 / 200 / 204                                                               |
@@ -434,6 +436,8 @@ decisionRecords:
 - **BE-AUTH-NAME** MUST write a new record to the template's `naming.directory` with a file name from its `naming.pattern`, and derive the branch and the record id from that name.
 - **BE-CFG-4** MUST build its lifecycle and template registries with `registriesFromConfig` (COM-REG-1 … 3) and use the same registries for the REST API and for authoring.
 - **BE-CFG-3** MUST declare every key in `config.d.ts`, with `@visibility secret` on credentials and salts.
+- **BE-ABOUT-1** MUST answer `GET /about` with where the figures come from: `demo` when `dev.localRepos.enabled` is true and no repository is listed under `dev.localRepos.live`, `mixed` when some are, and `scm` otherwise (SCM-LOC-6).
+- **BE-USAGE-1** MUST accept the catalog module's API usage on `POST /internal/scm-usage` from service principals only, validate it (at most 20 hosts, non-negative integers, ISO times, no other fields kept), and keep the latest snapshot in memory; `GET /scm-usage` returns it with the time it was received. It is empty until the first scan and after a restart, and the next scan fills it again.
 
 ## Additional coverage tests
 
@@ -462,6 +466,8 @@ These tests cover MUST rules that the area test lists above do not.
 - [ ] **T-BE-COV-21** missing `privacy.identitySalt` → startup error naming the key (covers BE-CFG-1)
 - [ ] **T-BE-COV-22** production + classic token → one warn log with the documented text (covers BE-CFG-2)
 - [ ] **T-BE-COV-23** `config.d.ts` passes `backstage-cli config:check` and secrets carry `@visibility secret` (covers BE-CFG-3)
+- [ ] **T-BE-ABOUT-1** `/about` says `demo`, `mixed` or `scm` as the settings say (BE-ABOUT-1)
+- [ ] **T-BE-USAGE-1** a service can post usage and a user can read it; a user cannot post; bad bodies are refused; unknown fields are dropped; empty before the first post (BE-USAGE-1)
 
 ## Done when
 

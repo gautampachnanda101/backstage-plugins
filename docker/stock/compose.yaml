@@ -73,6 +73,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-decisions}
       APP_CONFIG_app_baseUrl: '"http://localhost:${DECISIONS_PORT:-7007}"'
       APP_CONFIG_backend_baseUrl: '"http://localhost:${DECISIONS_PORT:-7007}"'
+      # public example repositories read live from GitHub when a token is set (SCM-LOC-6); none otherwise
+      APP_CONFIG_decisionRecords_dev_localRepos_live: '${DECISIONS_LIVE_REPOS:-[]}'
       GITHUB_TOKEN:
     volumes:
       # The repository demo's checkouts (fictional acme repositories and public ADR/RFC repositories), and the demo

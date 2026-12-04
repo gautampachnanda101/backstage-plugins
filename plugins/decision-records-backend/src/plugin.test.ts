@@ -297,6 +297,33 @@ describe('decisionRecordsPlugin', () => {
     expect(r.body.markdown).toBe('# Local body');
   });
 
+  it('T-BE-ABOUT-1 says where the figures come from: demo, mixed (some repositories live) or scm', async () => {
+    const about = async (dev?: {
+      enabled: boolean;
+      root: string;
+      live?: string[];
+    }) => {
+      const { server } = await startTestBackend({
+        features: [
+          decisionRecordsPlugin,
+          mockServices.rootConfig.factory({
+            data: { decisionRecords: dev ? { dev: { localRepos: dev } } : {} },
+          }),
+        ],
+      });
+      return (
+        await request(server)
+          .get('/api/decision-records/about')
+          .set('Authorization', mockCredentials.user.header())
+      ).body.dataSource;
+    };
+    expect(await about()).toBe('scm');
+    expect(await about({ enabled: true, root: '/x' })).toBe('demo');
+    expect(
+      await about({ enabled: true, root: '/x', live: ['backstage/backstage'] }),
+    ).toBe('mixed');
+  });
+
   it('works with no orgs in config', async () => {
     const { server } = await startTestBackend({
       features: [

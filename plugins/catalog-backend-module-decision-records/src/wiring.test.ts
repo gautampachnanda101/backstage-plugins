@@ -248,6 +248,45 @@ describe('createDecisionRecordsCatalog', () => {
     });
   });
 
+  it('T-CAT-USAGE-1 after a scan the GitHub API usage goes to the decision-records backend with a service token, and a local scan sends nothing', async () => {
+    server.use(
+      http.get('https://api.github.com/repos/a/b', () =>
+        HttpResponse.json({ default_branch: 'main' }),
+      ),
+      http.get(
+        'https://api.github.com/repos/a/b/commits/main',
+        () => new HttpResponse('f'.repeat(40)),
+      ),
+    );
+    const d = deps();
+    const w = createDecisionRecordsCatalog(d);
+    await w.scan(
+      { repo: { scm: 'github', host: 'github.com', owner: 'a', name: 'b' } },
+      'b',
+      { previousHeadSha: 'f'.repeat(40), force: false },
+    );
+    const post = (d.fetch as jest.Mock).mock.calls.find(
+      ([url]) =>
+        url === 'http://backend/api/decision-records/internal/scm-usage',
+    );
+    expect(post[1].method).toBe('POST');
+    expect(post[1].headers.Authorization).toBe('Bearer service-token');
+    expect(JSON.parse(post[1].body)[0]).toMatchObject({
+      host: 'github.com',
+      requests: 2,
+    });
+    expect(d.auth.getPluginRequestToken).toHaveBeenCalledWith(
+      expect.objectContaining({ targetPluginId: 'decision-records' }),
+    );
+    // an organisation refresh sends it too (within 10 seconds it is not sent again)
+    await w.refreshOrgs();
+    expect(
+      (d.fetch as jest.Mock).mock.calls.filter(([u]) =>
+        String(u).endsWith('/internal/scm-usage'),
+      ),
+    ).toHaveLength(1);
+  });
+
   it('T-CAT-MOD-2 providers added through the extension point are used for scanning', async () => {
     const provider = {
       type: 'github',
@@ -304,6 +343,62 @@ describe('createDecisionRecordsCatalog', () => {
       expect(!out.skipped && out.records[0].entity.metadata.name).toBe(
         'arch-adr-0001',
       );
+    });
+
+    it('T-SCM-LOC-4 a repository listed under live is read from GitHub, while another one on the same host still comes from its folder', async () => {
+      server.use(
+        http.get('https://api.github.com/repos/acme/arch', () =>
+          HttpResponse.json({ message: 'Not Found' }, { status: 404 }),
+        ),
+      );
+      const d = local();
+      const w = createDecisionRecordsCatalog({
+        ...d,
+        config: baseConfig({
+          dev: {
+            localRepos: {
+              enabled: true,
+              root: '.',
+              outDir: './out',
+              live: ['acme/arch'],
+            },
+          },
+        }),
+      });
+      await expect(
+        w.scan(
+          {
+            repo: {
+              scm: 'github',
+              host: 'github.com',
+              owner: 'acme',
+              name: 'arch',
+            },
+          },
+          'arch',
+          { force: false },
+        ),
+      ).rejects.toThrow(/Not Found/);
+      mkdirSync(join(root, 'acme', 'other', 'docs', 'adr'), {
+        recursive: true,
+      });
+      writeFileSync(
+        join(root, 'acme', 'other', 'docs', 'adr', '0001-y.md'),
+        '---\nstatus: accepted\nowner: group:default/t\n---\n# Y\n\n## Context and Problem Statement\n\nLorem ipsum dolor sit amet consectetur.\n',
+      );
+      const out = await w.scan(
+        {
+          repo: {
+            scm: 'github',
+            host: 'github.com',
+            owner: 'acme',
+            name: 'other',
+          },
+        },
+        'other',
+        { force: false },
+      );
+      expect(out.skipped).toBe(false);
     });
 
     it('T-CAT-MOD-2 the local provider is never enabled in production: the repository is read from GitHub, not from the checkout', async () => {

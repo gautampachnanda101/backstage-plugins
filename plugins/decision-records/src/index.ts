@@ -24,5 +24,6 @@ export type {
   Scoring,
   ScoringItem,
   About,
+  ScmUsage,
   RecordBody,
 } from './api/types';

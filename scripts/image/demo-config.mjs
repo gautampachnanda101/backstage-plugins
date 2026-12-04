@@ -60,6 +60,17 @@ export function demoConfig(appConfig, techdocs) {
   };
 }
 
+/**
+ * The public example repositories (everything outside the made-up Acme organisation) as `owner/name`. With a GitHub
+ * token the demo reads these live instead of from sample files (SCM-LOC-6).
+ */
+export function liveRepos(appConfig) {
+  return (appConfig.decisionRecords?.discovery?.repos ?? [])
+    .map(r => (typeof r === 'string' ? r : r.url))
+    .map(url => new URL(url).pathname.replace(/^\/|\/$/g, ''))
+    .filter(slug => !slug.startsWith('acme/'));
+}
+
 /** Writes the demo configuration for the container to `outFile`. */
 export function writeDemoConfig(outFile) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');

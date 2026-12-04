@@ -26,6 +26,7 @@ export function makeApi(
     },
     scoring: async () => ({ total: 100, items: [] }),
     about: async () => ({ dataSource: 'scm' as const }),
+    scmUsage: async () => ({ hosts: [] }),
     ...over,
   };
 }

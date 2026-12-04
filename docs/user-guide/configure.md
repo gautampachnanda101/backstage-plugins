@@ -233,14 +233,15 @@ reads with. Give the App exactly one of `privateKey`, `privateKeyFile` or `signe
 
 For trying only. Backstage **ignores** these settings when it runs in production.
 
-| Setting                                    | What it does                                                                                   | Default            |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------ |
-| `decisionRecords.dev`                      | Groups development settings                                                                    |                    |
-| `decisionRecords.dev.localRepos`           | Groups the local folder settings                                                               |                    |
-| `decisionRecords.dev.localRepos.enabled`   | Read repositories from folders instead of GitHub                                               | `false`            |
-| `decisionRecords.dev.localRepos.root`      | The folder that holds `owner/name` folders, one per repository. Relative to `packages/backend` | `./fixtures/repos` |
-| `decisionRecords.dev.localRepos.outDir`    | Where a "proposed" pull request is written as files, instead of going to GitHub                | `./fixtures/out`   |
-| `decisionRecords.dev.localRepos.hostAlias` | The host name the folders pretend to be on, such as `github.com`                               | `github.com`       |
+| Setting                                    | What it does                                                                                                          | Default            |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `decisionRecords.dev`                      | Groups development settings                                                                                           |                    |
+| `decisionRecords.dev.localRepos`           | Groups the local folder settings                                                                                      |                    |
+| `decisionRecords.dev.localRepos.enabled`   | Read repositories from folders instead of GitHub                                                                      | `false`            |
+| `decisionRecords.dev.localRepos.root`      | The folder that holds `owner/name` folders, one per repository. Relative to `packages/backend`                        | `./fixtures/repos` |
+| `decisionRecords.dev.localRepos.outDir`    | Where a "proposed" pull request is written as files, instead of going to GitHub                                       | `./fixtures/out`   |
+| `decisionRecords.dev.localRepos.hostAlias` | The host name the folders pretend to be on, such as `github.com`                                                      | `github.com`       |
+| `decisionRecords.dev.localRepos.live`      | `owner/name` repositories that are read from GitHub even though `enabled` is true. The others still come from folders | none               |
 
 ## The organisation tree (`orgUnits`)
 

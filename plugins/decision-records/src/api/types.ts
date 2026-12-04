@@ -1,3 +1,5 @@
+import type { HostUsage } from '@gautampachnanda101/plugin-decision-records-common';
+
 /** API response shape: StatusCategory. @public */
 export type StatusCategory =
   | 'open'
@@ -126,5 +128,11 @@ export interface Scoring {
 
 /** Where git data comes from: `demo` is local checkouts and sample fixtures, not real reviews. @public */
 export interface About {
-  dataSource: 'demo' | 'scm';
+  dataSource: 'demo' | 'scm' | 'mixed';
+}
+
+/** What the source control hosts were asked since Backstage started, as the catalog module last reported it. @public */
+export interface ScmUsage {
+  hosts: HostUsage[];
+  updatedAt?: string;
 }

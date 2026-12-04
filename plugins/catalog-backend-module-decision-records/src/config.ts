@@ -117,6 +117,10 @@ const schema = z.object({
           root: z.string().default('./fixtures/repos'),
           outDir: z.string().default('./fixtures/out'),
           hostAlias: z.string().default('github.com'),
+          // repositories read from the real provider while the rest come from folders (SCM-LOC-6)
+          live: z
+            .array(z.string().regex(/^[^/\s]+\/[^/\s]+$/, 'must be owner/name'))
+            .default([]),
         })
         .default({}),
     })
@@ -159,6 +163,7 @@ export interface ModuleConfig {
     root: string;
     outDir: string;
     hostAlias: string;
+    live: string[];
   };
   orgRules: Array<{
     unit: string;

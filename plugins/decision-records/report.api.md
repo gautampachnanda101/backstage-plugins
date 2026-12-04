@@ -15,6 +15,7 @@ import { ExtensionInput } from '@backstage/frontend-plugin-api';
 import { FilterPredicate } from '@backstage/filter-predicates';
 import { HomePageWidgetBlueprintParams } from '@backstage/plugin-home-react/alpha';
 import { HomePageWidgetData } from '@backstage/plugin-home-react/alpha';
+import type { HostUsage } from '@gautampachnanda101/plugin-decision-records-common';
 import { IconElement } from '@backstage/frontend-plugin-api';
 import { JSX as JSX_2 } from 'react';
 import { JSXElementConstructor } from 'react';
@@ -27,7 +28,7 @@ import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 // @public
 export interface About {
   // (undocumented)
-  dataSource: 'demo' | 'scm';
+  dataSource: 'demo' | 'scm' | 'mixed';
 }
 
 // @public
@@ -115,6 +116,8 @@ export interface DecisionRecordsApi {
   recordBody(ref: RecordRef): Promise<RecordBody>;
   // (undocumented)
   recordHealth(ref: RecordRef): Promise<Health>;
+  // (undocumented)
+  scmUsage(): Promise<ScmUsage>;
   // (undocumented)
   scoring(): Promise<Scoring>;
 }
@@ -552,6 +555,14 @@ export interface RecordRef {
   name: string;
   // (undocumented)
   namespace: string;
+}
+
+// @public
+export interface ScmUsage {
+  // (undocumented)
+  hosts: HostUsage[];
+  // (undocumented)
+  updatedAt?: string;
 }
 
 // @public

@@ -34,3 +34,4 @@ export * from './diagrams';
 export * from './findings';
 export * from './registries';
 export * from './naming/filePattern';
+export * from './usage';

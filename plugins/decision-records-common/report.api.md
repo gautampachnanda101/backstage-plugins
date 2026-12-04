@@ -276,6 +276,28 @@ export type FindingText = Omit<FindingDefinition, 'code'>;
 // @public
 export function formatFileName(pattern: string, parts: FileNameParts): string;
 
+// @public
+export interface HostUsage {
+  // (undocumented)
+  circuitOpen: boolean;
+  // (undocumented)
+  failures: number;
+  // (undocumented)
+  host: string;
+  // (undocumented)
+  rateLimit?: {
+    limit: number;
+    remaining: number;
+    resetAt: string;
+  };
+  // (undocumented)
+  rateLimited: number;
+  // (undocumented)
+  requests: number;
+  // (undocumented)
+  retries: number;
+}
+
 // @public (undocumented)
 export function isAllowedTransition(
   lifecycle: Lifecycle,
@@ -421,6 +443,9 @@ export interface ParsedRecord {
   // (undocumented)
   warnings: ParseWarning[];
 }
+
+// @public
+export function parseHostUsages(input: unknown): HostUsage[];
 
 // @public (undocumented)
 export interface ParseInput {

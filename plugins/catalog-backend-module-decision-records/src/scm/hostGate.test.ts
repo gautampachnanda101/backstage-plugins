@@ -166,6 +166,48 @@ describe('HostGate', () => {
     expect(peak).toBe(2);
   });
 
+  it('T-SCM-ALL-14 counts retries and rate-limited responses, including one that is too long to wait for', async () => {
+    const { gate } = make({ maxWaitMs: 1000 });
+    expect(gate.stats()).toEqual({
+      retries: 0,
+      rateLimited: 0,
+      circuitOpen: false,
+    });
+    await gate.run(
+      jest
+        .fn()
+        .mockRejectedValueOnce(
+          new HttpError(429, { headers: { 'retry-after': '1' } }),
+        )
+        .mockRejectedValueOnce(new HttpError(503))
+        .mockResolvedValueOnce('ok'),
+    );
+    // a 429 and a 503 were retried; only the 429 was rate limited
+    expect(gate.stats()).toMatchObject({ retries: 2, rateLimited: 1 });
+    // a rate limit that asks for more than maxWaitMs is not retried, but it is counted
+    await expect(
+      gate.run(
+        jest
+          .fn()
+          .mockRejectedValue(
+            new HttpError(429, { headers: { 'retry-after': '3600' } }),
+          ),
+      ),
+    ).rejects.toThrow();
+    expect(gate.stats()).toMatchObject({ retries: 2, rateLimited: 2 });
+  });
+
+  it('T-SCM-ALL-14 says when the circuit is open, and when it has closed again', async () => {
+    const { gate, clock } = make({ maxRetries: 0 });
+    for (let i = 0; i < 5; i++)
+      await gate
+        .run(jest.fn().mockRejectedValue(new HttpError(500)))
+        .catch(() => {});
+    expect(gate.stats().circuitOpen).toBe(true);
+    clock.t += 61_000;
+    expect(gate.stats().circuitOpen).toBe(false);
+  });
+
   it('uses the shared per-host concurrency limit by default', () => {
     expect(() => new HostGate()).not.toThrow();
   });

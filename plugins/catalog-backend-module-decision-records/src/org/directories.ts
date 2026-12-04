@@ -44,7 +44,11 @@ export class HttpOrgDirectory implements OrgDirectory {
       token: () => Promise<string>;
       fetch: (
         url: string,
-        init: { headers: Record<string, string> },
+        init: {
+          headers: Record<string, string>;
+          method?: string;
+          body?: string;
+        },
       ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
     },
   ) {}

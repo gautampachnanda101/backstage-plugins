@@ -37,6 +37,7 @@ import { OrgRuleService } from './services/OrgRuleService';
 import { OrgUnitsClient } from './services/OrgUnitsClient';
 import { RecordBodyService } from './services/RecordBodyService';
 import { createBodyReader } from './services/bodyReader';
+import { ScmUsageStore } from './services/scmUsage';
 
 /**
  * Backend for the decision-records plugin: org units, templates, lifecycles and health and adoption metrics.
@@ -147,6 +148,8 @@ export const decisionRecordsPlugin = createBackendPlugin({
             ? {
                 root: resolvePath(dev.getString('root')),
                 hostAlias: dev.getOptionalString('hostAlias') ?? 'github.com',
+                // read from the real provider although the rest come from folders (SCM-LOC-6)
+                live: dev.getOptionalStringArray('live') ?? [],
               }
             : undefined;
         const bodies = new RecordBodyService(
@@ -181,7 +184,8 @@ export const decisionRecordsPlugin = createBackendPlugin({
             templates: registries.templates,
             authoring,
             findings,
-            dataSource: local ? 'demo' : 'scm',
+            usage: new ScmUsageStore(),
+            dataSource: dataSourceOf(local),
             scoring: { weights, staleProposalDays },
           }),
         );
@@ -309,4 +313,11 @@ function buildAuthoring(o: {
     recordUrl: (repo, branch, path) => fileUrl(repo, branch, path),
     now: () => new Date(),
   });
+}
+
+function dataSourceOf(
+  local: { live: string[] } | undefined,
+): 'demo' | 'scm' | 'mixed' {
+  if (!local) return 'scm';
+  return local.live.length ? 'mixed' : 'demo';
 }

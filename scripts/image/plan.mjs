@@ -65,3 +65,13 @@ export function stockBuildArgs(outDir, tag) {
     app,
   ];
 }
+
+/**
+ * The repositories the demo reads live (SCM-LOC-6): the public examples, when a GitHub token is set. Without a token
+ * (or with DECISIONS_LIVE=0) it stays on the sample files, so it needs no credentials.
+ */
+export function liveEnv(env, repos) {
+  return env.GITHUB_TOKEN && env.DECISIONS_LIVE !== '0' && repos.length
+    ? { DECISIONS_LIVE_REPOS: JSON.stringify(repos) }
+    : {};
+}

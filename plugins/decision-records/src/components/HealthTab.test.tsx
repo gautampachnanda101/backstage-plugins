@@ -176,4 +176,100 @@ describe('HealthTab', () => {
       await screen.findByText('The scoring rules are not available: down'),
     ).toBeInTheDocument();
   });
+
+  describe('source control API usage', () => {
+    const base = {
+      host: 'github.com',
+      requests: 120,
+      failures: 3,
+      retries: 2,
+      rateLimited: 1,
+      circuitOpen: false,
+    };
+    const stubs = {
+      healthPage: (async () => ({
+        unit: '__all__',
+        total: 0,
+        items: [],
+      })) as never,
+    };
+
+    it('T-FE-USAGE-1 shows what each host was asked and its remaining limit, as text', async () => {
+      const { container } = await renderWith(
+        <HealthTab />,
+        makeApi({
+          ...stubs,
+          scmUsage: async () => ({
+            updatedAt: '2026-12-04T12:00:00.000Z',
+            hosts: [
+              {
+                ...base,
+                rateLimit: {
+                  limit: 5000,
+                  remaining: 4000,
+                  resetAt: '2026-12-04T13:00:00.000Z',
+                },
+              },
+            ],
+          }),
+        }),
+      );
+      const table = await screen.findByRole('table', {
+        name: /source control api usage/i,
+      });
+      expect(table).toHaveTextContent('github.com');
+      expect(table).toHaveTextContent('120');
+      expect(table).toHaveTextContent('4000 of 5000');
+      expect(table).toHaveTextContent('Closed');
+      await expectNoA11yViolations(container);
+    });
+
+    it('T-FE-USAGE-1 says in words when a limit is nearly used up or a host is paused', async () => {
+      await renderWith(
+        <HealthTab />,
+        makeApi({
+          ...stubs,
+          scmUsage: async () => ({
+            hosts: [
+              {
+                ...base,
+                circuitOpen: true,
+                rateLimit: {
+                  limit: 5000,
+                  remaining: 100,
+                  resetAt: '2026-12-04T13:00:00.000Z',
+                },
+              },
+              { ...base, host: 'ghe.acme.io' },
+            ],
+          }),
+        }),
+      );
+      expect(await screen.findByText(/Paused/)).toBeInTheDocument();
+      expect(screen.getByText(/Nearly used up/)).toBeInTheDocument();
+      expect(screen.getByText('Not reported')).toBeInTheDocument();
+    });
+
+    it('T-FE-USAGE-1 explains when nothing has been sent yet', async () => {
+      await renderWith(<HealthTab />, makeApi(stubs));
+      expect(
+        await screen.findByText(/No source control calls reported yet/),
+      ).toBeInTheDocument();
+    });
+
+    it('T-FE-USAGE-1 reports when the usage cannot be loaded', async () => {
+      await renderWith(
+        <HealthTab />,
+        makeApi({
+          ...stubs,
+          scmUsage: async () => {
+            throw new Error('boom');
+          },
+        }),
+      );
+      expect(
+        await screen.findByText(/API usage is not available: boom/),
+      ).toBeInTheDocument();
+    });
+  });
 });

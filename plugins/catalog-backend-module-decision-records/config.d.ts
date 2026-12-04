@@ -104,6 +104,8 @@ export interface Config {
         root?: string;
         outDir?: string;
         hostAlias?: string;
+        /** `owner/name` repositories read from the real provider while the rest come from folders */
+        live?: string[];
       };
     };
     /** Org units defined in config (merged with those managed in the UI). */

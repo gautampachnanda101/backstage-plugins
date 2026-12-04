@@ -30,6 +30,22 @@ You sign in as a guest. Open **Decisions** in the sidebar. You will see:
 
 The first read of the records takes a minute or two. The page fills in as it goes.
 
+By default everything is sample data, so the demo needs no credentials. To see **real GitHub data**, start it with a
+token. The public example repositories (Backstage, MADR and the others) are then read live, with real pull
+requests, approvals and review comments, and the made-up Acme repositories stay on sample files. A page notice says
+which is which:
+
+```sh
+GITHUB_TOKEN=$(gh auth token) yarn docker:demo
+```
+
+Use a read-only token, as in [Connect your real repositories](connect-github.md). Set `DECISIONS_LIVE=0` to keep
+sample data even with a token.
+
+The **Health** tab has a **Source control API usage** panel. It shows, for each host, how many calls Backstage made,
+how many failed or were retried, whether GitHub told it to slow down, and how much of the rate limit is left. Without a
+token it says no calls have been made yet, because sample files make none.
+
 To stop it and clear its database:
 
 ```sh

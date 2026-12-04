@@ -47,6 +47,8 @@ export class HostGate {
   private readonly sleep: (ms: number) => Promise<void>;
   private failures = 0;
   private openUntil = 0;
+  private retried = 0;
+  private limited = 0;
 
   constructor(opts: HostGateOptions = {}) {
     this.limit = pLimit(opts.concurrency ?? LIMITS.perHostConcurrency);
@@ -67,15 +69,26 @@ export class HostGate {
           this.failures = 0;
           return out;
         } catch (e) {
+          if (isRateLimited(e as HttpLikeError)) this.limited++;
           const wait = this.waitFor(e, attempt);
           if (wait === undefined) {
             if (isServerFailure(e)) this.recordFailure();
             throw e;
           }
+          this.retried++;
           await this.sleep(wait);
         }
       }
     });
+  }
+
+  /** What this host has made the gate do since the process started (SCM-ALL-14). */
+  stats(): { retries: number; rateLimited: number; circuitOpen: boolean } {
+    return {
+      retries: this.retried,
+      rateLimited: this.limited,
+      circuitOpen: this.now() < this.openUntil,
+    };
   }
 
   private recordFailure(): void {
@@ -92,12 +105,7 @@ export class HostGate {
     const err = e as HttpLikeError;
     const headers = err.response?.headers ?? {};
     const backoff = BASE_BACKOFF_MS * 2 ** attempt;
-    const limited =
-      err.status === 429 ||
-      (err.status === 403 &&
-        (headers['retry-after'] !== undefined ||
-          headers['x-ratelimit-remaining'] === '0'));
-    if (limited) {
+    if (isRateLimited(err)) {
       const wait = this.hinted(headers) ?? backoff;
       return wait > this.maxWaitMs ? undefined : wait;
     }
@@ -122,4 +130,15 @@ export class HostGate {
 function isServerFailure(e: unknown): boolean {
   const status = (e as HttpLikeError).status;
   return status === undefined || status >= 500;
+}
+
+/** A 429, or a 403 that carries a rate-limit header: the host is asking us to slow down. */
+function isRateLimited(err: HttpLikeError): boolean {
+  const headers = err.response?.headers ?? {};
+  return (
+    err.status === 429 ||
+    (err.status === 403 &&
+      (headers['retry-after'] !== undefined ||
+        headers['x-ratelimit-remaining'] === '0'))
+  );
 }

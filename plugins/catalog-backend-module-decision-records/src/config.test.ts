@@ -25,6 +25,7 @@ describe('readModuleConfig', () => {
         root: './fixtures/repos',
         outDir: './fixtures/out',
         hostAlias: 'github.com',
+        live: [],
       },
       appDefaults: {
         authoring: { mode: 'pr', target: 'ask' },
@@ -112,6 +113,7 @@ describe('readModuleConfig', () => {
             root: './.demo/repos',
             outDir: './.demo/out',
             hostAlias: 'git.acme.io',
+            live: ['backstage/backstage', 'adr/madr'],
           },
         },
         orgRules: [{ unit: 'fin', kind: 'github-topic', value: 'fin' }],
@@ -151,9 +153,22 @@ describe('readModuleConfig', () => {
       root: './.demo/repos',
       outDir: './.demo/out',
       hostAlias: 'git.acme.io',
+      live: ['backstage/backstage', 'adr/madr'],
     });
     expect(c.orgRules).toHaveLength(1);
     expect(c.lifecycles).toHaveLength(1);
+  });
+
+  it('T-SCM-LOC-4 no repository is read live unless some are listed, and a name must be owner/name', () => {
+    expect(readModuleConfig(reader(minimal)).localRepos.live).toEqual([]);
+    expect(() =>
+      readModuleConfig(
+        reader({
+          ...minimal,
+          dev: { localRepos: { enabled: true, live: ['not-a-repo'] } },
+        }),
+      ),
+    ).toThrow(InputError);
   });
 
   it('T-CAT-DISC-1 fails fast when the identity salt is missing or too short', () => {

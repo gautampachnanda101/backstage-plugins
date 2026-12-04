@@ -12,6 +12,18 @@ describe('DemoDataNotice', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('T-FE-DEMO-1 says which part is live when only some repositories are read from the source control provider, and passes axe', async () => {
+    const { container } = await renderWith(
+      <DemoDataNotice />,
+      makeApi({ about: async () => ({ dataSource: 'mixed' }) }),
+    );
+    expect(
+      await screen.findByText(/Some of these figures are demo data/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/read live/)).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
   it('says nothing for real source control data, or when the answer is not available', async () => {
     const real = await renderWith(<DemoDataNotice />, makeApi());
     await new Promise(r => setTimeout(r, 20));

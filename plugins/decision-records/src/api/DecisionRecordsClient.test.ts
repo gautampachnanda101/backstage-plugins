@@ -97,6 +97,11 @@ describe('DecisionRecordsClient', () => {
     expect((b.fetch.mock.calls[0] as unknown[])[0]).toBe(
       'http://be/api/decision-records/about',
     );
+    const c = setup({ body: { hosts: [] } });
+    expect(await c.client.scmUsage()).toEqual({ hosts: [] });
+    expect((c.fetch.mock.calls[0] as unknown[])[0]).toBe(
+      'http://be/api/decision-records/scm-usage',
+    );
   });
 
   it('lists org units from the decisions backend', async () => {

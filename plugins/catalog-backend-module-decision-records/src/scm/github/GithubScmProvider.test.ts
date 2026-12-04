@@ -147,6 +147,92 @@ describe('GithubScmProvider', () => {
     await expect(make().getHeadSha(repo)).resolves.toBe('a'.repeat(40));
   });
 
+  it('T-SCM-ALL-14 counts requests and keeps the rate limit GitHub reports, on a success and on an error', async () => {
+    const p = make();
+    expect(p.usage()).toEqual([]);
+    server.use(
+      http.get(
+        `${API}/repos/acme/arch/commits/main`,
+        () =>
+          new HttpResponse('a'.repeat(40), {
+            headers: {
+              'x-ratelimit-limit': '5000',
+              'x-ratelimit-remaining': '4990',
+              'x-ratelimit-reset': '1796400000',
+            },
+          }),
+      ),
+      http.get(`${API}/repos/acme/arch`, () =>
+        HttpResponse.json(
+          { message: 'Not Found' },
+          {
+            status: 404,
+            headers: {
+              'x-ratelimit-limit': '5000',
+              'x-ratelimit-remaining': '4989',
+              'x-ratelimit-reset': '1796400000',
+            },
+          },
+        ),
+      ),
+    );
+    await p.getHeadSha(repo);
+    expect(p.usage()).toEqual([
+      {
+        host: 'github.com',
+        requests: 1,
+        failures: 0,
+        retries: 0,
+        rateLimited: 0,
+        circuitOpen: false,
+        rateLimit: {
+          limit: 5000,
+          remaining: 4990,
+          resetAt: '2026-12-04T16:00:00.000Z',
+        },
+      },
+    ]);
+    await p.getRepoMetadata({ ...repo, defaultBranch: 'main' }).catch(() => {});
+    expect(p.usage()[0]).toMatchObject({
+      requests: 2,
+      failures: 1,
+      rateLimit: { remaining: 4989 },
+    });
+    // nothing secret is in what is reported
+    expect(JSON.stringify(p.usage())).not.toContain(TOKEN);
+  });
+
+  it('T-SCM-ALL-14 a response without rate-limit headers leaves the last known limit alone and reports none when there never was one', async () => {
+    server.use(
+      http.get(
+        `${API}/repos/acme/arch/commits/main`,
+        () => new HttpResponse('b'.repeat(40)),
+      ),
+    );
+    const p = make();
+    await p.getHeadSha(repo);
+    expect(p.usage()[0].rateLimit).toBeUndefined();
+    // a header that is not a number is ignored too, and a network error is counted as a failed request
+    server.use(
+      http.get(
+        `${API}/repos/acme/arch/commits/main`,
+        () =>
+          new HttpResponse('c'.repeat(40), {
+            headers: { 'x-ratelimit-limit': '5000' },
+          }),
+      ),
+    );
+    await p.getHeadSha(repo);
+    expect(p.usage()[0].rateLimit).toBeUndefined();
+    server.use(
+      http.get(`${API}/repos/acme/arch/commits/main`, () =>
+        HttpResponse.error(),
+      ),
+    );
+    await p.getHeadSha(repo).catch(() => {});
+    expect(p.usage()[0].failures).toBeGreaterThan(0);
+  });
+
   it('T-SCM-GH-1 looks the default branch up when the reference does not carry it', async () => {
     server.use(
       http.get(`${API}/repos/acme/arch`, () =>
