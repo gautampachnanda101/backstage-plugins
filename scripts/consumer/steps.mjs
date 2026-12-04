@@ -69,3 +69,19 @@ export function extraGuides(names) {
       return EXTRAS[n];
     });
 }
+
+/** The npm scope of our packages. A test compares it with every plugin's package.json, so a rename cannot drift. */
+export const NPM_SCOPE = 'gpachnanda';
+
+/**
+ * The .yarnrc.yml for a pre-release run: our scope comes from the throw-away registry, everything else from the
+ * default one. The stock file may already set a minimum package age. Packages published seconds ago are younger
+ * than that, so it is lowered for this run only.
+ */
+export function registryRc(stock, registry) {
+  const host = new URL(registry).hostname;
+  const lowered = /^npmMinimalAgeGate:/m.test(stock)
+    ? stock.replace(/^npmMinimalAgeGate:.*$/m, 'npmMinimalAgeGate: 0')
+    : `${stock}\nnpmMinimalAgeGate: 0\n`;
+  return `${lowered}\nunsafeHttpWhitelist:\n  - ${host}\nnpmScopes:\n  ${NPM_SCOPE}:\n    npmRegistryServer: "${registry}"\n`;
+}
