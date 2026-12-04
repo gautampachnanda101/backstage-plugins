@@ -1,0 +1,236 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { parse } from 'yaml';
+import { builderArgs, stockBuildArgs } from './plan.mjs';
+
+const compose = parse(
+  readFileSync(
+    new URL('../../docker/stock/compose.yaml', import.meta.url),
+    'utf8',
+  ),
+);
+
+test('T-TST-IMG-1 the image is built with the Dockerfile that create-app generated, from the generated app only', () => {
+  const args = stockBuildArgs('/work/out', 'decisions-stock:test');
+  assert.equal(
+    args[args.indexOf('-f') + 1],
+    '/work/out/app/packages/backend/Dockerfile',
+  );
+  assert.equal(
+    args.at(-1),
+    '/work/out/app',
+    'the build context is the generated app, not this repository',
+  );
+  assert.equal(args[args.indexOf('-t') + 1], 'decisions-stock:test');
+});
+
+test('T-TST-IMG-1 nothing from plugins/ goes into the builder, and the packages come from the registry', () => {
+  const args = builderArgs({
+    outDir: '/work/out',
+    registry: 'http://host.docker.internal:4873',
+    image: 'b:1',
+  });
+  const text = args.join(' ');
+  assert.doesNotMatch(text, /plugins\//);
+  assert.match(text, /CONSUMER_REGISTRY=http:\/\/host\.docker\.internal:4873/);
+  assert.ok(
+    args.includes('/work/out:/out'),
+    'the generated app is handed back through /out',
+  );
+});
+
+test('T-TST-IMG-1 without a registry the builder uses npmjs.com', () => {
+  const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b:1' });
+  assert.doesNotMatch(args.join(' '), /CONSUMER_REGISTRY/);
+});
+
+test('T-TST-IMG-2 compose has Postgres with a health check, an app that waits for it, a configurable port, and read-only samples', () => {
+  const { postgres, app } = compose.services;
+  assert.ok(postgres.healthcheck, 'postgres health check');
+  assert.equal(app.depends_on.postgres.condition, 'service_healthy');
+  assert.ok(
+    app.ports.some(p => String(p).includes('${DECISIONS_PORT:-7007}:7007')),
+  );
+  const samples = app.volumes.find(v => String(v).includes('/data/repos'));
+  assert.ok(samples?.endsWith(':ro'), 'sample records are mounted read-only');
+});
+
+test('T-TST-IMG-2 the demo and real use run the same image, only configuration differs', () => {
+  assert.equal(
+    compose.services.app.image,
+    '${DECISIONS_IMAGE:-decisions-stock:local}',
+  );
+  assert.equal(compose.services.app.build, undefined);
+});
+
+test('T-TST-IMG-2 a variable that is not set is passed through unset, never as an empty string (Backstage rejects "")', () => {
+  const env = compose.services.app.environment;
+  assert.ok(
+    'GITHUB_TOKEN' in env,
+    'GITHUB_TOKEN is passed through when the host sets it',
+  );
+  assert.equal(env.GITHUB_TOKEN, null);
+});
+
+test('T-TST-IMG-5 the demo configuration comes from the repository demo app: its organisation tree, repositories and rules, with only the folders changed for the container', async () => {
+  const { demoConfig } = await import('./demo-config.mjs');
+  const out = demoConfig(
+    {
+      app: {
+        title: 'not copied',
+        extensions: [{ 'home-page-widget:home/random-joke': false }],
+      },
+      catalog: {
+        rules: [{ allow: ['Component', 'ADR'] }],
+        locations: [{ type: 'file', target: '../../examples/examples.yaml' }],
+      },
+      orgUnits: { units: [{ id: 'acme', name: 'Acme', type: 'org' }] },
+      decisionRecords: {
+        privacy: { identitySalt: 'demo' },
+        discovery: { repos: ['https://github.com/acme/architecture'] },
+        dev: {
+          localRepos: {
+            enabled: true,
+            root: '../../.demo/repos',
+            outDir: '../../.demo/pull-requests',
+            hostAlias: 'github.com',
+          },
+        },
+      },
+    },
+    {
+      builder: 'external',
+      publisher: { type: 'local', local: { publishDirectory: '../../x' } },
+    },
+  );
+  assert.deepEqual(Object.keys(out).sort(), [
+    'app',
+    'catalog',
+    'decisionRecords',
+    'orgUnits',
+    'techdocs',
+  ]);
+  // the same example entities as the demo app, from the folder mounted into the container, so that records
+  // resolve their `decision-for` references (the systems, components and users), and the same kinds are allowed
+  assert.deepEqual(out.catalog, {
+    rules: [{ allow: ['Component', 'ADR'] }],
+    locations: [{ type: 'file', target: '/data/examples/examples.yaml' }],
+  });
+  // TechDocs are the pre-built pages of the examples, so Docs pages are not empty and nothing is built
+  assert.equal(out.techdocs.builder, 'external');
+  assert.equal(
+    out.techdocs.publisher.local.publishDirectory,
+    '/data/examples/techdocs-site',
+  );
+  // CNV-APP-1: the demo does not load the widget that calls a third-party web service
+  assert.deepEqual(out.app.extensions, [
+    { 'home-page-widget:home/random-joke': false },
+  ]);
+  assert.equal(out.orgUnits.units[0].id, 'acme');
+  assert.deepEqual(out.decisionRecords.discovery.repos, [
+    'https://github.com/acme/architecture',
+  ]);
+  assert.deepEqual(out.decisionRecords.dev.localRepos, {
+    enabled: true,
+    root: '/data/repos',
+    outDir: '/tmp/pull-requests',
+    hostAlias: 'github.com',
+  });
+});
+
+test('T-TST-IMG-5 a repository demo app without decision records is refused, not silently emptied', async () => {
+  const { demoConfig } = await import('./demo-config.mjs');
+  assert.throws(() => demoConfig({ app: {} }), /decisionRecords/);
+});
+
+test('T-TST-IMG-6 the demo has Vault, a setup job the app waits for, and a signer that carries no private key', () => {
+  const { vault, 'vault-setup': setup, app } = compose.services;
+  assert.match(
+    vault.image,
+    /^hashicorp\/vault:\d+\.\d+/,
+    'a pinned image, never latest',
+  );
+  assert.ok(vault.healthcheck, 'vault health check');
+  assert.equal(setup.depends_on.vault.condition, 'service_healthy');
+  assert.equal(
+    app.depends_on['vault-setup'].condition,
+    'service_completed_successfully',
+  );
+  const authoring = JSON.parse(
+    app.environment.APP_CONFIG_decisionRecords_authoring_github_app,
+  );
+  assert.equal(authoring.signer.type, 'vault-transit');
+  assert.equal(authoring.signer.keyName, 'github-app');
+  assert.doesNotMatch(JSON.stringify(authoring), /BEGIN|privateKey/);
+});
+
+test('T-TST-IMG-7 the signer token may sign with one key and do nothing else', () => {
+  const script = readFileSync(
+    new URL('../../docker/stock/vault-setup.sh', import.meta.url),
+    'utf8',
+  );
+  const policy =
+    script.match(
+      /vault policy write backstage-signer - <<'EOF'\n([\s\S]*?)\nEOF/,
+    )?.[1] ?? '';
+  const paths = [...policy.matchAll(/path "([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(paths, ['transit/sign/github-app/*']);
+  assert.match(policy, /capabilities = \["update"\]/);
+  assert.doesNotMatch(policy, /read|list|delete|sudo|export/);
+  assert.match(
+    script,
+    /-no-default-policy/,
+    'no default policy that could read other things',
+  );
+});
+
+test('T-TST-IMG-9 the image builder asks for the Tech Insights steps, and the consumer test does not', async () => {
+  const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b:1' });
+  assert.ok(args.includes('CONSUMER_EXTRAS=tech-insights'));
+  const { extraGuides } = await import('../consumer/steps.mjs');
+  assert.deepEqual(extraGuides(undefined), []);
+  assert.deepEqual(extraGuides(''), []);
+  assert.deepEqual(extraGuides('tech-insights'), [
+    'docs/user-guide/tech-insights.md',
+  ]);
+  assert.throws(() => extraGuides('nope'), /unknown extra "nope"/);
+});
+
+test('T-TST-IMG-9 the Tech Insights guide page has steps that install and switch the plugins on', async () => {
+  const { extractSteps } = await import('../consumer/steps.mjs');
+  const steps = extractSteps(
+    readFileSync(
+      new URL('../../docs/user-guide/tech-insights.md', import.meta.url),
+      'utf8',
+    ),
+  );
+  const shell = steps
+    .filter(s => s.type === 'sh')
+    .map(s => s.code)
+    .join('\n');
+  for (const pkg of [
+    '@backstage-community/plugin-tech-insights-backend',
+    '@backstage-community/plugin-tech-insights-backend-module-jsonfc',
+    '@gautampachnanda101/plugin-tech-insights-backend-module-decision-records',
+    '@backstage-community/plugin-tech-insights',
+  ])
+    assert.match(shell, new RegExp(`${pkg}(@|\\s|$)`));
+  const edits = steps.filter(s => s.type !== 'sh');
+  assert.ok(edits.some(e => e.file === 'packages/backend/src/index.ts'));
+  assert.ok(edits.some(e => e.file === 'app-config.local.yaml'));
+});
+
+test('T-TST-IMG-9 the demo configuration carries the techInsights section of the demo app', async () => {
+  const { demoConfig } = await import('./demo-config.mjs');
+  const techInsights = { factRetrievers: { decisionRecordsFactRetriever: {} } };
+  const out = demoConfig(
+    { decisionRecords: { privacy: {} }, techInsights },
+    undefined,
+  );
+  assert.deepEqual(out.techInsights, techInsights);
+  assert.equal(
+    demoConfig({ decisionRecords: { privacy: {} } }).techInsights,
+    undefined,
+  );
+});

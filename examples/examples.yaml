@@ -59,6 +59,7 @@ spec:
     owner: group:default/payments,
     system: payments,
     providesApis: [payments-api, ledger-events],
+    dependsOn: [component:default/ledger-service],
   }
 ---
 apiVersion: backstage.io/v1alpha1
@@ -75,6 +76,7 @@ spec:
     lifecycle: production,
     owner: group:default/payments,
     system: payments,
+    dependsOn: [resource:default/ledger-db],
   }
 ---
 apiVersion: backstage.io/v1alpha1
@@ -298,3 +300,15 @@ spec:
             - { in: path, name: apiKey, required: true, schema: { type: string } }
           responses:
             '200': { description: The limit }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  { name: ledger-db, description: The PostgreSQL database behind the ledger }
+spec: { type: database, owner: group:default/payments, system: payments }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  { name: event-bus, description: The Kafka cluster that carries domain events }
+spec: { type: message-broker, owner: group:default/infra, system: edge }

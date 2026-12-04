@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+/*
+ * yarn docker:build | docker:demo | docker:down (TST-IMG-1, TST-IMG-2, TST-IMG-4).
+ *   build  builds the stock Backstage image with our plugins in it
+ *   demo   build, then start it with Postgres and the sample records, and run the smoke checks
+ *   down   stop the demo and remove its database
+ * Needs Docker and internet access. DECISIONS_PORT (default 7007) is where you open it.
+ */
+import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:net';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { REGISTRY, publishToRegistry } from '../consumer/registry.mjs';
+import { smoke } from '../consumer/smoke.mjs';
+import { writeDemoConfig } from './demo-config.mjs';
+import { builderArgs, stockBuildArgs } from './plan.mjs';
+
+const command = process.argv[2];
+const port = Number(process.env.DECISIONS_PORT ?? 7007);
+const tag = process.env.DECISIONS_IMAGE ?? 'decisions-stock:local';
+const outDir = resolve('.docker-app');
+const consumer = ['compose', '-f', 'docker/consumer/compose.yaml'];
+const stock = ['compose', '-f', 'docker/stock/compose.yaml'];
+
+const run = (cmd, args, env = {}) => {
+  const r = spawnSync(cmd, args, {
+    stdio: 'inherit',
+    env: { ...process.env, ...env },
+  });
+  if (r.status !== 0)
+    throw new Error(
+      `${cmd} ${args.slice(0, 4).join(' ')} failed with ${r.status}`,
+    );
+};
+
+const portIsFree = p =>
+  new Promise(done => {
+    const s = createServer()
+      .once('error', () => done(false))
+      .once('listening', () => s.close(() => done(true)))
+      .listen(p, '0.0.0.0');
+  });
+
+/** The repository demo's checkouts: the fictional acme repositories and public ADR/RFC repositories. */
+function ensureDemoRepos() {
+  if (!existsSync('.demo/repos/acme')) {
+    console.log('Preparing the demo repositories (yarn demo:prepare) ...');
+    run('node', ['.yarn/releases/yarn-4.19.0.cjs', 'demo:prepare']);
+  }
+}
+
+async function build() {
+  ensureDemoRepos();
+  writeDemoConfig(join(outDir, 'demo-config.yaml'));
+  run('node', ['.yarn/releases/yarn-4.19.0.cjs', 'build:all']);
+  run('docker', [...consumer, 'up', '-d', '--wait', 'verdaccio']);
+  try {
+    await publishToRegistry(run);
+    run('docker', [
+      'build',
+      '-f',
+      'docker/consumer/Dockerfile',
+      '-t',
+      'decisions-builder:local',
+      '.',
+    ]);
+    run(
+      'docker',
+      builderArgs({
+        outDir,
+        registry: REGISTRY.replace('localhost', 'host.docker.internal'),
+        image: 'decisions-builder:local',
+      }),
+    );
+    run('docker', stockBuildArgs(outDir, tag));
+  } finally {
+    spawnSync('docker', [...consumer, 'down', '-v'], { stdio: 'inherit' });
+  }
+  console.log(`\n✓ built ${tag} with Backstage's own Dockerfile`);
+}
+
+if (!['build', 'demo', 'down'].includes(command)) {
+  console.error('usage: docker:build | docker:demo | docker:down');
+  process.exit(2);
+}
+if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
+  console.error(
+    'Docker is not running or not installed. Start Docker Desktop (or the Docker daemon) and try again.',
+  );
+  process.exit(2);
+}
+
+try {
+  if (command === 'down') {
+    run('docker', [...stock, 'down', '-v']);
+  } else {
+    // a demo that is still running from last time would hold the port: clear it first, so the command can be repeated
+    if (command === 'demo') run('docker', [...stock, 'down', '-v']);
+    if (command === 'demo' && !(await portIsFree(port))) {
+      console.error(
+        `Port ${port} is already in use. Stop what is using it, or pick another: DECISIONS_PORT=7100 yarn docker:demo`,
+      );
+      process.exit(2);
+    }
+    await build();
+    if (command === 'demo') {
+      // a fresh database: Backstage remembers when it last scanned, so an old one would show the old records
+      run('docker', [...stock, 'down', '-v']);
+      run('docker', [...stock, 'up', '-d'], {
+        DECISIONS_PORT: String(port),
+        DECISIONS_IMAGE: tag,
+      });
+      process.env.CONSUMER_FRONTEND = `http://localhost:${port}`;
+      process.env.CONSUMER_BACKEND = `http://localhost:${port}`;
+      await smoke({ sample: 'gRPC', rich: true });
+      run('node', ['scripts/image/vault-check.mjs'], {
+        VAULT_PORT: process.env.VAULT_PORT ?? '8200',
+      });
+      console.log(
+        `\n✓ the demo is running: open http://localhost:${port}\n  stop it with: yarn docker:down`,
+      );
+    }
+  }
+} catch (e) {
+  console.error(`\n✗ ${e.message}`);
+  if (command === 'demo')
+    spawnSync('docker', [...stock, 'logs', '--tail', '80', 'app'], {
+      stdio: 'inherit',
+    });
+  process.exit(1);
+}

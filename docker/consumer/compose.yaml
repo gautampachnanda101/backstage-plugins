@@ -1,0 +1,46 @@
+# yarn test:consumer starts this. Verdaccio holds the packages built from this checkout, Postgres is the
+# database the app uses, and `app` is a fresh Backstage app that installs them through the user guide.
+name: decisions-consumer
+services:
+  verdaccio:
+    image: verdaccio/verdaccio:5
+    ports: ['4873:4873']
+    volumes:
+      - ./verdaccio.yaml:/verdaccio/conf/config.yaml:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4873/-/ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: consumer
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build:
+      context: ../..
+      dockerfile: docker/consumer/Dockerfile
+    depends_on:
+      verdaccio: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    # Host ports are 13000 and 17007 so the test does not collide with a Backstage you already have running
+    ports:
+      [
+        '${CONSUMER_FRONTEND_PORT:-13000}:${CONSUMER_FRONTEND_PORT:-13000}',
+        '${CONSUMER_BACKEND_PORT:-17007}:7007',
+      ]
+    environment:
+      CONSUMER_REGISTRY: http://verdaccio:4873
+      # The database is not a step of the guide, so it is set here, through Backstage's own APP_CONFIG_ variables
+      APP_CONFIG_backend_database_client: '"pg"'
+      APP_CONFIG_backend_database_connection: '{"host":"postgres","port":5432,"user":"postgres","password":"consumer"}'
+      APP_CONFIG_app_baseUrl: '"http://localhost:${CONSUMER_FRONTEND_PORT:-13000}"'
+      APP_CONFIG_backend_baseUrl: '"http://localhost:${CONSUMER_BACKEND_PORT:-17007}"'
+      APP_CONFIG_backend_cors_origin: '"http://localhost:${CONSUMER_FRONTEND_PORT:-13000}"'
+      APP_CONFIG_app_listen: '{"host":"0.0.0.0"}'
+      APP_CONFIG_backend_listen: '{"host":"0.0.0.0","port":7007}'

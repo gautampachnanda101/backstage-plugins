@@ -1,0 +1,84 @@
+# The ready-to-run setup (TST-IMG-2): the stock Backstage image with our plugins, and Postgres.
+# `yarn docker:demo` builds the image and starts this. Real use is described in docs/user-guide/docker.md.
+name: decisions-stock
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-decisions}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  # HashiCorp Vault in dev mode (TST-IMG-5): holds the GitHub App key and signs with it, so Backstage never has the key
+  vault:
+    image: hashicorp/vault:1.18
+    cap_add: [IPC_LOCK]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_ROOT_TOKEN:-demo-root-token}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+      VAULT_ADDR: http://127.0.0.1:8200
+    ports:
+      - '${VAULT_PORT:-8200}:8200'
+    healthcheck:
+      test: ['CMD', 'vault', 'status']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  vault-setup:
+    image: hashicorp/vault:1.18
+    depends_on:
+      vault:
+        condition: service_healthy
+    restart: 'no'
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_ROOT_TOKEN:-demo-root-token}
+      SIGNER_TOKEN: ${VAULT_SIGNER_TOKEN:-demo-signer-token}
+    volumes:
+      - ./vault-setup.sh:/setup.sh:ro
+    entrypoint: ['sh', '/setup.sh']
+  app:
+    image: ${DECISIONS_IMAGE:-decisions-stock:local}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vault-setup:
+        condition: service_completed_successfully
+    ports:
+      - '${DECISIONS_PORT:-7007}:7007'
+    # Backstage's own start command, plus the file that the install guide wrote its settings to
+    command:
+      - node
+      - packages/backend
+      - --config
+      - app-config.yaml
+      - --config
+      - app-config.production.yaml
+      - --config
+      - app-config.local.yaml
+      - --config
+      - app-config.demo.yaml
+    environment:
+      # development lets the guest sign-in work. For real use set production and a real sign-in provider.
+      NODE_ENV: ${DECISIONS_MODE:-development}
+      # Pull requests are opened by a dedicated GitHub App whose key stays in Vault: Vault signs, Backstage never has the key
+      APP_CONFIG_decisionRecords_authoring_github_app: '{"appId":"1","installationId":1,"signer":{"type":"vault-transit","address":"http://vault:8200","keyName":"github-app","token":"${VAULT_SIGNER_TOKEN:-demo-signer-token}"}}'
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: '5432'
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-decisions}
+      APP_CONFIG_app_baseUrl: '"http://localhost:${DECISIONS_PORT:-7007}"'
+      APP_CONFIG_backend_baseUrl: '"http://localhost:${DECISIONS_PORT:-7007}"'
+      GITHUB_TOKEN:
+    volumes:
+      # The repository demo's checkouts (fictional acme repositories and public ADR/RFC repositories), and the demo
+      # settings that yarn docker:build makes from app-config.yaml: the organisation tree, repositories and rules
+      - ${DECISIONS_SAMPLES:-../../.demo/repos}:/data/repos:ro
+      - ${DECISIONS_EXAMPLES:-../../examples}:/data/examples:ro
+      - ${DECISIONS_DEMO_CONFIG:-../../.docker-app/demo-config.yaml}:/app/app-config.demo.yaml:ro
+volumes:
+  pgdata: {}

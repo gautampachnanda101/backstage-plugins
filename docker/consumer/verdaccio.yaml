@@ -1,0 +1,19 @@
+# A throw-away npm registry for the consumer test (TST-REL-1). Our packages are published here and nowhere else;
+# every other package is fetched from npmjs.com through the uplink.
+storage: /verdaccio/storage
+auth:
+  htpasswd:
+    file: /verdaccio/storage/htpasswd
+    max_users: 10
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+packages:
+  '@gautampachnanda101/*':
+    access: $all
+    publish: $authenticated
+    # never look for our own packages on npmjs.com: the test must use the ones it just built
+  '**':
+    access: $all
+    proxy: npmjs
+log: { type: stdout, format: pretty, level: warn }

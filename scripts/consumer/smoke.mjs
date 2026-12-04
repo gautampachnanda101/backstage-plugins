@@ -1,0 +1,114 @@
+/*
+ * What the consumer test checks once the app is up (TST-REL-3). It uses only HTTP, the way a browser would:
+ * the frontend is served, a guest can sign in, the catalog lists the sample record of the guide as an ADR,
+ * and the decision-records and org-units backends answer.
+ */
+const FRONT = process.env.CONSUMER_FRONTEND ?? 'http://localhost:13000';
+const BACK = process.env.CONSUMER_BACKEND ?? 'http://localhost:17007';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function until(what, fn, { timeoutMs, everyMs = 3000 }) {
+  const end = Date.now() + timeoutMs;
+  let last;
+  while (Date.now() < end) {
+    try {
+      const out = await fn();
+      if (out) return out;
+    } catch (e) {
+      last = e;
+    }
+    await sleep(everyMs);
+  }
+  throw new Error(
+    `gave up waiting for ${what}${last ? `: ${last.message}` : ''}`,
+  );
+}
+
+/** Runs every check; returns the list of what passed. Throws on the first failure. */
+export async function smoke({ sample = 'PostgreSQL', rich = false } = {}) {
+  const passed = [];
+  const ok = name => {
+    passed.push(name);
+    console.log(`✓ ${name}`);
+  };
+
+  await until(
+    'the backend to be ready',
+    async () => (await fetch(`${BACK}/.backstage/health/v1/readiness`)).ok,
+    {
+      timeoutMs: 15 * 60_000,
+    },
+  );
+  ok('the backend is ready');
+
+  const page = await until(
+    'the frontend',
+    async () => {
+      const r = await fetch(FRONT);
+      return r.ok ? r.text() : undefined;
+    },
+    { timeoutMs: 10 * 60_000 },
+  );
+  if (!/id="root"/.test(page))
+    throw new Error('the frontend does not serve the Backstage page');
+  ok('the frontend is served');
+
+  const token = await until(
+    'a guest sign-in',
+    async () => {
+      const r = await fetch(`${BACK}/api/auth/guest/refresh`, {
+        headers: { 'x-requested-with': 'XMLHttpRequest' },
+      });
+      return r.ok ? (await r.json()).backstageIdentity?.token : undefined;
+    },
+    { timeoutMs: 2 * 60_000 },
+  );
+  ok('a guest can sign in');
+  const get = async path => {
+    const r = await fetch(`${BACK}${path}`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    if (!r.ok) throw new Error(`${path} answered ${r.status}`);
+    return r.json();
+  };
+
+  // records are read about 15 seconds after the backend starts
+  // the scan adds records as it goes, so wait for the sample itself, not for the first record of any kind
+  await until(
+    'the sample ADR to reach the catalog',
+    async () => {
+      const out = await get(
+        '/api/catalog/entities/by-query?filter=kind=adr&limit=500',
+      );
+      return JSON.stringify(out.items ?? []).includes(sample) || undefined;
+    },
+    { timeoutMs: 5 * 60_000 },
+  );
+  ok('the catalog lists the sample ADR');
+
+  if (rich) {
+    // the full demo: records of both kinds, and an organisation tree
+    const rfcs = await until(
+      'RFCs to reach the catalog',
+      async () => {
+        const out = await get(
+          '/api/catalog/entities/by-query?filter=kind=rfc&limit=10',
+        );
+        return out.items?.length ? out.items : undefined;
+      },
+      { timeoutMs: 5 * 60_000 },
+    );
+    ok(`the catalog lists RFCs (${rfcs.length}+)`);
+  }
+
+  await get('/api/decision-records/health');
+  ok('the decision-records backend answers');
+  await get('/api/decision-records/metrics/dashboard');
+  ok('the dashboard numbers are served');
+  const units = await get('/api/org-units/units');
+  ok('the org-units backend answers');
+  if (rich && !(units.items?.length > 0))
+    throw new Error('the demo organisation tree is empty');
+  if (rich) ok(`the organisation tree has ${units.items.length} units`);
+  return passed;
+}

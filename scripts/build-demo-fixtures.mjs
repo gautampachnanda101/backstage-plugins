@@ -58,6 +58,7 @@ const central = {
 records:
   - { id: payments, kind: ADR, path: decisions/fintech/payments, org: "group:default/payments", owner: "group:default/payments", tags: [payments, fintech] }
   - { id: checkout, kind: ADR, path: decisions/fintech/checkout, org: "group:default/checkout", owner: "group:default/checkout", tags: [checkout] }
+  - { id: commerce, kind: ADR, path: decisions/commerce, org: "group:default/fintech", owner: "group:default/fintech", tags: [commerce] }
   - { id: platform, kind: ADR, path: decisions/platform, org: "group:default/infra", owner: "group:default/infra", tags: [platform] }
   - { id: rfcs, kind: RFC, path: rfcs, org: "group:default/platform", owner: "group:default/infra", tags: [platform] }
 `,
@@ -67,7 +68,12 @@ records:
     date: '2026-03-12',
     deciders: ['alice', 'bob'],
     fm: {
-      'decision-for': ['component:default/ledger-service'],
+      // a component, the resource it runs on, and the system they belong to
+      'decision-for': [
+        'component:default/ledger-service',
+        'resource:default/ledger-db',
+        'system:default/payments',
+      ],
       tags: ['database'],
     },
     diagram:
@@ -104,6 +110,33 @@ records:
       'relates-to': ['ADR-0099'],
     },
   }),
+  'decisions/fintech/payments/0005-publish-ledger-events-as-an-api.md': madr({
+    title: 'Publish ledger changes as an event API',
+    status: 'accepted',
+    date: '2026-07-02',
+    deciders: ['alice', 'carol'],
+    // an API (what other teams consume) and the component that provides it
+    fm: {
+      'decision-for': [
+        'api:default/ledger-events',
+        'component:default/payments-api',
+      ],
+    },
+  }),
+  'decisions/commerce/0001-one-money-model-across-commerce.md': madr({
+    title: 'One money model across the commerce domain',
+    status: 'accepted',
+    date: '2026-02-11',
+    deciders: ['alice', 'dave'],
+    // a whole domain, and the systems inside it
+    fm: {
+      'decision-for': [
+        'domain:default/commerce',
+        'system:default/payments',
+        'system:default/storefront',
+      ],
+    },
+  }),
   'decisions/fintech/checkout/0001-server-side-render-the-cart.md': madr({
     title: 'Server-side render the cart',
     status: 'accepted',
@@ -138,6 +171,15 @@ records:
     date: '2026-09-09',
     deciders: ['grace'],
     fm: { 'decision-for': ['system:default/edge'], 'review-by': '2026-10-01' },
+  }),
+  'decisions/platform/0004-run-kafka-as-the-event-bus.md': madr({
+    title: 'Run Kafka as the shared event bus',
+    status: 'accepted',
+    date: '2026-11-05',
+    deciders: ['frank', 'grace'],
+    fm: {
+      'decision-for': ['resource:default/event-bus', 'system:default/edge'],
+    },
   }),
   'decisions/platform/0003-kafka-or-pulsar.md': madr({
     title: 'Kafka or Pulsar for the event backbone',

@@ -1,0 +1,71 @@
+/*
+ * Reads the install guide the way the consumer test does (TST-REL-2). Two kinds of fenced block are steps:
+ *   ```sh consumer-step                                  a shell command, run in the app folder
+ *   ```<lang> consumer-edit file="…" before="…"          insert the block above the first line holding that text
+ *   ```<lang> consumer-edit file="…" append              add the block to the end of the file (created if missing)
+ * Everything else in the guide is ignored.
+ */
+
+/** Returns the steps of a Markdown document, in order. */
+export function extractSteps(markdown) {
+  const lines = markdown.split('\n');
+  const steps = [];
+  for (let i = 0; i < lines.length; i++) {
+    const open = /^(`{3,})(\S*)\s*(.*)$/.exec(lines[i]);
+    if (!open) continue;
+    const [, fence, , info] = open;
+    const start = i + 1;
+    let end = start;
+    while (end < lines.length && lines[end] !== fence) end++;
+    if (end >= lines.length)
+      throw new Error(
+        `a code block that starts at line ${i + 1} is not closed`,
+      );
+    const code = lines.slice(start, end).join('\n');
+    i = end;
+    if (/^consumer-step\b/.test(info)) {
+      steps.push({ type: 'sh', code });
+    } else if (/^consumer-edit\b/.test(info)) {
+      const file = /\bfile="([^"]+)"/.exec(info)?.[1];
+      const before = /\bbefore="([^"]*)"/.exec(info)?.[1];
+      const append = /\bappend\b/.test(info.replace(/"[^"]*"/g, ''));
+      if (!file) throw new Error(`the edit at line ${start} has no file="…"`);
+      if (Boolean(before) === append) {
+        throw new Error(
+          `the edit at line ${start} needs exactly one of before="…" or append`,
+        );
+      }
+      steps.push({ type: 'edit', file, before, append, code });
+    }
+  }
+  return steps;
+}
+
+/** The new content of a file after an edit step. `content` is undefined when the file does not exist yet. */
+export function applyEdit(content, step) {
+  const block = step.code.endsWith('\n') ? step.code : `${step.code}\n`;
+  if (step.append) {
+    if (!content) return block;
+    return `${content.endsWith('\n') ? content : `${content}\n`}${block}`;
+  }
+  const lines = content.split('\n');
+  const at = lines.findIndex(l => l.includes(step.before));
+  if (at < 0) throw new Error(`the text "${step.before}" is not in the file`);
+  lines.splice(at, 0, ...block.slice(0, -1).split('\n'));
+  return lines.join('\n');
+}
+
+/** Optional guide pages the image builder can add on top of install.md (TST-IMG-8). */
+const EXTRAS = { 'tech-insights': 'docs/user-guide/tech-insights.md' };
+
+/** The guide pages for the extras named in `CONSUMER_EXTRAS` (comma separated); none when it is unset. */
+export function extraGuides(names) {
+  return (names ?? '')
+    .split(',')
+    .map(n => n.trim())
+    .filter(Boolean)
+    .map(n => {
+      if (!EXTRAS[n]) throw new Error(`unknown extra "${n}"`);
+      return EXTRAS[n];
+    });
+}

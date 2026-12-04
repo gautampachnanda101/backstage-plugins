@@ -15,20 +15,28 @@
     "clean": "backstage-cli repo clean",
     "test": "NODE_OPTIONS=--experimental-vm-modules backstage-cli repo test",
     "test:all": "NODE_OPTIONS=--experimental-vm-modules backstage-cli repo test --coverage",
+    "test:live": "NODE_OPTIONS=--experimental-vm-modules backstage-cli repo test --no-watch live.test",
+    "test:consumer": "node scripts/consumer/run.mjs",
     "fix": "backstage-cli repo fix",
     "lint": "backstage-cli repo lint --since origin/main",
     "lint:all": "backstage-cli repo lint",
     "prettier:check": "prettier --check .",
     "prettier:fix": "prettier --write .",
-    "new": "backstage-cli new --scope @backstage-community",
+    "new": "backstage-cli new --scope @gautampachnanda101",
     "build:api-reports": "yarn build:api-reports:only --tsc",
     "build:api-reports:only": "backstage-repo-tools api-reports -o ae-wrong-input-file-type,ae-undocumented --validate-release-tags",
     "build:knip-reports": "backstage-repo-tools knip-reports",
     "lint:docs": "markdownlint-cli2 \"docs/**/*.md\" \"*.md\" && node docs/spec/tools/check-ids.mjs",
     "check:deps": "node scripts/check-deps.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
+    "check:pack": "node scripts/check-pack.mjs",
     "demo:prepare": "node scripts/fetch-example-repos.mjs && node scripts/build-demo-fixtures.mjs",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
-    "demo:docs": "node scripts/build-demo-docs.mjs"
+    "demo:docs": "node scripts/build-demo-docs.mjs",
+    "docker:build": "node scripts/image/run.mjs build",
+    "docker:demo": "node scripts/image/run.mjs demo",
+    "docker:down": "node scripts/image/run.mjs down",
+    "docker:vault-check": "node scripts/image/vault-check.mjs"
   },
   "workspaces": {
     "packages": [
@@ -38,8 +46,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/backstage/community-plugins",
-    "directory": "workspaces/decision-records"
+    "url": "https://github.com/gautampachnanda101/backstage-plugins"
   },
   "devDependencies": {
     "@backstage/cli": "^0.36.8",
@@ -56,8 +63,10 @@
     "jsdom": "^27.1.0",
     "knip": "^5.27.4",
     "markdownlint-cli2": "^0.24.2",
+    "msw": "^2",
     "prettier": "^2.3.2",
-    "typescript": "~5.8.0"
+    "typescript": "~5.8.0",
+    "yaml": "^2.0.0"
   },
   "resolutions": {
     "@types/react": "^18",

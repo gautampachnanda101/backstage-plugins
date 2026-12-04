@@ -18,6 +18,9 @@ app:
         config:
           filter:
             $not: { kind: { $in: [adr, rfc] } }
+    # The stock Random Joke widget calls a third-party API (official-joke-api.appspot.com) from the browser. When that
+    # API is down the home page shows an error overlay, so the demo app does not load the widget (CNV-APP-1).
+    - home-page-widget:home/random-joke: false
     # The home page is the landing page, as in the stock Backstage app.
     - page:home:
         config:
