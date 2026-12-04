@@ -43,7 +43,7 @@
     "@backstage/errors": "^1.4.0",
     "@backstage/integration": "^2.3.0",
     "@gpachnanda/plugin-decision-records-common": "workspace:^",
-    "minimatch": "^9.0.0"
+    "minimatch": "^11.0.10"
   },
   "devDependencies": {
     "@backstage/cli": "^0.36.8",
