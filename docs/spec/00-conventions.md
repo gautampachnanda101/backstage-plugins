@@ -98,7 +98,7 @@ The dev app lives in `packages/app` (new frontend system) and `packages/backend`
 
 ### Rules
 
-- **CNV-REL-1** MUST publish only from `.github/workflows/release.yml` on `main`, through changesets, to npmjs.com with provenance and public access.
+- **CNV-REL-1** MUST publish only from `.github/workflows/release.yml` on `main`, to npmjs.com with provenance and public access, through npm trusted publishing (OIDC). No npm token is stored. Only packages whose stable `X.Y.Z` version is higher than in the previous push are published, and a lower or unstable version stops the release (`scripts/release-plan.mjs`). Changesets choose the bump and write the changelog.
 - **CNV-REL-2** MUST NOT publish unless the consumer test (TST-REL-1) passed on the same commit.
 - **CNV-REL-3** MUST keep every package name, repository URL and install command in the documentation equal to what the `package.json` files say (TST-DOC-2).
 - **CNV-REL-4** MUST update `docs/user-guide/` in the same change as any change to behaviour or configuration that an end user can see (TST-DOC-3).

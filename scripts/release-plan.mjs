@@ -1,0 +1,107 @@
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const STABLE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+const parts = v => v.split('.').map(BigInt);
+
+function increased(from, to) {
+  const a = parts(from);
+  const b = parts(to);
+  const i = b.findIndex((n, k) => n !== a[k]);
+  if (i === -1) return false;
+  if (b[i] < a[i])
+    throw new Error(`The version must increase (${from} to ${to})`);
+  return true;
+}
+
+/**
+ * Which packages to publish: those whose stable X.Y.Z version is higher than in the previous push (REL-1, REL-2).
+ * A package that did not exist before counts as 0.0.0. Private packages are never published.
+ */
+export function releasePlan(before, current) {
+  const was = new Map(before.map(p => [p.name, p.version]));
+  const out = [];
+  for (const p of current) {
+    if (p.private) continue;
+    if (!STABLE.test(p.version)) {
+      throw new Error(
+        `${p.name}: the version must be a stable X.Y.Z, not "${p.version}"`,
+      );
+    }
+    if (p.publishConfig?.access !== 'public') {
+      throw new Error(
+        `${p.name}: a published package must have publishConfig.access "public"`,
+      );
+    }
+    if (increased(was.get(p.name) ?? '0.0.0', p.version)) {
+      out.push({ name: p.name, version: p.version });
+    }
+  }
+  return out;
+}
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+function readCurrent() {
+  return readdirSync(join(ROOT, 'plugins')).flatMap(d => {
+    try {
+      return [
+        JSON.parse(
+          readFileSync(join(ROOT, 'plugins', d, 'package.json'), 'utf8'),
+        ),
+      ];
+    } catch {
+      return [];
+    }
+  });
+}
+
+function readBefore(base) {
+  const files = execFileSync(
+    'git',
+    ['ls-tree', '-r', '--name-only', base, 'plugins'],
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+    },
+  )
+    .split('\n')
+    .filter(f => /^plugins\/[^/]+\/package\.json$/.test(f));
+  return files.map(f =>
+    JSON.parse(
+      execFileSync('git', ['show', `${base}:${f}`], {
+        cwd: ROOT,
+        encoding: 'utf8',
+      }),
+    ),
+  );
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    const base = process.env.RELEASE_BASE;
+    if (!base || !/^[0-9a-f]{40}$/.test(base) || /^0+$/.test(base)) {
+      throw new Error('RELEASE_BASE must be the full previous push commit SHA');
+    }
+    const plan = releasePlan(readBefore(base), readCurrent());
+    console.log(
+      plan.length
+        ? `Publish ${plan.map(p => `${p.name}@${p.version}`).join(', ')}`
+        : 'No version increase; nothing to publish',
+    );
+    if (process.env.GITHUB_OUTPUT) {
+      appendFileSync(
+        process.env.GITHUB_OUTPUT,
+        `publish=${plan.length > 0}\npackages=${JSON.stringify(
+          plan.map(p => p.name),
+        )}\n`,
+      );
+    }
+  } catch (e) {
+    console.error(`release-plan: ${e.message}`);
+    process.exitCode = 1;
+  }
+}

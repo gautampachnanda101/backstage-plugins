@@ -33,15 +33,28 @@ test('T-TST-REL-6 publishing waits for the consumer test on the same commit', ()
   assert.ok([release.jobs.release.needs].flat().includes('consumer'));
 });
 
-test('T-TST-REL-6 publishing uses changesets, provenance, and the npm token only in the release job', () => {
+test('T-TST-REL-6 publishing uses npm trusted publishing: provenance, an OIDC token, and no stored npm secret', () => {
   const job = release.jobs.release;
-  assert.ok(uses(release).some(u => u.startsWith('changesets/action@')));
   assert.equal(job.permissions['id-token'], 'write');
-  const text = JSON.stringify(job);
-  assert.match(text, /NPM_CONFIG_PROVENANCE/);
-  assert.match(text, /secrets\.NPM_TOKEN/);
-  assert.doesNotMatch(JSON.stringify(release.jobs.consumer), /NPM_TOKEN/);
+  assert.equal(job.permissions.contents, 'read');
+  const text = JSON.stringify(release);
+  assert.doesNotMatch(text, /NPM_TOKEN|NODE_AUTH_TOKEN|changesets\/action/);
+  assert.match(runs(release), /release-plan\.mjs/);
+  assert.match(runs(release), /npm publish .*--provenance/);
+  assert.match(runs(release), /npm publish .*--ignore-scripts/);
+  assert.match(runs(release), /--dry-run/);
+  assert.match(String(job.if), /steps\.|gautampachnanda101\/backstage-plugins/);
   assert.match(String(job.if), /gautampachnanda101\/backstage-plugins/);
+});
+
+test('T-TST-REL-6 the release compares against the previous push and does not keep the checkout token', () => {
+  const steps = release.jobs.release.steps;
+  const checkout = steps.find(s =>
+    String(s.uses).startsWith('actions/checkout@'),
+  );
+  assert.equal(checkout.with['persist-credentials'], false);
+  assert.equal(checkout.with['fetch-depth'], 0);
+  assert.match(JSON.stringify(steps), /github\.event\.before/);
 });
 
 test('T-TST-REL-6 every workflow sets least-privilege permissions and never uses pull_request_target', () => {

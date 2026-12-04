@@ -6,18 +6,23 @@ publish by hand: merging to `main` does it through the release workflow.
 ## One-time setup
 
 1. Own the npm scope `@gautampachnanda101` (your npm user name or an organisation with that name).
-2. Create an npm automation token that can publish to the scope, and save it as the repository secret `NPM_TOKEN`.
-3. Allow GitHub Actions to create pull requests (Settings, Actions, General, Workflow permissions).
+2. Publish the first version of each package by hand, logged in to npm: `yarn build:all`, then for each package
+   `yarn workspace <name> pack --out <file>` and `npm publish <file> --access public`.
+3. For each of the nine packages, on npmjs.com open Settings, Trusted Publisher, and add GitHub Actions with this
+   repository (`gautampachnanda101/backstage-plugins`) and the workflow file `release.yml`. No token is stored
+   anywhere: the workflow proves who it is to npm with a short-lived identity.
 4. Optional, for the live GitHub test: see [docs/user-guide/connect-github.md](docs/user-guide/connect-github.md)
    and the `LIVE_GITHUB_*` variables in SPEC-05 (SCM-ALL-13).
 
 ## Each release
 
 1. Every pull request that changes a published package includes a changeset (`yarn changeset`).
-2. When such a pull request merges to `main`, the release workflow first runs the consumer test: it installs the
-   packed packages into a fresh Backstage app in Docker and checks the app. If that fails, nothing is published.
-3. If it passes, the workflow opens or updates a pull request named "Version Packages".
-4. Merge that pull request. The workflow publishes every changed package, with npm provenance, and tags the release.
+2. To release, run `yarn changeset version` in a pull request. It raises the package versions and writes the
+   changelogs. Review and merge it.
+3. On the merge to `main` the release workflow first runs the consumer test: it installs the packed packages into a
+   fresh Backstage app in Docker and checks the app. If that fails, nothing is published.
+4. If it passes, the workflow compares each package's version with the previous push and publishes only the ones
+   that went up, with npm provenance. A version that goes down, or is not a plain `X.Y.Z`, stops the release.
 
 ## Checking a release before it ships
 
