@@ -9,17 +9,17 @@ first-class catalog citizens, with an organisation tree of its own. Version **0.
 
 ## Plugins
 
-| Package                                                                     | Role                                                                     |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `@backstage-community/plugin-decision-records`                              | Frontend: Decisions page, record page, home widgets, entity cards        |
-| `@backstage-community/plugin-decision-records-backend`                      | Backend: metrics, record bodies, templates, org rules, authoring API     |
-| `@backstage-community/plugin-decision-records-common`                       | Kinds, templates, lifecycles, parser, permissions                        |
-| `@backstage-community/plugin-decision-records-node`                         | Backend library: SCM provider interface, settings, extension points      |
-| `@backstage-community/plugin-catalog-backend-module-decision-records`       | Catalog module: finds records in repositories and emits ADR/RFC entities |
-| `@backstage-community/plugin-tech-insights-backend-module-decision-records` | Optional: decision facts and checks for Tech Insights                    |
-| `@backstage-community/plugin-org-units`                                     | Frontend: the organisation tree, a page with its own sidebar entry       |
-| `@backstage-community/plugin-org-units-backend`                             | Backend: the tree, its API and database                                  |
-| `@backstage-community/plugin-org-units-common`                              | Shared types, permission and validation for org units                    |
+| Package                                                                    | Role                                                                     |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `@gautampachnanda101/plugin-decision-records`                              | Frontend: Decisions page, record page, home widgets, entity cards        |
+| `@gautampachnanda101/plugin-decision-records-backend`                      | Backend: metrics, record bodies, templates, org rules, authoring API     |
+| `@gautampachnanda101/plugin-decision-records-common`                       | Kinds, templates, lifecycles, parser, permissions                        |
+| `@gautampachnanda101/plugin-decision-records-node`                         | Backend library: SCM provider interface, settings, extension points      |
+| `@gautampachnanda101/plugin-catalog-backend-module-decision-records`       | Catalog module: finds records in repositories and emits ADR/RFC entities |
+| `@gautampachnanda101/plugin-tech-insights-backend-module-decision-records` | Optional: decision facts and checks for Tech Insights                    |
+| `@gautampachnanda101/plugin-org-units`                                     | Frontend: the organisation tree, a page with its own sidebar entry       |
+| `@gautampachnanda101/plugin-org-units-backend`                             | Backend: the tree, its API and database                                  |
+| `@gautampachnanda101/plugin-org-units-common`                              | Shared types, permission and validation for org units                    |
 
 The org-units plugins are independent of decisions (ADR024): install them alone, or with decision records, which reads the tree to roll metrics up.
 
@@ -27,7 +27,7 @@ The org-units plugins are independent of decisions (ADR024): install them alone,
 
 Works: discovery and parsing of ADRs and RFCs from local checkouts, catalog entities and relations, the Decisions page (Explore, Dashboard, Health, Adoption), the record page, home widgets, Tech Insights checks, the organisation tree with permissions, configurable lifecycles, templates, rules and findings.
 
-Not built yet: source control providers for GitHub, GitLab, Bitbucket and Azure DevOps (until one is registered through the extension point, only local checkouts are scanned and pull request figures are sample data, marked "Demo data"); the screen for proposing a decision (the `POST /records/pr` API exists); Confluence publishing; reading catalog `Group` entities as a source of units.
+Not built yet: source control providers for GitLab, Bitbucket and Azure DevOps (GitHub works; other hosts need a provider registered through the extension point); the screen for proposing a decision (the `POST /records/pr` API exists); Confluence publishing; reading catalog `Group` entities as a source of units.
 
 ## Quick start
 
@@ -56,7 +56,7 @@ Open <http://localhost:3000>. The catalog lists the demo ADRs and RFCs, which th
 
 ## Real git data
 
-The demo reads sample data: commits come from local checkouts, and pull requests, approvals and review comments come from sample files, so the figures say so with a "Demo data" notice. Reading a real host needs an `ScmProvider` for it, registered through the extension point in `plugin-decision-records-node`; none ships in 0.0.1 (see [Status](#status-of-001)). Backstage's [GitHub Apps guide](https://backstage.io/docs/integrations/github/github-apps/) shows how credentials are configured once a provider uses them.
+The demo reads sample data: commits come from local checkouts, and pull requests, approvals and review comments come from sample files, so the figures say so with a "Demo data" notice. GitHub is read by the built-in provider; other hosts need an `ScmProvider` registered through the extension point in `plugin-decision-records-node` (see [Status](#status-of-001)). Step-by-step setup is in the [user guide](docs/user-guide/README.md). Backstage's [GitHub Apps guide](https://backstage.io/docs/integrations/github/github-apps/) shows how credentials are configured once a provider uses them.
 
 ## Development
 

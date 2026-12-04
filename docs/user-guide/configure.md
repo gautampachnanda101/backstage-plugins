@@ -1,0 +1,267 @@
+# Settings reference
+
+> **In short:** every setting these plugins read, what it does, its default, and an example. Settings go in
+> `app-config.yaml`, or in `app-config.local.yaml` for your own computer. You only need
+> `decisionRecords.privacy.identitySalt` and a list of repositories. Everything else has a default.
+
+## How settings work
+
+Backstage settings are written in YAML, a format that uses indentation. A dotted name such as
+`decisionRecords.privacy.identitySalt` means "the key `identitySalt`, inside `privacy`, inside `decisionRecords`":
+
+```yaml
+decisionRecords:
+  privacy:
+    identitySalt: a-long-random-string
+```
+
+You can read a value from an environment variable instead of writing it in the file, for example
+`identitySalt: ${DECISIONS_SALT}`. Backstage checks your settings when it starts, and refuses to start with a
+clear message when one is wrong.
+
+## The smallest useful settings
+
+```yaml
+decisionRecords:
+  privacy:
+    identitySalt: a-long-random-string
+  discovery:
+    repos:
+      - https://github.com/your-org/your-repo
+```
+
+## Decision records (`decisionRecords`)
+
+`decisionRecords` holds the settings of all the decision-records plugins.
+
+### Privacy (`decisionRecords.privacy`)
+
+| Setting                                | What it does                                                                                                       | Default |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------- |
+| `decisionRecords.privacy`              | Groups privacy settings                                                                                            |         |
+| `decisionRecords.privacy.identitySalt` | A secret string. Names from git are scrambled with it before they are stored. At least 8 characters. **Required.** | none    |
+
+Keep the salt the same over time. If you change it, the stored scrambled names no longer match, and activity
+counts per person start again.
+
+### Finding repositories (`decisionRecords.discovery`)
+
+| Setting                                 | What it does                                                                                                                                                  | Default |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `decisionRecords.discovery`             | Groups discovery settings                                                                                                                                     |         |
+| `decisionRecords.discovery.repos`       | A list of repositories to read. Each is a web address, or an object with a `url`, an optional `ref` (branch) and an optional `config` (where the records are) | empty   |
+| `decisionRecords.discovery.targets`     | A list of places to look in, such as a whole organisation. Each has a `kind`, a `host` and what to look in. See below                                         | empty   |
+| `decisionRecords.discovery.exclude`     | A list of patterns of the form `host/owner/name` to leave out. `*` matches any text                                                                           | empty   |
+| `decisionRecords.discovery.concurrency` | How many repositories to read at the same time, from 1 to 64                                                                                                  | `8`     |
+
+For GitHub, a target looks like this. `topics` is optional, and keeps only repositories with one of those topics:
+
+```yaml
+decisionRecords:
+  discovery:
+    targets:
+      - kind: github-org
+        host: github.com
+        org: your-org-or-user-name
+        topics: [decisions]
+    exclude:
+      - github.com/your-org/archive-*
+```
+
+Other kinds (`gitlab-group`, `bitbucket-workspace`, `azure-project`) are accepted in the settings, but 0.0.1
+does not read from those hosts yet. For a GitLab group, `includeSubgroups` defaults to `true`.
+
+### How often to read (`decisionRecords.schedule`)
+
+| Setting                    | What it does                                                                          | Default                                             |
+| -------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `decisionRecords.schedule` | How often Backstage reads the repositories. Uses Backstage's standard schedule format | every 30 minutes, first read 15 seconds after start |
+
+```yaml
+decisionRecords:
+  schedule:
+    frequency: { minutes: 60 }
+    timeout: { minutes: 50 }
+    initialDelay: { seconds: 30 }
+```
+
+### The catalog (`decisionRecords.catalog`)
+
+| Setting                             | What it does                                  | Default   |
+| ----------------------------------- | --------------------------------------------- | --------- |
+| `decisionRecords.catalog`           | Groups catalog settings                       |           |
+| `decisionRecords.catalog.namespace` | The catalog namespace that records are put in | `default` |
+
+### Defaults for new records (`decisionRecords.defaults`)
+
+| Setting                                     | What it does                                                                                                                                         | Default  |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `decisionRecords.defaults`                  | Groups defaults                                                                                                                                      |          |
+| `decisionRecords.defaults.authoring`        | Groups settings about writing records                                                                                                                |          |
+| `decisionRecords.defaults.authoring.mode`   | `readonly` (nobody writes from Backstage), `pr` (writes open a pull request) or `db` (kept in Backstage). In 0.0.1 you write records in git yourself | `pr`     |
+| `decisionRecords.defaults.authoring.target` | Where a new record goes: `central`, `component` or `ask`                                                                                             | `ask`    |
+| `decisionRecords.defaults.templates`        | Groups the default templates                                                                                                                         |          |
+| `decisionRecords.defaults.templates.ADR`    | The template used for a new ADR                                                                                                                      | built in |
+| `decisionRecords.defaults.templates.RFC`    | The template used for a new RFC                                                                                                                      | built in |
+| `decisionRecords.defaults.lifecycles`       | Groups the default lifecycles                                                                                                                        |          |
+| `decisionRecords.defaults.lifecycles.ADR`   | The set of statuses used for ADRs                                                                                                                    | built in |
+| `decisionRecords.defaults.lifecycles.RFC`   | The set of statuses used for RFCs                                                                                                                    | built in |
+
+A repository can override these in its own `.backstage/decisions.yaml`. The repository wins over these defaults.
+
+### Your own statuses, templates and tags
+
+| Setting                         | What it does                                                                                                                                                             | Default |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| `decisionRecords.lifecycles`    | A list of extra sets of statuses. Each has an `id` and a list of statuses, each with a `category` (open, accepted, rejected, superseded and so on) and optional synonyms | none    |
+| `decisionRecords.templates`     | A list of extra templates for new records                                                                                                                                | none    |
+| `decisionRecords.taxonomy`      | Groups the list of allowed tags                                                                                                                                          |         |
+| `decisionRecords.taxonomy.tags` | The tags that records may carry. Anything else is reported                                                                                                               | any tag |
+
+Statuses and templates are settings, not code. You can add yours without changing the plugin.
+
+### Checks on records (`decisionRecords.rules`)
+
+| Setting                 | What it does                                                                                                                                                                                                | Default         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `decisionRecords.rules` | Extra and switched-off checks. Checks apply in layers: all records (`disabled`, `custom`), then a kind (`kinds.ADR`, `kinds.RFC`), then a type (`types.<id>`, with its `kind`). A template can add its own. | built-in checks |
+
+```yaml
+decisionRecords:
+  rules:
+    disabled: []
+    types:
+      security:
+        kind: ADR
+        label: Security
+        custom:
+          - { code: SEC_OWNER, check: frontmatter-required, field: owner }
+  findings:
+    SEC_OWNER:
+      label: Security decision without an owner
+      explanation: A security decision must name who answers for it.
+      fix: Add an owner to the facts at the top of the file.
+```
+
+### The wording of problems (`decisionRecords.findings`)
+
+| Setting                    | What it does                                                                                                                                                       | Default       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| `decisionRecords.findings` | Reword the problems shown on record pages. Each key is a problem code. Under it you can set `label`, `explanation` and `fix`. A code that is not built in is added | built-in text |
+
+### Health and numbers (`decisionRecords.metrics`)
+
+| Setting                                     | What it does                                                        | Default |
+| ------------------------------------------- | ------------------------------------------------------------------- | ------- |
+| `decisionRecords.metrics`                   | Groups the settings for the numbers                                 |         |
+| `decisionRecords.metrics.staleProposalDays` | Days without activity before an open proposal counts as stale       | `30`    |
+| `decisionRecords.metrics.cacheSeconds`      | Seconds a worked-out result is reused before it is worked out again | `60`    |
+| `decisionRecords.metrics.weights`           | Groups the points taken off a record's 100 for each problem         |         |
+
+Each weight is a number from 0 to 100. Leave one out to use its default.
+
+| Setting                                                      | Problem it charges for                            | Default |
+| ------------------------------------------------------------ | ------------------------------------------------- | ------- |
+| `decisionRecords.metrics.weights.incompleteSections`         | Sections missing (times how much is missing)      | `25`    |
+| `decisionRecords.metrics.weights.staleOpen`                  | A proposal with no activity for too long          | `15`    |
+| `decisionRecords.metrics.weights.reviewOverdue`              | An accepted record past its review date           | `10`    |
+| `decisionRecords.metrics.weights.missingOwner`               | No owner, or an owner that cannot be found        | `10`    |
+| `decisionRecords.metrics.weights.brokenLink`                 | A broken link (each, up to 15)                    | `5`     |
+| `decisionRecords.metrics.weights.supersededWithoutSuccessor` | Superseded, with no record that replaces it       | `10`    |
+| `decisionRecords.metrics.weights.numberingIssue`             | Number used twice, or missing                     | `5`     |
+| `decisionRecords.metrics.weights.parseError`                 | The file cannot be read                           | `20`    |
+| `decisionRecords.metrics.weights.noDecisionFor`              | The record does not say what it is about          | `5`     |
+| `decisionRecords.metrics.weights.mergedWithoutReview`        | Merged without a review                           | `10`    |
+| `decisionRecords.metrics.weights.publishFailed`              | Publishing the record failed                      | `5`     |
+| `decisionRecords.metrics.weights.diagramNoAlt`               | A diagram has no text description (each, up to 6) | `2`     |
+| `decisionRecords.metrics.weights.unknownStatusOrLifecycle`   | A status or lifecycle that is not known           | `5`     |
+
+### Which repositories belong to which unit (`decisionRecords.orgRules`)
+
+| Setting                    | What it does                                                                                                                                                                                                             | Default |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| `decisionRecords.orgRules` | A list of rules. Each has a `unit` (an id from the organisation tree), a `kind` (`central-path`, `github-topic`, `gitlab-group`, `bitbucket-project` or `azure-project`), a `value` to match, and an optional `priority` | none    |
+
+```yaml
+decisionRecords:
+  orgRules:
+    - { unit: payments, kind: github-topic, value: payments }
+    - {
+        unit: platform,
+        kind: central-path,
+        value: decisions/platform,
+        priority: 10,
+      }
+```
+
+### Publishing to Confluence (`decisionRecords.publishers`)
+
+Not available in 0.0.1. These settings are accepted, and do nothing yet.
+
+| Setting                                               | What it does                                 | Default |
+| ----------------------------------------------------- | -------------------------------------------- | ------- |
+| `decisionRecords.publishers`                          | Groups publisher settings                    |         |
+| `decisionRecords.publishers.confluence`               | Groups the Confluence settings               |         |
+| `decisionRecords.publishers.confluence.enabled`       | Turn publishing on                           | `false` |
+| `decisionRecords.publishers.confluence.mode`          | `auto` or `manual`                           | `auto`  |
+| `decisionRecords.publishers.confluence.allowedSpaces` | The only Confluence spaces records may go to | none    |
+| `decisionRecords.publishers.confluence.defaultSpace`  | The space used when none is chosen           | none    |
+
+### Opening pull requests (`decisionRecords.authoring`)
+
+When someone proposes a decision, Backstage opens a pull request. It uses the person's own GitHub token when it has
+one. Otherwise it uses a **dedicated GitHub App** that you set up only for this. It is never the App that Backstage
+reads with. Give the App exactly one of `privateKey`, `privateKeyFile` or `signer`.
+
+| Setting                                               | What it does                                                                    | Default   |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------- | --------- |
+| `decisionRecords.authoring`                           | Groups the settings for opening pull requests                                   |           |
+| `decisionRecords.authoring.github`                    | Groups the GitHub settings                                                      |           |
+| `decisionRecords.authoring.github.app`                | The dedicated App that opens pull requests                                      | none      |
+| `decisionRecords.authoring.github.app.appId`          | The App's ID, from its GitHub settings page                                     | required  |
+| `decisionRecords.authoring.github.app.installationId` | Which installation to use. Found from the repository when it is not set         | found     |
+| `decisionRecords.authoring.github.app.privateKey`     | The App's private key as text. A secret                                         | none      |
+| `decisionRecords.authoring.github.app.privateKeyFile` | A file that holds the private key, such as a mounted secret                     | none      |
+| `decisionRecords.authoring.github.app.signer`         | Keep the key in a vault and let the vault sign. The key never reaches Backstage | none      |
+| `decisionRecords.authoring.github.app.signer.type`    | The kind of vault. Only `vault-transit` (HashiCorp Vault) for now               | required  |
+| `decisionRecords.authoring.github.app.signer.address` | Where Vault is, such as `https://vault.example.com:8200`                        | required  |
+| `decisionRecords.authoring.github.app.signer.keyName` | The name of the Transit key that holds the App's private key                    | required  |
+| `decisionRecords.authoring.github.app.signer.mount`   | Where the Transit engine is mounted                                             | `transit` |
+| `decisionRecords.authoring.github.app.signer.token`   | A Vault token that may only sign with that key. A secret                        | required  |
+
+### Trying things out on your computer (`decisionRecords.dev`)
+
+For trying only. Backstage **ignores** these settings when it runs in production.
+
+| Setting                                    | What it does                                                                                   | Default            |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------ |
+| `decisionRecords.dev`                      | Groups development settings                                                                    |                    |
+| `decisionRecords.dev.localRepos`           | Groups the local folder settings                                                               |                    |
+| `decisionRecords.dev.localRepos.enabled`   | Read repositories from folders instead of GitHub                                               | `false`            |
+| `decisionRecords.dev.localRepos.root`      | The folder that holds `owner/name` folders, one per repository. Relative to `packages/backend` | `./fixtures/repos` |
+| `decisionRecords.dev.localRepos.outDir`    | Where a "proposed" pull request is written as files, instead of going to GitHub                | `./fixtures/out`   |
+| `decisionRecords.dev.localRepos.hostAlias` | The host name the folders pretend to be on, such as `github.com`                               | `github.com`       |
+
+## The organisation tree (`orgUnits`)
+
+| Setting          | What it does                                                                                                                                                                                                                  | Default |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `orgUnits`       | Groups the organisation settings                                                                                                                                                                                              |         |
+| `orgUnits.units` | A list of units. Each has an `id`, a `name`, a `type` (`org`, `sub-org` or `team`) and, for all but the top, a `parent` that is another unit's id. Units set here win over units made in the page, and cannot be edited there | none    |
+
+```yaml
+orgUnits:
+  units:
+    - { id: acme, name: Acme, type: org }
+    - { id: payments, name: Payments, type: team, parent: acme }
+```
+
+## Other Backstage settings these plugins rely on
+
+These are not ours, but you need them:
+
+| Setting               | Why                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `app.packages`        | Set it to `all` so installed pages appear                                           |
+| `catalog.rules`       | Must allow the kinds `ADR` and `RFC` (and `Group` if you use organisation units)    |
+| `integrations.github` | How Backstage logs in to GitHub. See [connect your repositories](connect-github.md) |
