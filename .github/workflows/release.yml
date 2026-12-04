@@ -55,5 +55,5 @@ jobs:
             # yarn pack swaps in the published entry points and turns workspace: ranges into real versions
             node .yarn/releases/yarn-4.19.0.cjs workspace "$name" pack --out "$file"
             npm publish "$file" --dry-run --ignore-scripts --access public --registry https://registry.npmjs.org
-            npm publish "$file" --provenance --ignore-scripts --access public --registry https://registry.npmjs.org
+            npm publish "$file" --provenance --ignore-scripts --access public --loglevel verbose --registry https://registry.npmjs.org
           done
