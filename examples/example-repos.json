@@ -1,0 +1,34 @@
+{
+  "$comment": "Public repositories that already contain ADRs or RFCs. scripts/fetch-example-repos.mjs makes shallow, sparse clones of them into .demo/repos/<owner>/<name>.",
+  "repos": [
+    {
+      "owner": "backstage",
+      "name": "backstage",
+      "branch": "master",
+      "paths": ["docs/architecture-decisions"],
+      "note": "Backstage's own ADRs (MADR-like)"
+    },
+    {
+      "owner": "adr",
+      "name": "madr",
+      "branch": "develop",
+      "paths": ["docs/decisions"],
+      "note": "The MADR project's own decisions"
+    },
+    {
+      "owner": "npryce",
+      "name": "adr-tools",
+      "branch": "master",
+      "paths": ["doc/adr"],
+      "note": "Nygard-style ADRs from adr-tools"
+    },
+    {
+      "owner": "reactjs",
+      "name": "rfcs",
+      "branch": "main",
+      "paths": ["text"],
+      "note": "React RFCs"
+    }
+  ],
+  "depth": 200
+}

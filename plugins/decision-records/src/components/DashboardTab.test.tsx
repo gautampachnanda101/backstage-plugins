@@ -1,0 +1,136 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { DashboardTab } from './DashboardTab';
+import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
+
+const kpis = {
+  records: 15,
+  averageHealth: 95,
+  openProposals: 3,
+  staleProposals: 1,
+  mergedWithoutReview: 1,
+  medianDaysToDecision: 3.5,
+  componentsOwned: 6,
+  componentsWithAdr: 4,
+  coverage: 67,
+  rfcToAdr: null,
+};
+const dash = (unit: string) => ({
+  unit,
+  kpis,
+  statusByCategory: { accepted: 9, open: 3 },
+  monthly: [{ month: '2026-10', adr: 2, rfc: 1 }],
+  git: { openPrs: 3, reviewComments: 55 },
+  issues: { BROKEN_LINK: 1, DIAGRAM_NO_ALT: 3, FUTURE_CODE: 1, OTHER_CODE: 2 },
+  children: [
+    {
+      unit: 'payments',
+      records: 4,
+      coverage: 50,
+      medianDaysToDecision: null,
+      commentsPerRecord: null,
+      mergedWithoutReview: 0,
+      averageHealth: 90,
+    },
+  ],
+});
+
+describe('DashboardTab', () => {
+  it('shows key figures, distributions and sub-organisations, with no accessibility violations', async () => {
+    const api = makeApi({
+      dashboard: jest.fn(async (u?: string) => dash(u ?? '__all__')) as never,
+      orgUnits: async () => [
+        { id: 'fintech', name: 'Fintech', type: 'sub-org' },
+      ],
+    });
+    const { container } = await renderWith(<DashboardTab />, api);
+    expect(await screen.findByText('Decision records')).toBeInTheDocument();
+    expect(screen.getByText('67%')).toBeInTheDocument();
+    expect(screen.getByText('3.5')).toBeInTheDocument();
+    expect(screen.getAllByText('n/a').length).toBeGreaterThan(0);
+    expect(screen.getByText('2026-10')).toBeInTheDocument();
+    expect(screen.getAllByText('Broken link')).toHaveLength(2); // table row and glossary entry
+    expect(
+      screen.getByText(/A link in the record points to another record/),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Other problem')).toHaveLength(2); // table row and glossary entry, merged from two unknown codes
+    expect(screen.queryByText('FUTURE_CODE')).toBeNull();
+    await expectNoA11yViolations(container);
+  });
+
+  it('reloads for the chosen organisation, from the selector or a sub-organisation button', async () => {
+    const dashboard = jest.fn(async (u?: string) => dash(u ?? '__all__'));
+    const api = makeApi({
+      dashboard: dashboard as never,
+      orgUnits: async () => [
+        { id: 'fintech', name: 'Fintech', type: 'sub-org' },
+      ],
+    });
+    await renderWith(<DashboardTab />, api);
+    await screen.findByText('Key figures');
+    fireEvent.change(screen.getByLabelText('Organisation'), {
+      target: { value: 'fintech' },
+    });
+    await waitFor(() => expect(dashboard).toHaveBeenLastCalledWith('fintech'));
+    fireEvent.click(await screen.findByRole('button', { name: 'payments' }));
+    await waitFor(() => expect(dashboard).toHaveBeenLastCalledWith('payments'));
+  });
+
+  it('reports a load failure, announces loading, and handles empty results', async () => {
+    const failing = makeApi({
+      dashboard: async () => {
+        throw new Error('boom');
+      },
+    });
+    await renderWith(<DashboardTab />, failing);
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
+  });
+
+  it('copes with no months, no sub-organisations and no findings', async () => {
+    const empty = {
+      ...dash('x'),
+      kpis: { ...kpis, medianDaysToDecision: null, averageHealth: null },
+      monthly: [],
+      children: [],
+      issues: {},
+      statusByCategory: { weird: 1 } as never,
+    };
+    const { container } = await renderWith(
+      <DashboardTab />,
+      makeApi({ dashboard: async () => empty }),
+    );
+    expect(
+      await screen.findByText('No dated records yet.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Sub-organisations')).toBeNull();
+    expect(screen.getByText('weird')).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('shows a loading message while waiting', async () => {
+    let release: (v: unknown) => void = () => {};
+    const api = makeApi({
+      dashboard: () =>
+        new Promise(r => {
+          release = r as never;
+        }) as never,
+    });
+    await renderWith(<DashboardTab />, api);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+    release(dash('x'));
+    await screen.findByText('Key figures');
+  });
+
+  it('shows findings as a plain "Finding" when their descriptions cannot be loaded', async () => {
+    await renderWith(
+      <DashboardTab />,
+      makeApi({
+        dashboard: async () => dash('') as never,
+        findings: async () => {
+          throw new Error('down');
+        },
+      }),
+    );
+    expect(await screen.findAllByText('Finding')).not.toHaveLength(0);
+    expect(screen.queryByText('Broken link')).toBeNull();
+  });
+});

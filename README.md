@@ -1,0 +1,80 @@
+# Decision Records (ADR & RFC) for Backstage
+
+A Backstage plugin suite that makes **Architecture Decision Records** and **RFCs**
+first-class catalog citizens, with an organisation tree of its own. Version **0.0.1** is the first release: it works end to end on local git checkouts, and it is honest about what is not built yet (see [Status](#status-of-001)).
+
+- Design: [docs/design/decision-records.md](docs/design/decision-records.md)
+- Decisions: [docs/architecture-decisions](docs/architecture-decisions)
+- Specification: [docs/spec](docs/spec/README.md)
+
+## Plugins
+
+| Package                                                                     | Role                                                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `@backstage-community/plugin-decision-records`                              | Frontend: Decisions page, record page, home widgets, entity cards        |
+| `@backstage-community/plugin-decision-records-backend`                      | Backend: metrics, record bodies, templates, org rules, authoring API     |
+| `@backstage-community/plugin-decision-records-common`                       | Kinds, templates, lifecycles, parser, permissions                        |
+| `@backstage-community/plugin-decision-records-node`                         | Backend library: SCM provider interface, settings, extension points      |
+| `@backstage-community/plugin-catalog-backend-module-decision-records`       | Catalog module: finds records in repositories and emits ADR/RFC entities |
+| `@backstage-community/plugin-tech-insights-backend-module-decision-records` | Optional: decision facts and checks for Tech Insights                    |
+| `@backstage-community/plugin-org-units`                                     | Frontend: the organisation tree, a page with its own sidebar entry       |
+| `@backstage-community/plugin-org-units-backend`                             | Backend: the tree, its API and database                                  |
+| `@backstage-community/plugin-org-units-common`                              | Shared types, permission and validation for org units                    |
+
+The org-units plugins are independent of decisions (ADR024): install them alone, or with decision records, which reads the tree to roll metrics up.
+
+## Status of 0.0.1
+
+Works: discovery and parsing of ADRs and RFCs from local checkouts, catalog entities and relations, the Decisions page (Explore, Dashboard, Health, Adoption), the record page, home widgets, Tech Insights checks, the organisation tree with permissions, configurable lifecycles, templates, rules and findings.
+
+Not built yet: source control providers for GitHub, GitLab, Bitbucket and Azure DevOps (until one is registered through the extension point, only local checkouts are scanned and pull request figures are sample data, marked "Demo data"); the screen for proposing a decision (the `POST /records/pr` API exists); Confluence publishing; reading catalog `Group` entities as a source of units.
+
+## Quick start
+
+You need `git` and either [asdf](https://asdf-vm.com) or Node 24 (Node 26 also works). You do **not** need to install Yarn: the repo ships it, and `./yarnw` runs it.
+
+```sh
+# 1. Only if you use asdf: install the pinned Node version (once)
+asdf plugin add nodejs   # skip if you already have the plugin
+asdf install
+
+# 2. Install dependencies
+./yarnw install
+
+# 3. Fetch the demo repositories (needs internet; once, re-run to update)
+./yarnw demo:prepare
+
+# 4. Start the demo app and backend
+./yarnw dev
+```
+
+Open <http://localhost:3000>. The catalog lists the demo ADRs and RFCs, which the backend reads from `.demo/repos`. The first start takes about a minute while the catalog loads. Sign in as **Guest**.
+
+**`asdf install` fails with "Missing one or more of the following dependencies: tar, gpg".** The asdf nodejs plugin needs `tar` and `gpg` and stops when either is missing. Install them, then run `asdf install` again: on macOS `brew install gpg`; on Debian or Ubuntu `sudo apt install gnupg tar`. If you would rather not, skip asdf: install Node 24 or 26 any other way, and `./yarnw` will use it.
+
+`./yarnw` uses the Node version pinned in `.tool-versions` when asdf is available, and otherwise the Node on your `PATH`. If you switch Node versions after installing, run `./yarnw install` again so native modules such as `better-sqlite3` match.
+
+## Real git data
+
+The demo reads sample data: commits come from local checkouts, and pull requests, approvals and review comments come from sample files, so the figures say so with a "Demo data" notice. Reading a real host needs an `ScmProvider` for it, registered through the extension point in `plugin-decision-records-node`; none ships in 0.0.1 (see [Status](#status-of-001)). Backstage's [GitHub Apps guide](https://backstage.io/docs/integrations/github/github-apps/) shows how credentials are configured once a provider uses them.
+
+## Development
+
+Run these before every commit. All must pass.
+
+```sh
+./yarnw tsc
+./yarnw lint:all
+./yarnw test:all          # 100% coverage enforced
+./yarnw build:api-reports
+./yarnw check:deps
+./yarnw test:scripts
+```
+
+If you installed Yarn yourself, `yarn <command>` works the same as `./yarnw <command>`.
+
+Some backend tests open a local port. They fail with `listen EPERM` inside a sandbox that blocks local ports; run them outside it.
+
+## License
+
+Apache-2.0

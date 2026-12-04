@@ -1,0 +1,7 @@
+# TechDocs built inside the official techdocs container. Needs Docker running.
+techdocs:
+  builder: local
+  generator:
+    runIn: docker
+  publisher:
+    type: local

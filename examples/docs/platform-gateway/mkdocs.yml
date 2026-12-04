@@ -1,0 +1,7 @@
+site_name: Platform gateway
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - Runbook: runbook.md
+plugins:
+  - techdocs-core

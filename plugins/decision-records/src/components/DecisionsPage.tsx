@@ -1,0 +1,58 @@
+import { Link, useSearchParams } from 'react-router-dom';
+import { AdoptionTab } from './AdoptionTab';
+import { DashboardTab } from './DashboardTab';
+import { ExploreTab } from './ExploreTab';
+import { HealthTab } from './HealthTab';
+
+const TABS = [
+  { id: 'explore', label: 'Explore', render: () => <ExploreTab /> },
+  { id: 'dashboard', label: 'Dashboard', render: () => <DashboardTab /> },
+  { id: 'adoption', label: 'Adoption', render: () => <AdoptionTab /> },
+  { id: 'health', label: 'Health', render: () => <HealthTab /> },
+] as const;
+
+/** The /decisions page: explore every record, then see how healthy and how widely adopted the practice is. */
+export function DecisionsPage() {
+  const [params] = useSearchParams();
+  const current = TABS.find(t => t.id === params.get('tab')) ?? TABS[0];
+  return (
+    <div style={{ padding: 24 }}>
+      <h1 style={{ marginTop: 0 }}>Decision records</h1>
+      <p>Architecture decisions and proposals, read from git.</p>
+      <nav aria-label="Decision records sections">
+        <ul
+          style={{
+            display: 'flex',
+            gap: 8,
+            listStyle: 'none',
+            padding: 0,
+            flexWrap: 'wrap',
+          }}
+        >
+          {TABS.map(t => (
+            <li key={t.id}>
+              <Link
+                to={`?tab=${t.id}`}
+                aria-current={t.id === current.id ? 'page' : undefined}
+                style={{
+                  display: 'inline-block',
+                  minHeight: 44,
+                  minWidth: 44,
+                  padding: '10px 16px',
+                  boxSizing: 'border-box',
+                  border: '2px solid currentColor',
+                  borderRadius: 8,
+                  fontWeight: t.id === current.id ? 700 : 400,
+                  textDecoration: t.id === current.id ? 'none' : 'underline',
+                }}
+              >
+                {t.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {current.render()}
+    </div>
+  );
+}

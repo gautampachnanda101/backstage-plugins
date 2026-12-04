@@ -1,0 +1,53 @@
+import { useApi } from '@backstage/core-plugin-api';
+import { useEntity } from '@backstage/plugin-catalog-react';
+import { Link } from 'react-router-dom';
+import { useAsync } from './useAsync';
+import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
+import { entityPath } from './entityLink';
+import { Markdown } from './Markdown';
+import { statusLabel } from './statusLabel';
+import { Notice, Panel } from './ui';
+
+/** The decision itself, read from git, shown on the entity Overview so nobody has to open another tab to see what was decided. */
+export function DecisionCard() {
+  const { entity } = useEntity();
+  const api = useApi(decisionRecordsApiRef);
+  const ref = {
+    kind: entity.kind,
+    namespace: entity.metadata.namespace ?? 'default',
+    name: entity.metadata.name,
+  };
+  const body = useAsync(
+    () => api.recordBody(ref),
+    [api, ref.kind, ref.namespace, ref.name],
+  );
+  const title = entity.metadata.title ?? entity.metadata.name;
+  return (
+    <Panel id="decision" title={title}>
+      <p>
+        <strong>
+          {statusLabel(
+            (entity.spec as { status?: string }).status,
+            (entity.spec as { statusCategory?: string }).statusCategory,
+          )}
+        </strong>
+      </p>
+      {body.loading && (
+        <Notice kind="info">Loading the record from git…</Notice>
+      )}
+      {body.error && (
+        <Notice kind="error">
+          Could not read the record from git: {body.error.message}
+        </Notice>
+      )}
+      {body.value && <Markdown source={body.value.markdown} />}
+      <Link
+        to={`${entityPath(
+          `${ref.kind}:${ref.namespace}/${ref.name}`,
+        )}/decision`}
+      >
+        Open full record
+      </Link>
+    </Panel>
+  );
+}

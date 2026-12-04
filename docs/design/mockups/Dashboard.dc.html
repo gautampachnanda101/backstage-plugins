@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Decisions dashboard</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+            font-family: Inter, system-ui, sans-serif;
+            color: #1a1d23;
+            background: #f6f7f9;
+          }
+          *:focus-visible {
+            outline: 3px solid #174ea6;
+            outline-offset: 2px;
+          }
+          header *:focus-visible,
+          nav *:focus-visible {
+            outline-color: #ffffff;
+          }
+          .skip {
+            position: absolute;
+            left: -9999px;
+            top: 8px;
+            z-index: 10;
+            background: #ffffff;
+            color: #0f3570;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+          }
+          .skip:focus {
+            left: 16px;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            * {
+              transition: none !important;
+              animation: none !important;
+            }
+          }
+          a {
+            color: #174ea6;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+          }
+          a:hover {
+            color: #0f3570;
+            text-decoration: underline;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          min-height: 1400px;
+          background: #f6f7f9;
+        "
+      >
+        <a class="skip" href="#main">Skip to main content</a>
+        <nav
+          aria-label="Main"
+          style="
+            flex: 1 1 220px;
+            max-width: 232px;
+            background: #16181d;
+            color: #d7dae0;
+            padding: 20px 12px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 4px 10px 20px;
+            "
+          >
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#7fb0ff"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M4 5h16M4 12h16M4 19h10" />
+            </svg>
+            <span style="font-weight: 700; font-size: 17px; color: #ffffff"
+              >Backstage</span
+            >
+          </div>
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Home</a
+          >
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Catalog</a
+          >
+          <a
+            href="Main.dc.html"
+            aria-current="page"
+            style="
+              color: #ffffff;
+              background: #2a2e37;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+              font-weight: 600;
+            "
+            >Decisions</a
+          >
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Docs</a
+          >
+        </nav>
+        <main
+          id="main"
+          style="
+            flex: 999 1 560px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+          "
+        >
+          <header
+            style="
+              background: #1c2f4d;
+              color: #ffffff;
+              padding: 28px 40px 0;
+              display: flex;
+              flex-direction: column;
+              gap: 18px;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: flex-end;
+                gap: 16px;
+              "
+            >
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <h1 style="margin: 0; font-size: 30px; font-weight: 700">
+                  Decisions
+                </h1>
+                <span style="font-size: 14px; color: #c3d0e6"
+                  >{{scopeLine}}</span
+                >
+              </div>
+              <div
+                style="
+                  display: flex;
+                  gap: 10px;
+                  flex-wrap: wrap;
+                  align-items: center;
+                "
+              >
+                <label for="scope" style="font-size: 13px; color: #c3d0e6"
+                  >Org</label
+                >
+                <select
+                  id="scope"
+                  value="{{org}}"
+                  onChange="{{setOrg}}"
+                  style="
+                    height: 44px;
+                    border-radius: 8px;
+                    border: 1px solid #5b7299;
+                    background: #24395c;
+                    color: #ffffff;
+                    padding: 0 10px;
+                    font: 14px Inter, sans-serif;
+                  "
+                >
+                  <sc-for
+                    list="{{orgOptions}}"
+                    as="o"
+                    hint-placeholder-count="5"
+                    ><option value="{{o.id}}">{{o.label}}</option></sc-for
+                  >
+                </select>
+                <label for="range" style="font-size: 13px; color: #c3d0e6"
+                  >Period</label
+                >
+                <select
+                  id="range"
+                  value="{{period}}"
+                  onChange="{{setPeriod}}"
+                  style="
+                    height: 44px;
+                    border-radius: 8px;
+                    border: 1px solid #5b7299;
+                    background: #24395c;
+                    color: #ffffff;
+                    padding: 0 10px;
+                    font: 14px Inter, sans-serif;
+                  "
+                >
+                  <option value="12">Last 12 months</option>
+                  <option value="6">Last 6 months</option>
+                  <option value="3">Last quarter</option>
+                </select>
+              </div>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Decision views"
+              style="display: flex; gap: 4px; flex-wrap: wrap"
+            >
+              <a
+                href="Main.dc.html"
+                role="tab"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  height: 44px;
+                  padding: 0 16px;
+                  color: #c3d0e6;
+                  font-size: 14px;
+                "
+                >Explore</a
+              >
+              <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+                <button
+                  role="tab"
+                  type="button"
+                  aria-selected="{{t.selected}}"
+                  onClick="{{t.go}}"
+                  style="height: 44px; padding: 0 16px; border: none; border-bottom: 3px solid {{t.line}}; background: transparent; color: {{t.fg}}; font: 600 14px Inter, sans-serif; cursor: pointer"
+                >
+                  {{t.label}}
+                </button>
+              </sc-for>
+              <a
+                href="Integrations.dc.html"
+                role="tab"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  height: 44px;
+                  padding: 0 16px;
+                  color: #c3d0e6;
+                  font-size: 14px;
+                "
+                >Templates &amp; integrations</a
+              >
+              <a
+                href="Orgs.dc.html"
+                role="tab"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  height: 44px;
+                  padding: 0 16px;
+                  color: #c3d0e6;
+                  font-size: 14px;
+                "
+                >Orgs</a
+              >
+            </div>
+          </header>
+
+          <div
+            style="
+              padding: 28px 40px;
+              display: flex;
+              flex-direction: column;
+              gap: 24px;
+            "
+          >
+            <section
+              aria-label="Key figures"
+              style="
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                gap: 16px;
+              "
+            >
+              <sc-for list="{{kpis}}" as="k" hint-placeholder-count="6">
+                <div
+                  style="
+                    background: #ffffff;
+                    border: 1px solid #e1e4ea;
+                    border-radius: 12px;
+                    padding: 18px 20px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
+                  "
+                >
+                  <span style="font-size: 13px; color: #4a5160"
+                    >{{k.label}}</span
+                  >
+                  <span
+                    style="
+                      font-size: 30px;
+                      font-weight: 700;
+                      font-variant-numeric: tabular-nums;
+                    "
+                    >{{k.value}}</span
+                  >
+                  <span style="font-size: 13px; color: {{k.dc}}"
+                    >{{k.delta}}</span
+                  >
+                </div>
+              </sc-for>
+            </section>
+
+            <sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; flex-wrap: wrap; gap: 24px">
+                <section
+                  aria-label="Records created per month"
+                  style="
+                    flex: 2 1 560px;
+                    min-width: 0;
+                    background: #ffffff;
+                    border: 1px solid #e1e4ea;
+                    border-radius: 12px;
+                    padding: 20px 24px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
+                  "
+                >
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      flex-wrap: wrap;
+                      gap: 8px;
+                    "
+                  >
+                    <h2 style="margin: 0; font-size: 16px; font-weight: 600">
+                      Records created per month
+                    </h2>
+                    <div
+                      style="
+                        display: flex;
+                        gap: 16px;
+                        font-size: 13px;
+                        color: #3c4250;
+                      "
+                    >
+                      <span
+                        style="
+                          display: inline-flex;
+                          gap: 6px;
+                          align-items: center;
+                        "
+                        ><span
+                          style="
+                            width: 12px;
+                            height: 12px;
+                            border-radius: 3px;
+                            background: #174ea6;
+                          "
+                          aria-hidden="true"
+                        ></span
+                        >ADR</span
+                      >
+                      <span
+                        style="
+                          display: inline-flex;
+                          gap: 6px;
+                          align-items: center;
+                        "
+                        ><span
+                          style="
+                            width: 12px;
+                            height: 12px;
+                            border-radius: 3px;
+                            background: #f0a35e;
+                          "
+                          aria-hidden="true"
+                        ></span
+                        >RFC</span
+                      >
+                    </div>
+                  </div>
+                  <div
+                    role="img"
+                    aria-label="{{chartLabel}}"
+                    style="
+                      display: flex;
+                      gap: 10px;
+                      align-items: flex-end;
+                      height: 220px;
+                      border-bottom: 1px solid #d7dbe2;
+                    "
+                  >
+                    <sc-for
+                      list="{{months}}"
+                      as="m"
+                      hint-placeholder-count="12"
+                    >
+                      <button
+                        type="button"
+                        onClick="{{m.pick}}"
+                        aria-label="{{m.aria}}"
+                        style="
+                          flex: 1 1 0;
+                          display: flex;
+                          flex-direction: column;
+                          justify-content: flex-end;
+                          height: 100%;
+                          gap: 2px;
+                          border: none;
+                          background: transparent;
+                          padding: 0;
+                          cursor: pointer;
+                        "
+                      >
+                        <div
+                          style="height: {{m.rh}}; background: #f0a35e; border-radius: 4px 4px 0 0; opacity: {{m.op}}"
+                        ></div>
+                        <div
+                          style="height: {{m.ah}}; background: #174ea6; opacity: {{m.op}}"
+                        ></div>
+                      </button>
+                    </sc-for>
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      gap: 10px;
+                      font-size: 12px;
+                      color: #4a5160;
+                      text-align: center;
+                    "
+                  >
+                    <sc-for list="{{months}}" as="m" hint-placeholder-count="12"
+                      ><span style="flex: 1 1 0">{{m.label}}</span></sc-for
+                    >
+                  </div>
+                  <span
+                    style="font-size: 13px; color: #3c4250"
+                    aria-live="polite"
+                    >{{monthDetail}}</span
+                  >
+                </section>
+                <section
+                  aria-label="Status distribution"
+                  style="
+                    flex: 1 1 320px;
+                    min-width: 0;
+                    background: #ffffff;
+                    border: 1px solid #e1e4ea;
+                    border-radius: 12px;
+                    padding: 20px 24px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
+                  "
+                >
+                  <h2 style="margin: 0; font-size: 16px; font-weight: 600">
+                    Status
+                  </h2>
+                  <div
+                    role="img"
+                    aria-label="Status distribution"
+                    style="
+                      display: flex;
+                      height: 18px;
+                      border-radius: 9px;
+                      overflow: hidden;
+                      gap: 2px;
+                    "
+                  >
+                    <sc-for list="{{status}}" as="s" hint-placeholder-count="5"
+                      ><div style="width: {{s.w}}; background: {{s.c}}"></div
+                    ></sc-for>
+                  </div>
+                  <sc-for list="{{status}}" as="s" hint-placeholder-count="5">
+                    <a
+                      href="Main.dc.html"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        font-size: 14px;
+                        color: #1a1d23;
+                      "
+                    >
+                      <span
+                        style="width: 12px; height: 12px; border-radius: 3px; background: {{s.c}}"
+                        aria-hidden="true"
+                      ></span
+                      >{{s.label}}<span
+                        style="
+                          margin-left: auto;
+                          font-variant-numeric: tabular-nums;
+                          color: #3c4250;
+                        "
+                        >{{s.n}}</span
+                      >
+                    </a>
+                  </sc-for>
+                </section>
+              </div>
+              <section
+                aria-label="Git activity"
+                style="
+                  background: #ffffff;
+                  border: 1px solid #e1e4ea;
+                  border-radius: 12px;
+                  padding: 20px 24px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: baseline;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                  "
+                >
+                  <h2 style="margin: 0; font-size: 16px; font-weight: 600">
+                    Git activity on decision files
+                  </h2>
+                  <span style="font-size: 12px; color: #4a5160"
+                    >GitHub · GitLab · Bitbucket · Azure DevOps — metadata
+                    only</span
+                  >
+                </div>
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                    gap: 12px;
+                  "
+                >
+                  <sc-for list="{{git}}" as="g" hint-placeholder-count="6">
+                    <div
+                      style="
+                        background: #f6f7f9;
+                        border-radius: 8px;
+                        padding: 12px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 2px;
+                      "
+                    >
+                      <span
+                        style="
+                          font-size: 22px;
+                          font-weight: 700;
+                          font-variant-numeric: tabular-nums;
+                        "
+                        >{{g.v}}</span
+                      >
+                      <span style="font-size: 12px; color: #4a5160"
+                        >{{g.k}}</span
+                      >
+                    </div>
+                  </sc-for>
+                </div>
+              </section>
+            </sc-if>
+
+            <sc-if value="{{isHealth}}" hint-placeholder-val="{{ false }}">
+              <section
+                aria-label="Needs attention"
+                style="
+                  background: #ffffff;
+                  border: 1px solid #e1e4ea;
+                  border-radius: 12px;
+                  padding: 20px 24px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 4px;
+                "
+              >
+                <h2 style="margin: 0 0 8px; font-size: 16px; font-weight: 600">
+                  Needs attention
+                </h2>
+                <sc-for list="{{issues}}" as="i" hint-placeholder-count="6">
+                  <div
+                    style="
+                      display: flex;
+                      flex-direction: column;
+                      border-bottom: 1px solid #eef0f3;
+                    "
+                  >
+                    <button
+                      type="button"
+                      onClick="{{i.toggle}}"
+                      aria-expanded="{{i.expanded}}"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 12px;
+                        padding: 12px 0;
+                        border: none;
+                        background: transparent;
+                        text-align: left;
+                        cursor: pointer;
+                        font-family: Inter, sans-serif;
+                        color: #1a1d23;
+                      "
+                    >
+                      <span
+                        style="min-width: 36px; text-align: center; padding: 3px 8px; border-radius: 10px; font-weight: 700; font-size: 13px; background: {{i.bg}}; color: {{i.fg}}"
+                        >{{i.n}}</span
+                      >
+                      <span
+                        style="display: flex; flex-direction: column; gap: 2px"
+                        ><span style="font-size: 14px; font-weight: 600"
+                          >{{i.label}}</span
+                        ><span style="font-size: 13px; color: #4a5160"
+                          >{{i.hint}}</span
+                        ></span
+                      >
+                      <span
+                        style="
+                          margin-left: auto;
+                          font-size: 13px;
+                          color: #174ea6;
+                        "
+                        >{{i.cta}}</span
+                      >
+                    </button>
+                    <sc-if
+                      value="{{i.open}}"
+                      hint-placeholder-val="{{ false }}"
+                    >
+                      <ul
+                        style="
+                          margin: 0 0 12px 48px;
+                          padding: 0;
+                          list-style: none;
+                          display: flex;
+                          flex-direction: column;
+                          gap: 6px;
+                          font-size: 14px;
+                        "
+                      >
+                        <sc-for
+                          list="{{i.items}}"
+                          as="x"
+                          hint-placeholder-count="2"
+                          ><li>
+                            <a href="RecordPage.dc.html">{{x}}</a>
+                          </li></sc-for
+                        >
+                      </ul>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </section>
+            </sc-if>
+
+            <sc-if value="{{showTable}}" hint-placeholder-val="{{ true }}">
+              <section
+                aria-label="By sub-org"
+                style="
+                  background: #ffffff;
+                  border: 1px solid #e1e4ea;
+                  border-radius: 12px;
+                  padding: 20px 24px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                    align-items: baseline;
+                  "
+                >
+                  <h2 style="margin: 0; font-size: 16px; font-weight: 600">
+                    {{tableTitle}}
+                  </h2>
+                  <span style="font-size: 13px; color: #4a5160"
+                    >Daily snapshot · 02 Dec 2026 06:00 UTC · click a column to
+                    sort</span
+                  >
+                </div>
+                <div style="overflow-x: auto">
+                  <table
+                    style="
+                      width: 100%;
+                      border-collapse: collapse;
+                      font-size: 14px;
+                      min-width: 820px;
+                    "
+                  >
+                    <thead>
+                      <tr
+                        style="
+                          text-align: left;
+                          color: #4a5160;
+                          font-size: 12px;
+                          text-transform: uppercase;
+                          letter-spacing: 0.04em;
+                        "
+                      >
+                        <sc-for
+                          list="{{cols}}"
+                          as="c"
+                          hint-placeholder-count="7"
+                        >
+                          <th
+                            scope="col"
+                            aria-sort="{{c.aria}}"
+                            style="
+                              padding: 6px 4px;
+                              border-bottom: 1px solid #e1e4ea;
+                            "
+                          >
+                            <button
+                              type="button"
+                              onClick="{{c.sort}}"
+                              style="
+                                border: none;
+                                background: transparent;
+                                padding: 6px 4px;
+                                font: 600 12px Inter, sans-serif;
+                                color: #4a5160;
+                                text-transform: uppercase;
+                                letter-spacing: 0.04em;
+                                cursor: pointer;
+                              "
+                            >
+                              {{c.label}} {{c.arrow}}
+                            </button>
+                          </th>
+                        </sc-for>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <sc-for list="{{rows}}" as="o" hint-placeholder-count="5">
+                        <tr>
+                          <td
+                            style="
+                              padding: 12px 8px;
+                              border-bottom: 1px solid #eef0f3;
+                              font-weight: 600;
+                            "
+                          >
+                            <button
+                              type="button"
+                              onClick="{{o.drill}}"
+                              style="
+                                border: none;
+                                background: transparent;
+                                padding: 0;
+                                font: 600 14px Inter, sans-serif;
+                                color: #174ea6;
+                                cursor: pointer;
+                              "
+                            >
+                              {{o.name}}
+                            </button>
+                          </td>
+                          <td
+                            style="
+                              padding: 12px 8px;
+                              border-bottom: 1px solid #eef0f3;
+                            "
+                          >
+                            <div
+                              style="
+                                display: flex;
+                                align-items: center;
+                                gap: 10px;
+                              "
+                            >
+                              <div
+                                style="
+                                  width: 120px;
+                                  height: 8px;
+                                  border-radius: 4px;
+                                  background: #e8ebf0;
+                                "
+                              >
+                                <div
+                                  style="width: {{o.covW}}; height: 8px; border-radius: 4px; background: #174ea6"
+                                ></div>
+                              </div>
+                              <span style="font-variant-numeric: tabular-nums"
+                                >{{o.covW}}</span
+                              >
+                            </div>
+                          </td>
+                          <td
+                            style="
+                              padding: 12px 8px;
+                              border-bottom: 1px solid #eef0f3;
+                              font-variant-numeric: tabular-nums;
+                            "
+                          >
+                            {{o.records}}
+                          </td>
+                          <td
+                            style="
+                              padding: 12px 8px;
+                              border-bottom: 1px solid #eef0f3;
+                              font-variant-numeric: tabular-nums;
+                            "
+                          >
+                            {{o.ttd}}
+                          </td>
+                          <td
+                            style="
+                              padding: 12px 8px;
+                              border-bottom: 1px solid #eef0f3;
+                              font-variant-numeric: tabular-nums;
+                            "
+                          >
+                            {{o.cpr}}
+                          </td>
+                          <td
+                            style="padding: 12px 8px; border-bottom: 1px solid #eef0f3; font-variant-numeric: tabular-nums; color: {{o.noRevColor}}"
+                          >
+                            {{o.noRev}}
+                          </td>
+                          <td
+                            style="
+                              padding: 12px 8px;
+                              border-bottom: 1px solid #eef0f3;
+                            "
+                          >
+                            <span
+                              style="display: inline-block; min-width: 36px; text-align: center; padding: 3px 8px; border-radius: 10px; font-weight: 600; background: {{o.hbg}}; color: {{o.hfg}}"
+                              >{{o.health}}</span
+                            >
+                          </td>
+                        </tr>
+                      </sc-for>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </sc-if>
+          </div>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":1440,"height":1400}}'
+    >
+      // sub-org rows: name, parent, coverage, records, median days, comments/record, merged w/o review, health
+      var SUBS = [
+        ['Payments', 'fintech', 81, 236, 6.0, 7.4, 0, 91], ['Lending', 'fintech', 55, 131, 9.0, 4.2, 2, 74], ['Risk', 'fintech', 39, 45, 12.5, 3.1, 1, 63],
+        ['Infra', 'platform', 79, 171, 5.0, 9.6, 0, 90], ['DevEx', 'platform', 68, 127, 6.5, 8.1, 0, 86],
+        ['Mobile', 'consumer', 52, 188, 8.5, 4.9, 4, 69], ['Web', 'consumer', 61, 114, 7.0, 5.6, 1, 78],
+        ['ML', 'data', 47, 96, 10.0, 6.2, 1, 71], ['Analytics', 'data', 58, 176, 7.5, 5.0, 0, 80]
+      ];
+      var ORGS = [['all', 'Whole company'], ['fintech', 'Fintech'], ['platform', 'Platform'], ['consumer', 'Consumer'], ['data', 'Data']];
+      var BASE_A = [14, 16, 15, 19, 22, 20, 24, 26, 25, 29, 31, 12], BASE_R = [4, 3, 5, 4, 6, 7, 5, 8, 9, 7, 10, 4];
+      var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      var ISSUES = [
+        ['Stale proposals', 'Proposed for more than 30 days with no PR activity', 'warn', 0.06, ['ADR-0002 Risk scoring runs on Flink (41 d)', 'ADR-0020 Models behind AI gateway (12 d, 0 reviews)']],
+        ['Review date passed', 'reviewBy is in the past', 'warn', 0.035, ['ADR-0003 GraphQL federation for mobile BFF', 'ADR-0011 PostgreSQL for loan origination']],
+        ['Broken links', 'supersedes / decisionFor point at missing entities', 'bad', 0.025, ['ADR-0005 → component:checkout-web-legacy (deleted)']],
+        ['Merged without review', 'Decision PR merged with zero approvals', 'bad', 0.015, ['ADR-0003 GraphQL federation (PR #12)']],
+        ['Mirror conflicts', 'Same id in central and service repo with different content', 'warn', 0.01, ['payments/adr-0008 · acme/payments-api vs acme/architecture']],
+        ['Confluence publish failed', 'Last sync attempt returned an error', 'bad', 0.01, ['ADR-0019 → PAY space: 403 restriction check failed (fail-closed)']]
+      ];
+      var COLS = [['name', 'Org'], ['cov', 'Components with ADR'], ['records', 'Records'], ['ttd', 'Median days to decision'], ['cpr', 'Comments / record'], ['noRev', 'Merged w/o review'], ['health', 'Health']];
+      function agg(list) {
+        var rec = list.reduce(function (a, r) { return a + r[3]; }, 0) || 1;
+        function w(i) { return list.reduce(function (a, r) { return a + r[i] * r[3]; }, 0) / rec; }
+        return { cov: Math.round(w(2)), records: rec, ttd: Math.round(w(4) * 2) / 2, cpr: Math.round(w(5) * 10) / 10, noRev: list.reduce(function (a, r) { return a + r[6]; }, 0), health: Math.round(w(7)) };
+      }
+      class Component extends DCLogic {
+        renderVals() {
+          var self = this, s = this.state || {};
+          var org = s.org || 'all', period = +(s.period || 12), tab = s.tab || 'overview';
+          var subs = SUBS.filter(function (r) { return org === 'all' || r[1] === org; });
+          var a = agg(subs), total = agg(SUBS);
+          var share = a.records / total.records;
+          var months = [];
+          var start = 12 - period;
+          var maxV = 0;
+          for (var i = start; i < 12; i++) { maxV = Math.max(maxV, Math.round(BASE_A[i] * share * 3) + Math.round(BASE_R[i] * share * 3)); }
+          for (var j = start; j < 12; j++) {
+            (function (k) {
+              var av = Math.max(1, Math.round(BASE_A[k] * share * 3)), rv = Math.max(0, Math.round(BASE_R[k] * share * 3));
+              var sel = s.month === k;
+              months.push({ label: MONTHS[k], ah: Math.round(av / (maxV || 1) * 190) + 'px', rh: Math.round(rv / (maxV || 1) * 190) + 'px', op: s.month === undefined || sel ? '1' : '0.45',
+                aria: MONTHS[k] + ': ' + av + ' ADRs, ' + rv + ' RFCs', pick: function () { self.setState({ month: sel ? undefined : k }); }, av: av, rv: rv });
+            })(j);
+          }
+          var created = months.reduce(function (x, m) { return x + m.av + m.rv; }, 0);
+          var picked = months.filter(function (m) { return s.month !== undefined && m.label === MONTHS[s.month]; })[0];
+          var hb = function (h) { return h >= 80 ? ['#e3f4ea', '#0f4d2c'] : h >= 60 ? ['#fdf1dc', '#5e3900'] : ['#fbe5e5', '#7f1414']; };
+          var rowsSrc = org === 'all'
+            ? ORGS.slice(1).map(function (o) { var g = agg(SUBS.filter(function (r) { return r[1] === o[0]; })); return { id: o[0], name: o[1], cov: g.cov, records: g.records, ttd: g.ttd, cpr: g.cpr, noRev: g.noRev, health: g.health }; })
+            : subs.map(function (r) { return { id: null, name: r[0], cov: r[2], records: r[3], ttd: r[4], cpr: r[5], noRev: r[6], health: r[7] }; });
+          var sortKey = s.sortKey || 'records', dir = s.sortDir || -1;
+          rowsSrc.sort(function (x, y) { var p = x[sortKey], q = y[sortKey]; return (p > q ? 1 : p < q ? -1 : 0) * dir; });
+          var rows = rowsSrc.map(function (r) {
+            var c = hb(r.health);
+            return { name: r.name, covW: r.cov + '%', records: r.records, ttd: r.ttd, cpr: r.cpr, noRev: r.noRev, noRevColor: r.noRev > 0 ? '#7f1414' : '#3c4250', health: r.health, hbg: c[0], hfg: c[1],
+              drill: function () { if (r.id) self.setState({ org: r.id, month: undefined }); } };
+          });
+          var cols = COLS.map(function (c) {
+            var on = c[0] === sortKey;
+            return { label: c[1], arrow: on ? (dir > 0 ? '▲' : '▼') : '', aria: on ? (dir > 0 ? 'ascending' : 'descending') : 'none',
+              sort: function () { self.setState({ sortKey: c[0], sortDir: on ? -dir : -1 }); } };
+          });
+          var accepted = Math.round(a.records * 0.62), open = Math.round(a.records * 0.044);
+          var issueOpen = s.issueOpen || {};
+          var issues = ISSUES.map(function (x, idx) {
+            var n = Math.max(1, Math.round(a.records * x[3] / 10));
+            var openNow = !!issueOpen[idx];
+            return { label: x[0], hint: x[1], n: n, bg: x[2] === 'bad' ? '#fbe5e5' : '#fdf1dc', fg: x[2] === 'bad' ? '#7f1414' : '#5e3900', items: x[4], open: openNow, expanded: openNow ? 'true' : 'false', cta: openNow ? 'Hide' : 'Show records',
+              toggle: function () { var m = Object.assign({}, issueOpen); m[idx] = !openNow; self.setState({ issueOpen: m }); } };
+          });
+          var TABS = [['overview', 'Dashboard'], ['health', 'Health'], ['adoption', 'Adoption']];
+          var orgLabel = ORGS.filter(function (o) { return o[0] === org; })[0][1];
+          return {
+            org: org, period: String(period), orgOptions: ORGS.map(function (o) { return { id: o[0], label: o[1] }; }),
+            setOrg: function (e) { self.setState({ org: e.target.value, month: undefined }); },
+            setPeriod: function (e) { self.setState({ period: e.target.value, month: undefined }); },
+            scopeLine: orgLabel + (org === 'all' ? '' : ' (all sub-orgs)') + ' · last ' + period + ' months',
+            tabs: TABS.map(function (t) { var on = t[0] === tab; return { label: t[1], selected: on ? 'true' : 'false', line: on ? '#7fb0ff' : 'transparent', fg: on ? '#ffffff' : '#c3d0e6', go: function () { self.setState({ tab: t[0] }); } }; }),
+            isOverview: tab === 'overview', isHealth: tab === 'health', showTable: tab !== 'overview' || true,
+            tableTitle: tab === 'health' ? 'Health by ' + (org === 'all' ? 'org' : 'sub-org') : 'Adoption by ' + (org === 'all' ? 'org' : 'sub-org'),
+            kpis: [
+              { label: 'Decision records', value: a.records.toLocaleString('en'), delta: '+' + created + ' in ' + period + ' months', dc: '#0f4d2c' },
+              { label: 'Components with an ADR', value: a.cov + '%', delta: '+' + Math.round(a.cov / 8) + ' pts vs last year', dc: '#0f4d2c' },
+              { label: 'Median days to decision', value: String(a.ttd), delta: 'PR opened → merged', dc: '#4a5160' },
+              { label: 'Average health', value: String(a.health), delta: a.health >= 80 ? 'healthy' : 'below target (80)', dc: a.health >= 80 ? '#0f4d2c' : '#7f1414' },
+              { label: 'Open proposals', value: String(open), delta: Math.round(open * 0.2) + ' stale > 30 days', dc: '#5e3900' },
+              { label: 'Merged without review', value: String(a.noRev), delta: a.noRev ? 'needs follow-up' : 'none', dc: a.noRev ? '#7f1414' : '#0f4d2c' }
+            ],
+            months: months, chartLabel: 'Bar chart of ADRs and RFCs created per month for ' + orgLabel,
+            monthDetail: picked ? picked.label + ': ' + picked.av + ' ADRs and ' + picked.rv + ' RFCs created. Click again to clear.' : 'Click a bar for that month’s numbers.',
+            status: [
+              { label: 'Accepted', n: accepted, w: '62%', c: '#1f8a4c' }, { label: 'Proposed / in review', n: Math.round(a.records * 0.14), w: '14%', c: '#174ea6' },
+              { label: 'Superseded', n: Math.round(a.records * 0.08), w: '8%', c: '#f0a35e' }, { label: 'Deprecated', n: Math.round(a.records * 0.03), w: '3%', c: '#8a93a3' },
+              { label: 'Rejected / withdrawn', n: Math.round(a.records * 0.13), w: '13%', c: '#c25454' }
+            ],
+            git: [
+              { k: 'open decision PRs', v: String(Math.max(1, Math.round(open * 0.4))) }, { k: 'stale branches', v: String(Math.max(0, Math.round(open * 0.16))) },
+              { k: 'review comments (30d)', v: String(Math.round(a.records * a.cpr * 0.05)) }, { k: 'unique reviewers (30d)', v: String(Math.round(a.records * 0.05)) },
+              { k: 'cross-org reviewers', v: '31%' }, { k: 'avg revisions / record', v: '3.4' }
+            ],
+            issues: issues, rows: rows, cols: cols
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

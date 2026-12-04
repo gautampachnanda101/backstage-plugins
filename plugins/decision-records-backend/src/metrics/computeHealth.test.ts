@@ -1,0 +1,293 @@
+import type {
+  DecisionRecordEntity,
+  DecisionRecordSpec,
+} from '@backstage-community/plugin-decision-records-common';
+import {
+  DEFAULT_WEIGHTS,
+  computeHealth,
+  describeScoring,
+  weightsFromConfig,
+} from './computeHealth';
+
+const NOW = new Date('2026-12-01T00:00:00Z');
+const DAY = 86_400_000;
+const ago = (days: number) =>
+  new Date(NOW.getTime() - days * DAY).toISOString();
+
+function rec(
+  spec: Partial<DecisionRecordSpec> = {},
+  kind: 'ADR' | 'RFC' = 'RFC',
+): DecisionRecordEntity {
+  return {
+    apiVersion: 'decisions.backstage.io/v1alpha1',
+    kind,
+    metadata: { name: 'r' },
+    spec: {
+      status: 'accepted',
+      statusCategory: 'accepted',
+      lifecycle: 'adr',
+      owner: 'group:default/team',
+      template: 'madr',
+      completeness: 1,
+      diagrams: [],
+      scope: 'default',
+      location: 'central',
+      ...spec,
+    },
+  };
+}
+
+describe('computeHealth', () => {
+  it('T-MET-H-1 a complete, linked, reviewed record scores 100 with every check passed', () => {
+    const h = computeHealth(
+      rec({ decisionFor: ['component:default/x'] }, 'ADR'),
+      NOW,
+    );
+    expect(h.score).toBe(100);
+    expect(h.checks.every(c => c.passed && c.deduction === 0)).toBe(true);
+  });
+
+  it('T-MET-COV-2 lists every check with id, label, passed and deduction', () => {
+    const h = computeHealth(rec(), NOW);
+    expect(h.checks.map(c => c.id)).toEqual([
+      'completeness',
+      'stale-open',
+      'review-overdue',
+      'missing-owner',
+      'broken-links',
+      'superseded-without-successor',
+      'numbering',
+      'parse-error',
+      'no-decision-for',
+      'merged-without-review',
+      'publish-failed',
+      'diagram-alt',
+      'unknown-status',
+    ]);
+    for (const c of h.checks)
+      expect(c).toEqual({
+        id: expect.any(String),
+        label: expect.any(String),
+        passed: true,
+        deduction: 0,
+        detail: expect.any(String),
+      });
+  });
+
+  it('incomplete sections deduct weight × (1 − completeness)', () => {
+    expect(computeHealth(rec({ completeness: 0.6 }), NOW).score).toBe(90);
+  });
+
+  it('a stale open record is penalised after staleProposalDays of silence, a fresh one is not', () => {
+    const open = (days: number) =>
+      rec({
+        statusCategory: 'open',
+        activity: {
+          collectedAt: ago(0),
+          commitCount: 1,
+          lastCommitAt: ago(days),
+          prs: [],
+          branches: [],
+        },
+      });
+    expect(computeHealth(open(41), NOW).score).toBe(85);
+    expect(computeHealth(open(5), NOW).score).toBe(100);
+  });
+
+  it('an open record with a recent PR is not stale; one with no activity at all uses the entity date', () => {
+    const pr = {
+      number: 1,
+      url: 'u',
+      state: 'open' as const,
+      title: 't',
+      openedAt: ago(2),
+      approvals: 0,
+      commentCount: 0,
+      reviewThreads: 0,
+      resolvedThreads: 0,
+      participants: 1,
+    };
+    expect(
+      computeHealth(
+        rec({
+          statusCategory: 'open',
+          activity: {
+            collectedAt: ago(0),
+            commitCount: 1,
+            lastCommitAt: ago(90),
+            prs: [pr],
+            branches: [],
+          },
+        }),
+        NOW,
+      ).score,
+    ).toBe(100);
+    expect(
+      computeHealth(rec({ statusCategory: 'open', date: '2026-01-01' }), NOW)
+        .score,
+    ).toBe(85);
+    expect(computeHealth(rec({ statusCategory: 'open' }), NOW).score).toBe(100);
+  });
+
+  it('review overdue applies only to accepted records with a past reviewBy (category, not id: CNV-VOC-3)', () => {
+    expect(
+      computeHealth(rec({ status: 'ratified', reviewBy: '2026-06-01' }), NOW)
+        .score,
+    ).toBe(90);
+    expect(computeHealth(rec({ reviewBy: '2027-06-01' }), NOW).score).toBe(100);
+    expect(
+      computeHealth(
+        rec({ statusCategory: 'rejected', reviewBy: '2026-06-01' }),
+        NOW,
+      ).score,
+    ).toBe(100);
+  });
+
+  it('missing owner: absent or group:default/unknown', () => {
+    expect(computeHealth(rec({ owner: undefined }), NOW).score).toBe(90);
+    expect(
+      computeHealth(rec({ owner: 'group:default/unknown' }), NOW).score,
+    ).toBe(90);
+  });
+
+  it('broken links deduct per warning and cap at 15', () => {
+    const w = (n: number) =>
+      rec({
+        warnings: Array.from({ length: n }, () => ({
+          code: 'BROKEN_LINK',
+          message: 'x',
+        })),
+      });
+    expect(computeHealth(w(2), NOW).score).toBe(90);
+    expect(computeHealth(w(9), NOW).score).toBe(85);
+  });
+
+  it('superseded without a successor', () => {
+    expect(
+      computeHealth(rec({ statusCategory: 'superseded' }), NOW).score,
+    ).toBe(90);
+    expect(
+      computeHealth(
+        rec({ statusCategory: 'superseded', supersededBy: ['adr:default/b'] }),
+        NOW,
+      ).score,
+    ).toBe(100);
+  });
+
+  it('numbering, parse error, no decisionFor (ADR only), publish failure, unknown status', () => {
+    const codes = (...c: string[]) =>
+      rec({ warnings: c.map(code => ({ code, message: 'm' })) });
+    expect(computeHealth(codes('DUPLICATE_NUMBER'), NOW).score).toBe(95);
+    expect(computeHealth(codes('NO_NUMBER'), NOW).score).toBe(95);
+    expect(computeHealth(codes('BAD_FRONTMATTER'), NOW).score).toBe(80);
+    expect(computeHealth(codes('UNKNOWN_TEMPLATE'), NOW).score).toBe(80);
+    expect(computeHealth(codes('PUBLISH_FAILED'), NOW).score).toBe(95);
+    expect(computeHealth(codes('UNKNOWN_STATUS'), NOW).score).toBe(95);
+    expect(computeHealth(rec({}, 'ADR'), NOW).score).toBe(95);
+  });
+
+  it('diagram alt text deducts per diagram and caps at 6', () => {
+    const d = (n: number) =>
+      rec({
+        warnings: Array.from({ length: n }, () => ({
+          code: 'DIAGRAM_NO_ALT',
+          message: 'x',
+        })),
+      });
+    expect(computeHealth(d(1), NOW).score).toBe(98);
+    expect(computeHealth(d(8), NOW).score).toBe(94);
+  });
+
+  it('merged without review looks at the latest merged PR', () => {
+    const pr = (n: number, mergedAt: string, approvals: number) => ({
+      number: n,
+      url: 'u',
+      state: 'merged' as const,
+      title: 't',
+      openedAt: ago(30),
+      mergedAt,
+      approvals,
+      commentCount: 0,
+      reviewThreads: 0,
+      resolvedThreads: 0,
+      participants: 1,
+    });
+    expect(
+      computeHealth(
+        rec({
+          activity: {
+            collectedAt: ago(0),
+            commitCount: 2,
+            prs: [pr(1, ago(20), 1), pr(2, ago(10), 0)],
+            branches: [],
+          },
+        }),
+        NOW,
+      ).score,
+    ).toBe(90);
+    expect(
+      computeHealth(
+        rec({
+          activity: {
+            collectedAt: ago(0),
+            commitCount: 2,
+            prs: [pr(1, ago(20), 0), pr(2, ago(10), 2)],
+            branches: [],
+          },
+        }),
+        NOW,
+      ).score,
+    ).toBe(100);
+  });
+
+  it('clamps at 0 and honours custom weights', () => {
+    const all = rec({
+      completeness: 0,
+      owner: undefined,
+      statusCategory: 'superseded',
+      warnings: [
+        'BAD_FRONTMATTER',
+        'PUBLISH_FAILED',
+        'DUPLICATE_NUMBER',
+        'UNKNOWN_STATUS',
+      ].map(code => ({ code, message: 'm' })),
+    });
+    expect(
+      computeHealth(all, NOW, {
+        ...DEFAULT_WEIGHTS,
+        incompleteSections: 100,
+        parseError: 100,
+      }).score,
+    ).toBe(0);
+    expect(
+      computeHealth(rec({ completeness: 0.5 }), NOW, {
+        ...DEFAULT_WEIGHTS,
+        incompleteSections: 40,
+      }).score,
+    ).toBe(80);
+  });
+});
+
+describe('configurable weights and the scoring description', () => {
+  it('T-MET-COV-1 fills missing weights with defaults and rejects out-of-range or unknown ones', () => {
+    expect(weightsFromConfig(undefined)).toEqual(DEFAULT_WEIGHTS);
+    expect(weightsFromConfig({ staleOpen: 0 })).toEqual({
+      ...DEFAULT_WEIGHTS,
+      staleOpen: 0,
+    });
+    expect(() => weightsFromConfig({ staleOpen: 120 })).toThrow(/staleOpen/);
+    expect(() => weightsFromConfig({ nope: 1 })).toThrow(/nope/);
+  });
+
+  it('describes every check the score uses, in order, with the configured maximum points', () => {
+    const weights = { ...DEFAULT_WEIGHTS, missingOwner: 40 };
+    const described = describeScoring(weights, 21);
+    const emitted = computeHealth(rec({}), NOW, weights).checks.map(c => c.id);
+    expect(described.map(d => d.id)).toEqual(emitted);
+    expect(described.find(d => d.id === 'missing-owner')?.maxPoints).toBe(40);
+    expect(described.find(d => d.id === 'stale-open')?.description).toMatch(
+      /21 days/,
+    );
+    expect(described.every(d => d.label && d.description)).toBe(true);
+  });
+});

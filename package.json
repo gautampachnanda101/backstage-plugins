@@ -1,0 +1,84 @@
+{
+  "name": "@internal/decision-records",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "yarn@4.19.0",
+  "engines": {
+    "node": "24 || 26"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "node scripts/dev.mjs",
+    "tsc": "tsc",
+    "tsc:full": "tsc --skipLibCheck false --incremental false",
+    "build:all": "backstage-cli repo build --all",
+    "clean": "backstage-cli repo clean",
+    "test": "NODE_OPTIONS=--experimental-vm-modules backstage-cli repo test",
+    "test:all": "NODE_OPTIONS=--experimental-vm-modules backstage-cli repo test --coverage",
+    "fix": "backstage-cli repo fix",
+    "lint": "backstage-cli repo lint --since origin/main",
+    "lint:all": "backstage-cli repo lint",
+    "prettier:check": "prettier --check .",
+    "prettier:fix": "prettier --write .",
+    "new": "backstage-cli new --scope @backstage-community",
+    "build:api-reports": "yarn build:api-reports:only --tsc",
+    "build:api-reports:only": "backstage-repo-tools api-reports -o ae-wrong-input-file-type,ae-undocumented --validate-release-tags",
+    "build:knip-reports": "backstage-repo-tools knip-reports",
+    "lint:docs": "markdownlint-cli2 \"docs/**/*.md\" \"*.md\" && node docs/spec/tools/check-ids.mjs",
+    "check:deps": "node scripts/check-deps.mjs",
+    "demo:prepare": "node scripts/fetch-example-repos.mjs && node scripts/build-demo-fixtures.mjs",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
+    "demo:docs": "node scripts/build-demo-docs.mjs"
+  },
+  "workspaces": {
+    "packages": [
+      "packages/*",
+      "plugins/*"
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/backstage/community-plugins",
+    "directory": "workspaces/decision-records"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8",
+    "@backstage/cli-defaults": "^0.1.7",
+    "@backstage/e2e-test-utils": "^0.1.2",
+    "@backstage/repo-tools": "^0.19.3",
+    "@changesets/cli": "^2.27.4",
+    "@jest/environment-jsdom-abstract": "^30.0.0",
+    "@techdocs/cli": "1.15.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.0.0",
+    "jest": "^30.0.0",
+    "jest-environment-jsdom": "^30.0.0",
+    "jsdom": "^27.1.0",
+    "knip": "^5.27.4",
+    "markdownlint-cli2": "^0.24.2",
+    "prettier": "^2.3.2",
+    "typescript": "~5.8.0"
+  },
+  "resolutions": {
+    "@types/react": "^18",
+    "@types/react-dom": "^18"
+  },
+  "prettier": "@backstage/cli/config/prettier",
+  "jest": {
+    "coverageThreshold": {
+      "global": {
+        "branches": 100,
+        "functions": 100,
+        "lines": 100,
+        "statements": 100
+      }
+    },
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "/dev/",
+      "/src/index\\.ts$",
+      "/src/alpha\\.tsx?$",
+      "/src/setupTests\\.ts$"
+    ]
+  }
+}

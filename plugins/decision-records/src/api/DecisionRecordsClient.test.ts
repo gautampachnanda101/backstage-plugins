@@ -1,0 +1,122 @@
+import {
+  DecisionRecordsClient,
+  decisionRecordsApiRef,
+} from './DecisionRecordsClient';
+
+function setup(
+  response: { ok?: boolean; status?: number; body?: unknown } = {},
+) {
+  const fetch = jest.fn(async () => ({
+    ok: response.ok ?? true,
+    status: response.status ?? 200,
+    statusText: 'x',
+    headers: new Headers({ 'content-type': 'application/json' }),
+    json: async () => response.body ?? {},
+    text: async () => JSON.stringify(response.body ?? {}),
+    clone() {
+      return this;
+    },
+  }));
+  const client = new DecisionRecordsClient({
+    discoveryApi: { getBaseUrl: async () => 'http://be/api/decision-records' },
+    fetchApi: { fetch } as never,
+  });
+  return { client, fetch };
+}
+
+describe('DecisionRecordsClient', () => {
+  it('has a stable API ref id', () => {
+    expect(decisionRecordsApiRef.id).toBe('plugin.decision-records.service');
+  });
+
+  it('requests metrics for a unit and defaults to the company', async () => {
+    const { client, fetch } = setup({ body: { unit: 'fin' } });
+    await client.dashboard('fin');
+    await client.dashboard();
+    await client.adoption('a b');
+    expect(fetch.mock.calls.map(c => (c as unknown[])[0])).toEqual([
+      'http://be/api/decision-records/metrics/dashboard?unit=fin',
+      'http://be/api/decision-records/metrics/dashboard',
+      'http://be/api/decision-records/metrics/adoption?unit=a%20b',
+    ]);
+  });
+
+  it('pages the health list', async () => {
+    const { client, fetch } = setup();
+    await client.healthPage({ unit: 'fin', cursor: '25', limit: 25 });
+    await client.healthPage({});
+    expect(fetch.mock.calls.map(c => (c as unknown[])[0])).toEqual([
+      'http://be/api/decision-records/metrics/health?unit=fin&limit=25&cursor=25',
+      'http://be/api/decision-records/metrics/health',
+    ]);
+  });
+
+  it('reads a record body and health, escaping path segments', async () => {
+    const { client, fetch } = setup({ body: { markdown: 'x' } });
+    expect(
+      (
+        await client.recordBody({
+          kind: 'ADR',
+          namespace: 'default',
+          name: 'a/b',
+        })
+      ).markdown,
+    ).toBe('x');
+    await client.recordHealth({
+      kind: 'RFC',
+      namespace: 'default',
+      name: 'r1',
+    });
+    expect(fetch.mock.calls.map(c => (c as unknown[])[0])).toEqual([
+      'http://be/api/decision-records/records/adr/default/a%2Fb/body',
+      'http://be/api/decision-records/records/rfc/default/r1/health',
+    ]);
+  });
+
+  it('reads the finding descriptions', async () => {
+    const body = {
+      items: [],
+      fallback: { label: 'x', explanation: 'y', fix: 'z' },
+    };
+    const { client, fetch } = setup({ body });
+    expect(await client.findings()).toEqual(body);
+    expect((fetch.mock.calls[0] as unknown[])[0]).toBe(
+      'http://be/api/decision-records/findings',
+    );
+  });
+
+  it('reads how health is scored and where git data comes from', async () => {
+    const scoring = { total: 100, items: [] };
+    const a = setup({ body: scoring });
+    expect(await a.client.scoring()).toEqual(scoring);
+    expect((a.fetch.mock.calls[0] as unknown[])[0]).toBe(
+      'http://be/api/decision-records/metrics/scoring',
+    );
+    const b = setup({ body: { dataSource: 'demo' } });
+    expect(await b.client.about()).toEqual({ dataSource: 'demo' });
+    expect((b.fetch.mock.calls[0] as unknown[])[0]).toBe(
+      'http://be/api/decision-records/about',
+    );
+  });
+
+  it('lists org units from the decisions backend', async () => {
+    const { client, fetch } = setup({ body: { items: [{ id: 'a' }] } });
+    expect(await client.orgUnits()).toEqual([{ id: 'a' }]);
+    expect((fetch.mock.calls[0] as unknown[])[0]).toBe(
+      'http://be/api/decision-records/org-units',
+    );
+  });
+
+  it('turns an error response into a thrown ResponseError', async () => {
+    const { client } = setup({
+      ok: false,
+      status: 409,
+      body: {
+        error: { name: 'ConflictError', message: 'already exists' },
+        response: { statusCode: 409 },
+      },
+    });
+    await expect(client.dashboard()).rejects.toThrow(/409/);
+    await expect(client.orgUnits()).rejects.toThrow(/409/);
+  });
+});

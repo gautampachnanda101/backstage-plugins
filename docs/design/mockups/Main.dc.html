@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Explore decisions</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+            font-family: Inter, system-ui, sans-serif;
+            color: #1a1d23;
+            background: #f6f7f9;
+          }
+          *:focus-visible {
+            outline: 3px solid #174ea6;
+            outline-offset: 2px;
+          }
+          header *:focus-visible,
+          nav *:focus-visible {
+            outline-color: #ffffff;
+          }
+          .skip {
+            position: absolute;
+            left: -9999px;
+            top: 8px;
+            z-index: 10;
+            background: #ffffff;
+            color: #0f3570;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+          }
+          .skip:focus {
+            left: 16px;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            * {
+              transition: none !important;
+              animation: none !important;
+            }
+          }
+          a {
+            color: #174ea6;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+          }
+          a:hover {
+            color: #0f3570;
+            text-decoration: underline;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          min-height: 1100px;
+          background: #f6f7f9;
+        "
+      >
+        <a class="skip" href="#main">Skip to main content</a>
+        <nav
+          aria-label="Main"
+          style="
+            flex: 1 1 220px;
+            max-width: 232px;
+            background: #16181d;
+            color: #d7dae0;
+            padding: 20px 12px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 4px 10px 20px;
+            "
+          >
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#7fb0ff"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M4 5h16M4 12h16M4 19h10" />
+            </svg>
+            <span style="font-weight: 700; font-size: 17px; color: #ffffff"
+              >Backstage</span
+            >
+          </div>
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Home</a
+          >
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Catalog</a
+          >
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >APIs</a
+          >
+          <a
+            href="Main.dc.html"
+            aria-current="page"
+            style="
+              color: #ffffff;
+              background: #2a2e37;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+              font-weight: 600;
+            "
+            >Decisions</a
+          >
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Docs</a
+          >
+          <a
+            href="Wizard.dc.html"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Create…</a
+          >
+        </nav>
+        <main
+          id="main"
+          style="
+            flex: 999 1 560px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+          "
+        >
+          <header
+            style="
+              background: #1c2f4d;
+              color: #ffffff;
+              padding: 28px 40px 0;
+              display: flex;
+              flex-direction: column;
+              gap: 18px;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: flex-end;
+                gap: 16px;
+              "
+            >
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <span
+                  style="
+                    font-size: 13px;
+                    color: #c3d0e6;
+                    letter-spacing: 0.04em;
+                    text-transform: uppercase;
+                  "
+                  >Architecture</span
+                >
+                <h1 style="margin: 0; font-size: 30px; font-weight: 700">
+                  Decisions
+                </h1>
+                <p style="margin: 0; color: #d6deeb; font-size: 15px">
+                  ADRs and RFCs from every repository, in one place. Source of
+                  truth: git.
+                </p>
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap">
+                <a
+                  href="Integrations.dc.html"
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    height: 44px;
+                    padding: 0 18px;
+                    border-radius: 8px;
+                    border: 1px solid #5b7299;
+                    color: #ffffff;
+                    font-weight: 600;
+                    font-size: 14px;
+                  "
+                  >Repositories</a
+                >
+                <a
+                  href="Wizard.dc.html"
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    height: 44px;
+                    padding: 0 18px;
+                    border-radius: 8px;
+                    background: #ffffff;
+                    color: #1c2f4d;
+                    font-weight: 600;
+                    font-size: 14px;
+                  "
+                  >+ New decision</a
+                >
+              </div>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Decision views"
+              style="display: flex; gap: 4px; flex-wrap: wrap"
+            >
+              <a
+                href="Main.dc.html"
+                role="tab"
+                aria-selected="true"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  height: 44px;
+                  padding: 0 16px;
+                  border-bottom: 3px solid #7fb0ff;
+                  color: #ffffff;
+                  font-size: 14px;
+                  font-weight: 600;
+                "
+                >Explore</a
+              >
+              <a
+                href="Dashboard.dc.html"
+                role="tab"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  height: 44px;
+                  padding: 0 16px;
+                  color: #c3d0e6;
+                  font-size: 14px;
+                "
+                >Dashboard</a
+              >
+              <a
+                href="Integrations.dc.html"
+                role="tab"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  height: 44px;
+                  padding: 0 16px;
+                  color: #c3d0e6;
+                  font-size: 14px;
+                "
+                >Templates &amp; integrations</a
+              >
+              <a
+                href="Orgs.dc.html"
+                role="tab"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  height: 44px;
+                  padding: 0 16px;
+                  color: #c3d0e6;
+                  font-size: 14px;
+                "
+                >Orgs</a
+              >
+            </div>
+          </header>
+
+          <div
+            style="
+              padding: 28px 40px;
+              display: flex;
+              flex-wrap: wrap;
+              gap: 24px;
+              align-items: flex-start;
+            "
+          >
+            <aside
+              aria-label="Filters"
+              style="
+                flex: 1 1 240px;
+                max-width: 280px;
+                display: flex;
+                flex-direction: column;
+                gap: 20px;
+                background: #ffffff;
+                border: 1px solid #e1e4ea;
+                border-radius: 12px;
+                padding: 20px;
+                box-sizing: border-box;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                "
+              >
+                <h2 style="margin: 0; font-size: 15px; font-weight: 600">
+                  Filters
+                </h2>
+                <button
+                  type="button"
+                  onClick="{{reset}}"
+                  style="
+                    height: 44px;
+                    padding: 0 10px;
+                    border: none;
+                    background: transparent;
+                    color: #174ea6;
+                    font: 600 13px Inter, sans-serif;
+                    cursor: pointer;
+                  "
+                >
+                  Reset
+                </button>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <h3
+                  style="
+                    margin: 0;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #4a5160;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                  "
+                >
+                  Kind
+                </h3>
+                <sc-for list="{{kinds}}" as="k" hint-placeholder-count="2">
+                  <label
+                    style="
+                      display: flex;
+                      min-height: 44px;
+                      align-items: center;
+                      gap: 8px;
+                      font-size: 14px;
+                      cursor: pointer;
+                    "
+                    ><input
+                      type="checkbox"
+                      checked="{{k.on}}"
+                      onChange="{{k.toggle}}"
+                      style="width: 20px; height: 20px"
+                    />
+                    {{k.label}}
+                    <span style="margin-left: auto; color: #4a5160"
+                      >{{k.count}}</span
+                    ></label
+                  >
+                </sc-for>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <h3
+                  style="
+                    margin: 0;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #4a5160;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                  "
+                >
+                  Status
+                </h3>
+                <sc-for list="{{statuses}}" as="s" hint-placeholder-count="7">
+                  <label
+                    style="
+                      display: flex;
+                      min-height: 44px;
+                      align-items: center;
+                      gap: 8px;
+                      font-size: 14px;
+                      cursor: pointer;
+                    "
+                    ><input
+                      type="checkbox"
+                      checked="{{s.on}}"
+                      onChange="{{s.toggle}}"
+                      style="width: 20px; height: 20px"
+                    />
+                    {{s.label}}
+                    <span style="margin-left: auto; color: #4a5160"
+                      >{{s.count}}</span
+                    ></label
+                  >
+                </sc-for>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <h3
+                  style="
+                    margin: 0;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #4a5160;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                  "
+                >
+                  Org
+                </h3>
+                <sc-for list="{{orgs}}" as="o" hint-placeholder-count="10">
+                  <label
+                    style="display: flex; min-height: 44px; align-items: center; gap: 8px; font-size: 14px; padding-left: {{o.indent}}; font-weight: {{o.weight}}; cursor: pointer"
+                    ><input
+                      type="checkbox"
+                      checked="{{o.on}}"
+                      onChange="{{o.toggle}}"
+                      style="width: 20px; height: 20px"
+                    />
+                    {{o.label}}
+                    <span
+                      style="
+                        margin-left: auto;
+                        color: #4a5160;
+                        font-weight: 400;
+                      "
+                      >{{o.count}}</span
+                    ></label
+                  >
+                </sc-for>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <label
+                  for="tpl"
+                  style="
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #4a5160;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                  "
+                  >Template</label
+                >
+                <select
+                  id="tpl"
+                  value="{{template}}"
+                  onChange="{{setTemplate}}"
+                  style="
+                    height: 44px;
+                    border: 1px solid #c9ced8;
+                    border-radius: 8px;
+                    padding: 0 10px;
+                    font: 14px Inter, sans-serif;
+                    background: #ffffff;
+                  "
+                >
+                  <sc-for list="{{templates}}" as="t" hint-placeholder-count="8"
+                    ><option value="{{t}}">{{t}}</option></sc-for
+                  >
+                </select>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <h3
+                  style="
+                    margin: 0;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #4a5160;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                  "
+                >
+                  Tags
+                </h3>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                  <sc-for list="{{tags}}" as="t" hint-placeholder-count="8">
+                    <button
+                      type="button"
+                      aria-pressed="{{t.pressed}}"
+                      onClick="{{t.toggle}}"
+                      style="height: 44px; padding: 0 12px; border-radius: 16px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font: 500 13px Inter, sans-serif; cursor: pointer"
+                    >
+                      {{t.label}}
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+            </aside>
+
+            <section
+              aria-label="Results"
+              style="
+                flex: 999 1 600px;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 12px;
+                  align-items: center;
+                "
+              >
+                <label for="q" style="position: absolute; left: -9999px"
+                  >Search decisions</label
+                >
+                <input
+                  id="q"
+                  type="search"
+                  value="{{query}}"
+                  onInput="{{setQuery}}"
+                  placeholder="Search title, repo, tags…  e.g. “database”"
+                  style="
+                    flex: 1 1 320px;
+                    height: 44px;
+                    border: 1px solid #c9ced8;
+                    border-radius: 8px;
+                    padding: 0 14px;
+                    font: 14px Inter, sans-serif;
+                    background: #ffffff;
+                  "
+                />
+                <label for="sort" style="position: absolute; left: -9999px"
+                  >Sort</label
+                >
+                <select
+                  id="sort"
+                  value="{{sort}}"
+                  onChange="{{setSort}}"
+                  style="
+                    height: 44px;
+                    border: 1px solid #c9ced8;
+                    border-radius: 8px;
+                    padding: 0 12px;
+                    font: 14px Inter, sans-serif;
+                    background: #ffffff;
+                  "
+                >
+                  <option value="updated">Recently updated</option>
+                  <option value="number">Number</option>
+                  <option value="health">Health (lowest first)</option>
+                  <option value="activity">Most PR discussion</option>
+                </select>
+                <span style="font-size: 14px; color: #4a5160" aria-live="polite"
+                  >{{summary}}</span
+                >
+              </div>
+              <sc-if value="{{hasActive}}" hint-placeholder-val="{{ false }}">
+                <div
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 6px;
+                    align-items: center;
+                  "
+                >
+                  <span style="font-size: 13px; color: #4a5160">Active:</span>
+                  <sc-for list="{{chips}}" as="c" hint-placeholder-count="2">
+                    <button
+                      type="button"
+                      onClick="{{c.clear}}"
+                      aria-label="Remove filter {{c.label}}"
+                      style="
+                        height: 44px;
+                        padding: 0 10px;
+                        border-radius: 15px;
+                        border: 1px solid #c9ced8;
+                        background: #ffffff;
+                        font: 500 13px Inter, sans-serif;
+                        color: #1a1d23;
+                        cursor: pointer;
+                      "
+                    >
+                      {{c.label}} ✕
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <div
+                style="
+                  background: #ffffff;
+                  border: 1px solid #e1e4ea;
+                  border-radius: 12px;
+                  overflow-x: auto;
+                "
+              >
+                <table
+                  style="
+                    width: 100%;
+                    border-collapse: collapse;
+                    font-size: 14px;
+                    min-width: 860px;
+                  "
+                >
+                  <thead>
+                    <tr
+                      style="
+                        text-align: left;
+                        color: #4a5160;
+                        font-size: 12px;
+                        text-transform: uppercase;
+                        letter-spacing: 0.04em;
+                      "
+                    >
+                      <th
+                        scope="col"
+                        style="
+                          padding: 14px 16px;
+                          border-bottom: 1px solid #e1e4ea;
+                        "
+                      >
+                        Record
+                      </th>
+                      <th
+                        scope="col"
+                        style="
+                          padding: 14px 12px;
+                          border-bottom: 1px solid #e1e4ea;
+                        "
+                      >
+                        Status
+                      </th>
+                      <th
+                        scope="col"
+                        style="
+                          padding: 14px 12px;
+                          border-bottom: 1px solid #e1e4ea;
+                        "
+                      >
+                        Org / owner
+                      </th>
+                      <th
+                        scope="col"
+                        style="
+                          padding: 14px 12px;
+                          border-bottom: 1px solid #e1e4ea;
+                        "
+                      >
+                        Template
+                      </th>
+                      <th
+                        scope="col"
+                        style="
+                          padding: 14px 12px;
+                          border-bottom: 1px solid #e1e4ea;
+                        "
+                      >
+                        Git
+                      </th>
+                      <th
+                        scope="col"
+                        style="
+                          padding: 14px 12px;
+                          border-bottom: 1px solid #e1e4ea;
+                        "
+                      >
+                        Health
+                      </th>
+                      <th
+                        scope="col"
+                        style="
+                          padding: 14px 16px;
+                          border-bottom: 1px solid #e1e4ea;
+                        "
+                      >
+                        Updated
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+                      <tr>
+                        <td
+                          style="
+                            padding: 14px 16px;
+                            border-bottom: 1px solid #eef0f3;
+                          "
+                        >
+                          <div
+                            style="
+                              display: flex;
+                              flex-direction: column;
+                              gap: 4px;
+                            "
+                          >
+                            <a
+                              href="RecordPage.dc.html"
+                              style="font-weight: 600"
+                              >{{r.id}} · {{r.title}}</a
+                            >
+                            <span style="font-size: 12px; color: #4a5160"
+                              >{{r.repo}} · {{r.tagText}}</span
+                            >
+                          </div>
+                        </td>
+                        <td
+                          style="
+                            padding: 14px 12px;
+                            border-bottom: 1px solid #eef0f3;
+                          "
+                        >
+                          <span
+                            style="display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; background: {{r.sbg}}; color: {{r.sfg}}"
+                            >{{r.statusLabel}}</span
+                          >
+                        </td>
+                        <td
+                          style="
+                            padding: 14px 12px;
+                            border-bottom: 1px solid #eef0f3;
+                          "
+                        >
+                          <div
+                            style="
+                              display: flex;
+                              flex-direction: column;
+                              gap: 2px;
+                            "
+                          >
+                            <span>{{r.orgPath}}</span
+                            ><span style="font-size: 12px; color: #4a5160"
+                              >{{r.owner}}</span
+                            >
+                          </div>
+                        </td>
+                        <td
+                          style="
+                            padding: 14px 12px;
+                            border-bottom: 1px solid #eef0f3;
+                            color: #3c4250;
+                          "
+                        >
+                          {{r.tpl}}
+                        </td>
+                        <td
+                          style="
+                            padding: 14px 12px;
+                            border-bottom: 1px solid #eef0f3;
+                            color: #3c4250;
+                            font-size: 13px;
+                          "
+                        >
+                          {{r.git}}
+                        </td>
+                        <td
+                          style="
+                            padding: 14px 12px;
+                            border-bottom: 1px solid #eef0f3;
+                          "
+                        >
+                          <div
+                            style="display: flex; align-items: center; gap: 8px"
+                          >
+                            <div
+                              style="
+                                width: 56px;
+                                height: 6px;
+                                background: #e8ebf0;
+                                border-radius: 3px;
+                              "
+                            >
+                              <div
+                                style="width: {{r.hw}}; height: 6px; border-radius: 3px; background: {{r.hc}}"
+                              ></div>
+                            </div>
+                            <span style="font-variant-numeric: tabular-nums"
+                              >{{r.health}}</span
+                            >
+                          </div>
+                        </td>
+                        <td
+                          style="
+                            padding: 14px 16px;
+                            border-bottom: 1px solid #eef0f3;
+                            color: #4a5160;
+                          "
+                        >
+                          {{r.updatedText}}
+                        </td>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+                <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+                  <div
+                    style="
+                      padding: 48px 24px;
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      gap: 10px;
+                      text-align: center;
+                    "
+                  >
+                    <span style="font-size: 16px; font-weight: 600"
+                      >No decisions match these filters</span
+                    >
+                    <span style="font-size: 14px; color: #4a5160"
+                      >Try removing a filter, or record a new decision.</span
+                    >
+                    <button
+                      type="button"
+                      onClick="{{reset}}"
+                      style="
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 8px;
+                        border: 1px solid #c9ced8;
+                        background: #ffffff;
+                        font: 600 14px Inter, sans-serif;
+                        color: #1a1d23;
+                        cursor: pointer;
+                      "
+                    >
+                      Reset filters
+                    </button>
+                  </div>
+                </sc-if>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: flex-end;
+                  align-items: center;
+                  gap: 8px;
+                "
+              >
+                <span style="font-size: 13px; color: #4a5160"
+                  >{{pageText}}</span
+                >
+                <button
+                  type="button"
+                  onClick="{{prev}}"
+                  disabled="{{prevDisabled}}"
+                  style="height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #c9ced8; background: #ffffff; color: #1a1d23; font: 500 14px Inter, sans-serif; cursor: pointer; opacity: {{prevOpacity}}"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  onClick="{{next}}"
+                  disabled="{{nextDisabled}}"
+                  style="height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #c9ced8; background: #ffffff; color: #1a1d23; font: 500 14px Inter, sans-serif; cursor: pointer; opacity: {{nextOpacity}}"
+                >
+                  Next
+                </button>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":1440,"height":1100}}'
+    >
+      var DATA = [
+        ['ADR', 42, 'Adopt Kafka as the event backbone', 'acme/architecture', ['messaging', 'events'], 'accepted', 'Fintech', 'Payments', 'payments-core', 'MADR 4 full', 'merged #812', 14, 96, 2],
+        ['RFC', 17, 'Unified feature-flag service', 'acme/platform-rfcs', ['flags', 'devex'], 'review', 'Platform', 'DevEx', 'devex-team', 'RFC (Rust)', 'open #233', 31, 88, 0],
+        ['ADR', 41, 'Move ledger reads to CQRS projections', 'acme/ledger-service', ['database', 'events'], 'proposed', 'Fintech', 'Payments', 'ledger-team', 'MADR 4 full', 'open #640', 6, 72, 1],
+        ['ADR', 11, 'Use PostgreSQL for loan origination', 'acme/lending-api', ['database'], 'superseded', 'Fintech', 'Lending', 'lending-core', 'Nygard', 'superseded by ADR-0039', 4, 81, 120],
+        ['ADR', 39, 'Aurora PostgreSQL with IAM auth', 'acme/lending-api', ['database', 'security'], 'accepted', 'Fintech', 'Lending', 'lending-core', 'Y-Statement', 'merged #301', 9, 93, 118],
+        ['ADR', 7, 'Service mesh: Istio ambient mode', 'acme/architecture', ['networking', 'security'], 'accepted', 'Platform', 'Infra', 'infra-team', 'ISO 42010', 'merged #77', 22, 90, 180],
+        ['RFC', 16, 'Retire the legacy batch scheduler', 'acme/platform-rfcs', ['batch', 'cost'], 'draft', 'Platform', 'Infra', 'infra-team', 'Design doc', 'branch rfc/16 · 19 d', 0, 54, 19],
+        ['ADR', 3, 'GraphQL federation for mobile BFF', 'acme/mobile-bff', ['api'], 'deprecated', 'Consumer', 'Mobile', 'mobile-platform', 'MADR 4 minimal', 'merged w/o review', 0, 58, 365],
+        ['ADR', 19, 'Reject self-hosted vector DB', 'acme/ml-platform', ['ml', 'cost', 'database'], 'rejected', 'Data', 'ML', 'ml-infra', 'Tyree–Akerman', 'closed #45', 12, 85, 60],
+        ['ADR', 20, 'Embed models behind AI gateway', 'acme/ml-platform', ['ml', 'security'], 'proposed', 'Data', 'ML', 'ml-infra', 'Business case', 'open #51 · 0 reviews', 0, 41, 12],
+        ['RFC', 12, 'Event-driven payments', 'acme/architecture', ['events', 'messaging'], 'implemented', 'Fintech', 'Payments', 'payments-core', 'RFC (Rust)', 'merged #498', 44, 91, 45],
+        ['ADR', 8, 'Idempotency keys for refunds', 'acme/payments-api', ['api', 'security'], 'accepted', 'Fintech', 'Payments', 'payments-api', 'MADR 4 minimal', 'merged #119', 5, 87, 75],
+        ['ADR', 2, 'Risk scoring runs on Flink', 'acme/risk-engine', ['events', 'data'], 'proposed', 'Fintech', 'Risk', 'risk-team', 'MADR 4 full', 'open #22 · stale 41 d', 2, 47, 41],
+        ['RFC', 14, 'Observability standard (OpenTelemetry)', 'acme/platform-rfcs', ['observability'], 'accepted', 'Platform', 'DevEx', 'devex-team', 'Design doc', 'merged #210', 27, 89, 30],
+        ['ADR', 5, 'Server-driven UI for web checkout', 'acme/web-checkout', ['api'], 'accepted', 'Consumer', 'Web', 'web-team', 'Nygard', 'merged #340', 8, 76, 95],
+        ['ADR', 4, 'Feature store on Delta Lake', 'acme/ml-platform', ['ml', 'data'], 'accepted', 'Data', 'ML', 'ml-infra', 'MADR 4 full', 'merged #31', 11, 83, 200]
+      ].map(function (a) {
+        return { kind: a[0], num: a[1], title: a[2], repo: a[3], tags: a[4], status: a[5], org: a[6], sub: a[7], owner: a[8], tpl: a[9], git: a[10], comments: a[11], health: a[12], days: a[13] };
+      });
+      var STATUS = {
+        proposed: ['Proposed', '#e6effc', '#173f86'], review: ['In review', '#efe7fb', '#5b2ea6'], draft: ['Draft', '#eceef1', '#3a404c'],
+        accepted: ['Accepted', '#e3f4ea', '#0f4d2c'], implemented: ['Implemented', '#e3f4ea', '#0f4d2c'], superseded: ['Superseded', '#fdeedd', '#6b3a0b'],
+        deprecated: ['Deprecated', '#eceef1', '#3a404c'], rejected: ['Rejected', '#fbe5e5', '#7f1414']
+      };
+      var ORGS = [['Fintech', ['Payments', 'Lending', 'Risk']], ['Platform', ['Infra', 'DevEx']], ['Consumer', ['Mobile', 'Web']], ['Data', ['ML']]];
+      var TAGS = ['security', 'database', 'events', 'api', 'cost', 'ml', 'messaging', 'observability'];
+      var TEMPLATES = ['Any template', 'MADR 4 full', 'MADR 4 minimal', 'Nygard', 'Y-Statement', 'ISO 42010', 'Tyree–Akerman', 'Business case', 'RFC (Rust)', 'Design doc'];
+      var PAGE = 8;
+      function pad(n) { return ('000' + n).slice(-4); }
+      function ago(d) { return d === 0 ? 'today' : d === 1 ? 'yesterday' : d < 30 ? d + ' days ago' : d < 365 ? Math.round(d / 30) + ' months ago' : 'over a year ago'; }
+      function allOn(list) { var o = {}; list.forEach(function (k) { o[k] = true; }); return o; }
+      function fresh() {
+        var subs = []; ORGS.forEach(function (o) { subs = subs.concat(o[1]); });
+        return { kinds: { ADR: true, RFC: true }, statuses: allOn(Object.keys(STATUS)), subs: allOn(subs), tags: {}, template: 'Any template', query: '', sort: 'updated', page: 0 };
+      }
+      class Component extends DCLogic {
+        st() { if (!this._init) { this._init = true; this.state = Object.assign(fresh(), this.state || {}); } return this.state; }
+        upd(patch) { patch.page = patch.page === undefined ? 0 : patch.page; this.setState(patch); }
+        renderVals() {
+          var self = this, s = this.st();
+          var activeTags = Object.keys(s.tags).filter(function (t) { return s.tags[t]; });
+          var q = s.query.trim().toLowerCase();
+          function matches(d, skip) {
+            if (skip !== 'kind' && !s.kinds[d.kind]) return false;
+            if (skip !== 'status' && !s.statuses[d.status]) return false;
+            if (skip !== 'org' && !s.subs[d.sub]) return false;
+            if (s.template !== 'Any template' && d.tpl !== s.template) return false;
+            if (activeTags.length && !activeTags.every(function (t) { return d.tags.indexOf(t) >= 0; })) return false;
+            if (q && (d.title + ' ' + d.repo + ' ' + d.tags.join(' ') + ' ' + d.owner).toLowerCase().indexOf(q) < 0) return false;
+            return true;
+          }
+          var filtered = DATA.filter(function (d) { return matches(d); });
+          var sorters = {
+            updated: function (a, b) { return a.days - b.days; }, number: function (a, b) { return a.num - b.num; },
+            health: function (a, b) { return a.health - b.health; }, activity: function (a, b) { return b.comments - a.comments; }
+          };
+          filtered.sort(sorters[s.sort]);
+          var pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+          var page = Math.min(s.page, pages - 1);
+          var rows = filtered.slice(page * PAGE, page * PAGE + PAGE).map(function (d) {
+            var st = STATUS[d.status];
+            var h = d.health;
+            return { id: d.kind + '-' + pad(d.num), title: d.title, repo: d.repo, tagText: d.tags.join(', '), statusLabel: st[0], sbg: st[1], sfg: st[2],
+              orgPath: d.org + ' › ' + d.sub, owner: d.owner, tpl: d.tpl, git: d.git + (d.comments ? ' · ' + d.comments + ' comments' : ''),
+              health: h, hw: h + '%', hc: h >= 80 ? '#1f8a4c' : h >= 60 ? '#b26a00' : '#c62828', updatedText: ago(d.days) };
+          });
+          function count(skip, pred) { return DATA.filter(function (d) { return matches(d, skip) && pred(d); }).length; }
+          var kinds = ['ADR', 'RFC'].map(function (k) {
+            return { label: k, on: !!s.kinds[k], count: count('kind', function (d) { return d.kind === k; }),
+              toggle: function () { var n = Object.assign({}, s.kinds); n[k] = !n[k]; self.upd({ kinds: n }); } };
+          });
+          var statuses = Object.keys(STATUS).map(function (k) {
+            return { label: STATUS[k][0], on: !!s.statuses[k], count: count('status', function (d) { return d.status === k; }),
+              toggle: function () { var n = Object.assign({}, s.statuses); n[k] = !n[k]; self.upd({ statuses: n }); } };
+          });
+          var orgs = [];
+          ORGS.forEach(function (o) {
+            var children = o[1];
+            var allChecked = children.every(function (c) { return s.subs[c]; });
+            orgs.push({ label: o[0], indent: '0px', weight: '600', on: allChecked, count: count('org', function (d) { return d.org === o[0]; }),
+              toggle: function () { var n = Object.assign({}, s.subs); children.forEach(function (c) { n[c] = !allChecked; }); self.upd({ subs: n }); } });
+            children.forEach(function (c) {
+              orgs.push({ label: c, indent: '22px', weight: '400', on: !!s.subs[c], count: count('org', function (d) { return d.sub === c; }),
+                toggle: function () { var n = Object.assign({}, s.subs); n[c] = !n[c]; self.upd({ subs: n }); } });
+            });
+          });
+          var tags = TAGS.map(function (t) {
+            var on = !!s.tags[t];
+            return { label: t, pressed: on ? 'true' : 'false', bg: on ? '#1c2f4d' : '#ffffff', fg: on ? '#ffffff' : '#3c4250', border: on ? '#1c2f4d' : '#c9ced8',
+              toggle: function () { var n = Object.assign({}, s.tags); n[t] = !on; self.upd({ tags: n }); } };
+          });
+          var chips = [];
+          activeTags.forEach(function (t) { chips.push({ label: '#' + t, clear: function () { var n = Object.assign({}, s.tags); n[t] = false; self.upd({ tags: n }); } }); });
+          if (s.template !== 'Any template') chips.push({ label: s.template, clear: function () { self.upd({ template: 'Any template' }); } });
+          if (q) chips.push({ label: '“' + s.query + '”', clear: function () { self.upd({ query: '' }); } });
+          var from = filtered.length ? page * PAGE + 1 : 0;
+          return {
+            rows: rows, kinds: kinds, statuses: statuses, orgs: orgs, tags: tags, templates: TEMPLATES, chips: chips, hasActive: chips.length > 0,
+            template: s.template, query: s.query, sort: s.sort, empty: filtered.length === 0,
+            summary: filtered.length + ' of ' + DATA.length + ' records',
+            pageText: filtered.length ? from + '–' + Math.min(filtered.length, from + PAGE - 1) + ' of ' + filtered.length : '',
+            prevDisabled: page === 0, nextDisabled: page >= pages - 1,
+            prevOpacity: page === 0 ? '0.5' : '1', nextOpacity: page >= pages - 1 ? '0.5' : '1',
+            prev: function () { self.setState({ page: page - 1 }); }, next: function () { self.setState({ page: page + 1 }); },
+            setQuery: function (e) { self.upd({ query: e.target.value }); },
+            setSort: function (e) { self.upd({ sort: e.target.value }); },
+            setTemplate: function (e) { self.upd({ template: e.target.value }); },
+            reset: function () { self.setState(fresh()); }
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

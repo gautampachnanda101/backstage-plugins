@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Search</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+            font-family: Inter, system-ui, sans-serif;
+            color: #1a1d23;
+            background: #f6f7f9;
+          }
+          *:focus-visible {
+            outline: 3px solid #174ea6;
+            outline-offset: 2px;
+          }
+          header *:focus-visible,
+          nav *:focus-visible {
+            outline-color: #ffffff;
+          }
+          .skip {
+            position: absolute;
+            left: -9999px;
+            top: 8px;
+            z-index: 10;
+            background: #ffffff;
+            color: #0f3570;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+          }
+          .skip:focus {
+            left: 16px;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            * {
+              transition: none !important;
+              animation: none !important;
+            }
+          }
+          a {
+            color: #174ea6;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+          }
+          a:hover {
+            color: #0f3570;
+            text-decoration: underline;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          position: relative;
+          display: flex;
+          flex-wrap: wrap;
+          min-height: 1150px;
+          background: #f6f7f9;
+        "
+      >
+        <a class="skip" href="#main">Skip to main content</a>
+        <nav
+          aria-label="Main"
+          style="
+            flex: 1 1 220px;
+            max-width: 232px;
+            background: #16181d;
+            color: #d7dae0;
+            padding: 20px 12px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 4px 10px 20px;
+            "
+          >
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#7fb0ff"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M4 5h16M4 12h16M4 19h10" />
+            </svg>
+            <span style="font-weight: 700; font-size: 17px; color: #ffffff"
+              >Backstage</span
+            >
+          </div>
+          <button
+            type="button"
+            onClick="{{openModal}}"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              height: 44px;
+              margin-bottom: 10px;
+              padding: 0 12px;
+              border-radius: 8px;
+              border: 1px solid #3a3f4a;
+              background: #22252c;
+              color: #c3c8d2;
+              font: 14px Inter, sans-serif;
+              cursor: pointer;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" /></svg
+            >Search<span
+              style="
+                margin-left: auto;
+                font-size: 12px;
+                padding: 1px 6px;
+                border: 1px solid #4a505c;
+                border-radius: 4px;
+              "
+              >⌘K</span
+            >
+          </button>
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Home</a
+          >
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Catalog</a
+          >
+          <a
+            href="Main.dc.html"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Decisions</a
+          >
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Docs</a
+          >
+          <a
+            href="Search.dc.html"
+            aria-current="page"
+            style="
+              color: #ffffff;
+              background: #2a2e37;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+              font-weight: 600;
+            "
+            >Search</a
+          >
+        </nav>
+        <main
+          id="main"
+          style="
+            flex: 999 1 560px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+          "
+        >
+          <header
+            style="
+              background: #1c2f4d;
+              color: #ffffff;
+              padding: 28px 40px;
+              display: flex;
+              flex-direction: column;
+              gap: 16px;
+            "
+          >
+            <h1 style="margin: 0; font-size: 30px; font-weight: 700">Search</h1>
+            <div
+              style="
+                display: flex;
+                gap: 10px;
+                flex-wrap: wrap;
+                align-items: center;
+              "
+            >
+              <label for="sq" style="position: absolute; left: -9999px"
+                >Search Backstage</label
+              >
+              <input
+                id="sq"
+                type="search"
+                value="{{query}}"
+                onInput="{{setQuery}}"
+                placeholder="Search decisions, components, docs…"
+                style="
+                  flex: 1 1 420px;
+                  height: 52px;
+                  border-radius: 10px;
+                  border: none;
+                  padding: 0 18px;
+                  font: 16px Inter, sans-serif;
+                  color: #1a1d23;
+                "
+              />
+              <button
+                type="button"
+                onClick="{{clearQuery}}"
+                style="
+                  height: 52px;
+                  padding: 0 18px;
+                  border-radius: 10px;
+                  border: 1px solid #5b7299;
+                  background: transparent;
+                  color: #ffffff;
+                  font: 600 14px Inter, sans-serif;
+                  cursor: pointer;
+                "
+              >
+                Clear
+              </button>
+            </div>
+            <div
+              style="
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                font-size: 13px;
+                color: #c3d0e6;
+                align-items: center;
+              "
+            >
+              <span>Try:</span>
+              <sc-for list="{{suggestions}}" as="g" hint-placeholder-count="4">
+                <button
+                  type="button"
+                  onClick="{{g.pick}}"
+                  style="
+                    height: 44px;
+                    padding: 0 12px;
+                    border-radius: 15px;
+                    border: 1px solid #5b7299;
+                    background: transparent;
+                    color: #ffffff;
+                    font: 500 13px Inter, sans-serif;
+                    cursor: pointer;
+                  "
+                >
+                  {{g.label}}
+                </button>
+              </sc-for>
+            </div>
+          </header>
+
+          <div
+            style="
+              padding: 24px 40px;
+              display: flex;
+              flex-wrap: wrap;
+              gap: 24px;
+              align-items: flex-start;
+            "
+          >
+            <aside
+              aria-label="Search filters"
+              style="
+                flex: 1 1 240px;
+                max-width: 280px;
+                background: #ffffff;
+                border: 1px solid #e1e4ea;
+                border-radius: 12px;
+                padding: 20px;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+                gap: 18px;
+              "
+            >
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <h2
+                  style="
+                    margin: 0 0 6px;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #4a5160;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                  "
+                >
+                  Result type
+                </h2>
+                <sc-for list="{{types}}" as="t" hint-placeholder-count="4">
+                  <button
+                    type="button"
+                    aria-pressed="{{t.pressed}}"
+                    onClick="{{t.pick}}"
+                    style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px; border-radius: 8px; border: none; background: {{t.bg}}; color: {{t.fg}}; font: 500 14px Inter, sans-serif; cursor: pointer; text-align: left"
+                  >
+                    {{t.label}}<span
+                      style="margin-left: auto; font-size: 12px; color: #4a5160"
+                      >{{t.count}}</span
+                    >
+                  </button>
+                </sc-for>
+              </div>
+              <sc-if
+                value="{{showDecisionFilters}}"
+                hint-placeholder-val="{{ true }}"
+              >
+                <div
+                  style="
+                    display: flex;
+                    flex-direction: column;
+                    gap: 4px;
+                    border-top: 1px solid #eef0f3;
+                    padding-top: 12px;
+                  "
+                >
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: center;
+                    "
+                  >
+                    <h2
+                      style="
+                        margin: 0;
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: #4a5160;
+                        text-transform: uppercase;
+                        letter-spacing: 0.05em;
+                      "
+                    >
+                      Decision filters
+                    </h2>
+                    <button
+                      type="button"
+                      onClick="{{clearAll}}"
+                      style="
+                        min-height: 44px;
+                        padding: 0 8px;
+                        border: none;
+                        background: transparent;
+                        color: #174ea6;
+                        font: 600 13px Inter, sans-serif;
+                        cursor: pointer;
+                      "
+                    >
+                      Clear all
+                    </button>
+                  </div>
+                  <sc-for list="{{groups}}" as="g" hint-placeholder-count="10">
+                    <div style="border-bottom: 1px solid #eef0f3">
+                      <button
+                        type="button"
+                        onClick="{{g.toggle}}"
+                        aria-expanded="{{g.expanded}}"
+                        style="
+                          width: 100%;
+                          min-height: 44px;
+                          display: flex;
+                          align-items: center;
+                          gap: 8px;
+                          border: none;
+                          background: transparent;
+                          font: 600 14px Inter, sans-serif;
+                          color: #1a1d23;
+                          cursor: pointer;
+                          text-align: left;
+                          padding: 0;
+                        "
+                      >
+                        <span aria-hidden="true" style="width: 14px"
+                          >{{g.chev}}</span
+                        >{{g.label}}
+                        <sc-if
+                          value="{{g.active}}"
+                          hint-placeholder-val="{{ false }}"
+                          ><span
+                            style="
+                              margin-left: auto;
+                              font-size: 12px;
+                              font-weight: 700;
+                              padding: 2px 8px;
+                              border-radius: 10px;
+                              background: #174ea6;
+                              color: #ffffff;
+                            "
+                            >{{g.active}}</span
+                          ></sc-if
+                        >
+                      </button>
+                      <sc-if
+                        value="{{g.open}}"
+                        hint-placeholder-val="{{ false }}"
+                      >
+                        <div
+                          style="
+                            display: flex;
+                            flex-direction: column;
+                            gap: 2px;
+                            padding: 0 0 12px 22px;
+                          "
+                        >
+                          <sc-for
+                            list="{{g.checks}}"
+                            as="c"
+                            hint-placeholder-count="3"
+                          >
+                            <label
+                              style="
+                                display: flex;
+                                min-height: 44px;
+                                gap: 8px;
+                                align-items: center;
+                                font-size: 14px;
+                              "
+                              ><input
+                                type="checkbox"
+                                checked="{{c.on}}"
+                                onChange="{{c.toggle}}"
+                                style="width: 20px; height: 20px"
+                              />{{c.label}}<span
+                                style="
+                                  margin-left: auto;
+                                  font-size: 12px;
+                                  color: #4a5160;
+                                "
+                                >{{c.count}}</span
+                              ></label
+                            >
+                          </sc-for>
+                          <sc-for
+                            list="{{g.selects}}"
+                            as="sel"
+                            hint-placeholder-count="1"
+                          >
+                            <div
+                              style="
+                                display: flex;
+                                flex-direction: column;
+                                gap: 4px;
+                                padding: 4px 0;
+                              "
+                            >
+                              <label
+                                for="{{sel.id}}"
+                                style="font-size: 13px; font-weight: 600"
+                                >{{sel.label}}</label
+                              >
+                              <select
+                                id="{{sel.id}}"
+                                value="{{sel.value}}"
+                                onChange="{{sel.set}}"
+                                style="
+                                  height: 44px;
+                                  border: 1px solid #c9ced8;
+                                  border-radius: 8px;
+                                  padding: 0 10px;
+                                  font: 14px Inter, sans-serif;
+                                  background: #ffffff;
+                                "
+                              >
+                                <sc-for
+                                  list="{{sel.options}}"
+                                  as="o"
+                                  hint-placeholder-count="4"
+                                  ><option value="{{o.v}}">
+                                    {{o.l}}
+                                  </option></sc-for
+                                >
+                              </select>
+                            </div>
+                          </sc-for>
+                          <sc-for
+                            list="{{g.texts}}"
+                            as="tx"
+                            hint-placeholder-count="1"
+                          >
+                            <div
+                              style="
+                                display: flex;
+                                flex-direction: column;
+                                gap: 4px;
+                                padding: 4px 0;
+                              "
+                            >
+                              <label
+                                for="{{tx.id}}"
+                                style="font-size: 13px; font-weight: 600"
+                                >{{tx.label}}</label
+                              >
+                              <input
+                                id="{{tx.id}}"
+                                value="{{tx.value}}"
+                                onInput="{{tx.set}}"
+                                placeholder="{{tx.ph}}"
+                                style="
+                                  height: 44px;
+                                  border: 1px solid #c9ced8;
+                                  border-radius: 8px;
+                                  padding: 0 12px;
+                                  font: 14px Inter, sans-serif;
+                                "
+                              />
+                            </div>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </aside>
+
+            <section
+              aria-label="Results"
+              style="
+                flex: 999 1 600px;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  flex-wrap: wrap;
+                  gap: 10px;
+                "
+              >
+                <span style="font-size: 14px; color: #4a5160" aria-live="polite"
+                  >{{summary}}</span
+                >
+                <div
+                  style="
+                    display: flex;
+                    gap: 10px;
+                    align-items: center;
+                    flex-wrap: wrap;
+                  "
+                >
+                  <label for="sort" style="font-size: 13px; font-weight: 600"
+                    >Sort</label
+                  >
+                  <select
+                    id="sort"
+                    value="{{sort}}"
+                    onChange="{{setSort}}"
+                    style="
+                      height: 44px;
+                      border: 1px solid #c9ced8;
+                      border-radius: 8px;
+                      padding: 0 10px;
+                      font: 14px Inter, sans-serif;
+                      background: #ffffff;
+                    "
+                  >
+                    <option value="relevance">Relevance</option>
+                    <option value="newest">Recently updated</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="health">Health (lowest first)</option>
+                    <option value="discussed">Most discussed</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick="{{saveSearch}}"
+                    style="
+                      height: 44px;
+                      padding: 0 14px;
+                      border-radius: 8px;
+                      border: 1px solid #c9ced8;
+                      background: #ffffff;
+                      font: 600 13px Inter, sans-serif;
+                      color: #1a1d23;
+                      cursor: pointer;
+                    "
+                  >
+                    Save search
+                  </button>
+                </div>
+              </div>
+              <sc-if value="{{hasChips}}" hint-placeholder-val="{{ false }}">
+                <div
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 6px;
+                    align-items: center;
+                  "
+                >
+                  <span style="font-size: 13px; color: #4a5160"
+                    >Active filters:</span
+                  >
+                  <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+                    <button
+                      type="button"
+                      onClick="{{c.clear}}"
+                      aria-label="Remove filter: {{c.label}}"
+                      style="
+                        min-height: 44px;
+                        padding: 0 12px;
+                        border-radius: 22px;
+                        border: 1px solid #c9ced8;
+                        background: #ffffff;
+                        font: 500 13px Inter, sans-serif;
+                        color: #1a1d23;
+                        cursor: pointer;
+                      "
+                    >
+                      {{c.label}} ✕
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+                <div
+                  role="status"
+                  style="
+                    padding: 12px 16px;
+                    border-radius: 10px;
+                    background: #e3f4ea;
+                    color: #0f4d2c;
+                    font-size: 14px;
+                  "
+                >
+                  {{toast}}
+                </div>
+              </sc-if>
+              <sc-for list="{{results}}" as="r" hint-placeholder-count="6">
+                <article
+                  style="
+                    background: #ffffff;
+                    border: 1px solid #e1e4ea;
+                    border-radius: 12px;
+                    padding: 16px 20px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                  "
+                >
+                  <div
+                    style="
+                      display: flex;
+                      gap: 8px;
+                      align-items: center;
+                      flex-wrap: wrap;
+                    "
+                  >
+                    <span
+                      style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: {{r.tbg}}; color: {{r.tfg}}"
+                      >{{r.typeLabel}}</span
+                    >
+                    <sc-if
+                      value="{{r.hasStatus}}"
+                      hint-placeholder-val="{{ true }}"
+                      ><span
+                        style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: {{r.sbg}}; color: {{r.sfg}}"
+                        >{{r.status}}</span
+                      ></sc-if
+                    >
+                    <sc-if
+                      value="{{r.diagramHit}}"
+                      hint-placeholder-val="{{ false }}"
+                      ><span
+                        style="
+                          font-size: 11px;
+                          font-weight: 600;
+                          padding: 2px 8px;
+                          border-radius: 10px;
+                          background: #fdeedd;
+                          color: #6b3a0b;
+                        "
+                        >match in {{r.diagramType}} diagram</span
+                      ></sc-if
+                    >
+                    <span
+                      style="margin-left: auto; font-size: 12px; color: #4a5160"
+                      >{{r.where}}</span
+                    >
+                  </div>
+                  <a
+                    href="{{r.href}}"
+                    style="font-size: 17px; font-weight: 600"
+                  >
+                    <sc-for
+                      list="{{r.titleSegs}}"
+                      as="sg"
+                      hint-placeholder-count="2"
+                      ><span style="background: {{sg.bg}}; border-radius: 3px"
+                        >{{sg.t}}</span
+                      ></sc-for
+                    >
+                  </a>
+                  <p
+                    style="
+                      margin: 0;
+                      font-size: 14px;
+                      line-height: 1.55;
+                      color: #3c4250;
+                    "
+                  >
+                    <sc-for
+                      list="{{r.textSegs}}"
+                      as="sg"
+                      hint-placeholder-count="3"
+                      ><span
+                        style="background: {{sg.bg}}; border-radius: 3px; font-weight: {{sg.w}}"
+                        >{{sg.t}}</span
+                      ></sc-for
+                    >
+                  </p>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                    <sc-for list="{{r.tags}}" as="tg" hint-placeholder-count="2"
+                      ><span
+                        style="
+                          font-size: 12px;
+                          padding: 2px 8px;
+                          border-radius: 10px;
+                          border: 1px solid #d7dbe2;
+                          color: #3c4250;
+                        "
+                        >#{{tg}}</span
+                      ></sc-for
+                    >
+                  </div>
+                  <sc-if value="{{r.hasMeta}}" hint-placeholder-val="{{ true }}"
+                    ><span style="font-size: 12px; color: #4a5160"
+                      >{{r.meta}}</span
+                    ></sc-if
+                  >
+                </article>
+              </sc-for>
+              <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+                <div
+                  style="
+                    background: #ffffff;
+                    border: 1px solid #e1e4ea;
+                    border-radius: 12px;
+                    padding: 40px;
+                    text-align: center;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    align-items: center;
+                  "
+                >
+                  <span style="font-size: 16px; font-weight: 600"
+                    >No results for “{{query}}”</span
+                  >
+                  <span style="font-size: 14px; color: #4a5160"
+                    >Records in repos you cannot read are never shown.</span
+                  >
+                  <a href="Wizard.dc.html" style="font-weight: 600"
+                    >Record a new decision</a
+                  >
+                </div>
+              </sc-if>
+            </section>
+          </div>
+        </main>
+
+        <sc-if value="{{modalOpen}}" hint-placeholder-val="{{ false }}">
+          <div
+            style="
+              position: absolute;
+              inset: 0;
+              background: rgba(15, 20, 30, 0.55);
+              display: flex;
+              justify-content: center;
+              align-items: flex-start;
+              padding-top: 90px;
+            "
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Quick search"
+              style="
+                width: min(720px, 92%);
+                background: #ffffff;
+                border-radius: 14px;
+                box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 10px;
+                  padding: 14px 18px;
+                  border-bottom: 1px solid #e1e4ea;
+                "
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#4a5160"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <label for="mq" style="position: absolute; left: -9999px"
+                  >Quick search</label
+                >
+                <input
+                  id="mq"
+                  value="{{query}}"
+                  onInput="{{setQuery}}"
+                  onKeyDown="{{modalKey}}"
+                  autofocus="{{ true }}"
+                  placeholder="Search…"
+                  style="
+                    flex: 1 1 auto;
+                    height: 44px;
+                    border: none;
+                    font: 16px Inter, sans-serif;
+                    outline-offset: 4px;
+                  "
+                />
+                <button
+                  type="button"
+                  onClick="{{closeModal}}"
+                  style="
+                    height: 44px;
+                    padding: 0 10px;
+                    border-radius: 6px;
+                    border: 1px solid #c9ced8;
+                    background: #ffffff;
+                    font: 600 12px Inter, sans-serif;
+                    color: #3c4250;
+                    cursor: pointer;
+                  "
+                >
+                  Esc
+                </button>
+              </div>
+              <ul
+                style="
+                  list-style: none;
+                  margin: 0;
+                  padding: 8px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 2px;
+                "
+              >
+                <sc-for list="{{quick}}" as="q" hint-placeholder-count="5">
+                  <li>
+                    <a
+                      href="{{q.href}}"
+                      style="
+                        display: flex;
+                        gap: 10px;
+                        align-items: center;
+                        padding: 10px 12px;
+                        border-radius: 8px;
+                        color: #1a1d23;
+                      "
+                    >
+                      <span
+                        style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: {{q.tbg}}; color: {{q.tfg}}; min-width: 34px; text-align: center"
+                        >{{q.short}}</span
+                      >
+                      <span style="font-weight: 600">{{q.title}}</span>
+                      <span
+                        style="
+                          margin-left: auto;
+                          font-size: 12px;
+                          color: #4a5160;
+                        "
+                        >{{q.where}}</span
+                      >
+                    </a>
+                  </li>
+                </sc-for>
+              </ul>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  padding: 10px 18px;
+                  border-top: 1px solid #e1e4ea;
+                  background: #fafbfc;
+                  font-size: 13px;
+                "
+              >
+                <span style="color: #4a5160">{{quickCount}}</span>
+                <button
+                  type="button"
+                  onClick="{{closeModal}}"
+                  style="
+                    border: none;
+                    background: transparent;
+                    color: #174ea6;
+                    font: 600 13px Inter, sans-serif;
+                    cursor: pointer;
+                  "
+                >
+                  View all results →
+                </button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":1440,"height":1150}}'
+    >
+      function D(o) { return o; }
+      var DOCS = [
+        D({ type: 'adr', title: 'ADR-0042 Adopt Kafka as the event backbone', text: 'Payments, ledger and notifications exchange state through point-to-point REST calls. Chosen option: Apache Kafka (managed), the only option with ordered, replayable, partitioned logs at our volume.', status: 'accepted', org: 'Fintech', sub: 'Payments', owner: 'payments-core', tags: ['messaging', 'events'], template: 'MADR 4 full', linked: ['System', 'Component'], location: 'central', scm: 'GitHub', repo: 'acme/architecture', days: 23, health: 96, openPr: false, noReview: false, comments: 14, reviewOverdue: false, diagram: ['Mermaid', 'payments-api payment.settled Kafka payments.events ledger-service notifications'], published: 'yes' }),
+        D({ type: 'rfc', title: 'RFC-0012 Event-driven payments', text: 'Proposes moving settlement callbacks to an event log. Discusses Kafka versus SNS/SQS and the need for a schema registry.', status: 'accepted', org: 'Fintech', sub: 'Payments', owner: 'payments-core', tags: ['events'], template: 'RFC (Rust)', linked: ['System', 'Domain'], location: 'central', scm: 'GitHub', repo: 'acme/architecture', days: 45, health: 91, openPr: false, noReview: false, comments: 44, reviewOverdue: false, diagram: ['PlantUML', 'Customer checkout payments-api ledger-service event bus'], published: 'yes' }),
+        D({ type: 'adr', title: 'ADR-0007 Service mesh: Istio ambient mode', text: 'Adopt Istio ambient mode for mTLS between services without sidecars. Kafka brokers are excluded from the mesh.', status: 'accepted', org: 'Platform', sub: 'Infra', owner: 'infra-team', tags: ['networking', 'security'], template: 'ISO 42010', linked: ['Resource', 'System'], location: 'central', scm: 'GitHub', repo: 'acme/architecture', days: 180, health: 90, openPr: false, noReview: false, comments: 22, reviewOverdue: false, diagram: ['draw.io', 'ztunnel waypoint proxy cluster ingress'], published: 'yes' }),
+        D({ type: 'adr', title: 'ADR-0041 Move ledger reads to CQRS projections', text: 'Ledger read models are rebuilt from the payments event stream on Kafka, which removes read load from the primary database.', status: 'proposed', org: 'Fintech', sub: 'Payments', owner: 'ledger-team', tags: ['database', 'events'], template: 'MADR 4 full', linked: ['Component'], location: 'service', scm: 'GitLab', repo: 'fintech/ledger-service', days: 1, health: 72, openPr: true, noReview: false, comments: 6, reviewOverdue: false, diagram: null, published: 'no' }),
+        D({ type: 'adr', title: 'ADR-0018 REST callbacks for settlement', text: 'Settlement notifies downstream services through REST callbacks with retries. Superseded by ADR-0042.', status: 'superseded', org: 'Fintech', sub: 'Payments', owner: 'payments-core', tags: ['api'], template: 'Nygard', linked: ['Component', 'API'], location: 'service', scm: 'GitHub', repo: 'acme/payments-api', days: 400, health: 81, openPr: false, noReview: false, comments: 4, reviewOverdue: true, diagram: null, published: 'yes' }),
+        D({ type: 'adr', title: 'ADR-0019 Reject self-hosted vector DB', text: 'Running our own vector database is rejected because of operational cost; use the managed offering behind the AI gateway.', status: 'rejected', org: 'Data', sub: 'ML', owner: 'ml-infra', tags: ['ml', 'cost'], template: 'Tyree–Akerman', linked: ['Resource'], location: 'service', scm: 'Bitbucket', repo: 'data/ml-platform', days: 60, health: 85, openPr: false, noReview: false, comments: 12, reviewOverdue: false, diagram: ['Mermaid', 'feature store vector index AI gateway'], published: 'failed' }),
+        D({ type: 'rfc', title: 'RFC-0017 Unified feature-flag service', text: 'Consolidate three flag systems into one service with an OpenFeature API. Flag change events are streamed over Kafka to edge caches.', status: 'review', org: 'Platform', sub: 'DevEx', owner: 'devex-team', tags: ['flags', 'devex'], template: 'RFC (Rust)', linked: ['System', 'API'], location: 'central', scm: 'GitHub', repo: 'acme/platform-rfcs', days: 0, health: 88, openPr: true, noReview: false, comments: 31, reviewOverdue: false, diagram: ['PlantUML', 'flag service OpenFeature edge cache Kafka'], published: 'no' }),
+        D({ type: 'adr', title: 'ADR-0002 Risk scoring runs on Flink', text: 'Real-time risk scores are computed with Apache Flink, reading transactions from Kafka topics.', status: 'proposed', org: 'Fintech', sub: 'Risk', owner: 'risk-team', tags: ['events', 'data'], template: 'MADR 4 full', linked: ['Component'], location: 'service', scm: 'Azure DevOps', repo: 'consumer/risk-engine', days: 41, health: 47, openPr: true, noReview: false, comments: 2, reviewOverdue: false, diagram: ['Structurizr', 'risk-engine Flink transactions topic scores'], published: 'no' }),
+        D({ type: 'adr', title: 'ADR-0003 GraphQL federation for mobile BFF', text: 'Federate GraphQL subgraphs behind a mobile backend-for-frontend. Deprecated after the move to server-driven UI.', status: 'deprecated', org: 'Consumer', sub: 'Mobile', owner: 'mobile-platform', tags: ['api'], template: 'MADR 4 minimal', linked: ['API', 'Component'], location: 'service', scm: 'Azure DevOps', repo: 'consumer/mobile-bff', days: 365, health: 58, openPr: false, noReview: true, comments: 0, reviewOverdue: true, diagram: null, published: 'yes' }),
+        D({ type: 'catalog', title: 'payments-api', text: 'Component · service · Go. Publishes payment.settled events to Kafka. Owner: payments-core.', org: 'Fintech', tags: ['payments'], where: 'Software Catalog' }),
+        D({ type: 'catalog', title: 'kafka-platform', text: 'Resource · managed Kafka (MSK) clusters operated by Platform › Infra.', org: 'Platform', tags: ['messaging'], where: 'Software Catalog' }),
+        D({ type: 'docs', title: 'Kafka onboarding guide', text: 'How to request a topic, register schemas and configure consumers. See ADR-0042 for why Kafka was chosen.', org: 'Platform', tags: ['messaging'], where: 'TechDocs · kafka-platform' }),
+        D({ type: 'docs', title: 'Writing a good ADR', text: 'Guidance on templates (MADR, Nygard, Y-Statement), adding Mermaid or draw.io diagrams, and the review workflow.', org: 'Platform', tags: ['devex'], where: 'TechDocs · architecture-handbook' })
+      ];
+      var TYPE = { adr: ['ADR', '#1c2f4d', '#ffffff'], rfc: ['RFC', '#efe7fb', '#5b2ea6'], catalog: ['Catalog', '#e6effc', '#173f86'], docs: ['Docs', '#e3f4ea', '#0f4d2c'] };
+      var STATUS = { proposed: ['Proposed', '#e6effc', '#173f86'], review: ['In review', '#efe7fb', '#5b2ea6'], accepted: ['Accepted', '#e3f4ea', '#0f4d2c'], superseded: ['Superseded', '#fdeedd', '#6b3a0b'], deprecated: ['Deprecated', '#eceef1', '#3a404c'], rejected: ['Rejected', '#fbe5e5', '#7f1414'] };
+      // multi-select facets: key → [group, label, values, accessor]
+      var MULTI = {
+        kind: ['kind', 'Kind', ['adr', 'rfc'], function (d) { return [d.type]; }, { adr: 'ADR', rfc: 'RFC' }],
+        status: ['kind', 'Status', Object.keys(STATUS), function (d) { return [d.status]; }, { proposed: 'Proposed', review: 'In review', accepted: 'Accepted', superseded: 'Superseded', deprecated: 'Deprecated', rejected: 'Rejected' }],
+        tag: ['tpl', 'Tags', ['events', 'messaging', 'database', 'security', 'api', 'cost', 'ml', 'devex'], function (d) { return d.tags; }],
+        linked: ['linked', 'Linked entity kind', ['Component', 'System', 'Domain', 'API', 'Resource'], function (d) { return d.linked; }],
+        scm: ['source', 'SCM', ['GitHub', 'GitLab', 'Bitbucket', 'Azure DevOps'], function (d) { return [d.scm]; }],
+        dtype: ['diagrams', 'Diagram type', ['Mermaid', 'PlantUML', 'draw.io', 'Structurizr'], function (d) { return d.diagram ? [d.diagram[0]] : []; }]
+      };
+      // boolean facets: key → [group, label, predicate]
+      var BOOL = {
+        openPr: ['git', 'Has an open PR', function (d) { return d.openPr; }],
+        noReview: ['git', 'Merged without review', function (d) { return d.noReview; }],
+        overdue: ['dates', 'Review date passed', function (d) { return d.reviewOverdue; }],
+        hasDiagram: ['diagrams', 'Has diagrams', function (d) { return !!d.diagram; }]
+      };
+      // single-select facets: key → [group, label, options [value,label,predicate]]
+      var SINGLE = {
+        org: ['owner', 'Org', [['any', 'All orgs'], ['Fintech', 'Fintech'], ['Platform', 'Platform'], ['Consumer', 'Consumer'], ['Data', 'Data']], function (d, v) { return d.org === v; }],
+        owner: ['owner', 'Owner team', [['any', 'Any team'], ['payments-core', 'payments-core'], ['ledger-team', 'ledger-team'], ['infra-team', 'infra-team'], ['devex-team', 'devex-team'], ['risk-team', 'risk-team'], ['ml-infra', 'ml-infra'], ['mobile-platform', 'mobile-platform']], function (d, v) { return d.owner === v; }],
+        template: ['tpl', 'Template', [['any', 'Any template'], ['MADR 4 full', 'MADR 4 full'], ['MADR 4 minimal', 'MADR 4 minimal'], ['Nygard', 'Nygard'], ['ISO 42010', 'ISO 42010'], ['Tyree–Akerman', 'Tyree–Akerman'], ['RFC (Rust)', 'RFC (Rust)']], function (d, v) { return d.template === v; }],
+        location: ['source', 'Location', [['any', 'Central or service repo'], ['central', 'Central architecture repo'], ['service', 'Service repo']], function (d, v) { return d.location === v; }],
+        updated: ['dates', 'Last updated', [['any', 'Any time'], ['7', 'Past 7 days'], ['30', 'Past 30 days'], ['90', 'Past 90 days'], ['365', 'Past year'], ['old', 'More than a year ago']], function (d, v) { return v === 'old' ? d.days > 365 : d.days <= +v; }],
+        comments: ['git', 'Review discussion', [['any', 'Any'], ['0', 'No comments'], ['5', '5+ comments'], ['20', '20+ comments']], function (d, v) { return v === '0' ? d.comments === 0 : d.comments >= +v; }],
+        health: ['health', 'Health score', [['any', 'Any'], ['low', 'Below 60'], ['mid', '60–79'], ['high', '80 and above']], function (d, v) { return v === 'low' ? d.health < 60 : v === 'mid' ? d.health >= 60 && d.health < 80 : d.health >= 80; }],
+        published: ['publish', 'Confluence', [['any', 'Any'], ['yes', 'Published'], ['no', 'Not published'], ['failed', 'Publish failed']], function (d, v) { return d.published === v; }]
+      };
+      var TEXT = { repo: ['source', 'Repository contains', 'e.g. acme/architecture', function (d, v) { return d.repo.toLowerCase().indexOf(v.toLowerCase()) >= 0; }] };
+      var GROUPS = [['kind', 'Kind & status'], ['owner', 'Org & owner'], ['tpl', 'Template & tags'], ['linked', 'Linked entities'], ['source', 'Source repository'], ['dates', 'Dates'], ['git', 'Git activity'], ['health', 'Health'], ['diagrams', 'Diagrams'], ['publish', 'Publishing']];
+      function segs(text, terms, bold) {
+        if (!terms.length) return [{ t: text, bg: 'transparent', w: '400' }];
+        var re = new RegExp('(' + terms.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'ig');
+        return text.split(re).filter(function (p) { return p !== ''; }).map(function (p) {
+          var hit = terms.some(function (t) { return p.toLowerCase() === t.toLowerCase(); });
+          return { t: p, bg: hit ? '#fde68a' : 'transparent', w: hit && bold ? '600' : '400' };
+        });
+      }
+      function ago(d) { return d === 0 ? 'today' : d === 1 ? 'yesterday' : d < 30 ? d + ' days ago' : d < 365 ? Math.round(d / 30) + ' months ago' : 'over a year ago'; }
+      class Component extends DCLogic {
+        renderVals() {
+          var self = this, s = this.state || {};
+          var query = s.query !== undefined ? s.query : 'kafka';
+          var terms = query.trim().split(/\s+/).filter(function (t) { return t.length > 1; });
+          var type = s.type || 'all', multi = s.multi || {}, bools = s.bools || {}, singles = s.singles || {}, texts = s.texts || {};
+          var diagramText = s.diagramText !== false, openGroups = s.openGroups || { kind: true, owner: true };
+          function score(d) {
+            if (!terms.length) return { s: 1, dHit: false };
+            var sc = 0, dHit = false;
+            terms.forEach(function (t) {
+              var lt = t.toLowerCase();
+              if (d.title.toLowerCase().indexOf(lt) >= 0) sc += 3;
+              if (d.text.toLowerCase().indexOf(lt) >= 0) sc += 1;
+              if (d.tags.join(' ').toLowerCase().indexOf(lt) >= 0) sc += 2;
+              if (diagramText && d.diagram && d.diagram[1].toLowerCase().indexOf(lt) >= 0) { sc += 1; dHit = true; }
+            });
+            return { s: sc, dHit: dHit };
+          }
+          function isDec(d) { return d.type === 'adr' || d.type === 'rfc'; }
+          function decisionOk(d, skip) {
+            for (var k in MULTI) { if (k === skip) continue; var sel = multi[k] || {}; var on = Object.keys(sel).filter(function (v) { return sel[v]; }); if (on.length && !MULTI[k][3](d).some(function (v) { return on.indexOf(v) >= 0; })) return false; }
+            for (var b in BOOL) { if (b !== skip && bools[b] && !BOOL[b][2](d)) return false; }
+            for (var x in SINGLE) { var v = singles[x]; if (x !== skip && v && v !== 'any' && !SINGLE[x][3](d, v)) return false; }
+            for (var t in TEXT) { var tv = (texts[t] || '').trim(); if (t !== skip && tv && !TEXT[t][3](d, tv)) return false; }
+            return true;
+          }
+          var scored = DOCS.map(function (d) { var r = score(d); return { d: d, s: r.s, dHit: r.dHit }; }).filter(function (x) { return x.s > 0; });
+          function inType(x, t) { var k = x.d.type; return t === 'all' || (t === 'decisions' && isDec(x.d)) || (t === 'catalog' && k === 'catalog') || (t === 'docs' && k === 'docs'); }
+          function passes(x, t, skip) {
+            if (!inType(x, t)) return false;
+            if (isDec(x.d)) return decisionOk(x.d, skip);
+            return activeCount() === 0;  // decision-only filters hide catalog/docs results
+          }
+          function activeCount() { return chips.length; }
+          var chips = [];
+          function up(key, obj) { var o = {}; o[key] = obj; self.setState(o); }
+          Object.keys(MULTI).forEach(function (k) { var sel = multi[k] || {}; Object.keys(sel).forEach(function (v) { if (sel[v]) chips.push({ label: MULTI[k][1] + ': ' + (MULTI[k][4] ? MULTI[k][4][v] : v), clear: function () { var m = Object.assign({}, multi); m[k] = Object.assign({}, sel); m[k][v] = false; up('multi', m); } }); }); });
+          Object.keys(BOOL).forEach(function (b) { if (bools[b]) chips.push({ label: BOOL[b][1], clear: function () { var m = Object.assign({}, bools); m[b] = false; up('bools', m); } }); });
+          Object.keys(SINGLE).forEach(function (x) { var v = singles[x]; if (v && v !== 'any') { var lab = SINGLE[x][2].filter(function (o) { return o[0] === v; })[0][1]; chips.push({ label: SINGLE[x][1] + ': ' + lab, clear: function () { var m = Object.assign({}, singles); m[x] = 'any'; up('singles', m); } }); } });
+          Object.keys(TEXT).forEach(function (t) { var v = (texts[t] || '').trim(); if (v) chips.push({ label: TEXT[t][1] + ': ' + v, clear: function () { var m = Object.assign({}, texts); m[t] = ''; up('texts', m); } }); });
+          var sort = s.sort || 'relevance';
+          var SORTS = { relevance: function (a, b) { return b.s - a.s; }, newest: function (a, b) { return (a.d.days || 9999) - (b.d.days || 9999); }, oldest: function (a, b) { return (b.d.days || 0) - (a.d.days || 0); },
+            health: function (a, b) { return (a.d.health || 999) - (b.d.health || 999); }, discussed: function (a, b) { return (b.d.comments || 0) - (a.d.comments || 0); } };
+          var hits = scored.filter(function (x) { return passes(x, type); }).sort(SORTS[sort]);
+          var types = [['all', 'All'], ['decisions', 'Decisions (ADR & RFC)'], ['catalog', 'Software Catalog'], ['docs', 'Documentation']].map(function (t) {
+            var on = t[0] === type;
+            return { label: t[1], count: scored.filter(function (x) { return passes(x, t[0]); }).length, pressed: on ? 'true' : 'false', bg: on ? '#e6effc' : 'transparent', fg: on ? '#173f86' : '#1a1d23', pick: function () { self.setState({ type: t[0] }); } };
+          });
+          var decScored = scored.filter(function (x) { return isDec(x.d); });
+          var groups = GROUPS.map(function (g) {
+            var gid = g[0], open = !!openGroups[gid];
+            var checks = [], selects = [], txts = [], active = 0;
+            Object.keys(MULTI).filter(function (k) { return MULTI[k][0] === gid; }).forEach(function (k) {
+              var sel = multi[k] || {};
+              MULTI[k][2].forEach(function (v) {
+                if (sel[v]) active++;
+                checks.push({ label: (MULTI[k][4] ? MULTI[k][4][v] : v), on: !!sel[v], count: decScored.filter(function (x) { return decisionOk(x.d, k) && MULTI[k][3](x.d).indexOf(v) >= 0; }).length,
+                  toggle: function () { var m = Object.assign({}, multi); m[k] = Object.assign({}, sel); m[k][v] = !sel[v]; up('multi', m); } });
+              });
+            });
+            Object.keys(BOOL).filter(function (b) { return BOOL[b][0] === gid; }).forEach(function (b) {
+              if (bools[b]) active++;
+              checks.push({ label: BOOL[b][1], on: !!bools[b], count: decScored.filter(function (x) { return decisionOk(x.d, b) && BOOL[b][2](x.d); }).length,
+                toggle: function () { var m = Object.assign({}, bools); m[b] = !bools[b]; up('bools', m); } });
+            });
+            if (gid === 'diagrams') checks.push({ label: 'Match text inside diagrams', on: diagramText, count: '', toggle: function () { self.setState({ diagramText: !diagramText }); } });
+            Object.keys(SINGLE).filter(function (x) { return SINGLE[x][0] === gid; }).forEach(function (x) {
+              var v = singles[x] || 'any'; if (v !== 'any') active++;
+              selects.push({ id: 'f-' + x, label: SINGLE[x][1], value: v, options: SINGLE[x][2].map(function (o) { return { v: o[0], l: o[1] }; }),
+                set: function (e) { var m = Object.assign({}, singles); m[x] = e.target.value; up('singles', m); } });
+            });
+            Object.keys(TEXT).filter(function (t) { return TEXT[t][0] === gid; }).forEach(function (t) {
+              var v = texts[t] || ''; if (v.trim()) active++;
+              txts.push({ id: 'f-' + t, label: TEXT[t][1], ph: TEXT[t][2], value: v, set: function (e) { var m = Object.assign({}, texts); m[t] = e.target.value; up('texts', m); } });
+            });
+            return { label: g[1], open: open, expanded: open ? 'true' : 'false', chev: open ? '▾' : '▸', active: active ? String(active) : '', checks: checks, selects: selects, texts: txts,
+              toggle: function () { var o = Object.assign({}, openGroups); o[gid] = !open; self.setState({ openGroups: o }); } };
+          });
+          var results = hits.map(function (x) {
+            var d = x.d, ty = TYPE[d.type], st = d.status ? STATUS[d.status] : null, dec = isDec(d);
+            var text = d.text;
+            if (x.dHit && d.diagram) text = text + '  Diagram labels: ' + d.diagram[1];
+            return { typeLabel: ty[0], tbg: ty[1], tfg: ty[2], hasStatus: !!st, status: st ? st[0] : '', sbg: st ? st[1] : '', sfg: st ? st[2] : '',
+              diagramHit: x.dHit, diagramType: d.diagram ? d.diagram[0] : '', where: dec ? d.org + ' › ' + d.sub + ' · ' + d.repo : d.where,
+              href: dec ? 'RecordPage.dc.html' : '#', titleSegs: segs(d.title, terms, false), textSegs: segs(text, terms, true), tags: d.tags,
+              hasMeta: dec, meta: dec ? [d.template, 'owner ' + d.owner, d.scm + (d.location === 'central' ? ' · central repo' : ' · service repo'), 'updated ' + ago(d.days), 'health ' + d.health, d.openPr ? 'open PR' : d.comments + ' review comments', d.published === 'yes' ? 'in Confluence' : d.published === 'failed' ? 'Confluence publish failed' : 'not in Confluence'].join(' · ') : '' };
+          });
+          var quick = hits.slice(0, 6).map(function (x) { var ty = TYPE[x.d.type]; return { short: ty[0], tbg: ty[1], tfg: ty[2], title: x.d.title, where: isDec(x.d) ? x.d.org + ' › ' + x.d.sub : x.d.where, href: isDec(x.d) ? 'RecordPage.dc.html' : '#' }; });
+          return {
+            query: query, setQuery: function (e) { self.setState({ query: e.target.value }); }, clearQuery: function () { self.setState({ query: '' }); },
+            suggestions: ['kafka', 'database', 'ledger', 'feature flag'].map(function (g) { return { label: g, pick: function () { self.setState({ query: g }); } }; }),
+            types: types, showDecisionFilters: type === 'all' || type === 'decisions', groups: groups,
+            clearAll: function () { self.setState({ multi: {}, bools: {}, singles: {}, texts: {} }); },
+            chips: chips, hasChips: chips.length > 0,
+            sort: sort, setSort: function (e) { self.setState({ sort: e.target.value }); },
+            saveSearch: function () { self.setState({ toast: 'Saved “' + (query || 'all records') + '” with ' + chips.length + ' filter' + (chips.length === 1 ? '' : 's') + '. It appears under Saved searches, with a shareable link.' }); },
+            toast: s.toast || '',
+            results: results, empty: results.length === 0,
+            summary: results.length + ' result' + (results.length === 1 ? '' : 's') + (query ? ' for “' + query + '”' : '') + (chips.length ? ' · ' + chips.length + ' filter' + (chips.length === 1 ? '' : 's') : ''),
+            modalOpen: !!s.modal, openModal: function () { self.setState({ modal: true }); }, closeModal: function () { self.setState({ modal: false }); },
+            modalKey: function (e) { if (e.key === 'Escape') self.setState({ modal: false }); },
+            quick: quick, quickCount: hits.length + ' results · ↑↓ to move, Enter to open'
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,356 @@
+---
+id: SPEC-08
+title: Frontend plugin
+package: '@backstage-community/plugin-decision-records'
+depends_on: [SPEC-01, SPEC-04, SPEC-07, SPEC-09]
+adrs: [ADR003, ADR012, ADR013, ADR016, ADR017, ADR018]
+milestone: M5–M6
+req_prefix: FE
+---
+
+# SPEC-08 · Frontend plugin
+
+> **Summary:** This is the new-frontend-system plugin that renders the Decisions pages (Explore, Dashboard,
+> Health, Adoption, Templates and integrations, Orgs, New), the ADR and RFC entity page content, cards on
+> other entities, and the authoring wizard. The mockups in `docs/design/mockups/` are the visual and
+> behavioural reference. Accessibility target: WCAG 2.2 AAA.
+
+## At a glance
+
+|              |                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Package      | `@backstage-community/plugin-decision-records` (`frontend-plugin`)                                                         |
+| Entry points | `src/alpha.tsx` (new frontend system, primary), `src/index.ts` (legacy `createPlugin` exports)                             |
+| Owns         | Pages, entity cards and contents, the `DecisionRecordsApi` client, charts, graph list view, markdown and diagram rendering |
+| Must not     | Import node or backend packages, hard-code status names, use colour as the only signal, or call SCM or Confluence directly |
+
+```text
+src/
+  alpha.tsx  index.ts  plugin.ts  routes.ts
+  api/          DecisionRecordsApi.ts, DecisionRecordsClient.ts
+  hooks/        useLifecycles.ts, useOrgTree.ts, useDecisionEntities.ts, useMetrics.ts
+  components/
+    layout/     DecisionsPage.tsx (tabs shell)
+    explore/    ExplorePage.tsx, FacetPanel.tsx, RecordsTable.tsx, ActiveFilterChips.tsx
+    record/     RecordBody.tsx, LifecycleTimeline.tsx, AboutCard.tsx, HealthCard.tsx, GitActivityCard.tsx,
+                PublishingCard.tsx, RelationsView.tsx (graph + list), HistoryContent.tsx, GitActivityContent.tsx,
+                ProposeChangeDialog.tsx
+    diagrams/   DiagramBlock.tsx, MermaidDiagram.tsx, ServerDiagram.tsx, diagramAlt.ts
+    dashboard/  DashboardPage.tsx, HealthPage.tsx, AdoptionPage.tsx, KpiTiles.tsx
+    charts/     BarChart.tsx, StackedBar.tsx, DataTableToggle.tsx   (in-house SVG, accessible)
+    wizard/     NewRecordWizard.tsx, steps/*.tsx, Preview.tsx
+    orgs/       OrgsPage.tsx, OrgTree.tsx, OrgUnitForm.tsx, MappingRules.tsx, MoveToMenu.tsx
+    integrations/ IntegrationsPage.tsx, TemplatesSection.tsx, LifecyclesSection.tsx, ScmSection.tsx, ConfluenceSection.tsx
+    cards/      EntityDecisionsCard.tsx, GroupDecisionsOverviewCard.tsx
+    status/     StatusBadge.tsx, categoryTokens.ts
+```
+
+## 1. Extensions (new frontend system)
+
+### Interface
+
+```ts
+export default createFrontendPlugin({
+  pluginId: 'decision-records',
+  routes: { root: rootRouteRef },
+  extensions: [
+    decisionRecordsApi, // ApiBlueprint
+    decisionsPage, // PageBlueprint  path '/decisions', title 'Decisions'
+    exploreSubPage,
+    dashboardSubPage,
+    healthSubPage, // SubPageBlueprint  paths '', 'dashboard', 'health',
+    adoptionSubPage,
+    integrationsSubPage,
+    orgsSubPage,
+    newSubPage, // 'adoption', 'integrations', 'orgs', 'new'
+    newDecisionHeaderAction, // PluginHeaderActionBlueprint ("+ New decision")
+    recordBodyCard,
+    recordAboutCard,
+    recordHealthCard,
+    recordGitCard,
+    recordPublishingCard,
+    recordLifecycleCard,
+    // EntityCardBlueprint, filter: kind ADR|RFC
+    recordRelationsContent,
+    recordHistoryContent,
+    recordGitActivityContent,
+    // EntityContentBlueprint, filter: kind ADR|RFC
+    entityDecisionsCard, // EntityCardBlueprint, filter: kind component|system|api|resource|domain
+    groupDecisionsCard, // EntityCardBlueprint, filter: kind group
+    decisionSearchResultItem,
+    adrResultType,
+    rfcResultType,
+    decisionSearchFilters, // SPEC-07
+  ],
+});
+```
+
+### Rules
+
+- **FE-EXT-1** MUST import blueprints from the verified sources:
+  - `PageBlueprint`, `SubPageBlueprint`, `ApiBlueprint` and `PluginHeaderActionBlueprint` from `@backstage/frontend-plugin-api`
+  - `EntityCardBlueprint` and `EntityContentBlueprint` from `@backstage/plugin-catalog-react/alpha`
+  - the search blueprints from `@backstage/plugin-search-react/alpha`
+- **FE-EXT-2** MUST lazy-load every page and card through `loader: () => import(...)`.
+- **FE-EXT-3** MUST express the entity filters as filter strings (e.g. `'kind:adr,rfc'`), checked against the installed `FilterPredicate` syntax.
+- **FE-EXT-4** MUST also export legacy components (`DecisionsPage`, `EntityDecisionsCard`, and the rest) from `src/index.ts`, for apps on the legacy frontend system.
+
+## 2. API client
+
+### Interface
+
+```ts
+export const decisionRecordsApiRef = createApiRef<DecisionRecordsApi>({
+  id: 'plugin.decision-records.api',
+});
+export interface DecisionRecordsApi {
+  getLifecycles(kind?: DecisionKind): Promise<Lifecycle[]>;
+  getTemplates(kind?: DecisionKind): Promise<TemplateDefinition[]>;
+  renderTemplate(id: string, vars: Record<string, string>): Promise<string>;
+  getOrgUnits(): Promise<OrgUnit[]>;
+  saveOrgUnit(u: OrgUnitInput): Promise<OrgUnit>;
+  deleteOrgUnit(id: string): Promise<void>;
+  listRules(unitId: string): Promise<OrgRule[]>;
+  addRule(unitId: string, r: OrgRuleInput): Promise<OrgRule>;
+  deleteRule(unitId: string, id: string): Promise<void>;
+  resolveSettings(q: {
+    repo: string;
+    path?: string;
+    kind: DecisionKind;
+  }): Promise<ResolvedSettings>;
+  nextNumber(q: {
+    repo: string;
+    scope: string;
+    kind: DecisionKind;
+  }): Promise<number>;
+  openPr(req: AuthoringRequest): Promise<OpenPullRequestResult[]>;
+  drafts: {
+    list(p: Page): Promise<Paged<Draft>>;
+    get(id: string): Promise<Draft>;
+    save(d: DraftInput): Promise<Draft>;
+    remove(id: string): Promise<void>;
+    exportPr(id: string): Promise<OpenPullRequestResult[]>;
+  };
+  getActivity(ref: CompoundEntityRef): Promise<RecordActivity>;
+  getStatusHistory(
+    ref: CompoundEntityRef,
+    p?: Page,
+  ): Promise<Paged<StatusObservation>>;
+  getWarnings(ref: CompoundEntityRef): Promise<RecordWarning[]>;
+  getDiagram(
+    ref: CompoundEntityRef,
+    index: number,
+    format: 'svg' | 'png',
+  ): Promise<Blob>;
+  getAsset(ref: CompoundEntityRef, path: string): Promise<Blob>;
+  getPublishState(ref: CompoundEntityRef): Promise<PublishState[]>;
+  publish(ref: CompoundEntityRef, target: string): Promise<PublishResult>;
+  getDashboard(q: MetricsQuery): Promise<DashboardMetrics>;
+  getHealth(
+    q: MetricsQuery & Page & { issue?: string },
+  ): Promise<HealthMetrics>;
+  getAdoption(q: MetricsQuery): Promise<AdoptionMetrics>;
+  getIntegrationStatus(): Promise<IntegrationStatus>;
+  triggerScan(repoKey?: string): Promise<void>;
+  testIntegration(target: string): Promise<{ ok: boolean; message: string }>;
+  savedSearches: {
+    list(): Promise<SavedSearch[]>;
+    save(s: SavedSearchInput): Promise<SavedSearch>;
+    remove(id: string): Promise<void>;
+  };
+}
+```
+
+### Rules
+
+- **FE-API-1** MUST make every call through `fetchApi` and `discoveryApi.getBaseUrl('decision-records')`.
+- **FE-API-2** MUST fetch images (diagrams and assets) as blobs through `fetchApi`, so the auth header is sent, and show them through `URL.createObjectURL`, revoked on unmount.
+- **FE-API-3** MUST throw `ResponseError.fromResponse(res)` (from `@backstage/errors`) on a non-2xx response.
+
+### Tests
+
+- [ ] **T-FE-API-1** each method hits the right URL with the right method and query (FE-API-1)
+- [ ] **T-FE-API-2** blob URLs are revoked on unmount (FE-API-2)
+- [ ] **T-FE-API-3** error mapping (FE-API-3)
+
+## 3. Status display (ADR018)
+
+### Rules
+
+- **FE-STAT-1** MUST derive status colours from `statusCategory` through `categoryTokens.ts`. The tokens are AAA pairs taken from the mockups:
+
+  | Category   | Background | Text      |
+  | ---------- | ---------- | --------- |
+  | open       | `#e6effc`  | `#173f86` |
+  | accepted   | `#e3f4ea`  | `#0f4d2c` |
+  | rejected   | `#fbe5e5`  | `#7f1414` |
+  | retired    | `#eceef1`  | `#3a404c` |
+  | superseded | `#fdeedd`  | `#6b3a0b` |
+
+  In dark mode, use the theme palette equivalents, verified at 7:1.
+
+- **FE-STAT-2** MUST render the lifecycle **label** as text in every badge. It MUST NOT show a status id or a colour alone.
+- **FE-STAT-3** MUST load labels with `useLifecycles()`, cached for the session. Filters list the statuses of every lifecycle in scope, grouped by category.
+
+### Tests
+
+- [ ] **T-FE-STAT-1** a contrast unit test computes each token pair at ≥ 7:1 (FE-STAT-1)
+- [ ] **T-FE-STAT-2** a custom lifecycle label (`Ratified by ARB`) renders in the badge (FE-STAT-2, FE-STAT-3)
+
+## 4. Pages (mockup reference in brackets)
+
+### Rules: shell and Explore [`Main.dc.html`]
+
+- **FE-PAGE-1** MUST render the `/decisions` shell with `HeaderPage` and tabs: Explore, Dashboard, Health, Adoption, Templates & integrations, Orgs. The tabs come from the sub-pages.
+- **FE-EXP-1** MUST list decision entities through `catalogApi.queryEntities` with `filter: { kind: ['ADR','RFC'], ...facetFilters }`, `fields` limited to the table columns, `limit: 25` and cursor paging.
+- **FE-EXP-2** MUST compute the facet counts with `catalogApi.getEntityFacets` on the label and annotation fields (status category, org, template, tags).
+- **FE-EXP-3** MUST persist the filters in the URL query string, so links are shareable and Back works.
+- **FE-EXP-4** MUST render an empty state that has a "Reset filters" button and a link to the wizard.
+
+### Rules: dashboard, health, adoption [`Dashboard.dc.html`]
+
+- **FE-DASH-1** MUST provide an org selector (the org tree, plus "Whole company") and a period selector (3, 6 or 12 months), stored in the URL.
+- **FE-DASH-2** MUST show the six KPI tiles from SPEC-09 §3, a records-per-month `BarChart`, a status-category `StackedBar`, and a git activity grid.
+- **FE-DASH-3** MUST show a Health tab with an expandable "Needs attention" list, using `Accordion`. Each issue opens a paginated list of record links.
+- **FE-DASH-4** MUST show per-unit tables whose columns are sortable through buttons in the headers, with `aria-sort` set. Clicking a row drills into that unit.
+
+### Rules: record entity page [`RecordPage.dc.html`]
+
+- **FE-REC-1** MUST render the record body with `react-markdown` + `remark-gfm` + `rehype-sanitize` (default schema, minus `style`). Heading levels are re-based so the body starts at `h2`.
+- **FE-REC-2** MUST render fenced diagrams with `DiagramBlock` (FE-DIA-\*). Relative images resolve through `getAsset`.
+- **FE-REC-3** MUST render `LifecycleTimeline` from the status history and the PR timestamps. Each step is text, never colour alone.
+- **FE-REC-4** MUST render `RelationsView` as `EntityRelationsGraph` (from `@backstage/plugin-catalog-graph`) with `relationPairs` including `DECISION_RELATION_PAIRS`. It has relation-category filters (decision links, catalog structure, ownership), a depth toggle (1 or 2), and a **"View as list"** toggle that shows the same relations as a grouped list of links.
+- **FE-REC-5** MUST show "Propose change (PR)" only when the resolved authoring mode is not `readonly`. The dialog offers only the statuses allowed by `isAllowedTransition`.
+- **FE-REC-6** MUST show "Publish to Confluence" only when the user has `record.publish` (`usePermission`). The button enters a busy state, and the result is announced through `aria-live`.
+- **FE-REC-7** MUST show "Decided on" from the record's own `date`; when absent, from git: the merge time of the latest merged pull request that touched the file, else the first commit. The value always names its source in brackets. A proposal shows "not decided yet"; with no date and no git evidence it shows "not recorded" and says what was checked. The git evidence (first commit, latest merged pull request, and the latest merge that had an approval with the number of such reviewed merges) is also listed as facts of its own. "Review by" comes only from the record's `review-by`; when absent the page says so.
+
+### Rules: wizard [`Wizard.dc.html`]
+
+- **FE-WIZ-1** MUST walk four steps: Template, Location, Details, Review. Each step is reachable by keyboard, and `aria-current="step"` marks the current one.
+- **FE-WIZ-2** MUST, on the Location step, offer central, component and both, according to `resolveSettings(...).authoring.target`. When the target is fixed, it shows only that option with the reason.
+- **FE-WIZ-3** MUST generate the Details form from the template sections: required sections are required fields, and errors are shown in text with `aria-describedby`.
+- **FE-WIZ-4** MUST update the live preview (file path, frontmatter, body, branch) as the user types, debounced by 150 ms.
+- **FE-WIZ-5** MUST, on submit, show the PR links, and offer "Save draft" when the mode allows `db`.
+
+### Rules: orgs [`Orgs.dc.html`]
+
+> The organisation tree page belongs to the `org-units` plugin (ADR024), at `/organisations`. It shows the tree as a picture and as text, units from app-config as read-only, and add and delete for people with `orgUnits.manage`. The decisions plugin only reads the tree, for its organisation selectors.
+
+- **FE-ORG-1** MUST render the org tree with the APG tree pattern: arrow keys move between nodes, Enter selects.
+- **FE-ORG-2** MUST support drag-to-reparent **and** a keyboard "Move to…" menu that performs the same action (ADR017 2.5.7).
+- **FE-ORG-3** MUST show units shadowed by YAML, or defined in YAML, as read-only, with the explanation.
+- **FE-ORG-4** MUST let the unit form edit the name, parent, type, defaults (authoring mode and target, template, **lifecycle per kind**), Confluence space (allowlisted values only) and `allowPrivate`, plus the mapping rules.
+
+### Rules: templates and integrations [`Integrations.dc.html`]
+
+- **FE-INT-1** MUST list templates with a kind and source filter, and a skeleton preview.
+- **FE-INT-2** MUST list lifecycles, with their statuses, categories and transitions, and provide an editor for custom lifecycles (`lifecycle.manage`).
+- **FE-INT-3** MUST show the SCM and Confluence posture from `/integrations/status`: credential type, expiry, scopes, webhook state, and the checks from ADR014 and ADR015. It also provides "Scan now" and "Test connection" for admins.
+
+### Tests
+
+- [ ] **T-FE-PAGE-1** each page renders the mockup's key states (loaded, empty, error, loading skeleton) and passes axe (all FE-PAGE/EXP/DASH/REC/WIZ/ORG/INT rules)
+- [ ] **T-FE-EXP-1** facet toggles change the catalog query and the URL (FE-EXP-1 … FE-EXP-3)
+- [ ] **T-FE-REC-1** markdown sanitisation strips `<script>` and `javascript:` links (FE-REC-1)
+- [ ] **T-FE-REC-2** "View as list" shows every relation that the graph shows (FE-REC-4)
+- [ ] **T-FE-REC-3** the propose dialog offers only allowed transitions (FE-REC-5)
+- [x] **T-FE-REC-7** the decision date falls back to the latest merged pull request, then the first commit, names its source, and says what was checked when nothing is found (FE-REC-7)
+- [ ] **T-FE-WIZ-1** keyboard-only completion of all 4 steps (FE-WIZ-1 … FE-WIZ-5)
+- [ ] **T-FE-ORG-1** keyboard "Move to…" re-parents the unit (FE-ORG-2)
+
+## 5. Diagrams (ADR016)
+
+### Rules
+
+- **FE-DIA-1** MUST pick the renderer with `rendererFor(type)` (COM-DIA-1). Each library is lazy-loaded only when a diagram of that type becomes visible (`IntersectionObserver`), with one dynamic `import()` per library. Nothing is loaded for types listed in `diagrams.client.disabled`.
+- **FE-DIA-2** MUST sanitise every SVG produced in the browser with `sanitizeSvg(svg, DOMPurify(window))` (COM-SVG-\*) before inserting it.
+- **FE-DIA-3** MUST load `repo` and `server` tier diagrams as images through `getDiagram`/`getAsset`. On `renderer-not-configured`, or for a disabled or license-gated type that is not enabled, it shows the highlighted source with an explanation.
+- **FE-DIA-4** MUST give every diagram a text alternative: the author's alt or caption, or else a generated summary from `diagramAlt.ts` ("Flowchart with N nodes: A → B, …", from the labels). There is always a "Rendered / Source" toggle.
+- **FE-DIA-5** MUST wrap each diagram in a `<figure>` with a `<figcaption>`.
+- **FE-DIA-6** MUST initialise Mermaid with `securityLevel: 'strict'`, `htmlLabels: false` and `startOnLoad: false`.
+- **FE-DIA-7** MUST make `@plantuml/core` work offline:
+  - its JS/WASM assets and the PlantUML stdlib (including C4) are bundled as static assets of the frontend plugin;
+  - `PLANTUML_STDLIB_BASE` and the theme base point at those assets;
+  - no request may go to a CDN or to plantuml.com.
+- **FE-DIA-8** MUST create Vega views with a loader that rejects all network and file access (data must be inline), and MUST NOT allow `href` or `url` signals.
+- **FE-DIA-9** MUST render Structurizr by parsing with `structurizr-parser`, generating C4-PlantUML for each view, and rendering that with `@plantuml/core`. It MUST label the figure "Experimental renderer" and fall back to the source on a parse error.
+- **FE-DIA-10** MUST load D2 and BPMN only from the separate optional frontend modules (`plugin-decision-records-diagrams-d2`, `plugin-decision-records-diagrams-bpmn`), and only when the adopter installs them.
+- **FE-DIA-11** MUST, for users with `record.publish`, upload each browser-rendered SVG once per source hash with `PUT /records/…/diagrams/:index.svg` (header `X-Diagram-Hash`), so the server can publish images (BE-DIA-7).
+- **FE-DIA-12** MUST render LikeC4 as follows:
+
+  1. parse the model with `@likec4/language-services` (browser export). For linked `.c4` files, fetch every model file in the same directory through `getAsset`.
+  2. select the requested view, or the first view;
+  3. turn it into text with `@likec4/generators` (`generateMermaid` by default, `generatePuml` when `diagrams.likec4.output: plantuml`);
+  4. render that text with the Mermaid or PlantUML renderer (FE-DIA-1, FE-DIA-7).
+
+  It MUST NOT import `@likec4/diagram` in the core plugin.
+
+### Tests
+
+- [ ] **T-FE-DIA-1** mermaid is not imported until the block is visible (FE-DIA-1)
+- [ ] **T-FE-DIA-2** a malicious mermaid label is sanitised (FE-DIA-2)
+- [ ] **T-FE-DIA-3** a generated alt for a fixture flowchart (FE-DIA-4)
+- [ ] **T-FE-DIA-4** a fixture of each client type loads only its own library; a disabled type loads nothing (FE-DIA-1, FE-DIA-3)
+- [ ] **T-FE-DIA-5** strict Mermaid config (FE-DIA-6)
+- [ ] **T-FE-DIA-6** PlantUML C4 renders with network access blocked; every stdlib request hits a local asset (FE-DIA-7)
+- [ ] **T-FE-DIA-7** a Vega spec with a `data.url` is refused (FE-DIA-8)
+- [ ] **T-FE-DIA-8** Structurizr: a workspace fixture renders, a bad DSL falls back to source, and the experimental label is present (FE-DIA-9)
+- [ ] **T-FE-DIA-9** without the optional modules, D2 and BPMN show source plus an explanation (FE-DIA-10)
+- [ ] **T-FE-DIA-10** upload happens once per hash and only with the permission (FE-DIA-11)
+- [ ] **T-FE-DIA-11** a LikeC4 fixture renders a named view through Mermaid and through PlantUML; a parse error falls back to the source (FE-DIA-12)
+
+## 6. Charts
+
+### Rules
+
+- **FE-CHART-1** MUST implement `BarChart` and `StackedBar` as plain SVG with `role="img"` and an `aria-label` summary, with no chart library.
+- **FE-CHART-2** MUST give every chart a "Show data table" toggle that renders an equivalent `<table>` with `<th scope>`.
+- **FE-CHART-3** MUST make bars focusable buttons when they are interactive (month drill-down), each with an `aria-label` that states its values.
+- **FE-CHART-4** MUST distinguish series by lightness as well as hue, and label them in a legend with text.
+
+### Tests
+
+- [ ] **T-FE-CHART-1** the data table matches the series values (FE-CHART-2)
+- [ ] **T-FE-CHART-2** axe passes, and keyboard focus reaches every bar (FE-CHART-1, FE-CHART-3)
+
+## 7. Cards on other entities
+
+### Rules
+
+- **FE-CARD-1** MUST make `EntityDecisionsCard` list the records related by `hasDecision`, grouped by status category, with a link to "New decision for this component", which pre-fills `decisionFor` in the wizard.
+- **FE-CARD-2** MUST make `GroupDecisionsOverviewCard` show the unit's KPI subset (records, coverage, median days to decision, health) from `/metrics/dashboard?unit=<group>`.
+
+## Additional coverage tests
+
+These tests cover MUST rules that the area test lists above do not.
+
+- [ ] **T-FE-COV-1** compile-time import test plus a snapshot of the plugin extension ids (covers FE-EXT-1)
+- [ ] **T-FE-COV-2** each page and card module is not loaded until its route renders (jest module registry spy) (covers FE-EXT-2)
+- [ ] **T-FE-COV-3** record cards appear for kind ADR and RFC only; decisions card appears for component, system, api, resource, domain (covers FE-EXT-3)
+- [ ] **T-FE-COV-4** legacy exports exist and render in a legacy test app (covers FE-EXT-4)
+- [ ] **T-FE-COV-5** shell shows the six tabs and the header action (covers FE-PAGE-1)
+- [ ] **T-FE-COV-6** empty result shows reset button and wizard link (covers FE-EXP-4)
+- [ ] **T-FE-COV-7** org and period selections are reflected in the URL and restored on reload (covers FE-DASH-1)
+- [ ] **T-FE-COV-8** six KPI tiles, bar chart, stacked bar and git grid render from a metrics fixture (covers FE-DASH-2)
+- [ ] **T-FE-COV-9** expanding an issue loads its first page of records (covers FE-DASH-3)
+- [ ] **T-FE-COV-10** header buttons toggle `aria-sort` and row click navigates to the unit (covers FE-DASH-4)
+- [ ] **T-FE-COV-11** relative image resolves through `getAsset` and renders a blob URL (covers FE-REC-2)
+- [ ] **T-FE-COV-12** timeline renders steps from status history with text labels (covers FE-REC-3)
+- [ ] **T-FE-COV-13** publish button hidden without permission; busy state and live announcement with permission (covers FE-REC-6)
+- [ ] **T-FE-COV-14** non-mermaid diagram loads via `getDiagram`; renderer-missing response shows source with explanation (covers FE-DIA-3)
+- [ ] **T-FE-COV-15** every diagram is a figure with figcaption (covers FE-DIA-5)
+- [ ] **T-FE-COV-16** legend shows text labels and series colours differ in lightness by ≥ 20 L\* (covers FE-CHART-4)
+- [ ] **T-FE-COV-17** arrow keys move focus between tree items; Enter selects (covers FE-ORG-1)
+- [ ] **T-FE-COV-18** YAML or shadowed units render read-only with explanation (covers FE-ORG-3)
+- [ ] **T-FE-COV-19** saving the unit form sends lifecycle per kind and only allowlisted spaces (covers FE-ORG-4)
+- [ ] **T-FE-COV-20** template list filters by kind and source and shows skeleton preview (covers FE-INT-1)
+- [ ] **T-FE-COV-21** lifecycle editor rejects a lifecycle without an open status (client-side validation mirrors schema) (covers FE-INT-2)
+- [ ] **T-FE-COV-22** posture panel renders statuses from `/integrations/status`; scan and test buttons call the API (covers FE-INT-3)
+- [ ] **T-FE-COV-23** decisions card groups related records by category and links to the pre-filled wizard (covers FE-CARD-1)
+- [ ] **T-FE-COV-24** group card shows the four KPIs for the group unit (covers FE-CARD-2)
+
+## Done when
+
+- [ ] Every T-FE test passes with 100% coverage, including jest-axe in every component test.
+- [ ] The Playwright end-to-end tests from SPEC-10 pass against the dev app, including the forced-colors and 320 px runs.
+- [ ] Screenshots of every page are attached to the PR, as the community-plugins checklist requires.

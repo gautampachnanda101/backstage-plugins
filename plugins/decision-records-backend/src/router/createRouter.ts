@@ -1,0 +1,280 @@
+import type {
+  BackstageCredentials,
+  HttpAuthService,
+  PermissionsService,
+} from '@backstage/backend-plugin-api';
+import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
+import {
+  AuthorizeResult,
+  BasicPermission,
+} from '@backstage/plugin-permission-common';
+import {
+  FindingCatalogue,
+  LifecycleRegistry,
+  TemplateRegistry,
+  decisionMetricsReadPermission,
+  decisionOrgManagePermission,
+  decisionRecordCreatePermission,
+  renderSkeleton,
+} from '@backstage-community/plugin-decision-records-common';
+import type { OrgUnit } from '@backstage-community/plugin-decision-records-node';
+import express from 'express';
+import { z } from 'zod';
+import Router from 'express-promise-router';
+import { HealthWeights, describeScoring } from '../metrics/computeHealth';
+import { ALL_UNITS } from '../metrics/computeMetrics';
+import type { AuthoringService } from '../services/AuthoringService';
+import type { MetricsService } from '../services/MetricsService';
+import type { OrgRuleService } from '../services/OrgRuleService';
+import type { RecordBodyService } from '../services/RecordBodyService';
+
+export interface RouterOptions {
+  httpAuth: HttpAuthService;
+  permissions: PermissionsService;
+  userRef: (credentials: BackstageCredentials) => Promise<string>;
+  /** The org tree, read from the org-units plugin; empty when that plugin is not installed. */
+  units: () => Promise<OrgUnit[]>;
+  rules: Pick<OrgRuleService, 'list' | 'add' | 'remove'>;
+  metrics: Pick<MetricsService, 'get'>;
+  bodies: Pick<RecordBodyService, 'get'>;
+  lifecycles: LifecycleRegistry;
+  templates: TemplateRegistry;
+  authoring: Pick<AuthoringService, 'openPr'>;
+  findings: Pick<FindingCatalogue, 'all' | 'fallback'>;
+  /** Where git data comes from: 'demo' reads local checkouts and fixture files, 'scm' reads the configured SCM. */
+  dataSource: 'demo' | 'scm';
+  /** The health weights and stale limit in force, so the interface can explain the score. */
+  scoring: { weights: HealthWeights; staleProposalDays?: number };
+}
+
+const text = z.string().trim().min(1).max(300);
+const authoringSchema = z.object({
+  kind: z.enum(['ADR', 'RFC']),
+  templateId: text,
+  target: z.enum(['central', 'component', 'both']),
+  componentRef: text.optional(),
+  centralRepo: text.optional(),
+  scopeId: text.optional(),
+  title: text,
+  status: text.optional(),
+  owner: text.optional(),
+  decisionFor: z.array(text).max(50).optional(),
+  implementsRfc: text.optional(),
+  tags: z.array(text).max(30).optional(),
+  sections: z.record(z.string().max(100_000)),
+});
+
+const MAX_PAGE = 100;
+
+function kindParam(v: unknown): 'ADR' | 'RFC' | undefined {
+  if (v === undefined) return undefined;
+  if (v === 'ADR' || v === 'RFC') return v;
+  throw new InputError('kind must be ADR or RFC');
+}
+
+export function createRouter(o: RouterOptions): express.Router {
+  const router = Router();
+  router.use(express.json({ limit: '100kb' }));
+
+  const user = async (req: express.Request) =>
+    o.httpAuth.credentials(req, { allow: ['user', 'service'] });
+  const authorize = async (
+    req: express.Request,
+    permission: BasicPermission,
+  ) => {
+    const credentials = await user(req);
+    const [decision] = await o.permissions.authorize([{ permission }], {
+      credentials,
+    });
+    if (decision.result !== AuthorizeResult.ALLOW)
+      throw new NotAllowedError(`Missing permission ${permission.name}`);
+    return credentials;
+  };
+
+  router.get('/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  router.get('/lifecycles', async (req, res) => {
+    await user(req);
+    res.json({ items: o.lifecycles.list(kindParam(req.query.kind)) });
+  });
+
+  router.get('/about', async (req, res) => {
+    await user(req);
+    res.json({ dataSource: o.dataSource });
+  });
+
+  router.get('/findings', async (req, res) => {
+    await user(req);
+    res.json({ items: o.findings.all(), fallback: o.findings.fallback() });
+  });
+
+  router.get('/templates', async (req, res) => {
+    await user(req);
+    const kind = kindParam(req.query.kind);
+    res.json({
+      items: o.templates.list(kind ? { kind } : undefined).slice(0, 200),
+    });
+  });
+
+  router.get('/templates/:id/render', async (req, res) => {
+    await user(req);
+    const template = o.templates.get(req.params.id);
+    if (!template)
+      throw new NotFoundError(`Template "${req.params.id}" not found`);
+    const q = (k: string) =>
+      typeof req.query[k] === 'string' ? (req.query[k] as string) : '';
+    const markdown = renderSkeleton(template, {
+      title: q('title'),
+      owner: q('owner'),
+      status: q('status'),
+      date: new Date().toISOString().slice(0, 10),
+    });
+    res.json({ markdown });
+  });
+
+  // Proposes a record by opening a pull request. Nothing is written to a default branch (ADR004).
+  router.post('/records/pr', async (req, res) => {
+    const credentials = await authorize(req, decisionRecordCreatePermission);
+    const parsed = authoringSchema.safeParse(req.body);
+    if (!parsed.success)
+      throw new InputError(
+        parsed.error.issues
+          .map(i => `${i.path.join('.') || 'body'}: ${i.message}`)
+          .join('; '),
+      );
+    res
+      .status(201)
+      .json(
+        await o.authoring.openPr(parsed.data, await o.userRef(credentials)),
+      );
+  });
+
+  router.get('/records/:kind/:namespace/:name/body', async (req, res) => {
+    const credentials = await user(req);
+    res.json(
+      await o.bodies.get(
+        credentials,
+        req.params.kind,
+        req.params.namespace,
+        req.params.name,
+      ),
+    );
+  });
+
+  router.get('/records/:kind/:namespace/:name/health', async (req, res) => {
+    await authorize(req, decisionMetricsReadPermission);
+    const ref =
+      `${req.params.kind}:${req.params.namespace}/${req.params.name}`.toLowerCase();
+    const found = (await o.metrics.get()).records.find(r => r.ref === ref);
+    if (!found) throw new NotFoundError(`No health data for ${ref}`);
+    res.json(found.health);
+  });
+
+  // Org units. Reads need a signed-in user; writes need org.manage.
+  // The org tree is read-only here; it is edited in the org-units plugin.
+  router.get('/org-units', async (req, res) => {
+    await user(req);
+    res.json({ items: await o.units() });
+  });
+  router.get('/org-units/:id/rules', async (req, res) => {
+    await user(req);
+    res.json({ items: await o.rules.list(req.params.id) });
+  });
+  router.post('/org-units/:id/rules', async (req, res) => {
+    await authorize(req, decisionOrgManagePermission);
+    res.status(201).json(await o.rules.add(req.params.id, req.body));
+  });
+  router.delete('/org-units/:id/rules/:ruleId', async (req, res) => {
+    await authorize(req, decisionOrgManagePermission);
+    await o.rules.remove(req.params.id, req.params.ruleId);
+    res.status(204).end();
+  });
+
+  // Service-only endpoint the catalog module reads (ADR020).
+  router.get('/internal/org-rules', async (req, res) => {
+    await o.httpAuth.credentials(req, { allow: ['service'] });
+    res.json({ items: await o.rules.list() });
+  });
+
+  // Metrics are read from a cached computation, never scanned per request.
+  const metricsFor = async (req: express.Request) => {
+    await authorize(req, decisionMetricsReadPermission);
+    const unit =
+      typeof req.query.unit === 'string' && req.query.unit
+        ? req.query.unit
+        : ALL_UNITS;
+    const metrics = await o.metrics.get();
+    if (!metrics.units[unit])
+      throw new NotFoundError(`Org unit "${unit}" not found`);
+    return { unit, metrics };
+  };
+  router.get('/metrics/scoring', async (req, res) => {
+    await authorize(req, decisionMetricsReadPermission);
+    res.json({
+      total: 100,
+      items: describeScoring(o.scoring.weights, o.scoring.staleProposalDays),
+    });
+  });
+  router.get('/metrics/dashboard', async (req, res) => {
+    const { unit, metrics } = await metricsFor(req);
+    res.json({
+      unit,
+      ...metrics.units[unit],
+      children: metrics.adoption.rows[unit] ?? [],
+    });
+  });
+  router.get('/metrics/adoption', async (req, res) => {
+    const { unit, metrics } = await metricsFor(req);
+    res.json({
+      unit,
+      kpis: metrics.units[unit].kpis,
+      rows: metrics.adoption.rows[unit] ?? [],
+      templateMix: metrics.adoption.templateMix,
+      lifecycleMix: metrics.adoption.lifecycleMix,
+      matrix: metrics.adoption.matrix,
+    });
+  });
+  router.get('/metrics/health', async (req, res) => {
+    const { unit, metrics } = await metricsFor(req);
+    const limit = Math.min(
+      MAX_PAGE,
+      Math.max(1, Number(req.query.limit ?? 25) || 25),
+    );
+    const offset = Math.max(0, Number(req.query.cursor ?? 0) || 0);
+    const units = await o.units();
+    const inside = new Set([unit, ...descendants(units, unit)]);
+    const all = metrics.records
+      .filter(r => unit === ALL_UNITS || (r.unit && inside.has(r.unit)))
+      .sort(
+        (a, b) => a.health.score - b.health.score || a.ref.localeCompare(b.ref),
+      );
+    const items = all.slice(offset, offset + limit);
+    res.json({
+      unit,
+      total: all.length,
+      items,
+      nextCursor:
+        offset + limit < all.length ? String(offset + limit) : undefined,
+    });
+  });
+
+  return router;
+}
+
+function descendants(units: OrgUnit[], id: string): string[] {
+  const out: string[] = [];
+  const seen = new Set([id]);
+  for (const queue = [id]; queue.length; ) {
+    const cur = queue.shift()!;
+    for (const u of units) {
+      if (u.parentId === cur && !seen.has(u.id)) {
+        seen.add(u.id);
+        out.push(u.id);
+        queue.push(u.id);
+      }
+    }
+  }
+  return out;
+}

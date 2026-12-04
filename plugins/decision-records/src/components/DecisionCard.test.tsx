@@ -1,0 +1,45 @@
+import { EntityProvider } from '@backstage/plugin-catalog-react';
+import { screen } from '@testing-library/react';
+import { DecisionCard } from './DecisionCard';
+import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
+
+const entity = {
+  apiVersion: 'decisionrecords.backstage.io/v1alpha1',
+  kind: 'ADR',
+  metadata: { name: 'adr-1', title: 'Use Postgres' },
+  spec: { status: 'accepted', date: '2026-03-01' },
+};
+
+describe('DecisionCard', () => {
+  it('T-FE-REC-5 shows the decision itself on the Overview, with its status and a link to the full record', async () => {
+    const { container } = await renderWith(
+      <EntityProvider entity={entity as never}>
+        <DecisionCard />
+      </EntityProvider>,
+      makeApi({
+        recordBody: async () => ({
+          markdown: '## Decision\n\nWe use Postgres.',
+        }),
+      }),
+    );
+    expect(await screen.findByText('We use Postgres.')).toBeInTheDocument();
+    expect(screen.getByText('Accepted')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Open full record' }),
+    ).toHaveAttribute('href', '/catalog/default/adr/adr-1/decision');
+    await expectNoA11yViolations(container);
+  });
+
+  it('says when the record cannot be read from git', async () => {
+    await renderWith(
+      <EntityProvider
+        entity={{ ...entity, metadata: { name: 'adr-1' } } as never}
+      >
+        <DecisionCard />
+      </EntityProvider>,
+      makeApi({ recordBody: () => Promise.reject(new Error('gone')) }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('gone');
+    expect(screen.getByRole('heading', { name: 'adr-1' })).toBeInTheDocument();
+  });
+});

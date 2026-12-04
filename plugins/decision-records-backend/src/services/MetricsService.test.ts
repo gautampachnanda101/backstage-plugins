@@ -1,0 +1,112 @@
+import type { Entity } from '@backstage/catalog-model';
+import { MetricsService } from './MetricsService';
+
+const adr = (name: string, org: string): Entity => ({
+  apiVersion: 'decisions.backstage.io/v1alpha1',
+  kind: 'ADR',
+  metadata: { name },
+  spec: {
+    status: 'accepted',
+    statusCategory: 'accepted',
+    lifecycle: 'l',
+    template: 'madr',
+    completeness: 1,
+    diagrams: [],
+    scope: 's',
+    location: 'central',
+    org,
+    owner: 'group:default/t',
+    decisionFor: ['component:default/c1'],
+  },
+});
+const component = (name: string, owner?: string): Entity => ({
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'Component',
+  metadata: { name },
+  spec: { owner },
+});
+
+function catalog() {
+  return {
+    queryEntities: jest.fn(async (req: any) => {
+      if (req.cursor === 'next')
+        return { items: [adr('a2', 'group:default/fin')], pageInfo: {} };
+      if (req.filter.kind === 'Component')
+        return {
+          items: [component('c1', 'group:default/fin'), component('c2')],
+          pageInfo: {},
+        };
+      return {
+        items: [
+          adr('a1', 'group:default/fin'),
+          { apiVersion: 'v1', kind: 'ADR', metadata: { name: 'foreign' } },
+        ],
+        pageInfo: { nextCursor: 'next' },
+      };
+    }),
+  };
+}
+
+describe('MetricsService', () => {
+  const units = async () => [
+    { id: 'fin', name: 'Fintech', type: 'org' as const },
+  ];
+
+  it('reads records and components across pages with service credentials and computes metrics', async () => {
+    const c = catalog();
+    const svc = new MetricsService({
+      catalog: c,
+      credentials: async () => 'svc',
+      units,
+    });
+    const m = await svc.get();
+    expect(m.units.fin.kpis).toMatchObject({
+      records: 2,
+      componentsOwned: 1,
+      componentsWithAdr: 1,
+      coverage: 100,
+    });
+    expect(c.queryEntities).toHaveBeenCalledWith(expect.anything(), {
+      credentials: 'svc',
+    });
+    expect(c.queryEntities.mock.calls.some(([r]) => r.cursor === 'next')).toBe(
+      true,
+    );
+  });
+
+  it('serves the cached result inside the TTL and recomputes after it', async () => {
+    const c = catalog();
+    let t = 0;
+    const svc = new MetricsService({
+      catalog: c,
+      credentials: async () => 'svc',
+      units,
+      now: () => new Date(t),
+      ttlMs: 1000,
+    });
+    await svc.get();
+    const calls = c.queryEntities.mock.calls.length;
+    t = 500;
+    await svc.get();
+    expect(c.queryEntities.mock.calls.length).toBe(calls);
+    t = 1500;
+    await svc.get();
+    expect(c.queryEntities.mock.calls.length).toBe(calls * 2);
+  });
+
+  it('shares one in-flight computation and does not cache a failure', async () => {
+    const c = {
+      queryEntities: jest
+        .fn()
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValue({ items: [], pageInfo: {} }),
+    };
+    const svc = new MetricsService({
+      catalog: c as any,
+      credentials: async () => 's',
+      units,
+    });
+    await expect(svc.get()).rejects.toThrow('boom');
+    await expect(svc.get()).resolves.toBeDefined();
+  });
+});

@@ -1,0 +1,74 @@
+# Tech Insights module for decision records
+
+Adds a Tech Insights fact retriever for ADRs and RFCs. It turns the git activity and quality data that the decision-records catalog module already stores on each entity into facts that Tech Insights checks and scorecards can use. It makes no calls to git.
+
+This module is optional. The other decision-records packages do not depend on Tech Insights.
+
+## Install
+
+```bash
+yarn --cwd packages/backend add @backstage-community/plugin-tech-insights-backend-module-decision-records
+```
+
+```ts title="packages/backend/src/index.ts"
+backend.add(import('@backstage-community/plugin-tech-insights-backend'));
+backend.add(
+  import(
+    '@backstage-community/plugin-tech-insights-backend-module-decision-records'
+  ),
+);
+```
+
+Tech Insights runs only the fact retrievers you list, so turn this one on:
+
+```yaml title="app-config.yaml"
+techInsights:
+  factRetrievers:
+    decisionRecordsFactRetriever:
+      cadence: '*/10 * * * *'
+      lifecycle: { timeToLive: { weeks: 2 } }
+```
+
+The stale limit is `decisionRecords.metrics.staleProposalDays` (30 days when absent), the same setting the health score uses.
+
+## Facts
+
+| Fact                    | Type    | Meaning                                                         |
+| ----------------------- | ------- | --------------------------------------------------------------- |
+| `statusCategory`        | string  | `open`, `accepted`, `rejected`, `retired` or `superseded`       |
+| `daysSinceLastActivity` | integer | Days since the last commit or pull request activity             |
+| `daysOpen`              | integer | Days an open record has existed                                 |
+| `daysToDecision`        | integer | Days from the first commit to the merge that decided it         |
+| `commitCount`           | integer | Commits that touched the record                                 |
+| `openPullRequests`      | integer | Open pull requests that change the record                       |
+| `reviewComments`        | integer | Review comments across its pull requests                        |
+| `unresolvedThreads`     | integer | Review threads still open                                       |
+| `isStaleOpen`           | boolean | Open, with no activity for longer than the stale limit          |
+| `reviewedBeforeMerge`   | boolean | The latest merged pull request had an approval                  |
+| `reviewNotOverdue`      | boolean | An accepted record is not past its review date                  |
+| `hasOwner`              | boolean | The record names an owner                                       |
+| `hasRequiredLinks`      | boolean | An ADR names what it is a decision for (always true for an RFC) |
+| `completenessPercent`   | integer | How complete the record is against its template, 0 to 100       |
+| `findingCount`          | integer | Findings from the last scan                                     |
+
+A fact is left out when it cannot be known, for example `daysOpen` for a record with no git history.
+
+## Checks
+
+Checks use `json-rules-engine` through the Tech Insights jsonfc module. Limit them to decisions with `filter`:
+
+```yaml title="app-config.yaml"
+techInsights:
+  factChecker:
+    checks:
+      decisionNotStaleCheck:
+        type: json-rules-engine
+        name: Not a stale proposal
+        description: An open decision has seen activity within the stale limit.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - { fact: isStaleOpen, operator: equal, value: false }
+```

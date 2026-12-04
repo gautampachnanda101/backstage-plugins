@@ -1,0 +1,422 @@
+#!/usr/bin/env node
+/*
+ * Builds the fictional "acme" repositories used by the demo into .demo/repos/acme/*:
+ *  - architecture    a central repo (ADRs for two orgs, RFCs, supersession, a broken link, diagrams)
+ *  - payments-api    a per-service repo with its own ADRs
+ *  - checkout-web    a per-service repo using a MADR 2 style file layout
+ * Each is a real git repository with back-dated commits (so activity is real), plus a .activity.json
+ * that stands in for pull-request data a plain checkout cannot contain.
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
+
+const root = join(process.cwd(), '.demo/repos/acme');
+rmSync(root, { recursive: true, force: true });
+
+const SALT = 'demo-identity-salt';
+const hash = login =>
+  createHash('sha256').update(`${SALT}github:${login}`).digest('hex');
+const BODY = {
+  ctx: 'We need a durable, well understood approach here. The team discussed the constraints in several review sessions and agreed on the drivers below.',
+  opts: '* Option A, the incumbent approach with known trade-offs\n* Option B, the proposed approach\n* Option C, do nothing and revisit next quarter',
+  out: 'We chose the proposed option because it best fits our operational model, keeps the blast radius small and can be reversed within one release.',
+};
+
+function madr({ title, status, date, deciders, extra = '', fm = {}, diagram }) {
+  const front = { status, date, 'decision-makers': deciders, ...fm };
+  const yaml = Object.entries(front)
+    .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
+    .join('\n');
+  return `---\n${yaml}\n---\n\n# ${title}\n\n## Context and Problem Statement\n\n${
+    BODY.ctx
+  }\n${extra}\n## Considered Options\n\n${
+    BODY.opts
+  }\n\n## Decision Outcome\n\n${BODY.out}\n${
+    diagram ? `\n### Architecture\n\n\`\`\`mermaid\n${diagram}\n\`\`\`\n` : ''
+  }`;
+}
+function rfc({ title, status, date, fm = {}, diagram }) {
+  const front = { status, date, ...fm };
+  const yaml = Object.entries(front)
+    .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
+    .join('\n');
+  return `---\n${yaml}\n---\n\n# ${title}\n\n## Summary\n\n${
+    BODY.ctx
+  }\n\n## Motivation\n\nToday teams solve this independently, which costs time and produces inconsistent results across the organisation.\n\n## Detailed design\n\n${
+    BODY.out
+  }\n${
+    diagram ? `\n\`\`\`mermaid\n${diagram}\n\`\`\`\n` : ''
+  }\n## Drawbacks\n\nIt adds a shared dependency that needs an owner and a migration plan.\n\n## Alternatives\n\n${
+    BODY.opts
+  }\n\n## Unresolved questions\n\nWho owns the rollout, and how do we measure success after the first quarter?\n`;
+}
+
+const central = {
+  '.backstage/decisions.yaml': `location: central
+records:
+  - { id: payments, kind: ADR, path: decisions/fintech/payments, org: "group:default/payments", owner: "group:default/payments", tags: [payments, fintech] }
+  - { id: checkout, kind: ADR, path: decisions/fintech/checkout, org: "group:default/checkout", owner: "group:default/checkout", tags: [checkout] }
+  - { id: platform, kind: ADR, path: decisions/platform, org: "group:default/infra", owner: "group:default/infra", tags: [platform] }
+  - { id: rfcs, kind: RFC, path: rfcs, org: "group:default/platform", owner: "group:default/infra", tags: [platform] }
+`,
+  'decisions/fintech/payments/0001-use-postgres-for-the-ledger.md': madr({
+    title: 'Use PostgreSQL for the ledger',
+    status: 'accepted',
+    date: '2026-03-12',
+    deciders: ['alice', 'bob'],
+    fm: {
+      'decision-for': ['component:default/ledger-service'],
+      tags: ['database'],
+    },
+    diagram:
+      'flowchart LR\n  API[payments-api] --> L[ledger-service]\n  L --> PG[(PostgreSQL)]',
+  }),
+  'decisions/fintech/payments/0002-event-sourcing-for-payments.md': madr({
+    title: 'Use event sourcing for payment state',
+    status: 'superseded',
+    date: '2026-04-02',
+    deciders: ['alice'],
+    fm: {
+      'decision-for': ['component:default/payments-api'],
+      'superseded-by': ['0003-adopt-cqrs-with-snapshots.md'],
+    },
+  }),
+  'decisions/fintech/payments/0003-adopt-cqrs-with-snapshots.md': madr({
+    title: 'Adopt CQRS with snapshots',
+    status: 'accepted',
+    date: '2026-06-20',
+    deciders: ['alice', 'carol'],
+    fm: {
+      supersedes: ['0002-event-sourcing-for-payments.md'],
+      'decision-for': ['component:default/payments-api'],
+      'implements-rfc': 'rfc:default/architecture-rfcs-rfc-0002',
+    },
+  }),
+  'decisions/fintech/payments/0004-idempotency-keys-on-every-write.md': madr({
+    title: 'Require idempotency keys on every write',
+    status: 'proposed',
+    date: '2026-08-01',
+    deciders: ['bob'],
+    fm: {
+      'decision-for': ['component:default/payments-api'],
+      'relates-to': ['ADR-0099'],
+    },
+  }),
+  'decisions/fintech/checkout/0001-server-side-render-the-cart.md': madr({
+    title: 'Server-side render the cart',
+    status: 'accepted',
+    date: '2026-05-08',
+    deciders: ['dave'],
+    fm: { 'decision-for': ['component:default/checkout-web'] },
+  }),
+  'decisions/fintech/checkout/0002-drop-the-legacy-promo-service.md': madr({
+    title: 'Drop the legacy promo service',
+    status: 'rejected',
+    date: '2026-07-14',
+    deciders: ['dave', 'erin'],
+    fm: { 'decision-for': ['component:default/checkout-web'] },
+  }),
+  'decisions/platform/0001-api-gateway-for-all-public-traffic.md': madr({
+    title: 'Route all public traffic through an API gateway',
+    status: 'accepted',
+    date: '2026-02-03',
+    deciders: ['frank', 'grace'],
+    fm: {
+      'decision-for': [
+        'component:default/platform-gateway',
+        'system:default/edge',
+      ],
+    },
+    diagram:
+      'sequenceDiagram\n  participant C as Client\n  participant G as Gateway\n  participant S as Service\n  C->>G: request\n  G->>S: authenticated call\n  S-->>G: response\n  G-->>C: response',
+  }),
+  'decisions/platform/0002-adopt-opentelemetry.md': madr({
+    title: 'Adopt OpenTelemetry for tracing',
+    status: 'accepted',
+    date: '2026-09-09',
+    deciders: ['grace'],
+    fm: { 'decision-for': ['system:default/edge'], 'review-by': '2026-10-01' },
+  }),
+  'decisions/platform/0003-kafka-or-pulsar.md': madr({
+    title: 'Kafka or Pulsar for the event backbone',
+    status: 'rejected',
+    date: '2026-10-21',
+    deciders: ['frank'],
+    fm: { 'decision-for': ['system:default/edge'] },
+  }),
+  'rfcs/0001-service-mesh.md': rfc({
+    title: 'RFC: Adopt a service mesh',
+    status: 'review',
+    date: '2026-11-02',
+    fm: { 'relates-to': ['adr:default/architecture-platform-adr-0001'] },
+    diagram:
+      'graph TD\n  A[Service A] -- mTLS --> B[Service B]\n  A --> M{{Mesh control plane}}\n  B --> M',
+  }),
+  'rfcs/0002-event-schema-registry.md': rfc({
+    title: 'RFC: A shared event schema registry',
+    status: 'accepted',
+    date: '2026-05-25',
+  }),
+  'rfcs/0003-multi-region-active-active.md': rfc({
+    title: 'RFC: Multi-region active-active',
+    status: 'draft',
+    date: '2026-11-20',
+  }),
+};
+
+const payments = {
+  '.backstage/decisions.yaml':
+    'org: "group:default/payments"\nowner: "group:default/payments"\n',
+  'docs/adr/0001-use-grpc-for-internal-calls.md': madr({
+    title: 'Use gRPC for internal calls',
+    status: 'accepted',
+    date: '2026-01-15',
+    deciders: ['alice'],
+    fm: { 'decision-for': ['component:default/payments-api'] },
+  }),
+  'docs/adr/0002-retry-with-exponential-backoff.md': madr({
+    title: 'Retry with exponential backoff and jitter',
+    status: 'accepted',
+    date: '2026-02-19',
+    deciders: ['bob'],
+    fm: { 'decision-for': ['component:default/payments-api'] },
+  }),
+};
+const checkout = {
+  '.backstage/decisions.yaml':
+    'org: "group:default/checkout"\nowner: "group:default/checkout"\n',
+  'docs/decisions/0001-use-feature-flags.md': madr({
+    title: 'Use feature flags for risky releases',
+    status: 'accepted',
+    date: '2026-03-30',
+    deciders: ['dave'],
+    fm: { 'decision-for': ['component:default/checkout-web'] },
+  }),
+};
+
+const day = n => new Date(Date.UTC(2026, 11, 3) - n * 86_400_000).toISOString();
+const activity = (repo, prs) =>
+  JSON.stringify(
+    {
+      cursor: 'demo',
+      commits: [],
+      branches: [],
+      pullRequests: prs.map(({ author, reviewers = [], ...p }) => ({
+        reviewThreads: 0,
+        resolvedThreads: 0,
+        participants: 2,
+        commentCount: 0,
+        ...p,
+        authorHash: hash(author),
+        reviewers: reviewers.map(r => ({
+          hash: hash(r),
+          approved: p.approvals > 0,
+        })),
+        url: `https://github.com/acme/${repo}/pull/${p.number}`,
+      })),
+    },
+    null,
+    2,
+  );
+
+// Source files, so the todo, linguist and adr plugins have something real to read.
+Object.assign(payments, {
+  'README.md':
+    '# payments-api\n\nThe public payments API. Architecture decisions are in `docs/adr`.\n',
+  'src/payments.ts': `import { ledger } from './ledger';
+
+export async function createPayment(amount: number, currency: string) {
+  // TODO(alice): reject amounts above the daily limit
+  if (amount <= 0) throw new Error('amount must be positive');
+  // FIXME: the card processor sometimes answers 503 and we do not retry (see ADR-0002)
+  return ledger.record({ amount, currency, status: 'captured' });
+}
+`,
+  'src/ledger.ts': `export const ledger = {
+  // TODO(bob): write to the event log, not only to memory
+  async record(entry: { amount: number; currency: string; status: string }) {
+    return { id: 'pay_' + Math.random().toString(36).slice(2, 8), ...entry };
+  },
+};
+`,
+  'src/retry.go': `package payments
+
+import "time"
+
+// TODO(carol): add jitter to the backoff
+func Backoff(attempt int) time.Duration {
+	return time.Duration(1<<attempt) * 100 * time.Millisecond
+}
+`,
+});
+Object.assign(checkout, {
+  'README.md':
+    '# checkout-web\n\nCart and checkout UI. Decisions are in `docs/decisions`.\n',
+  'src/Cart.tsx': `export function Cart({ items }: { items: string[] }) {
+  // TODO(dave): show the promotion that was applied
+  return <ul>{items.map(i => <li key={i}>{i}</li>)}</ul>;
+}
+`,
+  'src/flags.ts': `// FIXME: read flags from the flag service, not from the environment
+export const skipPromotions = process.env.SKIP_PROMOTIONS === 'true';
+`,
+  'src/styles.css': `/* TODO: dark mode */
+.cart { padding: 16px; }
+`,
+});
+
+const repos = {
+  architecture: {
+    files: central,
+    activity: [
+      {
+        number: 12,
+        state: 'merged',
+        title: 'ADR-0001: Use PostgreSQL for the ledger',
+        paths: [
+          'decisions/fintech/payments/0001-use-postgres-for-the-ledger.md',
+        ],
+        openedAt: day(270),
+        mergedAt: day(262),
+        firstReviewAt: day(268),
+        approvals: 2,
+        commentCount: 9,
+        reviewThreads: 4,
+        resolvedThreads: 4,
+        participants: 4,
+        author: 'alice',
+        reviewers: ['bob', 'frank'],
+      },
+      {
+        number: 31,
+        state: 'merged',
+        title: 'ADR-0003: Adopt CQRS with snapshots',
+        paths: ['decisions/fintech/payments/0003-adopt-cqrs-with-snapshots.md'],
+        openedAt: day(160),
+        mergedAt: day(163 - 6),
+        firstReviewAt: day(158),
+        approvals: 2,
+        commentCount: 14,
+        reviewThreads: 6,
+        resolvedThreads: 6,
+        participants: 5,
+        author: 'alice',
+        reviewers: ['carol', 'grace'],
+      },
+      {
+        number: 58,
+        state: 'open',
+        title: 'ADR-0004: Require idempotency keys on every write',
+        paths: [
+          'decisions/fintech/payments/0004-idempotency-keys-on-every-write.md',
+        ],
+        openedAt: day(125),
+        approvals: 0,
+        commentCount: 5,
+        reviewThreads: 3,
+        resolvedThreads: 1,
+        participants: 3,
+        author: 'bob',
+        reviewers: ['alice'],
+      },
+      {
+        number: 44,
+        state: 'merged',
+        title: 'ADR-0003: Kafka or Pulsar',
+        paths: ['decisions/platform/0003-kafka-or-pulsar.md'],
+        openedAt: day(43),
+        mergedAt: day(42),
+        approvals: 0,
+        commentCount: 0,
+        participants: 1,
+        author: 'frank',
+      },
+      {
+        number: 71,
+        state: 'open',
+        title: 'RFC-0001: Adopt a service mesh',
+        paths: ['rfcs/0001-service-mesh.md'],
+        openedAt: day(31),
+        firstReviewAt: day(29),
+        approvals: 1,
+        commentCount: 22,
+        reviewThreads: 9,
+        resolvedThreads: 5,
+        participants: 6,
+        author: 'grace',
+        reviewers: ['frank', 'alice', 'dave'],
+      },
+      {
+        number: 80,
+        state: 'open',
+        title: 'RFC-0003: Multi-region active-active',
+        paths: ['rfcs/0003-multi-region-active-active.md'],
+        openedAt: day(13),
+        approvals: 0,
+        commentCount: 2,
+        reviewThreads: 1,
+        resolvedThreads: 0,
+        participants: 2,
+        author: 'frank',
+        reviewers: ['grace'],
+      },
+    ],
+  },
+  'payments-api': {
+    files: payments,
+    activity: [
+      {
+        number: 5,
+        state: 'merged',
+        title: 'ADR-0001: Use gRPC for internal calls',
+        paths: ['docs/adr/0001-use-grpc-for-internal-calls.md'],
+        openedAt: day(330),
+        mergedAt: day(327),
+        firstReviewAt: day(329),
+        approvals: 1,
+        commentCount: 3,
+        reviewThreads: 1,
+        resolvedThreads: 1,
+        participants: 2,
+        author: 'alice',
+        reviewers: ['bob'],
+      },
+    ],
+  },
+  'checkout-web': { files: checkout, activity: [] },
+};
+
+const git = (cwd, env, ...args) =>
+  execFileSync('git', args, {
+    cwd,
+    env: { ...process.env, ...env },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+for (const [name, { files, activity: prs }] of Object.entries(repos)) {
+  const dir = join(root, name);
+  mkdirSync(dir, { recursive: true });
+  git(dir, {}, 'init', '--quiet', '-b', 'main');
+  git(dir, {}, 'config', 'user.name', 'Demo');
+  git(dir, {}, 'config', 'user.email', 'demo@example.invalid');
+  const entries = Object.entries(files);
+  entries.forEach(([path, content], i) => {
+    const abs = join(dir, path);
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, content);
+    // Back-date each commit to the record's own date so "age" and "idle days" are meaningful.
+    const m = /date: "(\d{4}-\d{2}-\d{2})"/.exec(content);
+    const when = m ? `${m[1]}T09:00:00Z` : '2026-01-02T09:00:00Z';
+    const env = {
+      GIT_AUTHOR_DATE: when,
+      GIT_COMMITTER_DATE: when,
+      GIT_AUTHOR_NAME: 'Demo Author',
+      GIT_AUTHOR_EMAIL: 'demo@example.invalid',
+    };
+    git(dir, env, 'add', path);
+    git(dir, env, 'commit', '--quiet', '-m', `Add ${path}`);
+  });
+  writeFileSync(join(dir, '.activity.json'), activity(name, prs));
+  console.log(`✓ acme/${name}: ${entries.length} files`);
+}

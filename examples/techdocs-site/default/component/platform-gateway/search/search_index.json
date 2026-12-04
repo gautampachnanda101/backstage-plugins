@@ -1,0 +1,42 @@
+{
+  "config": {
+    "indexing": "full",
+    "lang": ["en"],
+    "min_search_length": 3,
+    "prebuild_index": false,
+    "separator": "[\\s\\-]+"
+  },
+  "docs": [
+    {
+      "location": "",
+      "text": "Platform gateway \u00b6 The single public entry point. It terminates TLS, authenticates callers and routes to services.",
+      "title": "Home"
+    },
+    {
+      "location": "#platform-gateway",
+      "text": "The single public entry point. It terminates TLS, authenticates callers and routes to services.",
+      "title": "Platform gateway"
+    },
+    {
+      "location": "architecture/",
+      "text": "Architecture \u00b6 Routes are declared per service in a shared configuration repository and reloaded without a restart. Rate limits are applied per API key.",
+      "title": "Architecture"
+    },
+    {
+      "location": "architecture/#architecture",
+      "text": "Routes are declared per service in a shared configuration repository and reloaded without a restart. Rate limits are applied per API key.",
+      "title": "Architecture"
+    },
+    {
+      "location": "runbook/",
+      "text": "Runbook \u00b6 A route returns 502 \u00b6 The upstream is unhealthy. Check the service's own runbook, then the gateway's upstream health dashboard.",
+      "title": "Runbook"
+    },
+    { "location": "runbook/#runbook", "text": "", "title": "Runbook" },
+    {
+      "location": "runbook/#a-route-returns-502",
+      "text": "The upstream is unhealthy. Check the service's own runbook, then the gateway's upstream health dashboard.",
+      "title": "A route returns 502"
+    }
+  ]
+}

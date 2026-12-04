@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>New decision wizard</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+            font-family: Inter, system-ui, sans-serif;
+            color: #1a1d23;
+            background: #f6f7f9;
+          }
+          *:focus-visible {
+            outline: 3px solid #174ea6;
+            outline-offset: 2px;
+          }
+          header *:focus-visible,
+          nav *:focus-visible {
+            outline-color: #ffffff;
+          }
+          .skip {
+            position: absolute;
+            left: -9999px;
+            top: 8px;
+            z-index: 10;
+            background: #ffffff;
+            color: #0f3570;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+          }
+          .skip:focus {
+            left: 16px;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            * {
+              transition: none !important;
+              animation: none !important;
+            }
+          }
+          a {
+            color: #174ea6;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+          }
+          a:hover {
+            color: #0f3570;
+            text-decoration: underline;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          min-height: 1100px;
+          background: #f6f7f9;
+        "
+      >
+        <a class="skip" href="#main">Skip to main content</a>
+        <nav
+          aria-label="Main"
+          style="
+            flex: 1 1 220px;
+            max-width: 232px;
+            background: #16181d;
+            color: #d7dae0;
+            padding: 20px 12px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 4px 10px 20px;
+            "
+          >
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#7fb0ff"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M4 5h16M4 12h16M4 19h10" />
+            </svg>
+            <span style="font-weight: 700; font-size: 17px; color: #ffffff"
+              >Backstage</span
+            >
+          </div>
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Home</a
+          >
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Catalog</a
+          >
+          <a
+            href="Main.dc.html"
+            aria-current="page"
+            style="
+              color: #ffffff;
+              background: #2a2e37;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+              font-weight: 600;
+            "
+            >Decisions</a
+          >
+        </nav>
+        <main
+          id="main"
+          style="
+            flex: 999 1 560px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+          "
+        >
+          <header
+            style="
+              background: #1c2f4d;
+              color: #ffffff;
+              padding: 24px 40px;
+              display: flex;
+              flex-direction: column;
+              gap: 16px;
+            "
+          >
+            <nav
+              aria-label="Breadcrumb"
+              style="font-size: 13px; color: #c3d0e6; display: flex; gap: 8px"
+            >
+              <a href="Main.dc.html" style="color: #c3d0e6">Decisions</a
+              ><span aria-hidden="true">/</span><span>New</span>
+            </nav>
+            <h1 style="margin: 0; font-size: 28px; font-weight: 700">
+              {{heading}}
+            </h1>
+            <ol
+              aria-label="Steps"
+              style="
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+              "
+            >
+              <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+                <li>
+                  <button
+                    type="button"
+                    onClick="{{s.go}}"
+                    disabled="{{s.locked}}"
+                    aria-current="{{s.current}}"
+                    style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 6px; border-radius: 18px; border: none; background: {{s.bg}}; color: {{s.fg}}; font: 600 14px Inter, sans-serif; cursor: pointer; opacity: {{s.op}}"
+                  >
+                    <span
+                      style="width: 24px; height: 24px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: {{s.dotBg}}; color: {{s.dotFg}}; font-size: 12px"
+                      >{{s.n}}</span
+                    >{{s.label}}
+                  </button>
+                </li>
+              </sc-for>
+            </ol>
+          </header>
+
+          <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+            <section
+              style="
+                margin: 40px;
+                background: #ffffff;
+                border: 1px solid #e1e4ea;
+                border-radius: 12px;
+                padding: 40px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+                align-items: flex-start;
+                max-width: 720px;
+              "
+            >
+              <span
+                style="
+                  padding: 4px 10px;
+                  border-radius: 12px;
+                  font-size: 12px;
+                  font-weight: 600;
+                  background: #e3f4ea;
+                  color: #0f4d2c;
+                "
+                >Pull request opened</span
+              >
+              <h2 style="margin: 0; font-size: 22px">{{doneTitle}}</h2>
+              <p
+                style="
+                  margin: 0;
+                  color: #3c4250;
+                  font-size: 15px;
+                  line-height: 1.6;
+                "
+              >
+                {{doneBody}}
+              </p>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap">
+                <a
+                  href="RecordPage.dc.html"
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    height: 44px;
+                    padding: 0 18px;
+                    border-radius: 8px;
+                    background: #174ea6;
+                    color: #ffffff;
+                    font-weight: 600;
+                    font-size: 14px;
+                  "
+                  >View record (proposed)</a
+                >
+                <button
+                  type="button"
+                  onClick="{{restart}}"
+                  style="
+                    height: 44px;
+                    padding: 0 18px;
+                    border-radius: 8px;
+                    border: 1px solid #c9ced8;
+                    background: #ffffff;
+                    font: 600 14px Inter, sans-serif;
+                    color: #1a1d23;
+                    cursor: pointer;
+                  "
+                >
+                  Record another decision
+                </button>
+              </div>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
+            <div
+              style="
+                padding: 28px 40px;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 24px;
+                align-items: flex-start;
+              "
+            >
+              <div
+                style="
+                  flex: 1 1 520px;
+                  min-width: 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 20px;
+                "
+              >
+                <sc-if value="{{isStep1}}" hint-placeholder-val="{{ true }}">
+                  <fieldset
+                    style="
+                      margin: 0;
+                      background: #ffffff;
+                      border: 1px solid #e1e4ea;
+                      border-radius: 12px;
+                      padding: 20px 24px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 14px;
+                    "
+                  >
+                    <legend
+                      style="font-size: 16px; font-weight: 600; padding: 0 6px"
+                    >
+                      What are you recording?
+                    </legend>
+                    <div
+                      role="radiogroup"
+                      aria-label="Kind"
+                      style="display: flex; gap: 10px"
+                    >
+                      <sc-for
+                        list="{{kinds}}"
+                        as="k"
+                        hint-placeholder-count="2"
+                      >
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked="{{k.checked}}"
+                          onClick="{{k.pick}}"
+                          style="flex: 1 1 0; height: 64px; border-radius: 10px; border: 2px solid {{k.border}}; background: {{k.bg}}; font: 600 15px Inter, sans-serif; color: #1a1d23; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"
+                        >
+                          {{k.label}}<span
+                            style="
+                              font-size: 12px;
+                              font-weight: 400;
+                              color: #4a5160;
+                            "
+                            >{{k.hint}}</span
+                          >
+                        </button>
+                      </sc-for>
+                    </div>
+                    <h3
+                      style="margin: 6px 0 0; font-size: 14px; font-weight: 600"
+                    >
+                      Template
+                    </h3>
+                    <div
+                      role="radiogroup"
+                      aria-label="Template"
+                      style="
+                        display: grid;
+                        grid-template-columns: repeat(
+                          auto-fill,
+                          minmax(200px, 1fr)
+                        );
+                        gap: 10px;
+                      "
+                    >
+                      <sc-for
+                        list="{{templates}}"
+                        as="t"
+                        hint-placeholder-count="6"
+                      >
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked="{{t.checked}}"
+                          onClick="{{t.pick}}"
+                          style="text-align: left; padding: 12px 14px; border-radius: 10px; border: 2px solid {{t.border}}; background: {{t.bg}}; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font-family: Inter, sans-serif; color: #1a1d23"
+                        >
+                          <span style="font-size: 14px; font-weight: 600"
+                            >{{t.name}}</span
+                          ><span style="font-size: 12px; color: #4a5160"
+                            >{{t.sections}}</span
+                          >
+                        </button>
+                      </sc-for>
+                    </div>
+                  </fieldset>
+                </sc-if>
+
+                <sc-if value="{{isStep2}}" hint-placeholder-val="{{ false }}">
+                  <fieldset
+                    style="
+                      margin: 0;
+                      background: #ffffff;
+                      border: 1px solid #e1e4ea;
+                      border-radius: 12px;
+                      padding: 20px 24px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 12px;
+                    "
+                  >
+                    <legend
+                      style="font-size: 16px; font-weight: 600; padding: 0 6px"
+                    >
+                      Where will this decision live?
+                    </legend>
+                    <p style="margin: 0; font-size: 13px; color: #4a5160">
+                      Fintech asks you to choose. Git stays the source of truth,
+                      and a pull request is opened either way.
+                    </p>
+                    <sc-for
+                      list="{{targets}}"
+                      as="t"
+                      hint-placeholder-count="3"
+                    >
+                      <label
+                        style="display: flex; min-height: 44px; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 10px; border: 2px solid {{t.border}}; background: {{t.bg}}; cursor: pointer"
+                      >
+                        <input
+                          type="radio"
+                          name="target"
+                          checked="{{t.on}}"
+                          onChange="{{t.pick}}"
+                          style="margin-top: 3px; width: 18px; height: 18px"
+                        />
+                        <span
+                          style="
+                            display: flex;
+                            flex-direction: column;
+                            gap: 4px;
+                            min-width: 0;
+                          "
+                        >
+                          <span style="font-size: 15px; font-weight: 600"
+                            >{{t.title}}</span
+                          >
+                          <span
+                            style="
+                              font-size: 13px;
+                              color: #3c4250;
+                              font-family: 'JetBrains Mono', monospace;
+                            "
+                            >{{t.path}}</span
+                          >
+                          <span style="font-size: 13px; color: #4a5160"
+                            >{{t.hint}}</span
+                          >
+                        </span>
+                      </label>
+                    </sc-for>
+                  </fieldset>
+                </sc-if>
+
+                <sc-if value="{{isStep3}}" hint-placeholder-val="{{ false }}">
+                  <fieldset
+                    style="
+                      margin: 0;
+                      background: #ffffff;
+                      border: 1px solid #e1e4ea;
+                      border-radius: 12px;
+                      padding: 20px 24px;
+                      display: grid;
+                      grid-template-columns: repeat(2, minmax(0, 1fr));
+                      gap: 16px;
+                    "
+                  >
+                    <legend
+                      style="font-size: 16px; font-weight: 600; padding: 0 6px"
+                    >
+                      Details · {{templateName}}
+                    </legend>
+                    <div
+                      style="
+                        grid-column: 1 / -1;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 6px;
+                      "
+                    >
+                      <label
+                        for="title"
+                        style="font-size: 13px; font-weight: 600"
+                        >Title <span style="color: #7f1414">*</span></label
+                      >
+                      <input
+                        id="title"
+                        value="{{title}}"
+                        onInput="{{setTitle}}"
+                        aria-invalid="{{titleInvalid}}"
+                        style="height: 44px; border: 1px solid {{titleBorder}}; border-radius: 8px; padding: 0 12px; font: 14px Inter, sans-serif"
+                      />
+                      <sc-if
+                        value="{{showTitleError}}"
+                        hint-placeholder-val="{{ false }}"
+                        ><span style="font-size: 12px; color: #7f1414"
+                          >A title is required.</span
+                        ></sc-if
+                      >
+                    </div>
+                    <div
+                      style="display: flex; flex-direction: column; gap: 6px"
+                    >
+                      <label
+                        for="owner"
+                        style="font-size: 13px; font-weight: 600"
+                        >Owner</label
+                      >
+                      <select
+                        id="owner"
+                        value="{{owner}}"
+                        onChange="{{setOwner}}"
+                        style="
+                          height: 44px;
+                          border: 1px solid #c9ced8;
+                          border-radius: 8px;
+                          padding: 0 10px;
+                          font: 14px Inter, sans-serif;
+                          background: #ffffff;
+                        "
+                      >
+                        <option value="payments-core">
+                          group:payments-core
+                        </option>
+                        <option value="ledger-team">group:ledger-team</option>
+                        <option value="architecture-council">
+                          group:architecture-council
+                        </option>
+                      </select>
+                    </div>
+                    <div
+                      style="display: flex; flex-direction: column; gap: 6px"
+                    >
+                      <label
+                        for="tags"
+                        style="font-size: 13px; font-weight: 600"
+                        >Tags</label
+                      >
+                      <input
+                        id="tags"
+                        value="{{tags}}"
+                        onInput="{{setTags}}"
+                        style="
+                          height: 44px;
+                          border: 1px solid #c9ced8;
+                          border-radius: 8px;
+                          padding: 0 12px;
+                          font: 14px Inter, sans-serif;
+                        "
+                      />
+                    </div>
+                    <div
+                      style="
+                        grid-column: 1 / -1;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 6px;
+                      "
+                    >
+                      <span style="font-size: 13px; font-weight: 600"
+                        >Decision for</span
+                      >
+                      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                        <sc-for
+                          list="{{entityOpts}}"
+                          as="e"
+                          hint-placeholder-count="5"
+                        >
+                          <button
+                            type="button"
+                            aria-pressed="{{e.pressed}}"
+                            onClick="{{e.toggle}}"
+                            style="height: 44px; padding: 0 12px; border-radius: 16px; border: 1px solid {{e.border}}; background: {{e.bg}}; color: {{e.fg}}; font: 500 13px Inter, sans-serif; cursor: pointer"
+                          >
+                            {{e.label}}
+                          </button>
+                        </sc-for>
+                      </div>
+                    </div>
+                    <div
+                      style="
+                        grid-column: 1 / -1;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 6px;
+                      "
+                    >
+                      <label for="ctx" style="font-size: 13px; font-weight: 600"
+                        >{{contextLabel}}
+                        <span style="color: #7f1414">*</span></label
+                      >
+                      <textarea
+                        id="ctx"
+                        rows="4"
+                        onInput="{{setCtx}}"
+                        aria-invalid="{{ctxInvalid}}"
+                        style="border: 1px solid {{ctxBorder}}; border-radius: 8px; padding: 10px 12px; font: 14px/1.5 Inter, sans-serif; resize: vertical"
+                        value="{{ctx}}"
+                      ></textarea>
+                      <sc-if
+                        value="{{showCtxError}}"
+                        hint-placeholder-val="{{ false }}"
+                        ><span style="font-size: 12px; color: #7f1414"
+                          >This section is required by the template.</span
+                        ></sc-if
+                      >
+                    </div>
+                  </fieldset>
+                </sc-if>
+
+                <sc-if value="{{isStep4}}" hint-placeholder-val="{{ false }}">
+                  <section
+                    style="
+                      background: #ffffff;
+                      border: 1px solid #e1e4ea;
+                      border-radius: 12px;
+                      padding: 20px 24px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 10px;
+                      font-size: 14px;
+                    "
+                  >
+                    <h2 style="margin: 0; font-size: 16px; font-weight: 600">
+                      Review
+                    </h2>
+                    <sc-for list="{{review}}" as="r" hint-placeholder-count="6">
+                      <div
+                        style="
+                          display: grid;
+                          grid-template-columns: 160px minmax(0, 1fr);
+                          gap: 8px;
+                          padding: 6px 0;
+                          border-bottom: 1px solid #eef0f3;
+                        "
+                      >
+                        <span style="color: #4a5160">{{r.k}}</span
+                        ><span style="font-weight: 500">{{r.v}}</span>
+                      </div>
+                    </sc-for>
+                    <label
+                      style="
+                        display: flex;
+                        min-height: 44px;
+                        gap: 8px;
+                        align-items: center;
+                        margin-top: 6px;
+                      "
+                      ><input
+                        type="checkbox"
+                        checked="{{publishOnMerge}}"
+                        onChange="{{togglePublish}}"
+                        style="width: 20px; height: 20px"
+                      />
+                      Publish to Confluence when merged (PAY space)</label
+                    >
+                  </section>
+                </sc-if>
+
+                <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+                  <div
+                    role="status"
+                    style="
+                      padding: 12px 16px;
+                      border-radius: 10px;
+                      background: #e6effc;
+                      color: #173f86;
+                      font-size: 14px;
+                    "
+                  >
+                    {{toast}}
+                  </div>
+                </sc-if>
+
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                  "
+                >
+                  <button
+                    type="button"
+                    onClick="{{back}}"
+                    disabled="{{isFirst}}"
+                    style="height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #c9ced8; background: #ffffff; font: 600 14px Inter, sans-serif; color: #1a1d23; cursor: pointer; opacity: {{backOp}}"
+                  >
+                    Back
+                  </button>
+                  <div style="display: flex; gap: 10px">
+                    <button
+                      type="button"
+                      onClick="{{saveDraft}}"
+                      style="
+                        height: 44px;
+                        padding: 0 18px;
+                        border-radius: 8px;
+                        border: 1px solid #c9ced8;
+                        background: #ffffff;
+                        font: 600 14px Inter, sans-serif;
+                        color: #1a1d23;
+                        cursor: pointer;
+                      "
+                    >
+                      Save draft
+                    </button>
+                    <button
+                      type="button"
+                      onClick="{{next}}"
+                      style="
+                        height: 44px;
+                        padding: 0 18px;
+                        border-radius: 8px;
+                        border: none;
+                        background: #174ea6;
+                        color: #ffffff;
+                        font: 600 14px Inter, sans-serif;
+                        cursor: pointer;
+                      "
+                    >
+                      {{nextLabel}}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <aside
+                aria-label="Preview"
+                style="
+                  flex: 1 1 420px;
+                  min-width: 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                "
+              >
+                <div
+                  style="
+                    background: #ffffff;
+                    border: 1px solid #e1e4ea;
+                    border-radius: 12px;
+                    overflow: hidden;
+                  "
+                >
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: center;
+                      padding: 12px 16px;
+                      border-bottom: 1px solid #e1e4ea;
+                      background: #fafbfc;
+                      gap: 8px;
+                      flex-wrap: wrap;
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 13px;
+                        font-family: 'JetBrains Mono', monospace;
+                        color: #3c4250;
+                        word-break: break-all;
+                      "
+                      >{{filePath}}</span
+                    >
+                    <span style="font-size: 12px; color: #4a5160"
+                      >completeness {{completeness}}</span
+                    >
+                  </div>
+                  <pre
+                    style="
+                      margin: 0;
+                      padding: 16px;
+                      font: 13px/1.6 'JetBrains Mono', monospace;
+                      color: #2b303a;
+                      white-space: pre-wrap;
+                    "
+                  >
+{{preview}}</pre
+                  >
+                </div>
+                <div
+                  style="
+                    background: #ffffff;
+                    border: 1px solid #e1e4ea;
+                    border-radius: 12px;
+                    padding: 16px 20px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    font-size: 14px;
+                  "
+                >
+                  <h2 style="margin: 0; font-size: 15px; font-weight: 600">
+                    On submit
+                  </h2>
+                  <span
+                    >Branch
+                    <code
+                      style="
+                        font-family: 'JetBrains Mono', monospace;
+                        font-size: 13px;
+                      "
+                      >{{branch}}</code
+                    >
+                    in <strong>{{repo}}</strong></span
+                  >
+                  <span
+                    >Reviewers: <strong>{{owner}}</strong>,
+                    <strong>architecture-council</strong> (CODEOWNERS)</span
+                  >
+                  <span style="color: #4a5160; font-size: 13px"
+                    >Opened by the authoring app with you as co-author. Branch
+                    protection is respected, and no SCM token reaches the
+                    browser.</span
+                  >
+                </div>
+              </aside>
+            </div>
+          </sc-if>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":1440,"height":1100}}'
+    >
+      var TPL = {
+        ADR: [['madr-full', 'MADR 4 — full', 'Context · Drivers · Options · Outcome · Consequences', 'Context and Problem Statement', ['Decision Drivers', 'Considered Options', 'Decision Outcome', 'Consequences']],
+              ['madr-min', 'MADR 4 — minimal', 'Context · Options · Outcome', 'Context and Problem Statement', ['Considered Options', 'Decision Outcome']],
+              ['nygard', 'Nygard', 'Status · Context · Decision · Consequences', 'Context', ['Decision', 'Consequences']],
+              ['y', 'Y-Statement (long)', 'In the context of … facing … we decided …', 'In the context of', ['facing', 'we decided for', 'to achieve', 'accepting', 'because']],
+              ['iso', 'ISO/IEC/IEEE 42010', '9 information items', 'Concerns addressed', ['Options', 'Decision', 'Rationale', 'Assumptions']],
+              ['platform', 'Platform ADR (custom)', 'From acme/architecture/.backstage', 'Context', ['Decision', 'Cost impact', 'Security review']]],
+        RFC: [['rfc-rust', 'RFC — Rust-style', 'Summary · Motivation · Design · Drawbacks', 'Summary', ['Motivation', 'Guide-level explanation', 'Drawbacks', 'Alternatives', 'Unresolved questions']],
+              ['design-doc', 'Design doc', 'Goals · Non-goals · Design · Alternatives', 'Goals', ['Non-goals', 'Design', 'Alternatives']]]
+      };
+      var ENTITIES = ['component:payments-api', 'component:ledger-service', 'system:checkout', 'domain:payments', 'api:payment-events', 'resource:payments-db'];
+      function slug(t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'untitled'; }
+      class Component extends DCLogic {
+        renderVals() {
+          var self = this, s = this.state || {};
+          var step = s.step || 1, kind = s.kind || 'ADR';
+          var tplList = TPL[kind];
+          var tplId = s.tpl && tplList.some(function (t) { return t[0] === s.tpl; }) ? s.tpl : tplList[0][0];
+          var tpl = tplList.filter(function (t) { return t[0] === tplId; })[0];
+          var target = s.target || 'central';
+          var title = s.title !== undefined ? s.title : 'Adopt OpenTelemetry for payment tracing';
+          var ctx = s.ctx !== undefined ? s.ctx : 'Payment latency incidents take hours to localise because spans stop at service boundaries.';
+          var owner = s.owner || 'payments-core';
+          var tags = s.tags !== undefined ? s.tags : 'observability, tracing';
+          var ents = s.ents || { 'component:payments-api': true, 'system:checkout': true };
+          var num = kind === 'ADR' ? (target === 'component' ? '0009' : '0043') : '0018';
+          var fileName = num + '-' + slug(title) + '.md';
+          var repo = target === 'component' ? 'acme/payments-api' : 'acme/architecture';
+          var dir = kind === 'RFC' ? 'rfcs/' : target === 'component' ? 'docs/adr/' : 'decisions/fintech/payments/';
+          var titleOk = title.trim().length > 0, ctxOk = ctx.trim().length > 0;
+          var tried = !!s.tried;
+          function go(n) { self.setState({ step: n, toast: '' }); }
+          var canLeave3 = titleOk && ctxOk;
+          var LABELS = ['Template', 'Location', 'Details', 'Review'];
+          var steps = LABELS.map(function (l, i) {
+            var n = i + 1, cur = n === step, done = n < step, locked = n > step && !(n === 4 && step === 3 && canLeave3) && n > step + 1;
+            return { n: done ? '✓' : String(n), label: l, current: cur ? 'step' : 'false', locked: locked, op: locked ? '0.6' : '1',
+              bg: cur ? '#ffffff' : done ? '#2e4a75' : 'transparent', fg: cur ? '#1c2f4d' : '#ffffff', dotBg: cur ? '#174ea6' : done ? '#7fb0ff' : '#3a5480', dotFg: cur ? '#ffffff' : '#0f1d33',
+              go: function () { if (n <= step || (n === step + 1 && (step !== 3 || canLeave3))) go(n); else self.setState({ tried: true }); } };
+          });
+          var entList = Object.keys(ents).filter(function (k) { return ents[k]; });
+          var fm = ['---', 'status: ' + (kind === 'ADR' ? 'proposed' : 'draft'), 'date: 2026-12-02', 'owner: group:' + owner,
+            'id: ' + (kind === 'ADR' ? 'fintech/payments/adr-' : 'platform/rfc-') + num, 'decisionFor: [' + entList.join(', ') + ']', 'tags: [' + tags + ']', 'template: ' + tplId, '---'];
+          var body = ['# ' + (title || 'Untitled'), '', '## ' + tpl[3], ctx || '…'].concat(tpl[4].reduce(function (a, h) { return a.concat(['', '## ' + h, '…']); }, []));
+          var filled = 1 + (ctxOk ? 1 : 0), total = 1 + 1 + tpl[4].length;
+          return {
+            heading: kind === 'ADR' ? 'New architecture decision' : 'New request for comments',
+            steps: steps, isStep1: step === 1, isStep2: step === 2, isStep3: step === 3, isStep4: step === 4,
+            done: !!s.done, notDone: !s.done,
+            kinds: [['ADR', 'A decision that has been or is being made'], ['RFC', 'A proposal that needs wide discussion']].map(function (k) {
+              var on = k[0] === kind; return { label: k[0], hint: k[1], checked: on ? 'true' : 'false', border: on ? '#174ea6' : '#e1e4ea', bg: on ? '#f2f6fd' : '#ffffff', pick: function () { self.setState({ kind: k[0], tpl: undefined }); } };
+            }),
+            templates: tplList.map(function (t) { var on = t[0] === tplId; return { name: t[1], sections: t[2], checked: on ? 'true' : 'false', border: on ? '#174ea6' : '#e1e4ea', bg: on ? '#f2f6fd' : '#ffffff', pick: function () { self.setState({ tpl: t[0] }); } }; }),
+            targets: [
+              ['central', 'Central architecture repo', 'acme/architecture · decisions/fintech/payments/', 'Recommended for cross-team decisions. Org and owner come from the scope rules in that repo.'],
+              ['component', 'The component’s own repo', 'acme/payments-api · docs/adr/', 'Lives with the code. Numbering is local to this repo.'],
+              ['both', 'Both (hybrid mirror)', 'canonical: acme/payments-api, mirrored to acme/architecture', 'One catalog entity. The central copy is recorded under spec.mirrors.']
+            ].map(function (t) { var on = t[0] === target; return { title: t[1], path: t[2], hint: t[3], on: on, border: on ? '#174ea6' : '#e1e4ea', bg: on ? '#f2f6fd' : '#ffffff', pick: function () { self.setState({ target: t[0] }); } }; }),
+            templateName: tpl[1], contextLabel: tpl[3],
+            title: title, setTitle: function (e) { self.setState({ title: e.target.value }); },
+            ctx: ctx, setCtx: function (e) { self.setState({ ctx: e.target.value }); },
+            owner: owner, setOwner: function (e) { self.setState({ owner: e.target.value }); },
+            tags: tags, setTags: function (e) { self.setState({ tags: e.target.value }); },
+            showTitleError: tried && !titleOk, titleInvalid: tried && !titleOk ? 'true' : 'false', titleBorder: tried && !titleOk ? '#7f1414' : '#c9ced8',
+            showCtxError: tried && !ctxOk, ctxInvalid: tried && !ctxOk ? 'true' : 'false', ctxBorder: tried && !ctxOk ? '#7f1414' : '#c9ced8',
+            entityOpts: ENTITIES.map(function (e) { var on = !!ents[e]; return { label: e, pressed: on ? 'true' : 'false', bg: on ? '#e6effc' : '#ffffff', fg: on ? '#173f86' : '#3c4250', border: on ? '#b5cdf3' : '#c9ced8',
+              toggle: function () { var n = Object.assign({}, ents); n[e] = !on; self.setState({ ents: n }); } }; }),
+            review: [
+              { k: 'Kind / template', v: kind + ' · ' + tpl[1] }, { k: 'Title', v: title }, { k: 'Repository', v: repo + (target === 'both' ? ' (+ mirror in acme/architecture)' : '') },
+              { k: 'File', v: dir + fileName }, { k: 'Owner', v: 'group:' + owner }, { k: 'Decision for', v: entList.join(', ') || '—' }
+            ],
+            publishOnMerge: s.publishOnMerge !== false, togglePublish: function () { self.setState({ publishOnMerge: s.publishOnMerge === false }); },
+            filePath: dir + fileName, completeness: Math.round(filled / total * 100) + '%', preview: fm.concat(body).join('\n'),
+            branch: kind.toLowerCase() + '/' + num + '-' + slug(title).slice(0, 30), repo: repo,
+            toast: s.toast || '', isFirst: step === 1, backOp: step === 1 ? '0.5' : '1',
+            back: function () { if (step > 1) go(step - 1); },
+            nextLabel: step === 4 ? 'Open pull request' : 'Continue',
+            next: function () {
+              if (step === 3 && !canLeave3) { self.setState({ tried: true }); return; }
+              if (step < 4) { go(step + 1); return; }
+              self.setState({ done: true });
+            },
+            saveDraft: function () { self.setState({ toast: 'Draft saved in Backstage (lifecycle: draft, not yet in git). Export it as a PR whenever you are ready.' }); },
+            doneTitle: kind + '-' + num + ' · ' + title,
+            doneBody: 'PR #' + (kind === 'ADR' ? '902' : '241') + ' is open in ' + repo + ' on branch ' + kind.toLowerCase() + '/' + num + '-' + slug(title).slice(0, 30) + '. The record appears in the catalog as “proposed” at the next scan, which a webhook triggers within seconds.' + (s.publishOnMerge !== false ? ' It will be published to Confluence when merged.' : ''),
+            restart: function () { self.setState({ step: 1, done: false, tried: false, toast: '', title: '', ctx: '' }); }
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

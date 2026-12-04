@@ -1,0 +1,67 @@
+{
+  "name": "@backstage-community/plugin-decision-records-node",
+  "version": "0.0.0",
+  "description": "Backend shared library for the decision-records plugins: provider interfaces, settings resolution and extension points",
+  "backstage": {
+    "role": "node-library",
+    "pluginId": "decision-records",
+    "pluginPackages": [
+      "@backstage-community/plugin-decision-records",
+      "@backstage-community/plugin-decision-records-backend",
+      "@backstage-community/plugin-decision-records-common",
+      "@backstage-community/plugin-decision-records-node",
+      "@backstage-community/plugin-catalog-backend-module-decision-records"
+    ]
+  },
+  "publishConfig": {
+    "access": "public",
+    "main": "dist/index.cjs.js",
+    "types": "dist/index.d.ts"
+  },
+  "homepage": "https://backstage.io",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/backstage/community-plugins",
+    "directory": "workspaces/decision-records/plugins/decision-records-node"
+  },
+  "license": "Apache-2.0",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "backstage-cli package build",
+    "clean": "backstage-cli package clean",
+    "lint": "backstage-cli package lint",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack",
+    "test": "NODE_OPTIONS=--experimental-vm-modules backstage-cli package test"
+  },
+  "dependencies": {
+    "@backstage-community/plugin-decision-records-common": "workspace:^",
+    "@backstage/backend-plugin-api": "^1.12.0",
+    "@backstage/errors": "^1.4.0",
+    "@backstage/integration": "^2.3.0",
+    "minimatch": "^9.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8",
+    "@backstage/config": "^1.3.11"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./testUtils": "./src/testUtils.ts",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "testUtils": [
+        "src/testUtils.ts"
+      ],
+      "package.json": [
+        "package.json"
+      ]
+    }
+  }
+}

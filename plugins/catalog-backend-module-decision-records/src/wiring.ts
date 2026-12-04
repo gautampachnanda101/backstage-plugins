@@ -1,0 +1,273 @@
+import { resolve } from 'path';
+import type {
+  AuthService,
+  DiscoveryService,
+  LoggerService,
+  SchedulerServiceTaskRunner,
+  SchedulerServiceTaskScheduleDefinition,
+  UrlReaderService,
+} from '@backstage/backend-plugin-api';
+import type { CatalogService } from '@backstage/plugin-catalog-node';
+import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
+import type { Config } from '@backstage/config';
+import { ScmIntegrations } from '@backstage/integration';
+import {
+  LifecycleRegistry,
+  TemplateRegistry,
+} from '@backstage-community/plugin-decision-records-common';
+import {
+  OrgRule,
+  OrgUnit,
+  ScmProvider,
+} from '@backstage-community/plugin-decision-records-node';
+import { readModuleConfig } from './config';
+import { LocalRepoFiles, UrlReaderRepoFiles, routeRepoFiles } from './files';
+import { LocalScmProvider } from './local';
+import {
+  ConfigOrgDirectory,
+  HttpOrgDirectory,
+  MergedOrgDirectory,
+  OrgEntityProvider,
+} from './org';
+import { DecisionRecordProcessor } from './processor';
+import { DecisionRecordEntityProvider, DiscoveredRepo } from './provider';
+import {
+  CatalogRepoSource,
+  createParseCache,
+  discoverRepos,
+  scanRepo,
+} from './scan';
+
+const ANNOTATION_SOURCE = 'backstage.io/source-location';
+const ANNOTATION_ADR = 'backstage.io/adr-location';
+const OWNED_KINDS = [
+  'Component',
+  'System',
+  'API',
+  'Resource',
+  'Location',
+  'Domain',
+];
+
+/** Plain dependencies of the catalog wiring, so it can be tested without a running backend. @public */
+export interface WiringDeps {
+  config: Config;
+  logger: Pick<LoggerService, 'warn' | 'info' | 'debug'>;
+  /** creates the scheduled task runner for the full scan, from the configured schedule */
+  createTaskRunner(
+    schedule: SchedulerServiceTaskScheduleDefinition,
+  ): SchedulerServiceTaskRunner;
+  urlReader: UrlReaderService;
+  catalogApi: Pick<CatalogService, 'queryEntities' | 'getEntityByRef'>;
+  auth: Pick<AuthService, 'getOwnServiceCredentials' | 'getPluginRequestToken'>;
+  discovery: Pick<DiscoveryService, 'getBaseUrl'>;
+  fetch: ConstructorParameters<typeof HttpOrgDirectory>[0]['fetch'];
+  extraProviders: ScmProvider[];
+  env: string | undefined;
+  cwd: string;
+}
+
+/** Everything the module registers with the catalog, plus the hooks the scheduler calls. @public */
+export interface DecisionRecordsCatalog {
+  entityProvider: DecisionRecordEntityProvider;
+  orgProvider: OrgEntityProvider;
+  processor: DecisionRecordProcessor;
+  schedule: SchedulerServiceTaskScheduleDefinition;
+  refreshOrgs(): Promise<void>;
+  beforeRefresh(): Promise<void>;
+  catalogSources(): Promise<CatalogRepoSource[]>;
+  exists(entityRef: string): Promise<boolean>;
+  scan: DecisionRecordEntityProviderScan;
+}
+/** Scans one discovered repo. @public */
+export type DecisionRecordEntityProviderScan = (
+  d: DiscoveredRepo,
+  repoSlug: string,
+  opts: { previousHeadSha?: string; force: boolean },
+) => ReturnType<typeof scanRepo>;
+
+/** Builds the providers and the processor from configuration and services (SPEC-03 §1). @public */
+export function createDecisionRecordsCatalog(
+  deps: WiringDeps,
+): DecisionRecordsCatalog {
+  const { config, logger, auth, catalogApi } = deps;
+  const mc = readModuleConfig(config);
+  const integrations = ScmIntegrations.fromConfig(config);
+
+  const lifecycles = new LifecycleRegistry();
+  mc.lifecycles.forEach(l => lifecycles.register(l));
+  const templates = new TemplateRegistry();
+  mc.templates.forEach(t => templates.register(t));
+
+  const providers: ScmProvider[] = [...deps.extraProviders];
+  let local: LocalRepoFiles | undefined;
+  if (mc.localRepos.enabled && deps.env !== 'production') {
+    const root = resolve(deps.cwd, mc.localRepos.root);
+    providers.push(
+      new LocalScmProvider({
+        root,
+        outDir: resolve(deps.cwd, mc.localRepos.outDir),
+        salt: mc.salt,
+        hostAlias: mc.localRepos.hostAlias,
+      }),
+    );
+    local = new LocalRepoFiles(root);
+    logger.info(
+      `Decision records: scanning local checkouts under ${root} (development mode)`,
+    );
+  }
+  const files = routeRepoFiles({
+    local,
+    localHost: mc.localRepos.hostAlias,
+    remote: new UrlReaderRepoFiles(deps.urlReader),
+  });
+
+  const serviceDirectory = (
+    pluginId: string,
+    paths: { units?: string; rules?: string },
+  ) =>
+    new HttpOrgDirectory({
+      baseUrl: () => deps.discovery.getBaseUrl(pluginId),
+      paths,
+      token: async () =>
+        (
+          await auth.getPluginRequestToken({
+            onBehalfOf: await auth.getOwnServiceCredentials(),
+            targetPluginId: pluginId,
+          })
+        ).token,
+      fetch: deps.fetch,
+    });
+  // Units come from the org-units plugin, rules from the decision-records backend and app-config. Either
+  // source may be absent: a failing one is skipped, so decision records work without the org-units plugin.
+  const directory = new MergedOrgDirectory(
+    [
+      new ConfigOrgDirectory({ orgRules: mc.orgRules }),
+      serviceDirectory('org-units', { units: '/internal/units' }),
+      serviceDirectory('decision-records', { rules: '/internal/org-rules' }),
+    ],
+    logger,
+  );
+
+  let units: OrgUnit[] = [];
+  let rules: OrgRule[] = [];
+  const cache = createParseCache();
+
+  const catalogSources = async (): Promise<CatalogRepoSource[]> => {
+    const credentials = await auth.getOwnServiceCredentials();
+    const out: CatalogRepoSource[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await catalogApi.queryEntities(
+        cursor
+          ? { cursor, limit: 500 }
+          : {
+              filter: [
+                {
+                  kind: OWNED_KINDS,
+                  [`metadata.annotations.${ANNOTATION_SOURCE}`]:
+                    CATALOG_FILTER_EXISTS,
+                },
+              ],
+              fields: ['kind', 'metadata.annotations'],
+              limit: 500,
+            },
+        { credentials },
+      );
+      for (const e of page.items) {
+        out.push({
+          sourceLocation: e.metadata.annotations?.[ANNOTATION_SOURCE],
+          adrLocation: e.metadata.annotations?.[ANNOTATION_ADR],
+        });
+      }
+      cursor = page.pageInfo.nextCursor;
+    } while (cursor);
+    return out;
+  };
+
+  const beforeRefresh = async () => {
+    [units, rules] = await Promise.all([
+      directory.listOrgUnits(),
+      directory.listOrgRules(),
+    ]);
+  };
+
+  const scan: DecisionRecordEntityProviderScan = async (d, repoSlug, opts) => {
+    const provider = providers.find(
+      p => p.type === d.repo.scm && p.supports(d.repo.host),
+    );
+    if (!provider) {
+      throw new Error(`no SCM provider is registered for ${d.repo.host}`);
+    }
+    return scanRepo(
+      d.repo,
+      {
+        provider,
+        files,
+        templates,
+        lifecycles,
+        policy: mc.rules,
+        app: mc.appDefaults,
+        units,
+        rules,
+        inlineConfig: d.inlineConfig,
+        namespace: mc.namespace,
+        repoSlug,
+        cache,
+        logger,
+      },
+      opts,
+    );
+  };
+
+  const entityProvider = new DecisionRecordEntityProvider({
+    taskRunner: deps.createTaskRunner(mc.schedule),
+    logger,
+    concurrency: mc.concurrency,
+    beforeRefresh,
+    discover: () =>
+      discoverRepos({
+        config: mc,
+        integrations,
+        providers,
+        catalogSources,
+        logger,
+      }),
+    scan,
+  });
+
+  const exists = async (ref: string) => {
+    const found = await catalogApi.getEntityByRef(ref, {
+      credentials: await auth.getOwnServiceCredentials(),
+    });
+    return (
+      found !== undefined &&
+      found.metadata.annotations?.['decisions.backstage.io/managed-by'] !==
+        'decision-records'
+    );
+  };
+  const orgProvider = new OrgEntityProvider({
+    directory,
+    logger,
+    exists,
+    onShadowed: id =>
+      logger.info(
+        `Org unit "${id}" is defined in YAML elsewhere; the YAML definition wins`,
+      ),
+  });
+
+  return {
+    entityProvider,
+    orgProvider,
+    processor: new DecisionRecordProcessor({
+      lifecycles,
+      taxonomy: mc.taxonomy,
+    }),
+    schedule: mc.schedule,
+    refreshOrgs: () => orgProvider.refresh(),
+    beforeRefresh,
+    catalogSources,
+    exists,
+    scan,
+  };
+}

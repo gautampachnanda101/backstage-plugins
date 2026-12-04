@@ -1,0 +1,9 @@
+# TechDocs served from pre-built HTML in examples/techdocs-site. Needs no build tool.
+# Regenerate it with `./yarnw demo:docs` (needs Docker or mkdocs). The pages do not update
+# when the markdown changes until you do.
+techdocs:
+  builder: external
+  publisher:
+    type: local
+    local:
+      publishDirectory: ../../examples/techdocs-site

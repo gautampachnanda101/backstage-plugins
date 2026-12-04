@@ -1,0 +1,245 @@
+import { InputError, NotAllowedError } from '@backstage/errors';
+import {
+  DecisionKind,
+  LifecycleRegistry,
+  TemplateRegistry,
+  DEFAULT_FILE_PATTERN,
+  formatFileName,
+  renderSkeleton,
+  slug,
+} from '@backstage-community/plugin-decision-records-common';
+import {
+  OpenPullRequestResult,
+  RepoRef,
+  ScmProvider,
+  repoKey,
+} from '@backstage-community/plugin-decision-records-node';
+
+/** What the wizard sends to propose a record (BE-AUTH). */
+export interface AuthoringRequest {
+  kind: DecisionKind;
+  templateId: string;
+  target: 'central' | 'component' | 'both';
+  componentRef?: string;
+  centralRepo?: string;
+  scopeId?: string;
+  title: string;
+  status?: string;
+  owner?: string;
+  decisionFor?: string[];
+  implementsRfc?: string;
+  tags?: string[];
+  sections: Record<string, string>;
+}
+
+export interface AuthoringDeps {
+  scm: { forRepo(repo: RepoRef): Pick<ScmProvider, 'openPullRequest'> };
+  lifecycles: LifecycleRegistry;
+  templates: TemplateRegistry;
+  mode: 'readonly' | 'pr' | 'db';
+  /** repository keys (`host/owner/name`, lower case) that may receive pull requests */
+  allowedRepos: string[];
+  resolveRepo(
+    req: AuthoringRequest,
+    which: 'central' | 'component',
+  ): Promise<RepoRef>;
+  /** numbers already used in the scope, in git and in open pull requests */
+  existingNumbers(repo: RepoRef, kind: DecisionKind): Promise<number[]>;
+  cache: {
+    get(key: string): Promise<unknown>;
+    set(key: string, value: unknown, options: { ttl: number }): Promise<void>;
+  };
+  audit(id: string, meta: Record<string, unknown>): Promise<void>;
+  recordUrl(repo: RepoRef, branch: string, path: string): string;
+  now(): Date;
+}
+
+const RESERVE_MS = 10 * 60 * 1000;
+const DIRS: Record<DecisionKind, string> = {
+  ADR: 'docs/adr',
+  RFC: 'docs/rfcs',
+};
+
+/** Replaces the body under `heading`, which the template's skeleton always contains. */
+function fillSection(markdown: string, heading: string, body: string): string {
+  const lines = markdown.split('\n');
+  const at = lines.findIndex(l =>
+    new RegExp(
+      `^#{1,6}\\s+${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`,
+      'i',
+    ).test(l),
+  );
+  // the sentinel heading ends the last section
+  const end = [...lines, '#'].findIndex(
+    (l, i) => i > at && /^#{1,6}\s?/.test(l),
+  );
+  return [...lines.slice(0, at + 1), '', body, '', ...lines.slice(end)].join(
+    '\n',
+  );
+}
+
+/** Opens pull requests that add a new ADR or RFC (ADR004: git is the source of truth). */
+export class AuthoringService {
+  private chain: Promise<unknown> = Promise.resolve();
+
+  constructor(private readonly deps: AuthoringDeps) {}
+
+  async openPr(
+    req: AuthoringRequest,
+    userRef: string,
+    options: { export?: boolean } = {},
+  ): Promise<{ prs: OpenPullRequestResult[] }> {
+    const d = this.deps;
+    if (d.mode === 'readonly')
+      throw new NotAllowedError('Authoring is read-only for this target');
+    if (d.mode === 'db' && !options.export)
+      throw new InputError(
+        'This target keeps proposals as a draft; save a draft, then export it',
+      );
+
+    const template = d.templates.get(req.templateId);
+    if (!template || template.kind !== req.kind)
+      throw new InputError(
+        `Template "${req.templateId}" does not exist for ${req.kind}`,
+      );
+    const lifecycle = d.lifecycles.defaultFor(req.kind);
+    const status = req.status ?? lifecycle.initial;
+    // a lifecycle without transitions allows any of its statuses; otherwise only the first steps from `initial`
+    const allowed = lifecycle.transitions
+      ? [lifecycle.initial, ...(lifecycle.transitions[lifecycle.initial] ?? [])]
+      : lifecycle.statuses.map(s => s.id);
+    if (!allowed.includes(status))
+      throw new InputError(
+        `Status "${status}" is not allowed for a new ${
+          req.kind
+        }; use one of ${allowed.join(', ')}`,
+      );
+    const given = (heading: string, aliases: string[] = []) =>
+      [heading, ...aliases].some(h => req.sections[h]?.trim());
+    const missing = template.sections
+      .filter(s => s.required && s.heading.toLowerCase() !== 'status')
+      .filter(s => !given(s.heading, s.aliases))
+      .map(s => s.heading);
+    if (missing.length)
+      throw new InputError(`Missing required sections: ${missing.join(', ')}`);
+
+    const targets: Array<'component' | 'central'> =
+      req.target === 'both' ? ['component', 'central'] : [req.target];
+    const repos = await Promise.all(targets.map(t => d.resolveRepo(req, t)));
+    for (const repo of repos) {
+      if (!d.allowedRepos.includes(repoKey(repo)))
+        throw new NotAllowedError(
+          `Repository ${repoKey(repo)} is not allowed to receive proposals`,
+        );
+    }
+
+    const number = await this.reserve(repos[0], req.kind);
+    const date = d.now().toISOString().slice(0, 10);
+    // the template says where its records live and how their files are named (CNV-VOC-1)
+    const fileName = formatFileName(
+      template.naming?.pattern ?? DEFAULT_FILE_PATTERN,
+      {
+        number,
+        slug: slug(req.title).slice(0, 40).replace(/-+$/, ''),
+        date,
+      },
+    );
+    const stem = fileName.replace(/\.md$/, '');
+    const branchName = `${req.kind.toLowerCase()}/${stem}`;
+    const path = `${template.naming?.directory ?? DIRS[req.kind]}/${fileName}`;
+    const id = `${req.kind.toLowerCase()}-${slug(stem)}`;
+
+    const build = (canonical?: string) => {
+      const fm = [
+        '---',
+        `id: ${id}`,
+        `status: ${status}`,
+        `date: ${date}`,
+        ...(req.owner ? [`owner: ${req.owner}`] : []),
+        ...(req.tags?.length ? [`tags: [${req.tags.join(', ')}]`] : []),
+        ...(req.decisionFor?.length
+          ? [`decision-for: [${req.decisionFor.join(', ')}]`]
+          : []),
+        ...(req.implementsRfc ? [`implements-rfc: ${req.implementsRfc}`] : []),
+        ...(canonical ? [`canonical: ${canonical}`] : []),
+        `template: ${template.id}`,
+        '---',
+        '',
+      ].join('\n');
+      let body = renderSkeleton(template, {
+        title: req.title,
+        owner: req.owner ?? '',
+        status,
+        date,
+      }).replace(/^---\n[\s\S]*?\n---\n+/, '');
+      for (const s of template.sections) {
+        const text = [s.heading, ...(s.aliases ?? [])]
+          .map(h => req.sections[h])
+          .find(v => v?.trim());
+        if (text) body = fillSection(body, s.heading, text.trim());
+      }
+      const content = `${fm}${body.trimEnd()}\n`;
+      return content;
+    };
+
+    const prs: OpenPullRequestResult[] = [];
+    for (const repo of repos) {
+      const content = build(prs[0]?.url);
+      const coAuthor = userRef.split('/').pop();
+      let pr: OpenPullRequestResult;
+      try {
+        pr = await d.scm.forRepo(repo).openPullRequest({
+          repo,
+          branchName,
+          title: `${req.kind}: ${req.title}`,
+          body: [
+            `Proposed via Backstage by \`${userRef}\``,
+            '',
+            `Record: ${d.recordUrl(repo, branchName, path)}`,
+            '',
+            'Required sections:',
+            ...template.sections
+              .filter(s => s.required)
+              .map(s => `- [ ] ${s.heading}`),
+          ].join('\n'),
+          commitMessage: `${req.kind.toLowerCase()}: add ${
+            req.title
+          }\n\nCo-authored-by: ${coAuthor} <${coAuthor}@users.noreply.backstage.io>`,
+          files: [{ path, content }],
+        });
+      } catch {
+        // the provider's message may carry a token, so it is never passed on
+        throw new InputError(
+          `Could not open the pull request in ${repoKey(
+            repo,
+          )}; check the integration settings`,
+        );
+      }
+      prs.push(pr);
+      await d.audit('record-pr-open', {
+        repoKey: repoKey(repo),
+        prUrl: pr.url,
+        kind: req.kind,
+      });
+    }
+    return { prs };
+  }
+
+  /** max(number in git, number in open PR branches) + 1, held for ten minutes (BE-AUTH-3). Serialised per process. */
+  private reserve(repo: RepoRef, kind: DecisionKind): Promise<number> {
+    const run = this.chain.then(async () => {
+      const used = await this.deps.existingNumbers(repo, kind);
+      let n = Math.max(0, ...used) + 1;
+      for (;;) {
+        const key = `reserve:${repoKey(repo)}:${kind}:${n}`;
+        if (!(await this.deps.cache.get(key))) {
+          await this.deps.cache.set(key, true, { ttl: RESERVE_MS });
+          return n;
+        }
+        n += 1;
+      }
+    });
+    this.chain = run.catch(() => undefined);
+    return run;
+  }
+}

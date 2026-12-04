@@ -1,0 +1,186 @@
+import { InputError } from '@backstage/errors';
+import {
+  BUILTIN_TEMPLATES,
+  TemplateDefinition,
+  TemplateRegistry,
+  renderSkeleton,
+} from './index';
+
+const custom: TemplateDefinition = {
+  id: 'acme-custom',
+  kind: 'ADR',
+  title: 'Acme',
+  description: 'd',
+  source: 'custom',
+  sections: [{ heading: 'Why', required: true }],
+  skeleton: '# {{title}}\n\n## Why\n',
+  statusFrom: 'frontmatter',
+};
+
+describe('TemplateRegistry', () => {
+  it('T-COM-TPL-1 rejects duplicate ids', () => {
+    const r = new TemplateRegistry();
+    r.register(custom);
+    expect(() => r.register(custom)).toThrow(InputError);
+  });
+
+  it.each([
+    ['bad id', { ...custom, id: 'Bad Id' }],
+    ['no sections and no phrases', { ...custom, id: 'empty', sections: [] }],
+    ['empty skeleton', { ...custom, id: 'noskel', skeleton: '' }],
+    ['bad kind', { ...custom, id: 'badkind', kind: 'XYZ' as any }],
+  ])('T-COM-TPL-1 rejects an invalid definition: %s', (_n, def) => {
+    expect(() =>
+      new TemplateRegistry().register(def as TemplateDefinition),
+    ).toThrow(InputError);
+  });
+
+  it('T-COM-TPL-1 accepts minChars and rejects a zero minimum', () => {
+    const r = new TemplateRegistry();
+    r.register({
+      ...custom,
+      id: 'short',
+      sections: [{ heading: 'Status', required: true, minChars: 1 }],
+    });
+    expect(() =>
+      r.register({
+        ...custom,
+        id: 'zero',
+        sections: [{ heading: 'Status', required: true, minChars: 0 }],
+      }),
+    ).toThrow(InputError);
+  });
+
+  it('T-COM-TPL-3 required Status sections of the built-ins need only one character', () => {
+    for (const t of new TemplateRegistry().list()) {
+      for (const s of t.sections.filter(x => x.heading === 'Status')) {
+        expect(s.minChars).toBe(1);
+      }
+    }
+  });
+
+  it('T-COM-TPL-5 validates the naming settings of a template', () => {
+    const r = new TemplateRegistry();
+    r.register({
+      ...custom,
+      id: 'named',
+      naming: {
+        directory: 'docs/decisions',
+        pattern: 'ADR-{number:3}-{slug}.md',
+      },
+    });
+    expect(r.get('named')?.naming?.directory).toBe('docs/decisions');
+    const bad = (naming: unknown, id: string) =>
+      expect(() =>
+        r.register({ ...custom, id, naming } as TemplateDefinition),
+      ).toThrow(InputError);
+    bad({ pattern: '{slug}.md' }, 'no-number');
+    bad({ directory: '/etc' }, 'absolute');
+    bad({ directory: 'a/../b' }, 'escape');
+    bad({ colour: 'red' }, 'extra');
+  });
+
+  it('T-COM-TPL-6 validates the rules and disabled checks of a template', () => {
+    const r = new TemplateRegistry();
+    const rule = {
+      code: 'ACME_NO_OWNER',
+      check: 'frontmatter-required',
+      field: 'owner',
+    };
+    r.register({
+      ...custom,
+      id: 'ruled',
+      rules: [rule],
+      disabledRules: ['NO_NUMBER'],
+    } as TemplateDefinition);
+    expect(r.get('ruled')?.rules).toHaveLength(1);
+    const bad = (extra: unknown, id: string) =>
+      expect(() =>
+        r.register({
+          ...custom,
+          id,
+          ...(extra as object),
+        } as TemplateDefinition),
+      ).toThrow(InputError);
+    bad({ rules: [rule, rule] }, 'dup');
+    bad({ rules: [{ code: 'x', check: 'nope' }] }, 'unknown');
+    bad({ disabledRules: ['lower'] }, 'lower');
+  });
+
+  it('T-COM-TPL-1 accepts a phrase-only template', () => {
+    const r = new TemplateRegistry();
+    r.register({
+      ...custom,
+      id: 'phrasey',
+      sections: [],
+      phrases: ['we decided'],
+    });
+    expect(r.get('phrasey')).toBeDefined();
+  });
+
+  it('T-COM-TPL-3 lists 13 ADR and 2 RFC built-ins', () => {
+    const r = new TemplateRegistry();
+    expect(r.list({ kind: 'ADR' })).toHaveLength(13);
+    expect(r.list({ kind: 'RFC' })).toHaveLength(2);
+    expect(r.list()).toHaveLength(15);
+    expect(BUILTIN_TEMPLATES).toHaveLength(15);
+  });
+
+  it('T-COM-TPL-3 includes every adr.github.io template family', () => {
+    const ids = new TemplateRegistry().list().map(t => t.id);
+    for (const id of [
+      'madr-4-full',
+      'madr-4-full-bare',
+      'madr-4-minimal',
+      'madr-4-minimal-bare',
+      'nygard',
+      'y-statement-short',
+      'y-statement-long',
+      'iso-42010',
+      'tyree-akerman',
+      'merson',
+      'alexandrian',
+      'business-case',
+      'planguage',
+      'rfc-rust',
+      'rfc-design-doc',
+    ]) {
+      expect(ids).toContain(id);
+    }
+  });
+
+  it('T-COM-TPL-3 get returns undefined for unknown ids and honours an explicit list', () => {
+    expect(new TemplateRegistry().get('zzz')).toBeUndefined();
+    expect(new TemplateRegistry([custom]).list()).toEqual([custom]);
+  });
+
+  it('T-COM-TPL-3 built-ins carry attribution for MADR and Nygard', () => {
+    const r = new TemplateRegistry();
+    expect(r.get('madr-4-full')!.description).toMatch(/MADR/);
+    expect(r.get('nygard')!.description).toMatch(/Nygard/);
+  });
+});
+
+describe('renderSkeleton', () => {
+  it('T-COM-TPL-2 replaces known variables and blanks unknown ones', () => {
+    const t = { ...custom, skeleton: '# {{title}} by {{owner}} {{unknown}}|' };
+    expect(renderSkeleton(t, { title: 'T', owner: 'me' })).toBe('# T by me |');
+  });
+
+  it('T-COM-TPL-2 is logic-less: no other syntax is interpreted', () => {
+    const t = {
+      ...custom,
+      skeleton: '{{#if x}}hi{{/if}} {{ title }} {{{title}}}',
+    };
+    expect(renderSkeleton(t, { title: 'T', x: 'y' })).toBe(
+      '{{#if x}}hi{{/if}} {{ title }} {T}',
+    );
+  });
+
+  it('T-COM-TPL-2 does not re-expand injected placeholders', () => {
+    const t = { ...custom, skeleton: '{{title}}' };
+    expect(renderSkeleton(t, { title: '{{owner}}', owner: 'x' })).toBe(
+      '{{owner}}',
+    );
+  });
+});

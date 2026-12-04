@@ -1,0 +1,173 @@
+{
+  "$comment": "Runtime dependencies allowed in plugins/* (ADR019, CNV-DEP-7). @backstage/* and workspace packages are always allowed. source: 'backstage' = already in Backstage's dependency tree; 'unified' = same family as Backstage's markdown stack; 'new' = added by this project with justification.",
+  "allowedLicenses": [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD"
+  ],
+  "packages": {
+    "zod": {
+      "source": "backstage",
+      "reason": "input validation"
+    },
+    "yaml": {
+      "source": "backstage",
+      "reason": "safe YAML (core schema)"
+    },
+    "minimatch": {
+      "source": "backstage",
+      "reason": "scope globs"
+    },
+    "luxon": {
+      "source": "backstage",
+      "reason": "dates"
+    },
+    "p-limit": {
+      "source": "backstage",
+      "reason": "per-host concurrency"
+    },
+    "p-throttle": {
+      "source": "backstage",
+      "reason": "rate limiting"
+    },
+    "jose": {
+      "source": "backstage",
+      "reason": "GitHub App JWT"
+    },
+    "express": {
+      "source": "backstage",
+      "reason": "router"
+    },
+    "express-promise-router": {
+      "source": "backstage",
+      "reason": "router"
+    },
+    "knex": {
+      "source": "backstage",
+      "reason": "database"
+    },
+    "@octokit/rest": {
+      "source": "backstage",
+      "reason": "GitHub REST (only vendor client allowed)"
+    },
+    "@octokit/plugin-throttling": {
+      "source": "backstage",
+      "reason": "GitHub rate limits"
+    },
+    "@octokit/plugin-retry": {
+      "source": "backstage",
+      "reason": "GitHub retries"
+    },
+    "react-markdown": {
+      "source": "backstage",
+      "reason": "record body rendering"
+    },
+    "remark-gfm": {
+      "source": "backstage",
+      "reason": "GFM tables etc."
+    },
+    "rehype-sanitize": {
+      "source": "backstage",
+      "reason": "markdown sanitising"
+    },
+    "dompurify": {
+      "source": "backstage",
+      "reason": "SVG/HTML sanitising (shared policy)"
+    },
+    "d3-shape": {
+      "source": "backstage",
+      "reason": "chart paths"
+    },
+    "unified": {
+      "source": "unified",
+      "reason": "server markdown AST"
+    },
+    "remark-parse": {
+      "source": "unified",
+      "reason": "server markdown AST"
+    },
+    "remark-frontmatter": {
+      "source": "unified",
+      "reason": "frontmatter in the same AST pass"
+    },
+    "jsdom": {
+      "source": "new",
+      "reason": "DOM for DOMPurify on the server only (backend packages)",
+      "backendOnly": true
+    },
+    "mermaid": {
+      "source": "new",
+      "reason": "tier-1 diagrams, lazy-loaded",
+      "frontendOnly": true
+    },
+    "@plantuml/core": {
+      "source": "new",
+      "reason": "official PlantUML JS build, tier-1, lazy-loaded",
+      "frontendOnly": true
+    },
+    "@viz-js/viz": {
+      "source": "new",
+      "reason": "Graphviz WASM, browser and Node"
+    },
+    "nomnoml": {
+      "source": "new",
+      "reason": "tier-1 diagrams"
+    },
+    "wavedrom": {
+      "source": "new",
+      "reason": "tier-1 diagrams",
+      "frontendOnly": true
+    },
+    "vega": {
+      "source": "new",
+      "reason": "tier-1 diagrams (network loader disabled)"
+    },
+    "vega-lite": {
+      "source": "new",
+      "reason": "tier-1 diagrams"
+    },
+    "vega-embed": {
+      "source": "new",
+      "reason": "tier-1 diagrams",
+      "frontendOnly": true
+    },
+    "@excalidraw/utils": {
+      "source": "new",
+      "reason": "raw .excalidraw export",
+      "frontendOnly": true
+    },
+    "@likec4/language-services": {
+      "source": "new",
+      "reason": "LikeC4 parsing (browser build)"
+    },
+    "@likec4/generators": {
+      "source": "new",
+      "reason": "LikeC4 \u2192 Mermaid/PlantUML"
+    },
+    "@likec4/core": {
+      "source": "new",
+      "reason": "LikeC4 model types"
+    },
+    "structurizr-parser": {
+      "source": "new",
+      "reason": "experimental Structurizr DSL",
+      "frontendOnly": true
+    },
+    "mdast-util-to-string": {
+      "source": "unified",
+      "reason": "plain text of a markdown node"
+    },
+    "@backstage-community/plugin-tech-insights-node": {
+      "source": "new",
+      "reason": "optional module only: decision facts for Tech Insights (the core plugins do not depend on it)"
+    }
+  },
+  "licenseGated": {
+    "$comment": "Only in the optional modules plugin-decision-records-diagrams-d2 / -bpmn; never in core packages.",
+    "@terrastruct/d2": "MPL-2.0",
+    "bpmn-js": "bpmn.io license"
+  }
+}

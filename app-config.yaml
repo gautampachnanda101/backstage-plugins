@@ -1,0 +1,418 @@
+app:
+  title: Decision Records demo
+  baseUrl: http://localhost:3000
+  packages: all
+  extensions:
+    # The todo tab reads a repository, so show it only where a source location exists.
+    - entity-content:todo/todoEntityContent:
+        config:
+          filter:
+            kind: component
+            metadata.annotations.backstage.io/source-location: { $exists: true }
+    # Decisions have their own Health panel on the record page, so the stock Tech Insights tab shows on every other kind.
+    - entity-content:tech-insights/scorecards-content:
+        config:
+          filter:
+            $not: { kind: { $in: [adr, rfc] } }
+    - entity-card:tech-insights/scorecards:
+        config:
+          filter:
+            $not: { kind: { $in: [adr, rfc] } }
+    # The home page is the landing page, as in the stock Backstage app.
+    - page:home:
+        config:
+          path: /
+          # Decisions first, then the stock widgets (columns are out of 12).
+          defaultConfig:
+            - {
+                component: DecisionHealth,
+                column: 0,
+                row: 0,
+                width: 6,
+                height: 6,
+              }
+            - {
+                component: OpenProposals,
+                column: 6,
+                row: 0,
+                width: 6,
+                height: 6,
+              }
+            - {
+                component: HomePageStarredEntities,
+                column: 0,
+                row: 6,
+                width: 4,
+                height: 5,
+              }
+            - {
+                component: HomePageRecentlyVisited,
+                column: 4,
+                row: 6,
+                width: 4,
+                height: 5,
+              }
+            - {
+                component: HomePageMostVisited,
+                column: 8,
+                row: 6,
+                width: 4,
+                height: 5,
+              }
+            - {
+                component: HomePageToolkit,
+                column: 0,
+                row: 11,
+                width: 8,
+                height: 4,
+              }
+            - {
+                component: HomePageWorldClock,
+                column: 8,
+                row: 11,
+                width: 4,
+                height: 4,
+              }
+    - home-page-widget:home/toolkit:
+        config:
+          tools:
+            - { label: Explore decisions, url: /decisions/explore }
+            - { label: Decision dashboard, url: /decisions/dashboard }
+            - { label: Catalog, url: /catalog }
+            - { label: Tech insights, url: /tech-insights }
+            - { label: Create a component, url: /create }
+            - { label: Backstage docs, url: 'https://backstage.io/docs' }
+    # Visit tracking feeds the "Recently visited" and "Most visited" home widgets; it is off unless enabled.
+    - api:home/visits
+    - app-root-element:home/visit-listener
+    # ADRs and RFCs have no TechDocs, so show the Docs tab only on entities that declare them.
+    - entity-content:techdocs:
+        config:
+          filter:
+            metadata.annotations.backstage.io/techdocs-ref: { $exists: true }
+    # Draw the decision relations (and their reverse sides) in the graph on every entity page.
+    # The full graph page opens on a real system instead of an empty canvas; pick another root with the filters.
+    - page:catalog-graph:
+        config:
+          rootEntityRefs: [system:default/payments]
+          maxDepth: 2
+          showFilters: true
+          relationPairs:
+            - [ownedBy, ownerOf]
+            - [partOf, hasPart]
+            - [consumesApi, apiConsumedBy]
+            - [providesApi, apiProvidedBy]
+            - [dependsOn, dependencyOf]
+            - [decisionFor, hasDecision]
+            - [supersedes, supersededBy]
+            - [relatesTo, relatesTo]
+            - [implements, implementedBy]
+    - entity-card:catalog-graph/relations:
+        config:
+          title: Relations
+          height: 400
+          maxDepth: 1
+          relationPairs:
+            - [decisionFor, hasDecision]
+            - [supersedes, supersededBy]
+            - [relatesTo, relatesTo]
+            - [implements, implementedBy]
+
+organization:
+  name: Acme
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+  cors:
+    origin: http://localhost:3000
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+
+auth:
+  environment: development
+  providers:
+    guest: {}
+
+permission:
+  enabled: false
+
+catalog:
+  rules:
+    - allow:
+        [
+          Component,
+          System,
+          API,
+          Resource,
+          Location,
+          Domain,
+          Group,
+          User,
+          ADR,
+          RFC,
+        ]
+  locations:
+    - type: file
+      target: ../../examples/examples.yaml
+
+# ---------------------------------------------------------------------------------------------
+# Decision records. Everything below is optional; the defaults scan the repositories you list.
+# ---------------------------------------------------------------------------------------------
+explore:
+  # What the Explore > Tools tab lists. Real links into this app, so every tool works in the demo.
+  tools:
+    - title: Decision records
+      description: Browse, search and measure every ADR and RFC.
+      url: /decisions/explore
+      image: https://backstage.io/img/logo-gradient-on-dark.svg
+      tags: [adr, rfc, governance]
+    - title: Tech Radar
+      description: What we adopt, trial, assess and hold.
+      url: /tech-radar
+      image: https://backstage.io/img/logo-gradient-on-dark.svg
+      tags: [radar, standards]
+    - title: Software catalog
+      description: Components, APIs, systems and the decisions about them.
+      url: /catalog
+      image: https://backstage.io/img/logo-gradient-on-dark.svg
+      tags: [catalog]
+
+techInsights:
+  factRetrievers:
+    entityMetadataFactRetriever:
+      cadence: '*/10 * * * *'
+      lifecycle: { timeToLive: { weeks: 2 } }
+    entityOwnershipFactRetriever:
+      cadence: '*/10 * * * *'
+      lifecycle: { timeToLive: { weeks: 2 } }
+    techdocsFactRetriever:
+      cadence: '*/10 * * * *'
+      lifecycle: { timeToLive: { weeks: 2 } }
+    # Git activity, review and quality facts for every ADR and RFC (tech-insights-backend-module-decision-records).
+    decisionRecordsFactRetriever:
+      cadence: '*/10 * * * *'
+      # The catalog is still loading just after a start; wait, or the first run stores no facts.
+      initialDelay: { minutes: 2 }
+      lifecycle: { timeToLive: { weeks: 2 } }
+  factChecker:
+    checks:
+      groupOwnerCheck:
+        type: json-rules-engine
+        name: Owned by a group
+        description: The entity names a group as its owner.
+        factIds: [entityOwnershipFactRetriever]
+        filter: { kind: [component, system, api, resource, domain] }
+        rule:
+          conditions:
+            all:
+              - { fact: hasGroupOwner, operator: equal, value: true }
+      titleCheck:
+        type: json-rules-engine
+        name: Has a title
+        description: The entity has a human-readable title.
+        factIds: [entityMetadataFactRetriever]
+        filter: { kind: [component, system, api, resource, domain] }
+        rule:
+          conditions:
+            all:
+              - { fact: hasTitle, operator: equal, value: true }
+      descriptionCheck:
+        type: json-rules-engine
+        name: Has a description
+        description: The entity says what it is for.
+        factIds: [entityMetadataFactRetriever]
+        filter: { kind: [component, system, api, resource, domain] }
+        rule:
+          conditions:
+            all:
+              - { fact: hasDescription, operator: equal, value: true }
+      techdocsCheck:
+        type: json-rules-engine
+        name: Has TechDocs
+        description: The component documents itself with TechDocs.
+        factIds: [techdocsFactRetriever]
+        filter: { kind: component }
+        rule:
+          conditions:
+            all:
+              - {
+                  fact: hasAnnotationBackstageIoTechdocsRef,
+                  operator: equal,
+                  value: true,
+                }
+      decisionNotStaleCheck:
+        type: json-rules-engine
+        name: Not a stale proposal
+        description: An open decision has seen activity within the stale limit.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - { fact: isStaleOpen, operator: equal, value: false }
+      decisionReviewedCheck:
+        type: json-rules-engine
+        name: Reviewed before merge
+        description: The latest merged pull request had an approval.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - { fact: reviewedBeforeMerge, operator: equal, value: true }
+      decisionOwnerCheck:
+        type: json-rules-engine
+        name: Has an owner
+        description: The decision names who answers for it.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - { fact: hasOwner, operator: equal, value: true }
+      decisionLinkedCheck:
+        type: json-rules-engine
+        name: Linked to what it decides
+        description: An ADR names the component or system it is a decision for.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - { fact: hasRequiredLinks, operator: equal, value: true }
+      decisionCompleteCheck:
+        type: json-rules-engine
+        name: Complete
+        description: At least 80% of the template is filled in.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - {
+                  fact: completenessPercent,
+                  operator: greaterThanInclusive,
+                  value: 80,
+                }
+      decisionThreadsCheck:
+        type: json-rules-engine
+        name: No open review threads
+        description: Every review thread on its pull requests is resolved.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - { fact: unresolvedThreads, operator: equal, value: 0 }
+
+search:
+  # Lunr builds its index only after the first collator run, and a query before that fails with MissingIndexError.
+  # In this demo the first run happens seconds after start and then every two minutes.
+  collators:
+    catalog:
+      schedule:
+        frequency: { minutes: 2 }
+        timeout: { minutes: 3 }
+        initialDelay: { seconds: 5 }
+    techdocs:
+      schedule:
+        frequency: { minutes: 5 }
+        timeout: { minutes: 3 }
+        initialDelay: { seconds: 10 }
+
+# The organisation tree. Other plugins (decision records, and later others) read it; people can add units in the UI.
+orgUnits:
+  units:
+    - { id: acme, name: Acme, type: org }
+    - { id: fintech, name: Fintech, type: sub-org, parent: acme }
+    - { id: payments, name: Payments, type: team, parent: fintech }
+    - { id: checkout, name: Checkout, type: team, parent: fintech }
+    - { id: platform, name: Platform, type: sub-org, parent: acme }
+    - { id: infra, name: Infrastructure, type: team, parent: platform }
+    - { id: oss, name: Open source examples, type: org }
+
+decisionRecords:
+  privacy:
+    identitySalt: demo-identity-salt
+  # Text for parser findings. Any built-in code can be reworded, and codes of your own can be added.
+  # Checks on records. They apply in layers: all records, a kind, a type, a template (which adds its own).
+  rules:
+    disabled: []
+    types:
+      technical: { kind: ADR, label: Technical }
+      security:
+        kind: ADR
+        label: Security
+        custom:
+          - { code: SEC_OWNER, check: frontmatter-required, field: owner }
+      process: { kind: RFC, label: Process }
+  findings:
+    SEC_OWNER:
+      label: Security decision without an owner
+      explanation: A security decision must name who answers for it.
+      fix: Add an owner to the frontmatter.
+    NO_NUMBER:
+      label: Missing record number
+      fix: Put the number in the file name, such as 0007-use-postgres.md.
+  # Demo only: read repositories from local checkouts instead of calling GitHub.
+  # `yarn demo:prepare` creates them (public repos + the fictional "acme" ones).
+  dev:
+    localRepos:
+      enabled: true
+      root: ../../.demo/repos
+      outDir: ../../.demo/pull-requests
+      hostAlias: github.com
+
+  # "Propose a decision" opens a pull request; in the demo it is written to .demo/pull-requests instead of GitHub.
+  authoring:
+    mode: pr
+    centralRepo: github.com/acme/architecture
+    allowedRepos:
+      - github.com/acme/architecture
+      - github.com/acme/payments-api
+      - github.com/acme/checkout-web
+
+  metrics:
+    staleProposalDays: 30
+
+  discovery:
+    repos:
+      # Our own fictional organisation: a central architecture repo plus two per-service repos.
+      - https://github.com/acme/architecture
+      - https://github.com/acme/payments-api
+      - https://github.com/acme/checkout-web
+      # Real, public repositories. Their layouts are not the defaults, so each gets an inline config
+      # (the same schema as .backstage/decisions.yaml; a file in the repo would win).
+      - url: https://github.com/backstage/backstage
+        ref: master
+        config:
+          org: group:default/oss
+          owner: group:default/oss
+          records:
+            - { id: backstage, kind: ADR, path: docs/architecture-decisions }
+      - url: https://github.com/adr/madr
+        ref: develop
+        config:
+          org: group:default/oss
+          owner: group:default/oss
+          records:
+            - { id: madr, kind: ADR, path: docs/decisions }
+      - url: https://github.com/npryce/adr-tools
+        ref: master
+        config:
+          org: group:default/oss
+          owner: group:default/oss
+          records:
+            - { id: adr-tools, kind: ADR, path: doc/adr }
+      - url: https://github.com/reactjs/rfcs
+        ref: main
+        config:
+          org: group:default/oss
+          owner: group:default/oss
+          records:
+            - { id: react, kind: RFC, path: text }

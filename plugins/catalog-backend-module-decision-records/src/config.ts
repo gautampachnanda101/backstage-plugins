@@ -1,0 +1,225 @@
+import {
+  readSchedulerServiceTaskScheduleDefinitionFromConfig,
+  SchedulerServiceTaskScheduleDefinition,
+} from '@backstage/backend-plugin-api';
+import type { Config } from '@backstage/config';
+import { InputError } from '@backstage/errors';
+import { z } from 'zod';
+import {
+  RepoConfig,
+  lifecycleSchema,
+  repoConfigSchema,
+  RulesConfig,
+  rulesConfigSchema,
+  templateSchema,
+} from '@backstage-community/plugin-decision-records-common';
+import type {
+  AppDefaults,
+  DiscoveryTarget,
+  OrgRule,
+} from '@backstage-community/plugin-decision-records-node';
+
+const NAME = /^[a-z0-9]([-a-z0-9_.]*[a-z0-9])?$/i;
+const kinds = z
+  .object({ ADR: z.string().optional(), RFC: z.string().optional() })
+  .default({});
+
+const repoEntry = z.object({
+  url: z.string().url(),
+  ref: z.string().optional(),
+  config: repoConfigSchema.optional(),
+});
+const target = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('github-org'),
+    host: z.string(),
+    org: z.string(),
+    topics: z.array(z.string()).optional(),
+  }),
+  z.object({
+    kind: z.literal('gitlab-group'),
+    host: z.string(),
+    group: z.string(),
+    includeSubgroups: z.boolean().default(true),
+  }),
+  z.object({
+    kind: z.literal('bitbucket-workspace'),
+    host: z.string(),
+    workspace: z.string(),
+    project: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal('azure-project'),
+    host: z.string(),
+    organization: z.string(),
+    project: z.string(),
+  }),
+]);
+
+const schema = z.object({
+  catalog: z
+    .object({ namespace: z.string().regex(NAME).default('default') })
+    .default({}),
+  discovery: z
+    .object({
+      concurrency: z.number().int().min(1).max(64).default(8),
+      repos: z
+        .array(
+          z.union([
+            z
+              .string()
+              .url()
+              .transform(url => ({ url })),
+            repoEntry,
+          ]),
+        )
+        .default([]),
+      exclude: z.array(z.string()).default([]),
+      targets: z.array(target).default([]),
+    })
+    .default({}),
+  defaults: z
+    .object({
+      authoring: z
+        .object({
+          mode: z.enum(['readonly', 'pr', 'db']).default('pr'),
+          target: z.enum(['central', 'component', 'ask']).default('ask'),
+        })
+        .default({}),
+      templates: kinds,
+      lifecycles: kinds,
+    })
+    .default({}),
+  lifecycles: z.array(lifecycleSchema).default([]),
+  templates: z.array(templateSchema).default([]),
+  taxonomy: z.object({ tags: z.array(z.string()).optional() }).default({}),
+  rules: rulesConfigSchema.optional(),
+  publishers: z
+    .object({
+      confluence: z
+        .object({
+          enabled: z.boolean().default(false),
+          mode: z.enum(['auto', 'manual']).default('auto'),
+          allowedSpaces: z.array(z.string()).default([]),
+          defaultSpace: z.string().optional(),
+        })
+        .default({}),
+    })
+    .default({}),
+  privacy: z
+    .object({ identitySalt: z.string().min(8) })
+    .default({} as { identitySalt: string }),
+  dev: z
+    .object({
+      localRepos: z
+        .object({
+          enabled: z.boolean().default(false),
+          root: z.string().default('./fixtures/repos'),
+          outDir: z.string().default('./fixtures/out'),
+          hostAlias: z.string().default('github.com'),
+        })
+        .default({}),
+    })
+    .default({}),
+  orgRules: z
+    .array(
+      z.object({
+        unit: z.string(),
+        kind: z.enum([
+          'central-path',
+          'github-topic',
+          'gitlab-group',
+          'bitbucket-project',
+          'azure-project',
+        ]),
+        value: z.string(),
+        priority: z.number().optional(),
+      }),
+    )
+    .default([]),
+});
+
+/** The validated, defaulted configuration of the catalog module. @public */
+export interface ModuleConfig {
+  namespace: string;
+  concurrency: number;
+  repos: Array<{ url: string; ref?: string; config?: RepoConfig }>;
+  exclude: string[];
+  targets: DiscoveryTarget[];
+  schedule: SchedulerServiceTaskScheduleDefinition;
+  appDefaults: AppDefaults;
+  lifecycles: z.infer<typeof lifecycleSchema>[];
+  templates: z.infer<typeof templateSchema>[];
+  taxonomy?: string[];
+  /** checks at the level of all records, a kind and a type (see `resolveRules`) */
+  rules?: RulesConfig;
+  salt: string;
+  localRepos: {
+    enabled: boolean;
+    root: string;
+    outDir: string;
+    hostAlias: string;
+  };
+  orgRules: Array<{
+    unit: string;
+    kind: OrgRule['kind'];
+    value: string;
+    priority?: number;
+  }>;
+}
+
+const DEFAULT_SCHEDULE: SchedulerServiceTaskScheduleDefinition = {
+  frequency: { minutes: 30 },
+  timeout: { minutes: 25 },
+  initialDelay: { seconds: 15 },
+};
+
+/** Reads and validates `decisionRecords.*`; fails fast with the offending path (BE-CFG-1). @public */
+export function readModuleConfig(config: Config): ModuleConfig {
+  const parsed = schema.safeParse(config.getOptional('decisionRecords') ?? {});
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map(
+      i => `decisionRecords.${i.path.join('.')}: ${i.message}`,
+    );
+    throw new InputError(
+      `Invalid decision-records configuration. ${issues.join('; ')}`,
+    );
+  }
+  const c = parsed.data;
+  const scheduleConfig = config.getOptionalConfig('decisionRecords.schedule');
+  return {
+    namespace: c.catalog.namespace,
+    concurrency: c.discovery.concurrency,
+    repos: c.discovery.repos,
+    exclude: c.discovery.exclude,
+    targets: c.discovery.targets as DiscoveryTarget[],
+    schedule: scheduleConfig
+      ? readSchedulerServiceTaskScheduleDefinitionFromConfig(scheduleConfig)
+      : DEFAULT_SCHEDULE,
+    appDefaults: {
+      authoring: c.defaults.authoring,
+      templates: {
+        ADR: 'madr-4-full',
+        RFC: 'rfc-rust',
+        ...stripUndefined(c.defaults.templates),
+      },
+      lifecycles: stripUndefined(c.defaults.lifecycles),
+      confluence: { ...c.publishers.confluence, allowPrivate: false },
+    },
+    lifecycles: c.lifecycles,
+    templates: c.templates,
+    taxonomy: c.taxonomy.tags,
+    rules: c.rules,
+    salt: c.privacy.identitySalt,
+    localRepos: c.dev.localRepos,
+    orgRules: c.orgRules,
+  };
+}
+
+function stripUndefined<T extends Record<string, string | undefined>>(
+  o: T,
+): Partial<Record<keyof T, string>> {
+  return Object.fromEntries(
+    Object.entries(o).filter(([, v]) => v !== undefined),
+  ) as Partial<Record<keyof T, string>>;
+}

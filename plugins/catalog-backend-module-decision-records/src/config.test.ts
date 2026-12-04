@@ -1,0 +1,235 @@
+import { ConfigReader } from '@backstage/config';
+import { InputError } from '@backstage/errors';
+import { readModuleConfig } from './config';
+
+const reader = (decisionRecords: unknown) =>
+  new ConfigReader({ decisionRecords } as any);
+const minimal = { privacy: { identitySalt: 'a-long-enough-salt' } };
+
+describe('readModuleConfig', () => {
+  it('T-CAT-DISC-1 fills every default', () => {
+    const c = readModuleConfig(reader(minimal));
+    expect(c).toMatchObject({
+      namespace: 'default',
+      concurrency: 8,
+      repos: [],
+      exclude: [],
+      targets: [],
+      salt: 'a-long-enough-salt',
+      taxonomy: undefined,
+      lifecycles: [],
+      templates: [],
+      orgRules: [],
+      localRepos: {
+        enabled: false,
+        root: './fixtures/repos',
+        outDir: './fixtures/out',
+        hostAlias: 'github.com',
+      },
+      appDefaults: {
+        authoring: { mode: 'pr', target: 'ask' },
+        templates: { ADR: 'madr-4-full', RFC: 'rfc-rust' },
+        lifecycles: {},
+        confluence: {
+          enabled: false,
+          mode: 'auto',
+          allowedSpaces: [],
+          allowPrivate: false,
+        },
+      },
+      schedule: {
+        frequency: { minutes: 30 },
+        timeout: { minutes: 25 },
+        initialDelay: { seconds: 15 },
+      },
+    });
+  });
+
+  it('T-CAT-DISC-1 reads every section', () => {
+    const c = readModuleConfig(
+      reader({
+        ...minimal,
+        catalog: { namespace: 'decisions' },
+        schedule: {
+          frequency: { minutes: 5 },
+          timeout: { minutes: 4 },
+          initialDelay: { seconds: 2 },
+        },
+        discovery: {
+          concurrency: 3,
+          repos: [
+            'https://github.com/adr/madr',
+            {
+              url: 'https://github.com/backstage/backstage',
+              ref: 'master',
+              config: {
+                records: [
+                  {
+                    id: 'bs',
+                    kind: 'ADR',
+                    path: 'docs/architecture-decisions',
+                  },
+                ],
+              },
+            },
+          ],
+          exclude: ['github.com/acme/archive-*'],
+          targets: [
+            {
+              kind: 'github-org',
+              host: 'github.com',
+              org: 'acme',
+              topics: ['x'],
+            },
+          ],
+        },
+        defaults: {
+          authoring: { mode: 'db', target: 'central' },
+          templates: { ADR: 'nygard' },
+          lifecycles: { ADR: 'acme-arb' },
+        },
+        lifecycles: [
+          {
+            id: 'acme-arb',
+            kind: 'ADR',
+            title: 'ARB',
+            initial: 'proposed',
+            statuses: [{ id: 'proposed', label: 'Proposed', category: 'open' }],
+          },
+        ],
+        taxonomy: { tags: ['security'] },
+        publishers: {
+          confluence: {
+            enabled: true,
+            mode: 'manual',
+            allowedSpaces: ['PAY'],
+            defaultSpace: 'PAY',
+          },
+        },
+        dev: {
+          localRepos: {
+            enabled: true,
+            root: './.demo/repos',
+            outDir: './.demo/out',
+            hostAlias: 'git.acme.io',
+          },
+        },
+        orgRules: [{ unit: 'fin', kind: 'github-topic', value: 'fin' }],
+      }),
+    );
+    expect(c.namespace).toBe('decisions');
+    expect(c.concurrency).toBe(3);
+    expect(c.repos).toEqual([
+      { url: 'https://github.com/adr/madr' },
+      {
+        url: 'https://github.com/backstage/backstage',
+        ref: 'master',
+        config: expect.objectContaining({
+          records: [expect.objectContaining({ id: 'bs' })],
+        }),
+      },
+    ]);
+    expect(c.targets).toEqual([
+      { kind: 'github-org', host: 'github.com', org: 'acme', topics: ['x'] },
+    ]);
+    expect(c.taxonomy).toEqual(['security']);
+    expect(c.rules).toBeUndefined();
+    expect(c.schedule).toMatchObject({ frequency: { minutes: 5 } });
+    expect(c.appDefaults).toMatchObject({
+      authoring: { mode: 'db', target: 'central' },
+      templates: { ADR: 'nygard' },
+      lifecycles: { ADR: 'acme-arb' },
+      confluence: {
+        enabled: true,
+        mode: 'manual',
+        allowedSpaces: ['PAY'],
+        defaultSpace: 'PAY',
+      },
+    });
+    expect(c.localRepos).toEqual({
+      enabled: true,
+      root: './.demo/repos',
+      outDir: './.demo/out',
+      hostAlias: 'git.acme.io',
+    });
+    expect(c.orgRules).toHaveLength(1);
+    expect(c.lifecycles).toHaveLength(1);
+  });
+
+  it('T-CAT-DISC-1 fails fast when the identity salt is missing or too short', () => {
+    expect(() => readModuleConfig(reader({}))).toThrow(InputError);
+    expect(() => readModuleConfig(reader({}))).toThrow(/privacy\.identitySalt/);
+    expect(() =>
+      readModuleConfig(reader({ privacy: { identitySalt: 'short' } })),
+    ).toThrow(/identitySalt/);
+    expect(() => readModuleConfig(new ConfigReader({}))).toThrow(
+      /identitySalt/,
+    );
+  });
+
+  it('T-CAT-DISC-1 rejects invalid values with the offending path', () => {
+    expect(() =>
+      readModuleConfig(reader({ ...minimal, discovery: { concurrency: 0 } })),
+    ).toThrow(/discovery\.concurrency/);
+    expect(() =>
+      readModuleConfig(
+        reader({ ...minimal, discovery: { repos: [{ url: 'not a url' }] } }),
+      ),
+    ).toThrow(/url/i);
+    expect(() =>
+      readModuleConfig(
+        reader({
+          ...minimal,
+          discovery: {
+            repos: [
+              {
+                url: 'https://github.com/a/b',
+                config: { records: [{ kind: 'ADR', path: '../x' }] },
+              },
+            ],
+          },
+        }),
+      ),
+    ).toThrow(/path/);
+    expect(() =>
+      readModuleConfig(reader({ ...minimal, lifecycles: [{ id: 'x' }] })),
+    ).toThrow(/lifecycles/);
+  });
+
+  it('T-CAT-DISC-1 ignores keys that belong to other packages', () => {
+    expect(() =>
+      readModuleConfig(
+        reader({
+          ...minimal,
+          authoring: { allowedRepos: [] },
+          diagrams: { client: { disabled: [] } },
+          metrics: { staleProposalDays: 30 },
+        }),
+      ),
+    ).not.toThrow();
+  });
+
+  it('T-CAT-DISC-1 reads the rules and rejects a bad rule', () => {
+    const rules = {
+      disabled: ['DIAGRAM_NO_ALT'],
+      kinds: { RFC: { disabled: ['NO_STATUS'] } },
+      types: {
+        security: {
+          kind: 'ADR',
+          custom: [{ code: 'SEC_X', check: 'title-max-length', max: 80 }],
+        },
+      },
+    };
+    expect(readModuleConfig(reader({ ...minimal, rules })).rules).toMatchObject(
+      rules,
+    );
+    expect(() =>
+      readModuleConfig(
+        reader({
+          ...minimal,
+          rules: { custom: [{ code: 'x', check: 'nope' }] },
+        }),
+      ),
+    ).toThrow(/rules/);
+  });
+});

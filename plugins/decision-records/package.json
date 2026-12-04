@@ -1,0 +1,77 @@
+{
+  "name": "@backstage-community/plugin-decision-records",
+  "version": "0.0.0",
+  "description": "Frontend for the decision-records plugin: browse ADRs and RFCs, health and adoption dashboards",
+  "backstage": {
+    "role": "frontend-plugin",
+    "pluginId": "decision-records",
+    "pluginPackages": [
+      "@backstage-community/plugin-decision-records",
+      "@backstage-community/plugin-decision-records-backend",
+      "@backstage-community/plugin-decision-records-common",
+      "@backstage-community/plugin-decision-records-node",
+      "@backstage-community/plugin-catalog-backend-module-decision-records"
+    ]
+  },
+  "publishConfig": {
+    "access": "public",
+    "main": "dist/index.esm.js",
+    "types": "dist/index.d.ts"
+  },
+  "homepage": "https://backstage.io",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/backstage/community-plugins",
+    "directory": "workspaces/decision-records/plugins/decision-records"
+  },
+  "license": "Apache-2.0",
+  "sideEffects": false,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "start": "backstage-cli package start",
+    "build": "backstage-cli package build",
+    "clean": "backstage-cli package clean",
+    "lint": "backstage-cli package lint",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack",
+    "test": "NODE_OPTIONS=--experimental-vm-modules backstage-cli package test"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.36.8",
+    "@backstage/frontend-test-utils": "^1.0.0",
+    "@backstage/test-utils": "^1.8.0",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/jest-axe": "^3.5.9",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "jest-axe": "^11.0.0",
+    "react": "^18",
+    "react-dom": "^18",
+    "react-router-dom": "^6"
+  },
+  "peerDependencies": {
+    "react": "^17.0.0 || ^18.0.0",
+    "react-dom": "^17.0.0 || ^18.0.0",
+    "react-router-dom": "^6.0.0"
+  },
+  "dependencies": {
+    "@backstage-community/plugin-decision-records-common": "workspace:^",
+    "@backstage/catalog-model": "^1.10.3",
+    "@backstage/core-plugin-api": "^1.13.0",
+    "@backstage/errors": "^1.4.0",
+    "@backstage/frontend-plugin-api": "^1.0.0",
+    "@backstage/plugin-catalog-react": "^4.0.0",
+    "@backstage/plugin-home-react": "0.1.44",
+    "dompurify": "^3.5.0",
+    "mermaid": "^12.4.1",
+    "react-markdown": "^10.1.0",
+    "rehype-sanitize": "^6.0.0",
+    "remark-gfm": "^4.0.1"
+  }
+}

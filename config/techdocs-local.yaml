@@ -1,0 +1,7 @@
+# TechDocs built with a locally installed mkdocs (pip install mkdocs-techdocs-core).
+techdocs:
+  builder: local
+  generator:
+    runIn: local
+  publisher:
+    type: local

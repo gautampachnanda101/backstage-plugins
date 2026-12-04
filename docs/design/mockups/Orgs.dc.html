@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Org and sub-org admin</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+            font-family: Inter, system-ui, sans-serif;
+            color: #1a1d23;
+            background: #f6f7f9;
+          }
+          *:focus-visible {
+            outline: 3px solid #174ea6;
+            outline-offset: 2px;
+          }
+          header *:focus-visible,
+          nav *:focus-visible {
+            outline-color: #ffffff;
+          }
+          .skip {
+            position: absolute;
+            left: -9999px;
+            top: 8px;
+            z-index: 10;
+            background: #ffffff;
+            color: #0f3570;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+          }
+          .skip:focus {
+            left: 16px;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            * {
+              transition: none !important;
+              animation: none !important;
+            }
+          }
+          a {
+            color: #174ea6;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+          }
+          a:hover {
+            color: #0f3570;
+            text-decoration: underline;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          min-height: 1000px;
+          background: #f6f7f9;
+        "
+      >
+        <a class="skip" href="#main">Skip to main content</a>
+        <nav
+          aria-label="Main"
+          style="
+            flex: 1 1 220px;
+            max-width: 232px;
+            background: #16181d;
+            color: #d7dae0;
+            padding: 20px 12px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 4px 10px 20px;
+            "
+          >
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#7fb0ff"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M4 5h16M4 12h16M4 19h10" />
+            </svg>
+            <span style="font-weight: 700; font-size: 17px; color: #ffffff"
+              >Backstage</span
+            >
+          </div>
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Home</a
+          >
+          <a
+            href="#"
+            style="
+              color: #d7dae0;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+            "
+            >Catalog</a
+          >
+          <a
+            href="Main.dc.html"
+            aria-current="page"
+            style="
+              color: #ffffff;
+              background: #2a2e37;
+              padding: 10px 12px;
+              border-radius: 8px;
+              font-size: 14px;
+              font-weight: 600;
+            "
+            >Decisions</a
+          >
+        </nav>
+        <main
+          id="main"
+          style="
+            flex: 999 1 560px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+          "
+        >
+          <header
+            style="
+              background: #1c2f4d;
+              color: #ffffff;
+              padding: 28px 40px 0;
+              display: flex;
+              flex-direction: column;
+              gap: 18px;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: flex-end;
+                gap: 16px;
+              "
+            >
+              <h1 style="margin: 0; font-size: 30px; font-weight: 700">
+                Decisions
+              </h1>
+              <button
+                type="button"
+                onClick="{{addUnit}}"
+                style="
+                  height: 44px;
+                  padding: 0 18px;
+                  border-radius: 8px;
+                  border: none;
+                  background: #ffffff;
+                  color: #1c2f4d;
+                  font: 600 14px Inter, sans-serif;
+                  cursor: pointer;
+                "
+              >
+                + Add unit under {{selName}}
+              </button>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Decision views"
+              style="display: flex; gap: 4px; flex-wrap: wrap"
+            >
+              <a
+                href="Main.dc.html"
+                role="tab"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  height: 44px;
+                  padding: 0 16px;
+                  color: #c3d0e6;
+                  font-size: 14px;
+                "
+                >Explore</a
+              >
+              <a
+                href="Dashboard.dc.html"
+                role="tab"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  height: 44px;
+                  padding: 0 16px;
+                  color: #c3d0e6;
+                  font-size: 14px;
+                "
+                >Dashboard</a
+              >
+              <a
+                href="Integrations.dc.html"
+                role="tab"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  height: 44px;
+                  padding: 0 16px;
+                  color: #c3d0e6;
+                  font-size: 14px;
+                "
+                >Templates &amp; integrations</a
+              >
+              <a
+                href="Orgs.dc.html"
+                role="tab"
+                aria-selected="true"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  height: 44px;
+                  padding: 0 16px;
+                  border-bottom: 3px solid #7fb0ff;
+                  color: #ffffff;
+                  font-size: 14px;
+                  font-weight: 600;
+                "
+                >Orgs</a
+              >
+            </div>
+          </header>
+
+          <div
+            style="
+              padding: 28px 40px;
+              display: flex;
+              flex-wrap: wrap;
+              gap: 24px;
+              align-items: flex-start;
+            "
+          >
+            <section
+              aria-label="Org tree"
+              style="
+                flex: 1 1 340px;
+                max-width: 420px;
+                background: #ffffff;
+                border: 1px solid #e1e4ea;
+                border-radius: 12px;
+                padding: 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  padding: 4px 8px 12px;
+                "
+              >
+                <h2 style="margin: 0; font-size: 15px; font-weight: 600">
+                  Organisation
+                </h2>
+                <span style="font-size: 12px; color: #4a5160"
+                  >{{unitCount}} units</span
+                >
+              </div>
+              <ul
+                role="tree"
+                aria-label="Org units"
+                style="
+                  list-style: none;
+                  margin: 0;
+                  padding: 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 2px;
+                "
+              >
+                <sc-for list="{{tree}}" as="n" hint-placeholder-count="12">
+                  <li role="treeitem" aria-selected="{{n.sel}}">
+                    <button
+                      type="button"
+                      onClick="{{n.pick}}"
+                      style="width: 100%; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 {{n.pad}}; border-radius: 8px; border: none; background: {{n.bg}}; font: {{n.weight}} 14px Inter, sans-serif; color: #1a1d23; cursor: pointer; text-align: left"
+                    >
+                      <span>{{n.name}}</span>
+                      <span
+                        style="
+                          font-size: 12px;
+                          color: #4a5160;
+                          font-weight: 400;
+                        "
+                        >{{n.type}}</span
+                      >
+                      <span
+                        style="margin-left: auto; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: {{n.srcBg}}; color: {{n.srcFg}}"
+                        >{{n.src}}</span
+                      >
+                      <span
+                        style="
+                          font-size: 12px;
+                          color: #4a5160;
+                          font-weight: 400;
+                          font-variant-numeric: tabular-nums;
+                          min-width: 32px;
+                          text-align: right;
+                        "
+                        >{{n.count}}</span
+                      >
+                    </button>
+                  </li>
+                </sc-for>
+              </ul>
+              <p style="margin: 10px 8px 0; font-size: 12px; color: #4a5160">
+                YAML units come from catalog Group entities and are read-only
+                here. If a name exists in both, the YAML unit wins.
+              </p>
+            </section>
+
+            <section
+              aria-label="Selected unit"
+              style="
+                flex: 999 1 520px;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 20px;
+              "
+            >
+              <sc-if value="{{saved}}" hint-placeholder-val="{{ false }}">
+                <div
+                  role="status"
+                  style="
+                    padding: 12px 16px;
+                    border-radius: 10px;
+                    background: #e3f4ea;
+                    color: #0f4d2c;
+                    font-size: 14px;
+                  "
+                >
+                  {{saved}}
+                </div>
+              </sc-if>
+              <sc-if value="{{readOnly}}" hint-placeholder-val="{{ false }}">
+                <div
+                  style="
+                    padding: 12px 16px;
+                    border-radius: 10px;
+                    background: #eceef1;
+                    color: #3c4250;
+                    font-size: 14px;
+                  "
+                >
+                  {{selName}} is defined in YAML (<span
+                    style="
+                      font-family: 'JetBrains Mono', monospace;
+                      font-size: 13px;
+                    "
+                    >acme/org-model/groups.yaml</span
+                  >). Change it there with a pull request. You can still add
+                  UI-managed sub-units beneath it.
+                </div>
+              </sc-if>
+              <form
+                style="
+                  background: #ffffff;
+                  border: 1px solid #e1e4ea;
+                  border-radius: 12px;
+                  padding: 20px 24px;
+                  display: grid;
+                  grid-template-columns: repeat(2, minmax(0, 1fr));
+                  gap: 16px;
+                "
+              >
+                <div
+                  style="
+                    grid-column: 1 / -1;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: baseline;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                  "
+                >
+                  <h2 style="margin: 0; font-size: 18px; font-weight: 600">
+                    {{selName}}
+                  </h2>
+                  <span
+                    style="
+                      font-size: 13px;
+                      color: #4a5160;
+                      font-family: 'JetBrains Mono', monospace;
+                    "
+                    >{{selRef}}</span
+                  >
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <label for="uname" style="font-size: 13px; font-weight: 600"
+                    >Name</label
+                  ><input
+                    id="uname"
+                    value="{{draftName}}"
+                    onInput="{{setName}}"
+                    disabled="{{readOnly}}"
+                    style="height: 44px; border: 1px solid #c9ced8; border-radius: 8px; padding: 0 12px; font: 14px Inter, sans-serif; background: {{fieldBg}}"
+                  />
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <label for="parent" style="font-size: 13px; font-weight: 600"
+                    >Parent (re-parent)</label
+                  >
+                  <select
+                    id="parent"
+                    value="{{draftParent}}"
+                    onChange="{{setParent}}"
+                    disabled="{{readOnly}}"
+                    style="height: 44px; border: 1px solid #c9ced8; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: {{fieldBg}}"
+                  >
+                    <sc-for
+                      list="{{parentOptions}}"
+                      as="p"
+                      hint-placeholder-count="6"
+                      ><option value="{{p.id}}">{{p.label}}</option></sc-for
+                    >
+                  </select>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <label for="type" style="font-size: 13px; font-weight: 600"
+                    >Type</label
+                  ><select
+                    id="type"
+                    value="{{draftType}}"
+                    onChange="{{setType}}"
+                    disabled="{{readOnly}}"
+                    style="height: 44px; border: 1px solid #c9ced8; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: {{fieldBg}}"
+                  >
+                    <option value="org">org</option>
+                    <option value="sub-org">sub-org</option>
+                    <option value="team">team</option>
+                  </select>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <label for="conf" style="font-size: 13px; font-weight: 600"
+                    >Confluence space (allowlisted)</label
+                  ><select
+                    id="conf"
+                    value="{{draftSpace}}"
+                    onChange="{{setSpace}}"
+                    disabled="{{readOnly}}"
+                    style="height: 44px; border: 1px solid #c9ced8; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: {{fieldBg}}"
+                  >
+                    <option value="PAY">PAY</option>
+                    <option value="ARCH">ARCH</option>
+                    <option value="PLAT">PLAT</option>
+                    <option value="">— none —</option>
+                  </select>
+                </div>
+                <h3
+                  style="
+                    grid-column: 1 / -1;
+                    margin: 8px 0 0;
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: #4a5160;
+                    text-transform: uppercase;
+                    letter-spacing: 0.04em;
+                  "
+                >
+                  Defaults (repo YAML overrides these)
+                </h3>
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <label for="mode" style="font-size: 13px; font-weight: 600"
+                    >Authoring mode</label
+                  ><select
+                    id="mode"
+                    value="{{draftMode}}"
+                    onChange="{{setMode}}"
+                    disabled="{{readOnly}}"
+                    style="height: 44px; border: 1px solid #c9ced8; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: {{fieldBg}}"
+                  >
+                    <option value="pr">Pull request</option>
+                    <option value="readonly">Read-only</option>
+                    <option value="db">Draft in Backstage, then PR</option>
+                  </select>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <label for="target" style="font-size: 13px; font-weight: 600"
+                    >New records go to</label
+                  ><select
+                    id="target"
+                    value="{{draftTarget}}"
+                    onChange="{{setTarget}}"
+                    disabled="{{readOnly}}"
+                    style="height: 44px; border: 1px solid #c9ced8; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: {{fieldBg}}"
+                  >
+                    <option value="ask">Ask the author</option>
+                    <option value="central">Central repo</option>
+                    <option value="component">Component repo</option>
+                  </select>
+                </div>
+                <label
+                  style="
+                    grid-column: 1 / -1;
+                    display: flex;
+                    gap: 8px;
+                    align-items: center;
+                    font-size: 14px;
+                  "
+                  ><input
+                    type="checkbox"
+                    checked="{{draftPrivate}}"
+                    onChange="{{togglePrivate}}"
+                    disabled="{{readOnly}}"
+                    style="width: 20px; height: 20px"
+                  />
+                  Allow publishing records from private repos (restricted pages
+                  only, ADR015)</label
+                >
+                <div
+                  style="
+                    grid-column: 1 / -1;
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                  "
+                >
+                  <span
+                    style="font-size: 13px; color: #4a5160; align-self: center"
+                    >{{dirtyText}}</span
+                  >
+                  <div style="display: flex; gap: 10px">
+                    <button
+                      type="button"
+                      onClick="{{discard}}"
+                      disabled="{{readOnly}}"
+                      style="
+                        height: 44px;
+                        padding: 0 18px;
+                        border-radius: 8px;
+                        border: 1px solid #c9ced8;
+                        background: #ffffff;
+                        font: 600 14px Inter, sans-serif;
+                        color: #1a1d23;
+                        cursor: pointer;
+                      "
+                    >
+                      Discard
+                    </button>
+                    <button
+                      type="button"
+                      onClick="{{save}}"
+                      disabled="{{readOnly}}"
+                      style="height: 44px; padding: 0 18px; border-radius: 8px; border: none; background: {{saveBg}}; color: #ffffff; font: 600 14px Inter, sans-serif; cursor: pointer"
+                    >
+                      Save unit
+                    </button>
+                  </div>
+                </div>
+              </form>
+
+              <div
+                style="
+                  background: #ffffff;
+                  border: 1px solid #e1e4ea;
+                  border-radius: 12px;
+                  padding: 20px 24px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                "
+              >
+                <h2 style="margin: 0; font-size: 16px; font-weight: 600">
+                  Repository mapping rules · {{selName}}
+                </h2>
+                <p style="margin: 0; font-size: 13px; color: #4a5160">
+                  Used only when neither the record frontmatter nor the repo
+                  YAML scope names an org (ADR013).
+                </p>
+                <div style="overflow-x: auto">
+                  <table
+                    style="
+                      width: 100%;
+                      border-collapse: collapse;
+                      font-size: 14px;
+                      min-width: 560px;
+                    "
+                  >
+                    <thead>
+                      <tr
+                        style="
+                          text-align: left;
+                          color: #4a5160;
+                          font-size: 12px;
+                          text-transform: uppercase;
+                          letter-spacing: 0.04em;
+                        "
+                      >
+                        <th
+                          scope="col"
+                          style="padding: 8px; border-bottom: 1px solid #e1e4ea"
+                        >
+                          Match
+                        </th>
+                        <th
+                          scope="col"
+                          style="padding: 8px; border-bottom: 1px solid #e1e4ea"
+                        >
+                          Value
+                        </th>
+                        <th
+                          scope="col"
+                          style="padding: 8px; border-bottom: 1px solid #e1e4ea"
+                        >
+                          Repos matched
+                        </th>
+                        <th
+                          scope="col"
+                          style="padding: 8px; border-bottom: 1px solid #e1e4ea"
+                        >
+                          <span style="position: absolute; left: -9999px"
+                            >Actions</span
+                          >
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <sc-for
+                        list="{{rules}}"
+                        as="r"
+                        hint-placeholder-count="3"
+                      >
+                        <tr>
+                          <td
+                            style="
+                              padding: 10px 8px;
+                              border-bottom: 1px solid #eef0f3;
+                            "
+                          >
+                            {{r.kind}}
+                          </td>
+                          <td
+                            style="
+                              padding: 10px 8px;
+                              border-bottom: 1px solid #eef0f3;
+                              font-family: 'JetBrains Mono', monospace;
+                              font-size: 13px;
+                            "
+                          >
+                            {{r.value}}
+                          </td>
+                          <td
+                            style="
+                              padding: 10px 8px;
+                              border-bottom: 1px solid #eef0f3;
+                              font-variant-numeric: tabular-nums;
+                            "
+                          >
+                            {{r.n}}
+                          </td>
+                          <td
+                            style="
+                              padding: 10px 8px;
+                              border-bottom: 1px solid #eef0f3;
+                              text-align: right;
+                            "
+                          >
+                            <button
+                              type="button"
+                              onClick="{{r.remove}}"
+                              aria-label="Remove rule"
+                              style="
+                                height: 44px;
+                                padding: 0 10px;
+                                border: none;
+                                background: transparent;
+                                color: #7f1414;
+                                font: 600 13px Inter, sans-serif;
+                                cursor: pointer;
+                              "
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      </sc-for>
+                    </tbody>
+                  </table>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                    align-items: flex-end;
+                  "
+                >
+                  <div style="display: flex; flex-direction: column; gap: 6px">
+                    <label for="rk" style="font-size: 13px; font-weight: 600"
+                      >Match</label
+                    ><select
+                      id="rk"
+                      value="{{newRuleKind}}"
+                      onChange="{{setRuleKind}}"
+                      style="
+                        height: 44px;
+                        border: 1px solid #c9ced8;
+                        border-radius: 8px;
+                        padding: 0 10px;
+                        font: 14px Inter, sans-serif;
+                        background: #ffffff;
+                      "
+                    >
+                      <option>GitHub topic</option>
+                      <option>GitLab group</option>
+                      <option>Bitbucket project</option>
+                      <option>Azure DevOps project</option>
+                      <option>Central repo path</option>
+                    </select>
+                  </div>
+                  <div
+                    style="
+                      flex: 1 1 220px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 6px;
+                    "
+                  >
+                    <label for="rv" style="font-size: 13px; font-weight: 600"
+                      >Value</label
+                    ><input
+                      id="rv"
+                      value="{{newRuleValue}}"
+                      onInput="{{setRuleValue}}"
+                      placeholder="e.g. team-payments"
+                      style="
+                        height: 44px;
+                        border: 1px solid #c9ced8;
+                        border-radius: 8px;
+                        padding: 0 12px;
+                        font: 14px Inter, sans-serif;
+                      "
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick="{{addRule}}"
+                    style="
+                      height: 44px;
+                      padding: 0 14px;
+                      border-radius: 8px;
+                      border: 1px solid #c9ced8;
+                      background: #ffffff;
+                      font: 600 13px Inter, sans-serif;
+                      color: #1a1d23;
+                      cursor: pointer;
+                    "
+                  >
+                    Add rule
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview":{"width":1440,"height":1000}}'
+    >
+      function initialUnits() {
+        var U = [
+          ['acme', 'Acme', null, 'org', 'YAML', 0], ['fintech', 'Fintech', 'acme', 'org', 'YAML', 0], ['payments', 'Payments', 'fintech', 'sub-org', 'UI', 236],
+          ['lending', 'Lending', 'fintech', 'sub-org', 'UI', 131], ['risk', 'Risk', 'fintech', 'sub-org', 'UI', 45], ['platform', 'Platform', 'acme', 'org', 'YAML', 0],
+          ['infra', 'Infra', 'platform', 'sub-org', 'YAML', 171], ['devex', 'DevEx', 'platform', 'sub-org', 'YAML', 127], ['consumer', 'Consumer', 'acme', 'org', 'UI', 0],
+          ['mobile', 'Mobile', 'consumer', 'sub-org', 'UI', 188], ['data', 'Data', 'acme', 'org', 'YAML', 0], ['ml', 'ML', 'data', 'sub-org', 'UI', 96]
+        ];
+        var o = {};
+        U.forEach(function (u, i) { o[u[0]] = { id: u[0], name: u[1], parent: u[2], type: u[3], src: u[4], own: u[5], order: i, mode: 'pr', target: u[2] === 'fintech' || u[0] === 'fintech' ? 'ask' : 'component', space: u[2] === 'fintech' ? 'PAY' : 'ARCH', allowPrivate: false,
+          rules: u[0] === 'payments' ? [['Central repo path', 'acme/architecture: decisions/fintech/payments/**', 1], ['GitHub topic', 'team-payments', 14], ['GitLab group', 'fintech/payments', 6]] : [] }; });
+        return o;
+      }
+      class Component extends DCLogic {
+        renderVals() {
+          var self = this, s = this.state || {};
+          var units = s.units || initialUnits();
+          var selId = s.sel || 'payments';
+          var sel = units[selId];
+          var draft = s.draft && s.draft.id === selId ? s.draft : Object.assign({}, sel);
+          function kids(id) { return Object.keys(units).map(function (k) { return units[k]; }).filter(function (u) { return u.parent === id; }).sort(function (a, b) { return a.order - b.order; }); }
+          function total(id) { return units[id].own + kids(id).reduce(function (a, c) { return a + total(c.id); }, 0); }
+          function descendants(id) { var r = {}; kids(id).forEach(function (c) { r[c.id] = true; Object.assign(r, descendants(c.id)); }); return r; }
+          var tree = [];
+          (function walk(id, depth) {
+            var u = units[id], on = id === selId;
+            tree.push({ name: u.name, type: u.type, pad: (10 + depth * 22) + 'px', src: u.src, count: total(id), sel: on ? 'true' : 'false', bg: on ? '#e6effc' : 'transparent', weight: depth < 2 ? '600' : '500',
+              srcBg: u.src === 'YAML' ? '#eceef1' : '#efe7fb', srcFg: u.src === 'YAML' ? '#3a404c' : '#5b2ea6', pick: function () { self.setState({ sel: id, draft: null, saved: '' }); } });
+            kids(id).forEach(function (c) { walk(c.id, depth + 1); });
+          })('acme', 0);
+          var banned = descendants(selId); banned[selId] = true;
+          var parentOptions = Object.keys(units).filter(function (k) { return !banned[k]; }).map(function (k) { return { id: k, label: units[k].name }; });
+          var readOnly = sel.src === 'YAML';
+          var dirty = ['name', 'parent', 'type', 'space', 'mode', 'target', 'allowPrivate'].some(function (k) { return draft[k] !== sel[k]; });
+          function setD(k) { return function (e) { var d = Object.assign({}, draft); d[k] = e && e.target ? e.target.value : e; self.setState({ draft: d, saved: '' }); }; }
+          function setUnits(u, extra) { self.setState(Object.assign({ units: u }, extra || {})); }
+          var rules = sel.rules.map(function (r, i) {
+            return { kind: r[0], value: r[1], n: r[2], remove: function () { var u = Object.assign({}, units); var c = Object.assign({}, sel); c.rules = sel.rules.filter(function (_, j) { return j !== i; }); u[selId] = c; setUnits(u, { saved: 'Rule removed.' }); } };
+          });
+          return {
+            tree: tree, unitCount: Object.keys(units).length, selName: sel.name, selRef: 'group:default/' + sel.id, readOnly: readOnly, fieldBg: readOnly ? '#f1f3f6' : '#ffffff',
+            parentOptions: parentOptions, draftName: draft.name, draftParent: draft.parent || 'acme', draftType: draft.type, draftSpace: draft.space, draftMode: draft.mode, draftTarget: draft.target, draftPrivate: !!draft.allowPrivate,
+            setName: setD('name'), setParent: setD('parent'), setType: setD('type'), setSpace: setD('space'), setMode: setD('mode'), setTarget: setD('target'),
+            togglePrivate: function () { var d = Object.assign({}, draft); d.allowPrivate = !draft.allowPrivate; self.setState({ draft: d, saved: '' }); },
+            dirtyText: readOnly ? '' : dirty ? 'Unsaved changes' : 'No changes', saveBg: dirty ? '#174ea6' : '#7d9fd8',
+            discard: function () { self.setState({ draft: null }); },
+            save: function () {
+              if (!dirty) return;
+              var u = Object.assign({}, units); u[selId] = Object.assign({}, sel, draft);
+              setUnits(u, { draft: null, saved: 'Saved “' + draft.name + '”. Group entity ' + 'group:default/' + selId + ' is emitted at the next provider run (within 1 minute).' });
+            },
+            saved: s.saved || '',
+            addUnit: function () {
+              var n = 1; while (units['new-unit-' + n]) n++;
+              var id = 'new-unit-' + n, u = Object.assign({}, units);
+              u[id] = { id: id, name: 'New unit ' + n, parent: selId, type: sel.type === 'org' ? 'sub-org' : 'team', src: 'UI', own: 0, order: 100 + n, mode: sel.mode, target: sel.target, space: sel.space, allowPrivate: false, rules: [] };
+              setUnits(u, { sel: id, draft: null, saved: 'Added “New unit ' + n + '” under ' + sel.name + '. Rename it and save.' });
+            },
+            rules: rules, newRuleKind: s.rk || 'GitHub topic', newRuleValue: s.rv || '',
+            setRuleKind: function (e) { self.setState({ rk: e.target.value }); }, setRuleValue: function (e) { self.setState({ rv: e.target.value }); },
+            addRule: function () {
+              var v = (s.rv || '').trim(); if (!v) return;
+              var u = Object.assign({}, units), c = Object.assign({}, sel); c.rules = sel.rules.concat([[s.rk || 'GitHub topic', v, Math.floor(v.length / 2) + 1]]); u[selId] = c;
+              setUnits(u, { rv: '', saved: 'Rule added. Matching repos are re-mapped at the next scan.' });
+            }
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

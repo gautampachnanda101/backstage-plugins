@@ -1,0 +1,296 @@
+import { ConfigReader } from '@backstage/config';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { ScmProvider } from '@backstage-community/plugin-decision-records-node';
+import { createDecisionRecordsCatalog, WiringDeps } from './wiring';
+
+const logger = () => ({ warn: jest.fn(), info: jest.fn(), debug: jest.fn() });
+const baseConfig = (over: Record<string, unknown> = {}) =>
+  new ConfigReader({
+    integrations: { github: [{ host: 'github.com' }] },
+    decisionRecords: { privacy: { identitySalt: 'unit-test-salt' }, ...over },
+  });
+
+const deps = (over: Partial<WiringDeps> = {}): WiringDeps => ({
+  config: baseConfig(),
+  logger: logger(),
+  createTaskRunner: jest.fn(() => ({ run: jest.fn(async () => {}) })) as any,
+  urlReader: {
+    readUrl: jest.fn(),
+    search: jest.fn(),
+    readTree: jest.fn(),
+  } as any,
+  catalogApi: {
+    queryEntities: jest.fn(async () => ({
+      items: [],
+      pageInfo: {},
+      totalItems: 0,
+    })),
+    getEntityByRef: jest.fn(async () => undefined),
+  } as any,
+  auth: {
+    getOwnServiceCredentials: jest.fn(async () => ({
+      principal: { type: 'service', subject: 'catalog' },
+    })),
+    getPluginRequestToken: jest.fn(async () => ({ token: 'service-token' })),
+  } as any,
+  discovery: {
+    getBaseUrl: jest.fn(async (id: string) => `http://backend/api/${id}`),
+  } as any,
+  fetch: jest.fn(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ items: [] }),
+  })) as any,
+  extraProviders: [],
+  env: 'development',
+  cwd: '/work/packages/backend',
+  ...over,
+});
+
+describe('createDecisionRecordsCatalog', () => {
+  it('T-CAT-MOD-1 builds the entity provider, org provider and processor', () => {
+    const w = createDecisionRecordsCatalog(deps());
+    expect(w.entityProvider.getProviderName()).toBe(
+      'DecisionRecordEntityProvider',
+    );
+    expect(w.orgProvider.getProviderName()).toBe(
+      'DecisionRecordsOrgEntityProvider',
+    );
+    expect(w.processor.getProcessorName()).toBe('DecisionRecordProcessor');
+    expect(w.schedule).toEqual({
+      frequency: { minutes: 30 },
+      timeout: { minutes: 25 },
+      initialDelay: { seconds: 15 },
+    });
+    expect((w.entityProvider as any).options.taskRunner).toBeDefined();
+  });
+
+  it('T-CAT-DISC-2 pages through catalog entities with a projection and reads both annotations', async () => {
+    const d = deps();
+    const page1 = {
+      items: [
+        {
+          metadata: {
+            annotations: {
+              'backstage.io/source-location':
+                'url:https://github.com/a/b/tree/main/',
+              'backstage.io/adr-location': 'docs/adr',
+            },
+          },
+        },
+      ],
+      pageInfo: { nextCursor: 'c2' },
+      totalItems: 2,
+    };
+    const page2 = { items: [{ metadata: {} }], pageInfo: {}, totalItems: 2 };
+    (d.catalogApi.queryEntities as jest.Mock)
+      .mockResolvedValueOnce(page1)
+      .mockResolvedValueOnce(page2);
+    const w = createDecisionRecordsCatalog(d);
+    expect(await w.catalogSources()).toEqual([
+      {
+        sourceLocation: 'url:https://github.com/a/b/tree/main/',
+        adrLocation: 'docs/adr',
+      },
+      { sourceLocation: undefined, adrLocation: undefined },
+    ]);
+    const [first, firstOpts] = (d.catalogApi.queryEntities as jest.Mock).mock
+      .calls[0];
+    expect(first.limit).toBe(500);
+    expect(first.fields).toEqual(['kind', 'metadata.annotations']);
+    expect(first.filter[0].kind).toEqual(
+      expect.arrayContaining(['Component', 'System']),
+    );
+    expect(firstOpts.credentials).toBeDefined();
+    expect((d.catalogApi.queryEntities as jest.Mock).mock.calls[1][0]).toEqual({
+      cursor: 'c2',
+      limit: 500,
+    });
+  });
+
+  it('T-CAT-ORG-3 a group counts as shadowing only when it exists and is not managed by this plugin', async () => {
+    const d = deps();
+    const get = d.catalogApi.getEntityByRef as jest.Mock;
+    const w = createDecisionRecordsCatalog(d);
+    get.mockResolvedValueOnce(undefined);
+    expect(await w.exists('group:default/a')).toBe(false);
+    get.mockResolvedValueOnce({
+      metadata: {
+        annotations: {
+          'decisions.backstage.io/managed-by': 'decision-records',
+        },
+      },
+    });
+    expect(await w.exists('group:default/a')).toBe(false);
+    get.mockResolvedValueOnce({
+      metadata: {
+        annotations: {
+          'backstage.io/managed-by-location': 'url:https://x/org.yaml',
+        },
+      },
+    });
+    expect(await w.exists('group:default/a')).toBe(true);
+    get.mockResolvedValueOnce({ metadata: {} });
+    expect(await w.exists('group:default/a')).toBe(true);
+  });
+
+  it('T-CAT-ORG-1 reads units from the org-units plugin and rules from decision-records, each with a service token', async () => {
+    const d = deps({ config: baseConfig({}) });
+    (d.fetch as jest.Mock).mockImplementation(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        items: url.endsWith('/internal/units')
+          ? [{ id: 'pay', name: 'Payments', type: 'team' }]
+          : [],
+      }),
+    }));
+    const w = createDecisionRecordsCatalog(d);
+    await w.refreshOrgs(); // not connected yet: a no-op
+    await w.beforeRefresh();
+    expect(d.fetch).toHaveBeenCalledWith(
+      'http://backend/api/org-units/internal/units',
+      { headers: { Authorization: 'Bearer service-token' } },
+    );
+    expect(d.fetch).toHaveBeenCalledWith(
+      'http://backend/api/decision-records/internal/org-rules',
+      { headers: { Authorization: 'Bearer service-token' } },
+    );
+    expect(d.auth.getPluginRequestToken).toHaveBeenCalledWith(
+      expect.objectContaining({ targetPluginId: 'org-units' }),
+    );
+    expect(d.auth.getPluginRequestToken).toHaveBeenCalledWith(
+      expect.objectContaining({ targetPluginId: 'decision-records' }),
+    );
+  });
+
+  it('T-CAT-ORG-3 an org unit defined in YAML elsewhere is skipped and the decision is logged', async () => {
+    const d = deps({ config: baseConfig({}) });
+    (d.fetch as jest.Mock).mockImplementation(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        items: url.endsWith('/internal/units')
+          ? [
+              { id: 'fin', name: 'Fintech', type: 'org' },
+              { id: 'pay', name: 'Payments', type: 'sub-org', parentId: 'fin' },
+            ]
+          : [],
+      }),
+    }));
+    (d.catalogApi.getEntityByRef as jest.Mock).mockImplementation(
+      async (ref: string) =>
+        ref === 'group:default/fin'
+          ? {
+              metadata: {
+                annotations: {
+                  'backstage.io/managed-by-location': 'url:https://x/org.yaml',
+                },
+              },
+            }
+          : undefined,
+    );
+    const w = createDecisionRecordsCatalog(d);
+    const connection = { applyMutation: jest.fn(async (_m: unknown) => {}) };
+    await w.orgProvider.connect(connection as any);
+    await w.refreshOrgs();
+    expect(d.logger.info as jest.Mock).toHaveBeenCalledWith(
+      expect.stringContaining('"fin" is defined in YAML'),
+    );
+    expect(
+      (connection.applyMutation.mock.calls as any)[0][0].entities.map(
+        (e: any) => e.entity.metadata.name,
+      ),
+    ).toEqual(['pay']);
+  });
+
+  it('T-CAT-SCHED-1 scanning a repo needs a provider for its host and reports a clear error otherwise', async () => {
+    const w = createDecisionRecordsCatalog(deps());
+    await expect(
+      w.scan(
+        { repo: { scm: 'github', host: 'github.com', owner: 'a', name: 'b' } },
+        'b',
+        { force: false },
+      ),
+    ).rejects.toThrow(/no SCM provider is registered for github\.com/);
+  });
+
+  it('T-CAT-MOD-2 providers added through the extension point are used for scanning', async () => {
+    const provider = {
+      type: 'github',
+      supports: (h: string) => h === 'github.com',
+      getHeadSha: jest.fn(async () => 'same'),
+      getRepoMetadata: jest.fn(async () => ({ topics: [], archived: false })),
+      getActivity: jest.fn(async () => ({
+        cursor: '',
+        commits: [],
+        pullRequests: [],
+        branches: [],
+      })),
+    } as unknown as ScmProvider;
+    const w = createDecisionRecordsCatalog(
+      deps({ extraProviders: [provider] }),
+    );
+    expect(
+      await w.scan(
+        { repo: { scm: 'github', host: 'github.com', owner: 'a', name: 'b' } },
+        'b',
+        { previousHeadSha: 'same', force: false },
+      ),
+    ).toEqual({ skipped: true, headSha: 'same' });
+  });
+
+  describe('local mode', () => {
+    let root: string;
+    beforeEach(() => {
+      root = mkdtempSync(join(tmpdir(), 'dr-wire-'));
+      mkdirSync(join(root, 'acme', 'arch', 'docs', 'adr'), { recursive: true });
+      writeFileSync(
+        join(root, 'acme', 'arch', 'docs', 'adr', '0001-x.md'),
+        '---\nstatus: accepted\nowner: group:default/t\n---\n# X\n\n## Context and Problem Statement\n\nLorem ipsum dolor sit amet consectetur.\n',
+      );
+    });
+    afterEach(() => rmSync(root, { recursive: true, force: true }));
+    const local = (env = 'development') =>
+      deps({
+        env,
+        cwd: root,
+        config: baseConfig({
+          dev: { localRepos: { enabled: true, root: '.', outDir: './out' } },
+          discovery: { repos: ['https://github.com/acme/arch'] },
+        }),
+      });
+
+    it('T-CAT-MOD-2 scans local checkouts end to end through the same pipeline', async () => {
+      const w = createDecisionRecordsCatalog(local());
+      await w.beforeRefresh();
+      const repos = await (w.entityProvider as any).options.discover();
+      expect(repos).toHaveLength(1);
+      const out = await w.scan(repos[0], 'arch', { force: false });
+      expect(out.skipped).toBe(false);
+      expect(!out.skipped && out.records[0].entity.metadata.name).toBe(
+        'arch-adr-0001',
+      );
+    });
+
+    it('T-CAT-MOD-2 the local provider is never enabled in production', async () => {
+      const w = createDecisionRecordsCatalog(local('production'));
+      await expect(
+        w.scan(
+          {
+            repo: {
+              scm: 'github',
+              host: 'github.com',
+              owner: 'acme',
+              name: 'arch',
+            },
+          },
+          'arch',
+          { force: false },
+        ),
+      ).rejects.toThrow(/no SCM provider/);
+    });
+  });
+});
