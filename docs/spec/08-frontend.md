@@ -206,6 +206,8 @@ export interface DecisionRecordsApi {
 - **FE-EXP-2** MUST compute the facet counts with `catalogApi.getEntityFacets` on the label and annotation fields (status category, org, template, tags).
 - **FE-EXP-3** MUST persist the filters in the URL query string, so links are shareable and Back works.
 - **FE-EXP-4** MUST render an empty state that has a "Reset filters" button and a link to the wizard.
+- **FE-EXP-5** MUST show, for every ADR and RFC, a **Template** column with the template the record follows (or "no template"), and a **Source** column with the repository the record lives in, linked to the file when the address is a web address (`http` or `https`; anything else is shown as text), and under it "central repository" or "service repository". A record with no repository annotation shows "unknown source". The columns read the entity (`spec.template`, `spec.location`, the `decisions.backstage.io/repo` and `backstage.io/view-url` annotations), so the list query adds those fields and nothing else.
+- **FE-EXP-6** MUST show **Updated** as the last commit in git (`spec.activity.lastCommitAt`); without git activity, the record's own `date`; without either, "not recorded". It is a `time` element with the full timestamp in `datetime`. It is never just "none" ("Updated" is when the record last changed, as in `Main.dc.html`; the decision date is "Decided on" on the record page, FE-REC-7).
 
 ### Rules: dashboard, health, adoption [`Dashboard.dc.html`]
 
@@ -250,6 +252,8 @@ export interface DecisionRecordsApi {
 ### Tests
 
 - [ ] **T-FE-PAGE-1** each page renders the mockup's key states (loaded, empty, error, loading skeleton) and passes axe (all FE-PAGE/EXP/DASH/REC/WIZ/ORG/INT rules)
+- [ ] **T-FE-EXP-5** the table shows the template, the source repository (a link only for a web address) with its location, and "unknown source" and "no template" when absent (FE-EXP-5)
+- [ ] **T-FE-EXP-6** Updated is the last git commit, else the record's date, else "not recorded", in a `time` element (FE-EXP-6)
 - [ ] **T-FE-EXP-1** facet toggles change the catalog query and the URL (FE-EXP-1 … FE-EXP-3)
 - [ ] **T-FE-REC-1** markdown sanitisation strips `<script>` and `javascript:` links (FE-REC-1)
 - [ ] **T-FE-REC-2** "View as list" shows every relation that the graph shows (FE-REC-4)

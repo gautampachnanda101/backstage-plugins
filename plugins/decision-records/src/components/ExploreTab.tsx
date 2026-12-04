@@ -9,6 +9,53 @@ import { entityPath } from './entityLink';
 import { categoryLabel, statusLabel } from './statusLabel';
 import { Notice, Panel, StatusPill, Table, Td } from './ui';
 
+/** The repository a record lives in, from `github.com/acme/payments-api` to `acme/payments-api`. */
+const repoName = (repo: string) => repo.split('/').slice(1).join('/') || repo;
+
+/** Only web addresses become links; a record's content never decides what a link does. */
+const webUrl = (url: string | undefined) =>
+  url && /^https?:\/\//.test(url) ? url : undefined;
+
+/** Where a record comes from: its repository, linked to the file, and whether the repository is central. */
+function SourceCell({ entity }: { entity: Entity }) {
+  const repo = entity.metadata.annotations?.['decisions.backstage.io/repo'];
+  if (!repo) return <span>unknown source</span>;
+  const href = webUrl(entity.metadata.annotations?.['backstage.io/view-url']);
+  const where =
+    (entity.spec as { location?: string } | undefined)?.location === 'central'
+      ? 'central repository'
+      : 'service repository';
+  return (
+    <>
+      {href ? (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {repoName(repo)}
+        </a>
+      ) : (
+        <span>{repoName(repo)}</span>
+      )}
+      <div>{where}</div>
+    </>
+  );
+}
+
+/** When a record last changed: the last commit in git, else the record's own date, else it says so. */
+function UpdatedCell({
+  lastCommitAt,
+  date,
+}: {
+  lastCommitAt: string | undefined;
+  date: string | undefined;
+}) {
+  const when = lastCommitAt ?? date;
+  if (!when) return <span style={{ whiteSpace: 'nowrap' }}>not recorded</span>;
+  return (
+    <time dateTime={when} style={{ whiteSpace: 'nowrap' }}>
+      {when.slice(0, 10)}
+    </time>
+  );
+}
+
 const PAGE = 25;
 /** The catalog matches a search term only against the fields it is told to; without these it misses titles. */
 const SEARCH_FIELDS = [
@@ -30,6 +77,9 @@ const FIELDS = [
   'spec.owner',
   'spec.template',
   'spec.date',
+  'spec.location',
+  'spec.activity.lastCommitAt',
+  'metadata.annotations',
 ];
 /** One facet group: its URL parameter, the catalog field it filters and its heading. */
 const GROUPS = [
@@ -323,12 +373,16 @@ export function ExploreTab() {
                 'Status',
                 'Org / owner',
                 'Template',
+                'Source',
                 'Updated',
               ]}
             >
               {items.map(e => {
                 const ns = e.metadata.namespace ?? 'default';
                 const spec = e.spec as Record<string, string | undefined>;
+                const lastCommitAt = (
+                  e.spec as { activity?: { lastCommitAt?: string } }
+                ).activity?.lastCommitAt;
                 return (
                   <tr key={`${e.kind}/${ns}/${e.metadata.name}`}>
                     <Td>
@@ -350,13 +404,17 @@ export function ExploreTab() {
                     </Td>
                     <Td>
                       <span style={{ whiteSpace: 'nowrap' }}>
-                        {spec.template ?? 'none'}
+                        {spec.template ?? 'no template'}
                       </span>
                     </Td>
                     <Td>
-                      <span style={{ whiteSpace: 'nowrap' }}>
-                        {spec.date ?? 'none'}
-                      </span>
+                      <SourceCell entity={e} />
+                    </Td>
+                    <Td>
+                      <UpdatedCell
+                        lastCommitAt={lastCommitAt}
+                        date={spec.date}
+                      />
                     </Td>
                   </tr>
                 );

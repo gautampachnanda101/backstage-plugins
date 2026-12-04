@@ -11,7 +11,20 @@ const rec = (
 ) => ({
   apiVersion: 'decisions.backstage.io/v1alpha1',
   kind,
-  metadata: { name, ...(extra.title ? { title: extra.title as string } : {}) },
+  metadata: {
+    name,
+    ...(extra.title ? { title: extra.title as string } : {}),
+    ...(extra.repo
+      ? {
+          annotations: {
+            'decisions.backstage.io/repo': extra.repo as string,
+            'backstage.io/view-url':
+              (extra.viewUrl as string | undefined) ??
+              `https://${extra.repo}/blob/main/docs/adr/x.md`,
+          },
+        }
+      : {}),
+  },
   spec: {
     status: 'accepted',
     statusCategory: 'accepted',
@@ -65,11 +78,40 @@ const withProbe = (
 const search = () => screen.getByTestId('search').textContent;
 
 describe('ExploreTab', () => {
-  it('T-FE-EXP-1 lists records with links, status, org, owner, template and date, with no accessibility violations', async () => {
+  it('T-FE-EXP-5 the source is never a link unless its address is a web address, and a short repository name is shown as it is', async () => {
     const c = catalog([
       {
         items: [
-          rec('a1', 'ADR', { title: 'Use Postgres' }),
+          rec('a1', 'ADR', {
+            repo: 'solo',
+            viewUrl: 'ftp://files.example/x.md',
+            location: 'service',
+          }),
+        ],
+      },
+    ]);
+    await renderWith(<ExploreTab />, makeApi(), [...apis(c)]);
+    expect(await screen.findByText('solo')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'solo' })).toBeNull();
+  });
+
+  it('T-FE-EXP-1 T-FE-EXP-5 T-FE-EXP-6 lists records with links, status, org, owner, template, source and updated date, with no accessibility violations', async () => {
+    const c = catalog([
+      {
+        items: [
+          // git says it last changed on 4 May; its own date is older
+          rec('a1', 'ADR', {
+            title: 'Use Postgres',
+            repo: 'github.com/acme/architecture',
+            location: 'central',
+            activity: { lastCommitAt: '2026-05-04T10:00:00Z' },
+          }),
+          // no git activity (not collected): the record's own date is the best there is
+          rec('a2', 'ADR', {
+            date: '2026-02-01',
+            repo: 'github.com/acme/payments-api',
+            location: 'service',
+          }),
           rec('r1', 'RFC', {
             org: undefined,
             owner: undefined,
@@ -89,23 +131,42 @@ describe('ExploreTab', () => {
     ).toHaveAttribute('href', '/catalog/default/adr/a1');
     expect(screen.getByRole('link', { name: 'r1' })).toBeInTheDocument();
     expect(
-      screen.getByText('Accepted', { selector: 'td span' }),
-    ).toBeInTheDocument();
+      screen.getAllByText('Accepted', { selector: 'td span' }),
+    ).toHaveLength(2);
     expect(
       screen.getByText('Review (Open)', { selector: 'td span' }),
     ).toBeInTheDocument();
+    // Updated: the last commit in git, else the record's own date, else it says so (never just "none")
     expect(
-      screen.getByText('madr', { selector: 'td span' }),
-    ).toBeInTheDocument();
+      screen.getByText('2026-05-04', { selector: 'td time' }),
+    ).toHaveAttribute('datetime', '2026-05-04T10:00:00Z');
     expect(
-      screen.getByText('2026-03-01', { selector: 'td span' }),
+      screen.getByText('2026-02-01', { selector: 'td time' }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText('none').length).toBe(2);
+    expect(screen.getByText('not recorded')).toBeInTheDocument();
+    // Source: the repository (a link to the file) and where the record lives
+    expect(
+      screen.getByRole('link', { name: 'acme/architecture' }),
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/acme/architecture/blob/main/docs/adr/x.md',
+    );
+    expect(screen.getByText('central repository')).toBeInTheDocument();
+    expect(screen.getByText('service repository')).toBeInTheDocument();
+    expect(screen.getAllByText('unknown source').length).toBe(1);
+    // Template: the template the record follows, or a plain statement that none was found
+    expect(screen.getAllByText('madr', { selector: 'td span' }).length).toBe(2);
+    expect(screen.getByText('no template')).toBeInTheDocument();
     expect(screen.getByText('none / none')).toBeInTheDocument();
     await expectNoA11yViolations(container);
     expect(c.queryEntities).toHaveBeenCalledWith(
       expect.objectContaining({
         filter: { kind: ['ADR', 'RFC'] },
+        fields: expect.arrayContaining([
+          'spec.activity.lastCommitAt',
+          'spec.location',
+          'metadata.annotations',
+        ]),
         limit: 25,
         orderFields: [{ field: 'metadata.name', order: 'asc' }],
       }),
