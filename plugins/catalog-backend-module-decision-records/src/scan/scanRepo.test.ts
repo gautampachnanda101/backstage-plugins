@@ -5,13 +5,13 @@ import {
   LifecycleRegistry,
   TemplateRegistry,
   parseRepoConfig,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import {
   AppDefaults,
   OrgRule,
   OrgUnit,
   RepoRef,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 import { LocalRepoFiles } from '../files';
 import { RepoFiles } from '../files/types';
 import { LocalScmProvider } from '../local';

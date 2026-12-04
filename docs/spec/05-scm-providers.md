@@ -1,7 +1,7 @@
 ---
 id: SPEC-05
 title: SCM providers (GitHub, GitLab, Bitbucket, Azure DevOps, local)
-package: '@gautampachnanda101/plugin-catalog-backend-module-decision-records'
+package: '@gpachnanda/plugin-catalog-backend-module-decision-records'
 depends_on: [SPEC-02]
 adrs: [ADR005, ADR009, ADR014]
 milestone: M3

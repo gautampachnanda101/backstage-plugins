@@ -1,7 +1,7 @@
 import { ConfigReader } from '@backstage/config';
 import { NotAllowedError } from '@backstage/errors';
 import { ScmIntegrations } from '@backstage/integration';
-import { RepoRef } from '@gautampachnanda101/plugin-decision-records-node';
+import { RepoRef } from '@gpachnanda/plugin-decision-records-node';
 import { GithubScmProvider } from './GithubScmProvider';
 import { LiveGithubConfig, liveGithubConfig } from './liveConfig';
 

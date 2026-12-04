@@ -1,7 +1,7 @@
 import type {
   DecisionRecordEntity,
   DecisionRecordSpec,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import { ALL_UNITS, computeMetrics } from './computeMetrics';
 
 const NOW = new Date('2026-12-01T00:00:00Z');

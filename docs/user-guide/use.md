@@ -169,6 +169,6 @@ The tree is optional. Without the organisation plugins, every record counts for 
 
 ## Tech Insights (optional)
 
-If you use Tech Insights, add `@gautampachnanda101/plugin-tech-insights-backend-module-decision-records`.
+If you use Tech Insights, add `@gpachnanda/plugin-tech-insights-backend-module-decision-records`.
 It gives Tech Insights facts about each record, such as how long it has waited, so you can build scorecards
 and checks with them. Its own README shows the two lines to add.

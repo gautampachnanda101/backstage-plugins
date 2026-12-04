@@ -5,13 +5,13 @@ import {
   adrEntitySchema,
   parseRecord,
   resolveScopes,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import {
   AppDefaults,
   RepoRef,
   resolveSettings,
   sha256Hex,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 import { buildEntity, sanitizeTags } from './toEntity';
 
 const repo: RepoRef = {

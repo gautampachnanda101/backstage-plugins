@@ -1,4 +1,4 @@
-import type { HostUsage } from '@gautampachnanda101/plugin-decision-records-common';
+import type { HostUsage } from '@gpachnanda/plugin-decision-records-common';
 
 /**
  * The latest source control API usage the catalog module sent (BE-USAGE-1). It lives in memory: it is empty after a

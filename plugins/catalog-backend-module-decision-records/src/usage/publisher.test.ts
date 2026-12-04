@@ -1,4 +1,4 @@
-import type { HostUsage } from '@gautampachnanda101/plugin-decision-records-common';
+import type { HostUsage } from '@gpachnanda/plugin-decision-records-common';
 import { createUsagePublisher } from './publisher';
 
 const usage: HostUsage = {

@@ -1,7 +1,7 @@
 ---
 id: SPEC-01
 title: Common library
-package: '@gautampachnanda101/plugin-decision-records-common'
+package: '@gpachnanda/plugin-decision-records-common'
 depends_on: [SPEC-00]
 adrs: [ADR003, ADR007, ADR013, ADR016, ADR018]
 milestone: M1
@@ -18,7 +18,7 @@ req_prefix: COM
 
 |          |                                                                                                                           |
 | -------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Package  | `@gautampachnanda101/plugin-decision-records-common` (`common-library`)                                                   |
+| Package  | `@gpachnanda/plugin-decision-records-common` (`common-library`)                                                           |
 | Owns     | Types, lifecycles, templates, `parseRecord`, `parseRepoConfig`, `decisionEntityName`, permissions                         |
 | Used by  | Every other package, including the frontend                                                                               |
 | Must not | Use Node-only APIs (`fs`, `node:crypto`), do network or disk I/O, or contain status names outside `lifecycle/builtins.ts` |

@@ -4,7 +4,7 @@ import {
   RepoScope,
   isRecordFile,
   resolveScopes,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 
 const GLOB = /[*?[\]{}]/;
 

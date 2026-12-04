@@ -1,8 +1,8 @@
 import {
   effectiveLocation,
   resolveScopes,
-} from '@gautampachnanda101/plugin-decision-records-common';
-import type { Lifecycle } from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
+import type { Lifecycle } from '@gpachnanda/plugin-decision-records-common';
 import type { ResolveInput, ResolvedSettings, SettingsLayer } from './types';
 
 type Candidate<T> = [SettingsLayer, T | undefined];

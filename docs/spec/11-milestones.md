@@ -142,7 +142,7 @@ Done when: observable result beyond "tests pass"
 
 ## M9 · Hardening and release
 
-- [ ] **M9-T0a · Scope and metadata.** Spec: CNV-PKG-2, CNV-PKG-5. Tests: T-TST-REL-5. Done when: every package, import, document and the spec use `@gautampachnanda101`, and `repository` fields point at this repository.
+- [ ] **M9-T0a · Scope and metadata.** Spec: CNV-PKG-2, CNV-PKG-5. Tests: T-TST-REL-5. Done when: every package, import, document and the spec use `@gpachnanda`, and `repository` fields point at this repository.
 - [ ] **M9-T0b · Pack check.** Spec: TST-REL-5. Tests: T-TST-REL-1.
 - [ ] **M9-T0c · Documentation checks.** Spec: TST-DOC-2, TST-DOC-3, CNV-REL-3, CNV-REL-4. Tests: T-TST-DOC-2, T-TST-DOC-3.
 - [ ] **M9-T0d · End-user guide.** Spec: TST-DOC-1. Tests: T-TST-DOC-1. Done when: `docs/user-guide/` exists and `yarn check:docs` passes.

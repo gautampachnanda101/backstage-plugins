@@ -1,7 +1,7 @@
 ---
 id: SPEC-02
 title: Backend shared library
-package: '@gautampachnanda101/plugin-decision-records-node'
+package: '@gpachnanda/plugin-decision-records-node'
 depends_on: [SPEC-00, SPEC-01]
 adrs: [ADR004, ADR009, ADR013, ADR014, ADR015, ADR016, ADR018]
 milestone: M2
@@ -18,7 +18,7 @@ req_prefix: NODE
 
 |          |                                                                                                                                                                                   |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Package  | `@gautampachnanda101/plugin-decision-records-node` (`node-library`)                                                                                                               |
+| Package  | `@gpachnanda/plugin-decision-records-node` (`node-library`)                                                                                                                       |
 | Owns     | `RepoRef`, `ScmProvider`, `RepoActivity`, `DecisionRecordPublisher`, `DiagramRenderer`, `resolveSettings`, extension points, `decisionRecordsStoreServiceRef`, `redact`, `LIMITS` |
 | Used by  | The catalog module, backend, Confluence module and search module                                                                                                                  |
 | Must not | Open HTTP listeners, touch the database, or import the backend package                                                                                                            |

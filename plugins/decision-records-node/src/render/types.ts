@@ -1,4 +1,4 @@
-import type { DiagramType } from '@gautampachnanda101/plugin-decision-records-common';
+import type { DiagramType } from '@gpachnanda/plugin-decision-records-common';
 
 /** Turns diagram source into an image on the server (tier 2, optional; ADR019). @public */
 export interface DiagramRenderer {

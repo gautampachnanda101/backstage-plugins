@@ -1,4 +1,4 @@
-# @gautampachnanda101/plugin-decision-records-node
+# @gpachnanda/plugin-decision-records-node
 
 Backend shared library for the decision-records plugins: repository references, the SCM provider
 interface, git activity types, settings resolution (repo YAML > org > app), extension points, and

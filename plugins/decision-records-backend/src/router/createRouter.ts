@@ -17,8 +17,8 @@ import {
   decisionRecordCreatePermission,
   parseHostUsages,
   renderSkeleton,
-} from '@gautampachnanda101/plugin-decision-records-common';
-import type { OrgUnit } from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-common';
+import type { OrgUnit } from '@gpachnanda/plugin-decision-records-node';
 import express from 'express';
 import { z } from 'zod';
 import Router from 'express-promise-router';

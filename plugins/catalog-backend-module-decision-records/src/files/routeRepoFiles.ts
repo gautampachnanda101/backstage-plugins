@@ -1,4 +1,4 @@
-import type { RepoRef } from '@gautampachnanda101/plugin-decision-records-node';
+import type { RepoRef } from '@gpachnanda/plugin-decision-records-node';
 import type { RepoFiles } from './types';
 
 /** Chooses, per repository, between a local checkout reader (dev and demo) and the UrlReader. @public */

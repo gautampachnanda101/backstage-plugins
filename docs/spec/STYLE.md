@@ -17,7 +17,7 @@ audience: [humans, coding-agents]
    ---
    id: SPEC-01 # stable, never reused
    title: Common library
-   package: '@gautampachnanda101/plugin-decision-records-common' # or 'n/a'
+   package: '@gpachnanda/plugin-decision-records-common' # or 'n/a'
    depends_on: [SPEC-00] # read these first
    adrs: [ADR003, ADR018] # decisions this spec implements
    milestone: M1 # see SPEC-11

@@ -1,6 +1,6 @@
 import { promises as fs } from 'fs';
 import { join, relative, resolve, sep } from 'path';
-import type { RepoRef } from '@gautampachnanda101/plugin-decision-records-node';
+import type { RepoRef } from '@gpachnanda/plugin-decision-records-node';
 import type { RepoFiles } from './types';
 
 const SKIP = new Set(['.git', 'node_modules']);

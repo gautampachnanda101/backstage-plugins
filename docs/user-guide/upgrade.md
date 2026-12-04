@@ -13,7 +13,7 @@
 3. **Note your current versions**, so you can go back:
 
    ```sh
-   yarn why @gautampachnanda101/plugin-decision-records-backend
+   yarn why @gpachnanda/plugin-decision-records-backend
    ```
 
 ## Upgrade
@@ -22,8 +22,8 @@ Upgrade every package you have installed to the same version. Pick the new versi
 page, then run this from the top folder of your app. Remove the names you do not use:
 
 ```sh
-yarn --cwd packages/backend up @gautampachnanda101/plugin-decision-records-backend@NEW_VERSION @gautampachnanda101/plugin-catalog-backend-module-decision-records@NEW_VERSION @gautampachnanda101/plugin-org-units-backend@NEW_VERSION
-yarn --cwd packages/app up @gautampachnanda101/plugin-decision-records@NEW_VERSION @gautampachnanda101/plugin-org-units@NEW_VERSION
+yarn --cwd packages/backend up @gpachnanda/plugin-decision-records-backend@NEW_VERSION @gpachnanda/plugin-catalog-backend-module-decision-records@NEW_VERSION @gpachnanda/plugin-org-units-backend@NEW_VERSION
+yarn --cwd packages/app up @gpachnanda/plugin-decision-records@NEW_VERSION @gpachnanda/plugin-org-units@NEW_VERSION
 ```
 
 Replace `NEW_VERSION` with the version, for example `0.1.0`. Then start Backstage and check the pages.

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAsync } from './useAsync';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
-import type { HostUsage } from '@gautampachnanda101/plugin-decision-records-common';
+import type { HostUsage } from '@gpachnanda/plugin-decision-records-common';
 import type { HealthPage } from '../api/types';
 import { entityPath } from './entityLink';
 import { DemoDataNotice } from './DemoDataNotice';

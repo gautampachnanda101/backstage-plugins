@@ -1,4 +1,4 @@
-# @gautampachnanda101/plugin-catalog-backend-module-decision-records
+# @gpachnanda/plugin-catalog-backend-module-decision-records
 
 Catalog module for the decision-records plugins. It discovers repositories, scans them incrementally
 for ADR and RFC markdown files, and emits `ADR` / `RFC` catalog entities with relations and org

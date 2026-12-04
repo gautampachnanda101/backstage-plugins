@@ -6,7 +6,7 @@ import type {
   RepoConfig,
   RepoScope,
   TemplateRegistry,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 
 /** @public */
 export interface OrgUnitSettings {

@@ -1,5 +1,5 @@
 import { InputError, NotFoundError } from '@backstage/errors';
-import type { OrgRule } from '@gautampachnanda101/plugin-decision-records-node';
+import type { OrgRule } from '@gpachnanda/plugin-decision-records-node';
 import type { Knex } from 'knex';
 import { randomUUID } from 'node:crypto';
 

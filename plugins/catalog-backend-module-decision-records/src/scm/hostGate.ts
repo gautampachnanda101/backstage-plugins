@@ -1,4 +1,4 @@
-import { LIMITS } from '@gautampachnanda101/plugin-decision-records-node';
+import { LIMITS } from '@gpachnanda/plugin-decision-records-node';
 import pLimit from 'p-limit';
 
 /** Thrown, without calling the host, while a host's circuit is open (SCM-ALL-5). @public */

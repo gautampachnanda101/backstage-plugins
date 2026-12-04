@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { checkDocs, declaredConfigKeys, slugify } from './check-docs.mjs';
 
 const packages = [
-  '@gautampachnanda101/plugin-decision-records',
-  '@gautampachnanda101/plugin-org-units',
+  '@gpachnanda/plugin-decision-records',
+  '@gpachnanda/plugin-org-units',
 ];
 const base = {
   packages,
@@ -12,7 +12,7 @@ const base = {
   files: new Map([
     [
       'README.md',
-      '# Title\n\nInstall `@gautampachnanda101/plugin-decision-records`.\n\nSee [guide](docs/user-guide/README.md#install-it).\n',
+      '# Title\n\nInstall `@gpachnanda/plugin-decision-records`.\n\nSee [guide](docs/user-guide/README.md#install-it).\n',
     ],
     ['docs/user-guide/README.md', '# Guide\n\n## Install it\n\ntext\n'],
     [
@@ -45,7 +45,7 @@ test('T-TST-DOC-2 an unknown package in a user-facing document fails', () => {
   const problems = run({}, [
     [
       'docs/user-guide/install.md',
-      '# I\n\n`yarn add @gautampachnanda101/plugin-nope`\n',
+      '# I\n\n`yarn add @gpachnanda/plugin-nope`\n',
     ],
   ]);
   assert.ok(problems.some(p => /plugin-nope/.test(p) && /install\.md/.test(p)));
@@ -53,9 +53,7 @@ test('T-TST-DOC-2 an unknown package in a user-facing document fails', () => {
 
 test('T-TST-DOC-2 a planned package in a spec document is not an error, but the old scope is', () => {
   assert.deepEqual(
-    run({}, [
-      ['docs/spec/x.md', '# S\n\n`@gautampachnanda101/plugin-future`\n'],
-    ]),
+    run({}, [['docs/spec/x.md', '# S\n\n`@gpachnanda/plugin-future`\n']]),
     [],
   );
   const problems = run({}, [

@@ -5,8 +5,8 @@ import { ScmIntegrations } from '@backstage/integration';
 import {
   RepoRef,
   identityHash,
-} from '@gautampachnanda101/plugin-decision-records-node';
-import { scmProviderContract } from '@gautampachnanda101/plugin-decision-records-node/testUtils';
+} from '@gpachnanda/plugin-decision-records-node';
+import { scmProviderContract } from '@gpachnanda/plugin-decision-records-node/testUtils';
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 import { GithubScmProvider, githubWebhookSecrets } from './GithubScmProvider';

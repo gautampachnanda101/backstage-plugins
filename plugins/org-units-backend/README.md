@@ -1,9 +1,9 @@
-# @gautampachnanda101/plugin-org-units-backend
+# @gpachnanda/plugin-org-units-backend
 
 Backend for the organisation tree: a REST API at `/api/org-units`, its own database, and the `orgUnits.manage` permission.
 
 ```ts
-backend.add(import('@gautampachnanda101/plugin-org-units-backend'));
+backend.add(import('@gpachnanda/plugin-org-units-backend'));
 ```
 
 ```yaml

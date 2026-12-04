@@ -16,7 +16,7 @@ const packages = readdirSync(join(root, 'plugins'))
 test('T-TST-REL-5 every package uses our scope and points at this repository', () => {
   assert.ok(packages.length >= 9);
   for (const { folder, json } of packages) {
-    assert.match(json.name, /^@gautampachnanda101\/plugin-/, folder);
+    assert.match(json.name, /^@gpachnanda\/plugin-/, folder);
     assert.equal(
       json.repository.url,
       'https://github.com/gautampachnanda101/backstage-plugins',
@@ -40,7 +40,7 @@ test('T-TST-REL-5 every package uses our scope and points at this repository', (
 test('T-TST-REL-5 pluginPackages list only our scope', () => {
   for (const { folder, json } of packages) {
     for (const name of json.backstage?.pluginPackages ?? []) {
-      assert.match(name, /^@gautampachnanda101\/plugin-/, folder);
+      assert.match(name, /^@gpachnanda\/plugin-/, folder);
     }
   }
 });

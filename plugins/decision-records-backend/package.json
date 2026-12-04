@@ -1,15 +1,15 @@
 {
-  "name": "@gautampachnanda101/plugin-decision-records-backend",
+  "name": "@gpachnanda/plugin-decision-records-backend",
   "version": "0.0.0",
   "description": "Backend for the decision-records plugin: org units, templates, lifecycles and health and adoption metrics",
   "backstage": {
     "role": "backend-plugin",
     "pluginId": "decision-records",
     "pluginPackages": [
-      "@gautampachnanda101/plugin-decision-records",
-      "@gautampachnanda101/plugin-decision-records-backend",
-      "@gautampachnanda101/plugin-decision-records-common",
-      "@gautampachnanda101/plugin-decision-records-node"
+      "@gpachnanda/plugin-decision-records",
+      "@gpachnanda/plugin-decision-records-backend",
+      "@gpachnanda/plugin-decision-records-common",
+      "@gpachnanda/plugin-decision-records-node"
     ]
   },
   "publishConfig": {
@@ -56,8 +56,8 @@
     "@backstage/plugin-events-node": "^0.5.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@backstage/plugin-permission-node": "^0.11.0",
-    "@gautampachnanda101/plugin-decision-records-common": "workspace:^",
-    "@gautampachnanda101/plugin-decision-records-node": "workspace:^",
+    "@gpachnanda/plugin-decision-records-common": "workspace:^",
+    "@gpachnanda/plugin-decision-records-node": "workspace:^",
     "express": "^4.21.0",
     "express-promise-router": "^4.1.1",
     "knex": "^3.1.0",
@@ -66,7 +66,7 @@
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",
     "@backstage/cli": "^0.36.8",
-    "@gautampachnanda101/plugin-org-units-backend": "workspace:^",
+    "@gpachnanda/plugin-org-units-backend": "workspace:^",
     "@types/express": "^4.17.21",
     "@types/supertest": "^6.0.2",
     "supertest": "^7.0.0"

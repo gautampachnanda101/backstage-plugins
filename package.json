@@ -22,7 +22,7 @@
     "lint:all": "backstage-cli repo lint",
     "prettier:check": "prettier --check .",
     "prettier:fix": "prettier --write .",
-    "new": "backstage-cli new --scope @gautampachnanda101",
+    "new": "backstage-cli new --scope @gpachnanda",
     "build:api-reports": "yarn build:api-reports:only --tsc",
     "build:api-reports:only": "backstage-repo-tools api-reports -o ae-wrong-input-file-type,ae-undocumented --validate-release-tags",
     "build:knip-reports": "backstage-repo-tools knip-reports",
@@ -67,6 +67,11 @@
     "prettier": "^2.3.2",
     "typescript": "~5.8.0",
     "yaml": "^2.0.0"
+  },
+  "dependenciesMeta": {
+    "better-sqlite3": {
+      "built": true
+    }
   },
   "resolutions": {
     "@types/react": "^18",

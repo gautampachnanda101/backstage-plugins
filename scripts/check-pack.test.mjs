@@ -4,7 +4,7 @@ import { checkPackage } from './check-pack.mjs';
 
 const good = {
   manifest: {
-    name: '@gautampachnanda101/plugin-x',
+    name: '@gpachnanda/plugin-x',
     version: '0.0.1',
     main: 'dist/index.cjs.js',
     types: 'dist/index.d.ts',

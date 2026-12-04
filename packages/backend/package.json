@@ -41,12 +41,12 @@
     "@backstage/plugin-search-backend-module-catalog": "^0.3.21",
     "@backstage/plugin-search-backend-module-techdocs": "^0.4.20",
     "@backstage/plugin-techdocs-backend": "^2.4.3",
-    "@gautampachnanda101/plugin-catalog-backend-module-decision-records": "workspace:^",
-    "@gautampachnanda101/plugin-decision-records-backend": "workspace:^",
-    "@gautampachnanda101/plugin-decision-records-common": "workspace:^",
-    "@gautampachnanda101/plugin-decision-records-node": "workspace:^",
-    "@gautampachnanda101/plugin-org-units-backend": "workspace:^",
-    "@gautampachnanda101/plugin-tech-insights-backend-module-decision-records": "workspace:^",
+    "@gpachnanda/plugin-catalog-backend-module-decision-records": "workspace:^",
+    "@gpachnanda/plugin-decision-records-backend": "workspace:^",
+    "@gpachnanda/plugin-decision-records-common": "workspace:^",
+    "@gpachnanda/plugin-decision-records-node": "workspace:^",
+    "@gpachnanda/plugin-org-units-backend": "workspace:^",
+    "@gpachnanda/plugin-tech-insights-backend-module-decision-records": "workspace:^",
     "better-sqlite3": "12.11.1"
   },
   "devDependencies": {

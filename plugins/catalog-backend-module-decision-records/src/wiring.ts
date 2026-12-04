@@ -15,13 +15,13 @@ import {
   HostUsage,
   LifecycleRegistry,
   TemplateRegistry,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import {
   OrgRule,
   OrgUnit,
   RepoRef,
   ScmProvider,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 import { readModuleConfig } from './config';
 import { LocalRepoFiles, UrlReaderRepoFiles, routeRepoFiles } from './files';
 import { LocalScmProvider } from './local';

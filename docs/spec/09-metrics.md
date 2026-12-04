@@ -1,7 +1,7 @@
 ---
 id: SPEC-09
 title: Health and adoption metrics
-package: '@gautampachnanda101/plugin-decision-records-backend (src/metrics)'
+package: '@gpachnanda/plugin-decision-records-backend (src/metrics)'
 depends_on: [SPEC-01, SPEC-02, SPEC-04]
 adrs: [ADR009, ADR011, ADR018]
 milestone: M6
@@ -135,7 +135,7 @@ decisionRecords:
 
 ## Tech Insights facts (optional module)
 
-The package `@gautampachnanda101/plugin-tech-insights-backend-module-decision-records` adds one Tech Insights fact retriever, `decisionRecordsFactRetriever`, so that organisations can build scorecards and checks on decisions. The core plugins do not depend on it (ADR019).
+The package `@gpachnanda/plugin-tech-insights-backend-module-decision-records` adds one Tech Insights fact retriever, `decisionRecordsFactRetriever`, so that organisations can build scorecards and checks on decisions. The core plugins do not depend on it (ADR019).
 
 ### Rules
 

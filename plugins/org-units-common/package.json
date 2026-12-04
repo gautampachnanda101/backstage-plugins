@@ -1,14 +1,14 @@
 {
-  "name": "@gautampachnanda101/plugin-org-units-common",
+  "name": "@gpachnanda/plugin-org-units-common",
   "version": "0.0.0",
   "description": "Shared types, permissions and validation for the org-units plugins",
   "backstage": {
     "role": "common-library",
     "pluginId": "org-units",
     "pluginPackages": [
-      "@gautampachnanda101/plugin-org-units",
-      "@gautampachnanda101/plugin-org-units-backend",
-      "@gautampachnanda101/plugin-org-units-common"
+      "@gpachnanda/plugin-org-units",
+      "@gpachnanda/plugin-org-units-backend",
+      "@gpachnanda/plugin-org-units-common"
     ]
   },
   "publishConfig": {

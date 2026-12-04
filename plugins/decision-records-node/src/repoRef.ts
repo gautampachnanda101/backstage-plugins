@@ -1,5 +1,5 @@
 import type { ScmIntegrationRegistry } from '@backstage/integration';
-import { slug } from '@gautampachnanda101/plugin-decision-records-common';
+import { slug } from '@gpachnanda/plugin-decision-records-common';
 
 /** @public */
 export type ScmType =

@@ -2,7 +2,7 @@ import {
   coreServices,
   createBackendModule,
 } from '@backstage/backend-plugin-api';
-import { decisionAuthoringScmExtensionPoint } from '@gautampachnanda101/plugin-decision-records-node';
+import { decisionAuthoringScmExtensionPoint } from '@gpachnanda/plugin-decision-records-node';
 import { createAuthoringProviders } from './authoring';
 
 /**

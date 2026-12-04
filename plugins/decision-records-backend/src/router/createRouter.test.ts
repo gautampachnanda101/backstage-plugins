@@ -8,7 +8,7 @@ import {
   FindingCatalogue,
   LifecycleRegistry,
   TemplateRegistry,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import express from 'express';
 import request from 'supertest';
 import { computeMetrics } from '../metrics/computeMetrics';

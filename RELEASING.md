@@ -1,11 +1,11 @@
 # Releasing
 
-Packages are published to npmjs.com under `@gautampachnanda101` from this repository (ADR025). You normally do not
+Packages are published to npmjs.com under `@gpachnanda` from this repository (ADR025). You normally do not
 publish by hand: merging to `main` does it through the release workflow.
 
 ## One-time setup
 
-1. Own the npm scope `@gautampachnanda101` (your npm user name or an organisation with that name).
+1. Own the npm scope `@gpachnanda`. It is your npm user name, so nothing needs creating.
 2. Publish the first version of each package by hand, logged in to npm: `yarn build:all`, then for each package
    `yarn workspace <name> pack --out <file>` and `npm publish <file> --access public`.
 3. For each of the nine packages, on npmjs.com open Settings, Trusted Publisher, and add GitHub Actions with this

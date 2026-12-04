@@ -10,7 +10,7 @@ description: Overall design of the decision-records plugin suite. Individual dec
 
 ## Context
 
-Teams record architecture decisions (ADRs) and proposals (RFCs) in scattered repos, with different templates and no org-wide view. This project is an **open-source Backstage plugin suite**, published to npm from this repository under the `@gautampachnanda101` scope (ADR025). It:
+Teams record architecture decisions (ADRs) and proposals (RFCs) in scattered repos, with different templates and no org-wide view. This project is an **open-source Backstage plugin suite**, published to npm from this repository under the `@gpachnanda` scope (ADR025). It:
 
 - makes **ADR** and **RFC** first-class catalog kinds, related to Components, Systems, Domains, APIs, Groups and to each other;
 - supports every template on adr.github.io/adr-templates, plus custom templates;
@@ -33,8 +33,8 @@ This repository follows the community-plugins layout (changesets, API reports, a
 - Workspace layout as produced by `yarn create-workspace`:
   - root `package.json` named `@internal/decision-records`, `private`
   - root files: `backstage.json`, `bcp.json`, `app-config.yaml`, `.changeset/`, `plugins/`, `packages/` (dev app)
-  - root scripts: `new` = `backstage-cli new --scope @gautampachnanda101`, `build:api-reports`, `build:knip-reports`, `dev`, `lint`, `test`, `fix`
-- Package names follow the `@gautampachnanda101/plugin-decision-records*` pattern (naming per ADR-011).
+  - root scripts: `new` = `backstage-cli new --scope @gpachnanda`, `build:api-reports`, `build:knip-reports`, `dev`, `lint`, `test`, `fix`
+- Package names follow the `@gpachnanda/plugin-decision-records*` pattern (naming per ADR-011).
 - Apache-2.0 license; yarn; prettier; each plugin has its own README.
 - Each plugin has a `dev/index.ts` standalone runner. The workspace `yarn dev` runs the full app.
 - Clean API reports with **no warnings** (`yarn build:api-reports`), and knip reports.
@@ -61,7 +61,7 @@ decision-records/                       (this repo root)
   docs/                                 # config reference, migration-from-plugin-adr, proposal draft
 ```
 
-Each plugin is published as `@gautampachnanda101/plugin-<dir>`. Backend modules use the `-backend-module-` naming.
+Each plugin is published as `@gpachnanda/plugin-<dir>`. Backend modules use the `-backend-module-` naming.
 
 ## 1. Domain model (`decision-records-common`)
 

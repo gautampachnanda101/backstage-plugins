@@ -212,7 +212,7 @@ test('T-TST-IMG-9 the Tech Insights guide page has steps that install and switch
   for (const pkg of [
     '@backstage-community/plugin-tech-insights-backend',
     '@backstage-community/plugin-tech-insights-backend-module-jsonfc',
-    '@gautampachnanda101/plugin-tech-insights-backend-module-decision-records',
+    '@gpachnanda/plugin-tech-insights-backend-module-decision-records',
     '@backstage-community/plugin-tech-insights',
   ])
     assert.match(shell, new RegExp(`${pkg}(@|\\s|$)`));

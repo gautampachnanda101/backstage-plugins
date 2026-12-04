@@ -8,12 +8,12 @@ import type {
   DecisionRecordEntity,
   RecordWarning,
   RepoConfig,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import {
   RepoRef,
   repoKey,
   repoSlug,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 import type { ScanOutcome, ScannedRecord } from '../scan/scanRepo';
 
 /** A repository found by discovery, with the config the app-config gave it, if any. @public */

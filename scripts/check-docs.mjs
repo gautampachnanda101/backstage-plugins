@@ -10,7 +10,7 @@ import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
-const OWN_SCOPE = '@gautampachnanda101/';
+const OWN_SCOPE = '@gpachnanda/';
 const OWN_REPO = 'gautampachnanda101/backstage-plugins';
 const CONFIG_ROOTS = ['decisionRecords', 'orgUnits'];
 const CONFIGURE = 'docs/user-guide/configure.md';
@@ -99,7 +99,7 @@ export function checkDocs({ files, packages, declaredKeys, exists }) {
 
   for (const [path, content] of files) {
     if (userFacing(path)) {
-      for (const m of content.matchAll(/@gautampachnanda101\/[a-z0-9-]+/g)) {
+      for (const m of content.matchAll(/@gpachnanda\/[a-z0-9-]+/g)) {
         if (!known.has(m[0]))
           problems.push(
             `${path}: names ${m[0]}, which is not a package of this repository`,

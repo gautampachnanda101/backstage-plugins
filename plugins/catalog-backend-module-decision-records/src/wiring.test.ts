@@ -4,7 +4,7 @@ import { setupServer } from 'msw/node';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { ScmProvider } from '@gautampachnanda101/plugin-decision-records-node';
+import { ScmProvider } from '@gpachnanda/plugin-decision-records-node';
 import { createDecisionRecordsCatalog, WiringDeps } from './wiring';
 
 const server = setupServer();

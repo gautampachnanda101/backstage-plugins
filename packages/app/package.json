@@ -46,8 +46,8 @@
     "@backstage/plugin-user-settings": "^0.9.9",
     "@backstage/theme": "^0.7.4",
     "@backstage/ui": "^0.20.0",
-    "@gautampachnanda101/plugin-decision-records": "workspace:^",
-    "@gautampachnanda101/plugin-org-units": "workspace:^",
+    "@gpachnanda/plugin-decision-records": "workspace:^",
+    "@gpachnanda/plugin-org-units": "workspace:^",
     "react": "^18",
     "react-dom": "^18",
     "react-router-dom": "^6"

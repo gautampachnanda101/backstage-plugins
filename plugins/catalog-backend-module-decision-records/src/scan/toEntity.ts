@@ -13,13 +13,13 @@ import {
   ParsedRecord,
   RecordActivity,
   RecordWarning,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import {
   RepoRef,
   ResolvedSettings,
   fileUrl,
   repoKey,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 
 const MAX_TAGS = 30;
 const MAX_DESCRIPTION = 300;

@@ -1,5 +1,5 @@
 import { EntityProviderConnection } from '@backstage/plugin-catalog-node';
-import { OrgUnit } from '@gautampachnanda101/plugin-decision-records-node';
+import { OrgUnit } from '@gpachnanda/plugin-decision-records-node';
 import {
   ConfigOrgDirectory,
   HttpOrgDirectory,

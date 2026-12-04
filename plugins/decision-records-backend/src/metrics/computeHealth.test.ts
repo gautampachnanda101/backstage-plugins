@@ -1,7 +1,7 @@
 import type {
   DecisionRecordEntity,
   DecisionRecordSpec,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import {
   DEFAULT_WEIGHTS,
   computeHealth,

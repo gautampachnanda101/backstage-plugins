@@ -12,12 +12,12 @@ import {
   RulesConfig,
   rulesConfigSchema,
   templateSchema,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import type {
   AppDefaults,
   DiscoveryTarget,
   OrgRule,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 
 const NAME = /^[a-z0-9]([-a-z0-9_.]*[a-z0-9])?$/i;
 const kinds = z

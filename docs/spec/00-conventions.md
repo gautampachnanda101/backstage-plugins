@@ -70,7 +70,7 @@ req_prefix: CNV
 
 ## 4. Packages
 
-| Folder under `plugins/`                            | npm name (`@gautampachnanda101/…`)                        | `backstage.role`                           |
+| Folder under `plugins/`                            | npm name (`@gpachnanda/…`)                                | `backstage.role`                           |
 | -------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------ |
 | `decision-records-common`                          | `plugin-decision-records-common`                          | `common-library`                           |
 | `decision-records-node`                            | `plugin-decision-records-node`                            | `node-library`                             |
@@ -92,7 +92,7 @@ The dev app lives in `packages/app` (new frontend system) and `packages/backend`
 - **CNV-PKG-2** MUST set `repository.url` to this repository, `repository.directory: "plugins/<folder>"`, `homepage` and `bugs` to this repository, and `publishConfig.access: public`.
 - **CNV-PKG-3** MUST respect the dependency direction `common ← node ← {catalog-module, backend, confluence-module, search-module}` and `common ← frontend`.
 - **CNV-PKG-4** MUST NOT import a node or backend package from the frontend.
-- **CNV-PKG-5** MUST name every package `@gautampachnanda101/<name>` (ADR025). The scopes `@backstage-community` and `@backstage` MUST NOT be used for our packages.
+- **CNV-PKG-5** MUST name every package `@gpachnanda/<name>` (ADR025). The scopes `@backstage-community` and `@backstage` MUST NOT be used for our packages.
 
 ## 4b. Releasing (ADR025)
 

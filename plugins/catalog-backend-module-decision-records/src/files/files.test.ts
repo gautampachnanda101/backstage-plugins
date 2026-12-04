@@ -1,7 +1,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { RepoRef } from '@gautampachnanda101/plugin-decision-records-node';
+import { RepoRef } from '@gpachnanda/plugin-decision-records-node';
 import { LocalRepoFiles } from './LocalRepoFiles';
 import { UrlReaderRepoFiles } from './UrlReaderRepoFiles';
 

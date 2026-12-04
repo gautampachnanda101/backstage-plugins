@@ -1,6 +1,6 @@
 import { createSign } from 'crypto';
 import { NotAllowedError } from '@backstage/errors';
-import type { RepoRef } from '@gautampachnanda101/plugin-decision-records-node';
+import type { RepoRef } from '@gpachnanda/plugin-decision-records-node';
 
 /**
  * Signs the GitHub App's JWT (RS256). The key can live somewhere that never hands it out, such as Vault Transit,

@@ -3,7 +3,7 @@ import { resolve } from 'path';
 import type { Config } from '@backstage/config';
 import { InputError } from '@backstage/errors';
 import { ScmIntegrations } from '@backstage/integration';
-import type { ScmProvider } from '@gautampachnanda101/plugin-decision-records-node';
+import type { ScmProvider } from '@gpachnanda/plugin-decision-records-node';
 import { readModuleConfig } from './config';
 import { LocalScmProvider } from './local';
 import {

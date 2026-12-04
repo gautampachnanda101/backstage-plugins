@@ -3,7 +3,7 @@ import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import {
   ScmProvider,
   decisionAuthoringScmExtensionPoint,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 import feature, { decisionRecordsFeatures } from './index';
 import { loadDecisionRecordsFeatures } from './feature';
 import { catalogModuleDecisionRecords } from './module';

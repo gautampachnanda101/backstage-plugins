@@ -1,15 +1,15 @@
 {
-  "name": "@gautampachnanda101/plugin-decision-records-common",
+  "name": "@gpachnanda/plugin-decision-records-common",
   "version": "0.0.0",
   "description": "Common types, lifecycles, templates and parser for the decision-records plugins",
   "backstage": {
     "role": "common-library",
     "pluginId": "decision-records",
     "pluginPackages": [
-      "@gautampachnanda101/plugin-decision-records",
-      "@gautampachnanda101/plugin-decision-records-backend",
-      "@gautampachnanda101/plugin-decision-records-common",
-      "@gautampachnanda101/plugin-decision-records-node"
+      "@gpachnanda/plugin-decision-records",
+      "@gpachnanda/plugin-decision-records-backend",
+      "@gpachnanda/plugin-decision-records-common",
+      "@gpachnanda/plugin-decision-records-node"
     ]
   },
   "publishConfig": {

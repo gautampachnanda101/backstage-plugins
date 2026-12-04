@@ -2,7 +2,7 @@ import { createExtensionPoint } from '@backstage/backend-plugin-api';
 import type {
   Lifecycle,
   TemplateDefinition,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import type { DecisionRecordPublisher } from './publish/types';
 import type { DiagramRenderer } from './render/types';
 import type { ScmProvider } from './scm/types';

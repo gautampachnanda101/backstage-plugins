@@ -1,5 +1,5 @@
 {
-  "name": "@gautampachnanda101/plugin-tech-insights-backend-module-decision-records",
+  "name": "@gpachnanda/plugin-tech-insights-backend-module-decision-records",
   "version": "0.0.0",
   "description": "Optional Tech Insights module that turns the git activity and quality of each ADR and RFC into facts that checks and scorecards can use",
   "backstage": {
@@ -7,12 +7,12 @@
     "pluginId": "tech-insights",
     "pluginPackage": "@backstage-community/plugin-tech-insights-backend",
     "pluginPackages": [
-      "@gautampachnanda101/plugin-decision-records",
-      "@gautampachnanda101/plugin-decision-records-backend",
-      "@gautampachnanda101/plugin-decision-records-common",
-      "@gautampachnanda101/plugin-decision-records-node",
-      "@gautampachnanda101/plugin-catalog-backend-module-decision-records",
-      "@gautampachnanda101/plugin-tech-insights-backend-module-decision-records"
+      "@gpachnanda/plugin-decision-records",
+      "@gpachnanda/plugin-decision-records-backend",
+      "@gpachnanda/plugin-decision-records-common",
+      "@gpachnanda/plugin-decision-records-node",
+      "@gpachnanda/plugin-catalog-backend-module-decision-records",
+      "@gpachnanda/plugin-tech-insights-backend-module-decision-records"
     ]
   },
   "publishConfig": {
@@ -48,7 +48,7 @@
     "@backstage/backend-plugin-api": "^1.12.0",
     "@backstage/catalog-client": "^1.16.4",
     "@backstage/catalog-model": "^1.10.3",
-    "@gautampachnanda101/plugin-decision-records-common": "workspace:^"
+    "@gpachnanda/plugin-decision-records-common": "workspace:^"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",

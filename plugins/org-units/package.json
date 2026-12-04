@@ -1,14 +1,14 @@
 {
-  "name": "@gautampachnanda101/plugin-org-units",
+  "name": "@gpachnanda/plugin-org-units",
   "version": "0.0.0",
   "description": "Frontend for the org-units plugin: the organisation tree as a page with its own sidebar entry",
   "backstage": {
     "role": "frontend-plugin",
     "pluginId": "org-units",
     "pluginPackages": [
-      "@gautampachnanda101/plugin-org-units",
-      "@gautampachnanda101/plugin-org-units-backend",
-      "@gautampachnanda101/plugin-org-units-common"
+      "@gpachnanda/plugin-org-units",
+      "@gpachnanda/plugin-org-units-backend",
+      "@gpachnanda/plugin-org-units-common"
     ]
   },
   "publishConfig": {
@@ -67,6 +67,6 @@
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@backstage/plugin-permission-react": "^0.5.7",
-    "@gautampachnanda101/plugin-org-units-common": "workspace:^"
+    "@gpachnanda/plugin-org-units-common": "workspace:^"
   }
 }

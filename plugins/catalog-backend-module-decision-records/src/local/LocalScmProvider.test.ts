@@ -9,8 +9,8 @@ import {
 } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { RepoRef } from '@gautampachnanda101/plugin-decision-records-node';
-import { scmProviderContract } from '@gautampachnanda101/plugin-decision-records-node/testUtils';
+import { RepoRef } from '@gpachnanda/plugin-decision-records-node';
+import { scmProviderContract } from '@gpachnanda/plugin-decision-records-node/testUtils';
 import { LocalScmProvider } from './LocalScmProvider';
 
 const repo: RepoRef = {

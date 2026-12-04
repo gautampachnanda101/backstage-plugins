@@ -26,17 +26,17 @@ from git.
 
 You do not need every package. The first three are the core.
 
-| Package                                                                    | What it does                                                | Needed?        |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------- |
-| `@gautampachnanda101/plugin-decision-records`                              | The pages and widgets you see                               | Yes            |
-| `@gautampachnanda101/plugin-decision-records-backend`                      | Works out the numbers and serves the records                | Yes            |
-| `@gautampachnanda101/plugin-catalog-backend-module-decision-records`       | Finds records in git and adds them to the Backstage catalog | Yes            |
-| `@gautampachnanda101/plugin-org-units`                                     | The page where you see and edit the organisation tree       | Optional       |
-| `@gautampachnanda101/plugin-org-units-backend`                             | Stores the tree and serves it to other plugins              | With the above |
-| `@gautampachnanda101/plugin-tech-insights-backend-module-decision-records` | Gives Tech Insights facts about records, for scorecards     | Optional       |
-| `@gautampachnanda101/plugin-decision-records-common`                       | Shared code. Installed for you                              | Automatic      |
-| `@gautampachnanda101/plugin-decision-records-node`                         | Shared backend code. Installed for you                      | Automatic      |
-| `@gautampachnanda101/plugin-org-units-common`                              | Shared code for the tree. Installed for you                 | Automatic      |
+| Package                                                            | What it does                                                | Needed?        |
+| ------------------------------------------------------------------ | ----------------------------------------------------------- | -------------- |
+| `@gpachnanda/plugin-decision-records`                              | The pages and widgets you see                               | Yes            |
+| `@gpachnanda/plugin-decision-records-backend`                      | Works out the numbers and serves the records                | Yes            |
+| `@gpachnanda/plugin-catalog-backend-module-decision-records`       | Finds records in git and adds them to the Backstage catalog | Yes            |
+| `@gpachnanda/plugin-org-units`                                     | The page where you see and edit the organisation tree       | Optional       |
+| `@gpachnanda/plugin-org-units-backend`                             | Stores the tree and serves it to other plugins              | With the above |
+| `@gpachnanda/plugin-tech-insights-backend-module-decision-records` | Gives Tech Insights facts about records, for scorecards     | Optional       |
+| `@gpachnanda/plugin-decision-records-common`                       | Shared code. Installed for you                              | Automatic      |
+| `@gpachnanda/plugin-decision-records-node`                         | Shared backend code. Installed for you                      | Automatic      |
+| `@gpachnanda/plugin-org-units-common`                              | Shared code for the tree. Installed for you                 | Automatic      |
 
 ## Where to start
 

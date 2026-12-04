@@ -6,7 +6,7 @@ import type {
 import type {
   OrgDirectory,
   OrgUnit,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 
 const LOCATION_KEY = 'decision-records:orgs';
 

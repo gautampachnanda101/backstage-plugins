@@ -21,13 +21,13 @@ The commands below run from the top folder of your Backstage app, the one that h
 Add the three core packages to the backend, which is the part of Backstage that runs on the server:
 
 ```sh consumer-step
-yarn --cwd packages/backend add @gautampachnanda101/plugin-catalog-backend-module-decision-records @gautampachnanda101/plugin-decision-records-backend @gautampachnanda101/plugin-org-units-backend
+yarn --cwd packages/backend add @gpachnanda/plugin-catalog-backend-module-decision-records @gpachnanda/plugin-decision-records-backend @gpachnanda/plugin-org-units-backend
 ```
 
 Then add the two pages to the app, which is the part you see in the browser:
 
 ```sh consumer-step
-yarn --cwd packages/app add @gautampachnanda101/plugin-decision-records @gautampachnanda101/plugin-org-units
+yarn --cwd packages/app add @gpachnanda/plugin-decision-records @gpachnanda/plugin-org-units
 ```
 
 ## Step 2. Switch them on in the backend
@@ -36,11 +36,11 @@ Open `packages/backend/src/index.ts`. Just above the last line, `backend.start()
 
 ```ts consumer-edit file="packages/backend/src/index.ts" before="backend.start();"
 // Decision records: the organisation tree, the catalog module that finds records, and the backend
-backend.add(import('@gautampachnanda101/plugin-org-units-backend'));
+backend.add(import('@gpachnanda/plugin-org-units-backend'));
 backend.add(
-  import('@gautampachnanda101/plugin-catalog-backend-module-decision-records'),
+  import('@gpachnanda/plugin-catalog-backend-module-decision-records'),
 );
-backend.add(import('@gautampachnanda101/plugin-decision-records-backend'));
+backend.add(import('@gpachnanda/plugin-decision-records-backend'));
 ```
 
 The frontend needs no code. Backstage finds installed plugins by itself once you set `app.packages` to `all`

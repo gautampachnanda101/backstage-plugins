@@ -1,7 +1,7 @@
 ---
 id: SPEC-07
 title: Search (collator and frontend search extensions)
-package: '@gautampachnanda101/plugin-search-backend-module-decision-records'
+package: '@gpachnanda/plugin-search-backend-module-decision-records'
 depends_on: [SPEC-01, SPEC-04]
 adrs: [ADR003, ADR014, ADR016, ADR018]
 milestone: M8
@@ -16,12 +16,12 @@ req_prefix: SRCH
 
 ## At a glance
 
-|          |                                                                                                                  |
-| -------- | ---------------------------------------------------------------------------------------------------------------- |
-| Package  | `@gautampachnanda101/plugin-search-backend-module-decision-records` (`backend-plugin-module`, pluginId `search`) |
-| Owns     | `DecisionRecordCollatorFactory`, the `DecisionRecordDocument` type                                               |
-| Used by  | The Backstage search backend (Lunr, PostgreSQL or Elasticsearch engines)                                         |
-| Must not | Index records the requesting user cannot read (permission-filtered results), or index comment bodies             |
+|          |                                                                                                          |
+| -------- | -------------------------------------------------------------------------------------------------------- |
+| Package  | `@gpachnanda/plugin-search-backend-module-decision-records` (`backend-plugin-module`, pluginId `search`) |
+| Owns     | `DecisionRecordCollatorFactory`, the `DecisionRecordDocument` type                                       |
+| Used by  | The Backstage search backend (Lunr, PostgreSQL or Elasticsearch engines)                                 |
+| Must not | Index records the requesting user cannot read (permission-filtered results), or index comment bodies     |
 
 ## 1. Document
 

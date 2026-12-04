@@ -42,6 +42,7 @@ jobs:
         if: steps.plan.outputs.publish == 'true'
         run: |
           node .yarn/releases/yarn-4.19.0.cjs install --immutable
+          node .yarn/releases/yarn-4.19.0.cjs tsc
           node .yarn/releases/yarn-4.19.0.cjs build:all
       - name: Pack, inspect and publish each package
         if: steps.plan.outputs.publish == 'true'

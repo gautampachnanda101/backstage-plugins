@@ -3,7 +3,7 @@ import { usePermission } from '@backstage/plugin-permission-react';
 import {
   OrgUnitView,
   orgUnitManagePermission,
-} from '@gautampachnanda101/plugin-org-units-common';
+} from '@gpachnanda/plugin-org-units-common';
 import { FormEvent, ReactNode, useState } from 'react';
 import { useAsyncRetry } from './useAsync';
 import { orgUnitsApiRef } from '../api/OrgUnitsClient';

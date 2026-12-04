@@ -7,13 +7,13 @@ import {
   formatFileName,
   renderSkeleton,
   slug,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import {
   OpenPullRequestResult,
   RepoRef,
   ScmProvider,
   repoKey,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 
 /** What the wizard sends to propose a record (BE-AUTH). */
 export interface AuthoringRequest {

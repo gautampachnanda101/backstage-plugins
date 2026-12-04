@@ -9,7 +9,7 @@ uplinks:
   npmjs:
     url: https://registry.npmjs.org/
 packages:
-  '@gautampachnanda101/*':
+  '@gpachnanda/*':
     access: $all
     publish: $authenticated
     # never look for our own packages on npmjs.com: the test must use the ones it just built

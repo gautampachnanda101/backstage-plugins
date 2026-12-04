@@ -2,8 +2,8 @@ import type { Entity } from '@backstage/catalog-model';
 import {
   DecisionRecordEntity,
   isDecisionRecordEntity,
-} from '@gautampachnanda101/plugin-decision-records-common';
-import type { OrgUnit } from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-common';
+import type { OrgUnit } from '@gpachnanda/plugin-decision-records-node';
 import {
   Metrics,
   MetricComponent,

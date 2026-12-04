@@ -14,7 +14,7 @@ import {
   orgUnitCreateSchema,
   orgUnitManagePermission,
   orgUnitPatchSchema,
-} from '@gautampachnanda101/plugin-org-units-common';
+} from '@gpachnanda/plugin-org-units-common';
 import express from 'express';
 import Router from 'express-promise-router';
 import type { ZodTypeAny, z } from 'zod';

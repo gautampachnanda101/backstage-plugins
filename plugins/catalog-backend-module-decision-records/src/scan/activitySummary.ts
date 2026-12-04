@@ -1,11 +1,11 @@
 import type {
   PullRequestSummary,
   RecordActivity,
-} from '@gautampachnanda101/plugin-decision-records-common';
+} from '@gpachnanda/plugin-decision-records-common';
 import type {
   PullRequestActivity,
   RepoActivity,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 
 const MAX_PRS = 20;
 

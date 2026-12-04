@@ -1,4 +1,4 @@
-import type { HostUsage } from '@gautampachnanda101/plugin-decision-records-common';
+import type { HostUsage } from '@gpachnanda/plugin-decision-records-common';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import {
@@ -22,7 +22,7 @@ import {
   assertValidPullRequest,
   identityHash,
   redactError,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 import { Octokit } from '@octokit/rest';
 import { z } from 'zod';
 import { GithubAppAuthor } from './appAuth';

@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { FindingCatalogue } from '@gautampachnanda101/plugin-decision-records-common';
+import { FindingCatalogue } from '@gpachnanda/plugin-decision-records-common';
 import {
   DecisionRecordsApi,
   decisionRecordsApiRef,

@@ -24,7 +24,7 @@ protection off for your whole project.
 ## The Decisions page is not in the sidebar
 
 - Check that `app.packages` is set to `all` in your settings.
-- Check that `@gautampachnanda101/plugin-decision-records` is in `packages/app/package.json`, and that you ran
+- Check that `@gpachnanda/plugin-decision-records` is in `packages/app/package.json`, and that you ran
   `yarn install` after adding it.
 - Restart `yarn start`. The browser may need a full reload.
 

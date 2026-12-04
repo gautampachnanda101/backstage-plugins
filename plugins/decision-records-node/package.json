@@ -1,15 +1,15 @@
 {
-  "name": "@gautampachnanda101/plugin-decision-records-node",
+  "name": "@gpachnanda/plugin-decision-records-node",
   "version": "0.0.0",
   "description": "Backend shared library for the decision-records plugins: provider interfaces, settings resolution and extension points",
   "backstage": {
     "role": "node-library",
     "pluginId": "decision-records",
     "pluginPackages": [
-      "@gautampachnanda101/plugin-decision-records",
-      "@gautampachnanda101/plugin-decision-records-backend",
-      "@gautampachnanda101/plugin-decision-records-common",
-      "@gautampachnanda101/plugin-decision-records-node"
+      "@gpachnanda/plugin-decision-records",
+      "@gpachnanda/plugin-decision-records-backend",
+      "@gpachnanda/plugin-decision-records-common",
+      "@gpachnanda/plugin-decision-records-node"
     ]
   },
   "publishConfig": {
@@ -42,7 +42,7 @@
     "@backstage/backend-plugin-api": "^1.12.0",
     "@backstage/errors": "^1.4.0",
     "@backstage/integration": "^2.3.0",
-    "@gautampachnanda101/plugin-decision-records-common": "workspace:^",
+    "@gpachnanda/plugin-decision-records-common": "workspace:^",
     "minimatch": "^9.0.0"
   },
   "devDependencies": {

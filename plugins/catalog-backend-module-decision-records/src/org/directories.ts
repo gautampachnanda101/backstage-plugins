@@ -2,7 +2,7 @@ import type {
   OrgDirectory,
   OrgRule,
   OrgUnit,
-} from '@gautampachnanda101/plugin-decision-records-node';
+} from '@gpachnanda/plugin-decision-records-node';
 
 /** Repo-mapping rules declared in app-config (`decisionRecords.orgRules`). The units come from the org-units plugin. @public */
 export class ConfigOrgDirectory implements OrgDirectory {

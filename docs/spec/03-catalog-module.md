@@ -1,7 +1,7 @@
 ---
 id: SPEC-03
 title: Catalog module (discovery, scanning, entities, relations, orgs)
-package: '@gautampachnanda101/plugin-catalog-backend-module-decision-records'
+package: '@gpachnanda/plugin-catalog-backend-module-decision-records'
 depends_on: [SPEC-01, SPEC-02, SPEC-05]
 adrs: [ADR003, ADR005, ADR006, ADR013, ADR018]
 milestone: M3
@@ -16,12 +16,12 @@ req_prefix: CAT
 
 ## At a glance
 
-|          |                                                                                                                    |
-| -------- | ------------------------------------------------------------------------------------------------------------------ |
-| Package  | `@gautampachnanda101/plugin-catalog-backend-module-decision-records` (`backend-plugin-module`, pluginId `catalog`) |
-| Owns     | `DecisionRecordEntityProvider`, `DecisionRecordProcessor`, `OrgEntityProvider`, the four SCM providers (SPEC-05)   |
-| Used by  | The Backstage catalog backend                                                                                      |
-| Must not | Fail entity ingestion because of a broken link or unknown status, or call SCM APIs except through `ScmProvider`    |
+|          |                                                                                                                  |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| Package  | `@gpachnanda/plugin-catalog-backend-module-decision-records` (`backend-plugin-module`, pluginId `catalog`)       |
+| Owns     | `DecisionRecordEntityProvider`, `DecisionRecordProcessor`, `OrgEntityProvider`, the four SCM providers (SPEC-05) |
+| Used by  | The Backstage catalog backend                                                                                    |
+| Must not | Fail entity ingestion because of a broken link or unknown status, or call SCM APIs except through `ScmProvider`  |
 
 ```text
 src/

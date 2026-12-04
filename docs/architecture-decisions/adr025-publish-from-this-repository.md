@@ -1,12 +1,12 @@
 ---
 id: adrs-adr025
 title: 'ADR025: Publish to npm from this repository, under our own scope'
-description: Packages are named @gautampachnanda101/*, released from this repository with changesets, and proven on a clean Backstage app in Docker before every release
+description: Packages are named @gpachnanda/*, released from this repository with changesets, and proven on a clean Backstage app in Docker before every release
 status: accepted
 date: 2026-12-04
 ---
 
-> **Decision:** The nine packages are published to npmjs.com under the `@gautampachnanda101` scope, from this
+> **Decision:** The nine packages are published to npmjs.com under the `@gpachnanda` scope, from this
 > repository, by a GitHub Actions release workflow driven by changesets. Before anything is published, a Docker
 > job installs the packed packages into a fresh Backstage app and runs the end-to-end suite against it. Every
 > document in the repository names these packages and this repository. This **changes ADR002**: the community-plugins
@@ -27,7 +27,7 @@ The owner wants to publish from this repository now. Nobody outside the Backstag
 
 ## Decision
 
-1. **Scope.** Every package is `@gautampachnanda101/<name>`, with the same names as before after the scope
+1. **Scope.** Every package is `@gpachnanda/<name>`, with the same names as before after the scope
    (`plugin-decision-records`, `plugin-org-units-backend`, and so on). The `backstage.pluginPackages` lists change
    with them.
 2. **Registry.** npmjs.com, public access, with npm provenance. End users need no token and no `.npmrc` entry.
@@ -50,7 +50,8 @@ The owner wants to publish from this repository now. Nobody outside the Backstag
 
 ## Consequences
 
-- The scope is the owner's GitHub user name, so the packages are published under a personal account. Moving them
+- The scope is the owner's npm user name (`@gpachnanda`, the same scope as the `agent-skills` package; the GitHub name
+  `gautampachnanda101` is not an npm scope), so the packages are published under a personal account. Moving them
   to an organisation later means a rename and a deprecation notice on the old names.
 - A release needs no secret. It needs a maintainer to configure a trusted publisher for each package on npmjs.com
   (this repository, workflow `release.yml`), and to publish the first version by hand, because npm can only be told

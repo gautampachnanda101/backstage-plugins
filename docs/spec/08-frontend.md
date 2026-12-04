@@ -1,7 +1,7 @@
 ---
 id: SPEC-08
 title: Frontend plugin
-package: '@gautampachnanda101/plugin-decision-records'
+package: '@gpachnanda/plugin-decision-records'
 depends_on: [SPEC-01, SPEC-04, SPEC-07, SPEC-09]
 adrs: [ADR003, ADR012, ADR013, ADR016, ADR017, ADR018]
 milestone: M5–M6
@@ -19,7 +19,7 @@ req_prefix: FE
 
 |              |                                                                                                                            |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Package      | `@gautampachnanda101/plugin-decision-records` (`frontend-plugin`)                                                          |
+| Package      | `@gpachnanda/plugin-decision-records` (`frontend-plugin`)                                                                  |
 | Entry points | `src/alpha.tsx` (new frontend system, primary), `src/index.ts` (legacy `createPlugin` exports)                             |
 | Owns         | Pages, entity cards and contents, the `DecisionRecordsApi` client, charts, graph list view, markdown and diagram rendering |
 | Must not     | Import node or backend packages, hard-code status names, use colour as the only signal, or call SCM or Confluence directly |

@@ -1,6 +1,6 @@
 import { Entity } from '@backstage/catalog-model';
 import { CatalogProcessorResult } from '@backstage/plugin-catalog-node';
-import { LifecycleRegistry } from '@gautampachnanda101/plugin-decision-records-common';
+import { LifecycleRegistry } from '@gpachnanda/plugin-decision-records-common';
 import { DecisionRecordProcessor } from './DecisionRecordProcessor';
 
 const location = { type: 'url', target: 'https://example.com/x.md' };

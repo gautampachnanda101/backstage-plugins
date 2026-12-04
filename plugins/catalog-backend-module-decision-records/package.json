@@ -1,5 +1,5 @@
 {
-  "name": "@gautampachnanda101/plugin-catalog-backend-module-decision-records",
+  "name": "@gpachnanda/plugin-catalog-backend-module-decision-records",
   "version": "0.0.0",
   "description": "Catalog module that discovers ADR and RFC records in git repositories and turns them into catalog entities",
   "backstage": {
@@ -7,11 +7,11 @@
     "pluginId": "catalog",
     "pluginPackage": "@backstage/plugin-catalog-backend",
     "pluginPackages": [
-      "@gautampachnanda101/plugin-decision-records",
-      "@gautampachnanda101/plugin-decision-records-backend",
-      "@gautampachnanda101/plugin-decision-records-common",
-      "@gautampachnanda101/plugin-decision-records-node",
-      "@gautampachnanda101/plugin-catalog-backend-module-decision-records"
+      "@gpachnanda/plugin-decision-records",
+      "@gpachnanda/plugin-decision-records-backend",
+      "@gpachnanda/plugin-decision-records-common",
+      "@gpachnanda/plugin-decision-records-node",
+      "@gpachnanda/plugin-catalog-backend-module-decision-records"
     ]
   },
   "publishConfig": {
@@ -53,8 +53,8 @@
     "@backstage/errors": "^1.4.0",
     "@backstage/integration": "^2.3.0",
     "@backstage/plugin-catalog-node": "^3.0.0",
-    "@gautampachnanda101/plugin-decision-records-common": "workspace:^",
-    "@gautampachnanda101/plugin-decision-records-node": "workspace:^",
+    "@gpachnanda/plugin-decision-records-common": "workspace:^",
+    "@gpachnanda/plugin-decision-records-node": "workspace:^",
     "@octokit/rest": "^19.0.3",
     "minimatch": "^9.0.0",
     "p-limit": "^3.1.0",

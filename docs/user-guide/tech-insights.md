@@ -11,7 +11,7 @@ You need the app from [Install and try it](install.md) first. The commands run f
 The backend gets Tech Insights itself, the checker that runs the rules, and the decision facts:
 
 ```sh consumer-step
-yarn --cwd packages/backend add @backstage-community/plugin-tech-insights-backend@3.1.0 @backstage-community/plugin-tech-insights-backend-module-jsonfc@^0.10.0 @gautampachnanda101/plugin-tech-insights-backend-module-decision-records
+yarn --cwd packages/backend add @backstage-community/plugin-tech-insights-backend@3.1.0 @backstage-community/plugin-tech-insights-backend-module-jsonfc@^0.10.0 @gpachnanda/plugin-tech-insights-backend-module-decision-records
 ```
 
 The app gets the Tech Insights pages:
@@ -31,9 +31,7 @@ backend.add(
   import('@backstage-community/plugin-tech-insights-backend-module-jsonfc'),
 );
 backend.add(
-  import(
-    '@gautampachnanda101/plugin-tech-insights-backend-module-decision-records'
-  ),
+  import('@gpachnanda/plugin-tech-insights-backend-module-decision-records'),
 );
 ```
 

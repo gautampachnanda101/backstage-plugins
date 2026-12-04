@@ -26,5 +26,6 @@ jobs:
         with:
           node-version-file: .tool-versions
       - run: node .yarn/releases/yarn-4.19.0.cjs install --immutable
+      - run: node .yarn/releases/yarn-4.19.0.cjs tsc
       - run: node .yarn/releases/yarn-4.19.0.cjs build:all
       - run: node .yarn/releases/yarn-4.19.0.cjs test:consumer
