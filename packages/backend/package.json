@@ -4,6 +4,11 @@
   "main": "dist/index.cjs.js",
   "types": "src/index.ts",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gautampachnanda101/backstage-plugins",
+    "directory": "packages/backend"
+  },
   "backstage": {
     "role": "backend"
   },
@@ -16,17 +21,11 @@
     "@backstage-community/plugin-adr-backend": "^0.27.0",
     "@backstage-community/plugin-announcements-backend": "^0.30.0",
     "@backstage-community/plugin-badges-backend": "^0.30.0",
-    "@backstage-community/plugin-catalog-backend-module-decision-records": "workspace:^",
-    "@backstage-community/plugin-decision-records-backend": "workspace:^",
-    "@backstage-community/plugin-decision-records-common": "workspace:^",
-    "@backstage-community/plugin-decision-records-node": "workspace:^",
     "@backstage-community/plugin-entity-feedback-backend": "^0.26.0",
     "@backstage-community/plugin-explore-backend": "0.18.0",
     "@backstage-community/plugin-linguist-backend": "^0.34.0",
-    "@backstage-community/plugin-org-units-backend": "workspace:^",
     "@backstage-community/plugin-playlist-backend": "^0.26.0",
     "@backstage-community/plugin-tech-insights-backend": "3.1.0",
-    "@backstage-community/plugin-tech-insights-backend-module-decision-records": "workspace:^",
     "@backstage-community/plugin-tech-insights-backend-module-jsonfc": "^0.10.0",
     "@backstage-community/plugin-todo-backend": "^0.28.0",
     "@backstage/backend-defaults": "^0.19.1",
@@ -42,6 +41,12 @@
     "@backstage/plugin-search-backend-module-catalog": "^0.3.21",
     "@backstage/plugin-search-backend-module-techdocs": "^0.4.20",
     "@backstage/plugin-techdocs-backend": "^2.4.3",
+    "@gautampachnanda101/plugin-catalog-backend-module-decision-records": "workspace:^",
+    "@gautampachnanda101/plugin-decision-records-backend": "workspace:^",
+    "@gautampachnanda101/plugin-decision-records-common": "workspace:^",
+    "@gautampachnanda101/plugin-decision-records-node": "workspace:^",
+    "@gautampachnanda101/plugin-org-units-backend": "workspace:^",
+    "@gautampachnanda101/plugin-tech-insights-backend-module-decision-records": "workspace:^",
     "better-sqlite3": "12.11.1"
   },
   "devDependencies": {

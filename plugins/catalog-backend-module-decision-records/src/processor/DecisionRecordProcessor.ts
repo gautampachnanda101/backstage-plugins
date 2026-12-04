@@ -30,7 +30,7 @@ import {
   adrEntitySchema,
   isDecisionRecordEntity,
   rfcEntitySchema,
-} from '@backstage-community/plugin-decision-records-common';
+} from '@gautampachnanda101/plugin-decision-records-common';
 import {
   entityKindSchemaValidator,
   RELATION_OWNED_BY,

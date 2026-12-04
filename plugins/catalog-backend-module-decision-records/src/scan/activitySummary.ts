@@ -1,11 +1,11 @@
 import type {
   PullRequestSummary,
   RecordActivity,
-} from '@backstage-community/plugin-decision-records-common';
+} from '@gautampachnanda101/plugin-decision-records-common';
 import type {
   PullRequestActivity,
   RepoActivity,
-} from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-node';
 
 const MAX_PRS = 20;
 

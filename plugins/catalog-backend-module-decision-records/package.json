@@ -1,16 +1,17 @@
 {
-  "name": "@backstage-community/plugin-catalog-backend-module-decision-records",
+  "name": "@gautampachnanda101/plugin-catalog-backend-module-decision-records",
   "version": "0.0.0",
   "description": "Catalog module that discovers ADR and RFC records in git repositories and turns them into catalog entities",
   "backstage": {
     "role": "backend-plugin-module",
     "pluginId": "catalog",
+    "pluginPackage": "@backstage/plugin-catalog-backend",
     "pluginPackages": [
-      "@backstage-community/plugin-decision-records",
-      "@backstage-community/plugin-decision-records-backend",
-      "@backstage-community/plugin-decision-records-common",
-      "@backstage-community/plugin-decision-records-node",
-      "@backstage-community/plugin-catalog-backend-module-decision-records"
+      "@gautampachnanda101/plugin-decision-records",
+      "@gautampachnanda101/plugin-decision-records-backend",
+      "@gautampachnanda101/plugin-decision-records-common",
+      "@gautampachnanda101/plugin-decision-records-node",
+      "@gautampachnanda101/plugin-catalog-backend-module-decision-records"
     ]
   },
   "publishConfig": {
@@ -18,11 +19,14 @@
     "main": "dist/index.cjs.js",
     "types": "dist/index.d.ts"
   },
-  "homepage": "https://backstage.io",
+  "homepage": "https://github.com/gautampachnanda101/backstage-plugins",
+  "bugs": {
+    "url": "https://github.com/gautampachnanda101/backstage-plugins/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/backstage/community-plugins",
-    "directory": "workspaces/decision-records/plugins/catalog-backend-module-decision-records"
+    "url": "https://github.com/gautampachnanda101/backstage-plugins",
+    "directory": "plugins/catalog-backend-module-decision-records"
   },
   "license": "Apache-2.0",
   "main": "src/index.ts",
@@ -41,8 +45,6 @@
     "test": "NODE_OPTIONS=--experimental-vm-modules backstage-cli package test"
   },
   "dependencies": {
-    "@backstage-community/plugin-decision-records-common": "workspace:^",
-    "@backstage-community/plugin-decision-records-node": "workspace:^",
     "@backstage/backend-defaults": "^0.19.1",
     "@backstage/backend-plugin-api": "^1.12.0",
     "@backstage/catalog-client": "^1.16.4",
@@ -51,12 +53,16 @@
     "@backstage/errors": "^1.4.0",
     "@backstage/integration": "^2.3.0",
     "@backstage/plugin-catalog-node": "^3.0.0",
+    "@gautampachnanda101/plugin-decision-records-common": "workspace:^",
+    "@gautampachnanda101/plugin-decision-records-node": "workspace:^",
+    "@octokit/rest": "^19.0.3",
     "minimatch": "^9.0.0",
     "p-limit": "^3.1.0",
     "zod": "^3.25.0"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",
-    "@backstage/cli": "^0.36.8"
+    "@backstage/cli": "^0.36.8",
+    "msw": "^2"
   }
 }

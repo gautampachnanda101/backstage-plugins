@@ -1,7 +1,7 @@
 import {
   OrgRule,
   RepoRef,
-} from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-node';
 import { mapOrg } from './orgMapping';
 
 const repo: RepoRef = {

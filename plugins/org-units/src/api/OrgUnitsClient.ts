@@ -7,7 +7,7 @@ import { ResponseError } from '@backstage/errors';
 import type {
   OrgUnit,
   OrgUnitView,
-} from '@backstage-community/plugin-org-units-common';
+} from '@gautampachnanda101/plugin-org-units-common';
 
 /** Client for the org-units backend. @public */
 export interface OrgUnitsApi {

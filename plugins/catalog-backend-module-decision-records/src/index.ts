@@ -20,13 +20,16 @@
  * @packageDocumentation
  */
 
-export { catalogModuleDecisionRecords as default } from './module';
+export { default, decisionRecordsFeatures } from './feature';
 export { catalogModuleDecisionRecords } from './module';
+export { decisionRecordsAuthoringModule } from './authoringModule';
+export * from './authoring';
 export * from './scan';
 export * from './files';
 export * from './local';
 export * from './org';
 export * from './processor';
+export * from './scm';
 export * from './provider';
 export * from './config';
 export * from './wiring';

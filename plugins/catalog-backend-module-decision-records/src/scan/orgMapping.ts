@@ -3,7 +3,7 @@ import {
   OrgRule,
   RepoRef,
   repoKey,
-} from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-node';
 
 /** Repo facts the org rules match on. @public */
 export interface RepoMetadata {

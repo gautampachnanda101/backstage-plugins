@@ -1,6 +1,5 @@
 import { createBackend } from '@backstage/backend-defaults';
-import { localUrlReaderService } from '@backstage-community/plugin-catalog-backend-module-decision-records';
-import { localScmModule } from './localScmModule';
+import { localUrlReaderService } from '@gautampachnanda101/plugin-catalog-backend-module-decision-records';
 
 const backend = createBackend();
 
@@ -33,7 +32,7 @@ backend.add(import('@backstage-community/plugin-explore-backend'));
 backend.add(import('@backstage-community/plugin-tech-insights-backend'));
 backend.add(
   import(
-    '@backstage-community/plugin-tech-insights-backend-module-decision-records'
+    '@gautampachnanda101/plugin-tech-insights-backend-module-decision-records'
   ),
 );
 backend.add(
@@ -41,13 +40,12 @@ backend.add(
 );
 
 // The organisation tree, its own plugin: decision records read it, and so can other plugins
-backend.add(import('@backstage-community/plugin-org-units-backend'));
+backend.add(import('@gautampachnanda101/plugin-org-units-backend'));
 
 // The decision-records suite
 backend.add(
-  import('@backstage-community/plugin-catalog-backend-module-decision-records'),
+  import('@gautampachnanda101/plugin-catalog-backend-module-decision-records'),
 );
-backend.add(import('@backstage-community/plugin-decision-records-backend'));
-backend.add(localScmModule);
+backend.add(import('@gautampachnanda101/plugin-decision-records-backend'));
 
 backend.start();

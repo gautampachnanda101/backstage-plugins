@@ -8,12 +8,12 @@ import {
   createBackendModule,
   createServiceFactory,
 } from '@backstage/backend-plugin-api';
-import { decisionAuthoringScmExtensionPoint } from '@backstage-community/plugin-decision-records-node';
+import { decisionAuthoringScmExtensionPoint } from '@gautampachnanda101/plugin-decision-records-node';
 import request from 'supertest';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import orgUnitsPlugin from '@backstage-community/plugin-org-units-backend';
+import orgUnitsPlugin from '@gautampachnanda101/plugin-org-units-backend';
 import { decisionRecordsPlugin } from './plugin';
 
 const adr = {

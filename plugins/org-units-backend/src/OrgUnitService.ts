@@ -1,5 +1,5 @@
 import { ConflictError, InputError, NotFoundError } from '@backstage/errors';
-import type { OrgUnit } from '@backstage-community/plugin-org-units-common';
+import type { OrgUnit } from '@gautampachnanda101/plugin-org-units-common';
 import type { Knex } from 'knex';
 
 const CHANGED_TOPIC = 'org-units.changed';

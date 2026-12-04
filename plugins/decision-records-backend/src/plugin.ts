@@ -18,7 +18,7 @@ import {
   decisionRecordsPermissions,
   findingsConfigSchema,
   registriesFromConfig,
-} from '@backstage-community/plugin-decision-records-common';
+} from '@gautampachnanda101/plugin-decision-records-common';
 import { InputError } from '@backstage/errors';
 import { ScmIntegrations } from '@backstage/integration';
 import {
@@ -27,7 +27,7 @@ import {
   decisionAuthoringScmExtensionPoint,
   fileUrl,
   parseRepoUrl,
-} from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-node';
 import { resolve as resolvePath } from 'node:path';
 import { createRouter } from './router/createRouter';
 import { AuthoringService } from './services/AuthoringService';
@@ -88,7 +88,7 @@ export const decisionRecordsPlugin = createBackendPlugin({
         const knex = await database.getClient();
         await knex.migrate.latest({
           directory: resolvePackagePath(
-            '@backstage-community/plugin-decision-records-backend',
+            '@gautampachnanda101/plugin-decision-records-backend',
             'migrations',
           ),
         });

@@ -53,14 +53,6 @@
       "source": "backstage",
       "reason": "GitHub REST (only vendor client allowed)"
     },
-    "@octokit/plugin-throttling": {
-      "source": "backstage",
-      "reason": "GitHub rate limits"
-    },
-    "@octokit/plugin-retry": {
-      "source": "backstage",
-      "reason": "GitHub retries"
-    },
     "react-markdown": {
       "source": "backstage",
       "reason": "record body rendering"

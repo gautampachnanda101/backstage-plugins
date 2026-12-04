@@ -4,13 +4,13 @@ import {
   RepoConfig,
   dirname,
   resolveRelativePath,
-} from '@backstage-community/plugin-decision-records-common';
+} from '@gautampachnanda101/plugin-decision-records-common';
 import {
   RepoRef,
   ScmProvider,
   parseRepoUrl,
   repoKey,
-} from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-node';
 import type { ModuleConfig } from '../config';
 import type { DiscoveredRepo } from '../provider/DecisionRecordEntityProvider';
 

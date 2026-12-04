@@ -1,5 +1,11 @@
-# @backstage-community/plugin-catalog-backend-module-decision-records
+# @gautampachnanda101/plugin-catalog-backend-module-decision-records
 
 Catalog module for the decision-records plugins. It discovers repositories, scans them incrementally
 for ADR and RFC markdown files, and emits `ADR` / `RFC` catalog entities with relations and org
 `Group` entities. See `docs/spec/03-catalog-module.md` and ADR020.
+
+## More
+
+- [User guide](https://github.com/gautampachnanda101/backstage-plugins/tree/main/docs/user-guide)
+- [Moving from plugin-adr](https://github.com/gautampachnanda101/backstage-plugins/blob/main/docs/migration-from-plugin-adr.md)
+- [Reporting a vulnerability](https://github.com/gautampachnanda101/backstage-plugins/blob/main/SECURITY.md)

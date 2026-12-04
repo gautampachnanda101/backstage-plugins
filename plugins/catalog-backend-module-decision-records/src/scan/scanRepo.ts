@@ -15,7 +15,7 @@ import {
   parseRecord,
   parseRepoConfig,
   resolveScopes,
-} from '@backstage-community/plugin-decision-records-common';
+} from '@gautampachnanda101/plugin-decision-records-common';
 import {
   AppDefaults,
   OrgRule,
@@ -28,7 +28,7 @@ import {
   repoKey,
   resolveSettings,
   sha256Hex,
-} from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-node';
 import type { RepoFiles } from '../files/types';
 import { summarizeActivity } from './activitySummary';
 import { mapOrg } from './orgMapping';

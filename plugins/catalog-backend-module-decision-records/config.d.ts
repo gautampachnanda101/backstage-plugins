@@ -32,6 +32,38 @@ export interface Config {
           }
       >;
     };
+    /** How pull requests are opened. */
+    authoring?: {
+      github?: {
+        /**
+         * A dedicated GitHub App that opens the pull requests (never the App that Backstage reads with). Give it
+         * exactly one of `privateKey`, `privateKeyFile` or `signer`.
+         */
+        app?: {
+          appId: string | number;
+          /** the installation to use; found from the repository when it is not set */
+          installationId?: number;
+          /** the App's private key, in PEM form
+           * @visibility secret */
+          privateKey?: string;
+          /** a file that holds the App's private key, for example a mounted secret */
+          privateKeyFile?: string;
+          /** keeps the key in a vault, and has the vault sign (nothing secret is then in these settings except the token) */
+          signer?: {
+            type: 'vault-transit';
+            /** for example `https://vault.example.com:8200` */
+            address: string;
+            /** the Transit key that holds the App's private key */
+            keyName: string;
+            /** where the Transit engine is mounted; defaults to `transit` */
+            mount?: string;
+            /** a Vault token that may only sign with that key
+             * @visibility secret */
+            token: string;
+          };
+        };
+      };
+    };
     defaults?: {
       authoring?: {
         mode?: 'readonly' | 'pr' | 'db';

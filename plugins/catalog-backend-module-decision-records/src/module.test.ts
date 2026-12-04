@@ -2,7 +2,7 @@ import { createBackendModule } from '@backstage/backend-plugin-api';
 import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
-import { decisionScmExtensionPoint } from '@backstage-community/plugin-decision-records-node';
+import { decisionScmExtensionPoint } from '@gautampachnanda101/plugin-decision-records-node';
 import { catalogModuleDecisionRecords } from './module';
 
 const data = (over: Record<string, unknown> = {}) => ({

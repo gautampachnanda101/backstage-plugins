@@ -1,4 +1,4 @@
-import { RepoRef } from '@backstage-community/plugin-decision-records-node';
+import { RepoRef } from '@gautampachnanda101/plugin-decision-records-node';
 import { RepoFiles } from './types';
 import { routeRepoFiles } from './routeRepoFiles';
 

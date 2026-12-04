@@ -1,9 +1,16 @@
 import { ConfigReader } from '@backstage/config';
+import { HttpResponse, http } from 'msw';
+import { setupServer } from 'msw/node';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { ScmProvider } from '@backstage-community/plugin-decision-records-node';
+import { ScmProvider } from '@gautampachnanda101/plugin-decision-records-node';
 import { createDecisionRecordsCatalog, WiringDeps } from './wiring';
+
+const server = setupServer();
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
 
 const logger = () => ({ warn: jest.fn(), info: jest.fn(), debug: jest.fn() });
 const baseConfig = (over: Record<string, unknown> = {}) =>
@@ -210,11 +217,35 @@ describe('createDecisionRecordsCatalog', () => {
     const w = createDecisionRecordsCatalog(deps());
     await expect(
       w.scan(
-        { repo: { scm: 'github', host: 'github.com', owner: 'a', name: 'b' } },
+        { repo: { scm: 'gitlab', host: 'gitlab.com', owner: 'a', name: 'b' } },
         'b',
         { force: false },
       ),
-    ).rejects.toThrow(/no SCM provider is registered for github\.com/);
+    ).rejects.toThrow(/no SCM provider is registered for gitlab\.com/);
+  });
+
+  describe('GitHub', () => {
+    it('T-SCM-GH-7 always registers the GitHub provider (Backstage adds github.com by default), and a scan reads the GitHub API through it', async () => {
+      server.use(
+        http.get('https://api.github.com/repos/a/b', () =>
+          HttpResponse.json({ default_branch: 'main' }),
+        ),
+        http.get(
+          'https://api.github.com/repos/a/b/commits/main',
+          () => new HttpResponse('f'.repeat(40)),
+        ),
+      );
+      const w = createDecisionRecordsCatalog(deps());
+      expect(
+        await w.scan(
+          {
+            repo: { scm: 'github', host: 'github.com', owner: 'a', name: 'b' },
+          },
+          'b',
+          { previousHeadSha: 'f'.repeat(40), force: false },
+        ),
+      ).toEqual({ skipped: true, headSha: 'f'.repeat(40) });
+    });
   });
 
   it('T-CAT-MOD-2 providers added through the extension point are used for scanning', async () => {
@@ -275,7 +306,12 @@ describe('createDecisionRecordsCatalog', () => {
       );
     });
 
-    it('T-CAT-MOD-2 the local provider is never enabled in production', async () => {
+    it('T-CAT-MOD-2 the local provider is never enabled in production: the repository is read from GitHub, not from the checkout', async () => {
+      server.use(
+        http.get('https://api.github.com/repos/acme/arch', () =>
+          HttpResponse.json({ message: 'Not Found' }, { status: 404 }),
+        ),
+      );
       const w = createDecisionRecordsCatalog(local('production'));
       await expect(
         w.scan(
@@ -290,7 +326,7 @@ describe('createDecisionRecordsCatalog', () => {
           'arch',
           { force: false },
         ),
-      ).rejects.toThrow(/no SCM provider/);
+      ).rejects.toThrow(/Not Found/);
     });
   });
 });

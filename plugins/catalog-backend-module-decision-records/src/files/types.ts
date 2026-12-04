@@ -1,4 +1,4 @@
-import type { RepoRef } from '@backstage-community/plugin-decision-records-node';
+import type { RepoRef } from '@gautampachnanda101/plugin-decision-records-node';
 
 /** Read access to the files of a repository (via UrlReader, or from disk for the local provider). @public */
 export interface RepoFiles {

@@ -9,7 +9,8 @@ import {
 import {
   ScmProvider,
   decisionScmExtensionPoint,
-} from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-node';
+import { scanSoonAfterStart } from './provider/startupScan';
 import { createDecisionRecordsCatalog } from './wiring';
 
 /**
@@ -74,6 +75,15 @@ export const catalogModuleDecisionRecords = createBackendModule({
         catalog.addEntityProvider(wiring.entityProvider);
         catalog.addEntityProvider(wiring.orgProvider);
         catalog.addProcessor(wiring.processor);
+        // Backstage remembers when the scan last ran: without this a restart waits for the next scheduled run (CAT-SCHED-1a)
+        void scanSoonAfterStart({
+          trigger: scheduler.triggerTask.bind(scheduler),
+          id: 'decision-records-full-scan',
+          delayMs: 20_000,
+          retryMs: 5_000,
+          attempts: 12,
+          logger,
+        });
       },
     });
   },

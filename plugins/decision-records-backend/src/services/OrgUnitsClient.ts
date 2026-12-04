@@ -1,4 +1,4 @@
-import type { OrgUnit } from '@backstage-community/plugin-decision-records-node';
+import type { OrgUnit } from '@gautampachnanda101/plugin-decision-records-node';
 
 /** The slice of Backstage's AuthService and DiscoveryService this class uses. */
 export interface OrgUnitsClientOptions {

@@ -2,7 +2,7 @@ import type {
   DecisionKind,
   DiagramRef,
   StatusCategory,
-} from '@backstage-community/plugin-decision-records-common';
+} from '@gautampachnanda101/plugin-decision-records-common';
 import type { RepoRef } from '../repoRef';
 
 /** @public */

@@ -1,8 +1,8 @@
 import type {
   DecisionRecordEntity,
   StatusCategory,
-} from '@backstage-community/plugin-decision-records-common';
-import type { OrgUnit } from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-common';
+import type { OrgUnit } from '@gautampachnanda101/plugin-decision-records-node';
 import {
   DEFAULT_WEIGHTS,
   Health,

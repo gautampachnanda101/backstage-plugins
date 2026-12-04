@@ -16,7 +16,7 @@ import {
   assertValidPullRequest,
   identityHash,
   sha256Hex,
-} from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-node';
 
 const run = promisify(execFile);
 const SKIP = new Set(['.git', 'node_modules']);

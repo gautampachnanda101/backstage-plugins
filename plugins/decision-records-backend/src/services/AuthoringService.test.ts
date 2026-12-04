@@ -3,11 +3,11 @@ import {
   LifecycleRegistry,
   TemplateRegistry,
   parseRecord,
-} from '@backstage-community/plugin-decision-records-common';
+} from '@gautampachnanda101/plugin-decision-records-common';
 import type {
   OpenPullRequestRequest,
   RepoRef,
-} from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-node';
 import { AuthoringService, AuthoringRequest } from './AuthoringService';
 
 const central: RepoRef = {

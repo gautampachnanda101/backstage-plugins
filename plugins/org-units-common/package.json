@@ -1,14 +1,14 @@
 {
-  "name": "@backstage-community/plugin-org-units-common",
+  "name": "@gautampachnanda101/plugin-org-units-common",
   "version": "0.0.0",
   "description": "Shared types, permissions and validation for the org-units plugins",
   "backstage": {
     "role": "common-library",
     "pluginId": "org-units",
     "pluginPackages": [
-      "@backstage-community/plugin-org-units",
-      "@backstage-community/plugin-org-units-backend",
-      "@backstage-community/plugin-org-units-common"
+      "@gautampachnanda101/plugin-org-units",
+      "@gautampachnanda101/plugin-org-units-backend",
+      "@gautampachnanda101/plugin-org-units-common"
     ]
   },
   "publishConfig": {
@@ -16,11 +16,14 @@
     "main": "dist/index.cjs.js",
     "types": "dist/index.d.ts"
   },
-  "homepage": "https://backstage.io",
+  "homepage": "https://github.com/gautampachnanda101/backstage-plugins",
+  "bugs": {
+    "url": "https://github.com/gautampachnanda101/backstage-plugins/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/backstage/community-plugins",
-    "directory": "workspaces/decision-records/plugins/org-units-common"
+    "url": "https://github.com/gautampachnanda101/backstage-plugins",
+    "directory": "plugins/org-units-common"
   },
   "license": "Apache-2.0",
   "main": "src/index.ts",

@@ -1,6 +1,6 @@
 import { InputError } from '@backstage/errors';
 import { z } from 'zod';
-import type { DecisionRecordEntity } from '@backstage-community/plugin-decision-records-common';
+import type { DecisionRecordEntity } from '@gautampachnanda101/plugin-decision-records-common';
 
 /** Deductions from 100 per record (SPEC-09 §1). */
 export interface HealthWeights {

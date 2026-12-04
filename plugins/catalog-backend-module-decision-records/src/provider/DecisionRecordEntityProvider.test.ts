@@ -1,6 +1,6 @@
 import { EntityProviderConnection } from '@backstage/plugin-catalog-node';
-import { DecisionRecordEntity } from '@backstage-community/plugin-decision-records-common';
-import { RepoRef } from '@backstage-community/plugin-decision-records-node';
+import { DecisionRecordEntity } from '@gautampachnanda101/plugin-decision-records-common';
+import { RepoRef } from '@gautampachnanda101/plugin-decision-records-node';
 import { ScanOutcome, ScannedRecord } from '../scan/scanRepo';
 import {
   DecisionRecordEntityProvider,

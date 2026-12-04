@@ -1,4 +1,4 @@
-import { sanitizeSvg } from '@backstage-community/plugin-decision-records-common';
+import { sanitizeSvg } from '@gautampachnanda101/plugin-decision-records-common';
 import createDomPurify from 'dompurify';
 import { useEffect, useState } from 'react';
 import { Notice } from './ui';

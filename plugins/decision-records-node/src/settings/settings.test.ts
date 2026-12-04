@@ -4,7 +4,7 @@ import {
   RepoConfig,
   TemplateRegistry,
   parseRepoConfig,
-} from '@backstage-community/plugin-decision-records-common';
+} from '@gautampachnanda101/plugin-decision-records-common';
 import { AppDefaults, matchScope, resolveSettings } from './index';
 
 const repoCfg = (yaml: string): RepoConfig => {

@@ -1,4 +1,4 @@
-import type { ParsedRecord } from '@backstage-community/plugin-decision-records-common';
+import type { ParsedRecord } from '@gautampachnanda101/plugin-decision-records-common';
 
 /** A small LRU cache: a record is parsed at most once per content hash (CAT-SCAN-4). @public */
 export interface ParseCache<T = ParsedRecord> {

@@ -1,14 +1,14 @@
 {
-  "name": "@backstage-community/plugin-org-units",
+  "name": "@gautampachnanda101/plugin-org-units",
   "version": "0.0.0",
   "description": "Frontend for the org-units plugin: the organisation tree as a page with its own sidebar entry",
   "backstage": {
     "role": "frontend-plugin",
     "pluginId": "org-units",
     "pluginPackages": [
-      "@backstage-community/plugin-org-units",
-      "@backstage-community/plugin-org-units-backend",
-      "@backstage-community/plugin-org-units-common"
+      "@gautampachnanda101/plugin-org-units",
+      "@gautampachnanda101/plugin-org-units-backend",
+      "@gautampachnanda101/plugin-org-units-common"
     ]
   },
   "publishConfig": {
@@ -16,11 +16,14 @@
     "main": "dist/index.esm.js",
     "types": "dist/index.d.ts"
   },
-  "homepage": "https://backstage.io",
+  "homepage": "https://github.com/gautampachnanda101/backstage-plugins",
+  "bugs": {
+    "url": "https://github.com/gautampachnanda101/backstage-plugins/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/backstage/community-plugins",
-    "directory": "workspaces/decision-records/plugins/org-units"
+    "url": "https://github.com/gautampachnanda101/backstage-plugins",
+    "directory": "plugins/org-units"
   },
   "license": "Apache-2.0",
   "sideEffects": false,
@@ -59,11 +62,11 @@
     "react-router-dom": "^6.0.0"
   },
   "dependencies": {
-    "@backstage-community/plugin-org-units-common": "workspace:^",
     "@backstage/core-plugin-api": "^1.13.0",
     "@backstage/errors": "^1.4.0",
     "@backstage/frontend-plugin-api": "^1.0.0",
     "@backstage/plugin-permission-common": "^0.9.13",
-    "@backstage/plugin-permission-react": "^0.5.7"
+    "@backstage/plugin-permission-react": "^0.5.7",
+    "@gautampachnanda101/plugin-org-units-common": "workspace:^"
   }
 }

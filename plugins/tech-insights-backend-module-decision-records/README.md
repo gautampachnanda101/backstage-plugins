@@ -7,14 +7,14 @@ This module is optional. The other decision-records packages do not depend on Te
 ## Install
 
 ```bash
-yarn --cwd packages/backend add @backstage-community/plugin-tech-insights-backend-module-decision-records
+yarn --cwd packages/backend add @gautampachnanda101/plugin-tech-insights-backend-module-decision-records
 ```
 
 ```ts title="packages/backend/src/index.ts"
 backend.add(import('@backstage-community/plugin-tech-insights-backend'));
 backend.add(
   import(
-    '@backstage-community/plugin-tech-insights-backend-module-decision-records'
+    '@gautampachnanda101/plugin-tech-insights-backend-module-decision-records'
   ),
 );
 ```
@@ -72,3 +72,9 @@ techInsights:
             all:
               - { fact: isStaleOpen, operator: equal, value: false }
 ```
+
+## More
+
+- [User guide](https://github.com/gautampachnanda101/backstage-plugins/tree/main/docs/user-guide)
+- [Moving from plugin-adr](https://github.com/gautampachnanda101/backstage-plugins/blob/main/docs/migration-from-plugin-adr.md)
+- [Reporting a vulnerability](https://github.com/gautampachnanda101/backstage-plugins/blob/main/SECURITY.md)

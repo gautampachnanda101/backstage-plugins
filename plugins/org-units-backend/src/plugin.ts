@@ -7,7 +7,7 @@ import { eventsServiceRef } from '@backstage/plugin-events-node';
 import {
   OrgUnit,
   orgUnitsPermissions,
-} from '@backstage-community/plugin-org-units-common';
+} from '@gautampachnanda101/plugin-org-units-common';
 import { createRouter } from './createRouter';
 import { OrgUnitService } from './OrgUnitService';
 
@@ -43,7 +43,7 @@ export const orgUnitsPlugin = createBackendPlugin({
         const knex = await database.getClient();
         await knex.migrate.latest({
           directory: resolvePackagePath(
-            '@backstage-community/plugin-org-units-backend',
+            '@gautampachnanda101/plugin-org-units-backend',
             'migrations',
           ),
         });

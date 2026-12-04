@@ -16,8 +16,8 @@ import {
   decisionOrgManagePermission,
   decisionRecordCreatePermission,
   renderSkeleton,
-} from '@backstage-community/plugin-decision-records-common';
-import type { OrgUnit } from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-common';
+import type { OrgUnit } from '@gautampachnanda101/plugin-decision-records-node';
 import express from 'express';
 import { z } from 'zod';
 import Router from 'express-promise-router';

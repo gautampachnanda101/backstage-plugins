@@ -1,17 +1,18 @@
 {
-  "name": "@backstage-community/plugin-tech-insights-backend-module-decision-records",
+  "name": "@gautampachnanda101/plugin-tech-insights-backend-module-decision-records",
   "version": "0.0.0",
   "description": "Optional Tech Insights module that turns the git activity and quality of each ADR and RFC into facts that checks and scorecards can use",
   "backstage": {
     "role": "backend-plugin-module",
     "pluginId": "tech-insights",
+    "pluginPackage": "@backstage-community/plugin-tech-insights-backend",
     "pluginPackages": [
-      "@backstage-community/plugin-decision-records",
-      "@backstage-community/plugin-decision-records-backend",
-      "@backstage-community/plugin-decision-records-common",
-      "@backstage-community/plugin-decision-records-node",
-      "@backstage-community/plugin-catalog-backend-module-decision-records",
-      "@backstage-community/plugin-tech-insights-backend-module-decision-records"
+      "@gautampachnanda101/plugin-decision-records",
+      "@gautampachnanda101/plugin-decision-records-backend",
+      "@gautampachnanda101/plugin-decision-records-common",
+      "@gautampachnanda101/plugin-decision-records-node",
+      "@gautampachnanda101/plugin-catalog-backend-module-decision-records",
+      "@gautampachnanda101/plugin-tech-insights-backend-module-decision-records"
     ]
   },
   "publishConfig": {
@@ -19,11 +20,14 @@
     "main": "dist/index.cjs.js",
     "types": "dist/index.d.ts"
   },
-  "homepage": "https://backstage.io",
+  "homepage": "https://github.com/gautampachnanda101/backstage-plugins",
+  "bugs": {
+    "url": "https://github.com/gautampachnanda101/backstage-plugins/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/backstage/community-plugins",
-    "directory": "workspaces/decision-records/plugins/tech-insights-backend-module-decision-records"
+    "url": "https://github.com/gautampachnanda101/backstage-plugins",
+    "directory": "plugins/tech-insights-backend-module-decision-records"
   },
   "license": "Apache-2.0",
   "main": "src/index.ts",
@@ -40,11 +44,11 @@
     "test": "NODE_OPTIONS=--experimental-vm-modules backstage-cli package test"
   },
   "dependencies": {
-    "@backstage-community/plugin-decision-records-common": "workspace:^",
     "@backstage-community/plugin-tech-insights-node": "^2.9.0",
     "@backstage/backend-plugin-api": "^1.12.0",
     "@backstage/catalog-client": "^1.16.4",
-    "@backstage/catalog-model": "^1.10.3"
+    "@backstage/catalog-model": "^1.10.3",
+    "@gautampachnanda101/plugin-decision-records-common": "workspace:^"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.12.0",

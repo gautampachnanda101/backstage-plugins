@@ -1,4 +1,4 @@
-import { RepoActivity } from '@backstage-community/plugin-decision-records-node';
+import { RepoActivity } from '@gautampachnanda101/plugin-decision-records-node';
 import { summarizeActivity } from './activitySummary';
 
 const pr = (n: number, paths: string[], openedAt: string, extra = {}) => ({

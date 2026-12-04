@@ -1,19 +1,15 @@
 {
-  "name": "@backstage-community/plugin-decision-records-common",
+  "name": "@gautampachnanda101/plugin-decision-records-common",
   "version": "0.0.0",
   "description": "Common types, lifecycles, templates and parser for the decision-records plugins",
   "backstage": {
     "role": "common-library",
     "pluginId": "decision-records",
     "pluginPackages": [
-      "@backstage-community/plugin-decision-records",
-      "@backstage-community/plugin-decision-records-backend",
-      "@backstage-community/plugin-decision-records-common",
-      "@backstage-community/plugin-decision-records-node",
-      "@backstage-community/plugin-catalog-backend-module-decision-records",
-      "@backstage-community/plugin-decision-records-backend-module-confluence",
-      "@backstage-community/plugin-decision-records-backend-module-diagram-renderer",
-      "@backstage-community/plugin-search-backend-module-decision-records"
+      "@gautampachnanda101/plugin-decision-records",
+      "@gautampachnanda101/plugin-decision-records-backend",
+      "@gautampachnanda101/plugin-decision-records-common",
+      "@gautampachnanda101/plugin-decision-records-node"
     ]
   },
   "publishConfig": {
@@ -22,11 +18,14 @@
     "module": "dist/index.esm.js",
     "types": "dist/index.d.ts"
   },
-  "homepage": "https://backstage.io",
+  "homepage": "https://github.com/gautampachnanda101/backstage-plugins",
+  "bugs": {
+    "url": "https://github.com/gautampachnanda101/backstage-plugins/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/backstage/community-plugins",
-    "directory": "workspaces/decision-records/plugins/decision-records-common"
+    "url": "https://github.com/gautampachnanda101/backstage-plugins",
+    "directory": "plugins/decision-records-common"
   },
   "license": "Apache-2.0",
   "sideEffects": false,

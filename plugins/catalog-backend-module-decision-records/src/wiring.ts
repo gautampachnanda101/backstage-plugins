@@ -14,15 +14,16 @@ import { ScmIntegrations } from '@backstage/integration';
 import {
   LifecycleRegistry,
   TemplateRegistry,
-} from '@backstage-community/plugin-decision-records-common';
+} from '@gautampachnanda101/plugin-decision-records-common';
 import {
   OrgRule,
   OrgUnit,
   ScmProvider,
-} from '@backstage-community/plugin-decision-records-node';
+} from '@gautampachnanda101/plugin-decision-records-node';
 import { readModuleConfig } from './config';
 import { LocalRepoFiles, UrlReaderRepoFiles, routeRepoFiles } from './files';
 import { LocalScmProvider } from './local';
+import { GithubScmProvider } from './scm';
 import {
   ConfigOrgDirectory,
   HttpOrgDirectory,
@@ -116,6 +117,10 @@ export function createDecisionRecordsCatalog(
       `Decision records: scanning local checkouts under ${root} (development mode)`,
     );
   }
+  // Reading GitHub uses the credentials Backstage already manages under integrations.github (ADR021): a GitHub
+  // App for organisations, a read-only token for personal accounts.
+  // ScmIntegrations always includes github.com, so this provider is always available.
+  providers.push(new GithubScmProvider({ integrations, salt: mc.salt }));
   const files = routeRepoFiles({
     local,
     localHost: mc.localRepos.hostAlias,

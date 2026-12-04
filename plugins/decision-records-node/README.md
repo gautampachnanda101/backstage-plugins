@@ -1,5 +1,11 @@
-# @backstage-community/plugin-decision-records-node
+# @gautampachnanda101/plugin-decision-records-node
 
 Backend shared library for the decision-records plugins: repository references, the SCM provider
 interface, git activity types, settings resolution (repo YAML > org > app), extension points, and
 redaction/limits helpers. See `docs/spec/02-node.md`.
+
+## More
+
+- [User guide](https://github.com/gautampachnanda101/backstage-plugins/tree/main/docs/user-guide)
+- [Moving from plugin-adr](https://github.com/gautampachnanda101/backstage-plugins/blob/main/docs/migration-from-plugin-adr.md)
+- [Reporting a vulnerability](https://github.com/gautampachnanda101/backstage-plugins/blob/main/SECURITY.md)

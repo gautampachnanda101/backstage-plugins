@@ -1,16 +1,15 @@
 {
-  "name": "@backstage-community/plugin-decision-records-backend",
+  "name": "@gautampachnanda101/plugin-decision-records-backend",
   "version": "0.0.0",
   "description": "Backend for the decision-records plugin: org units, templates, lifecycles and health and adoption metrics",
   "backstage": {
     "role": "backend-plugin",
     "pluginId": "decision-records",
     "pluginPackages": [
-      "@backstage-community/plugin-decision-records",
-      "@backstage-community/plugin-decision-records-backend",
-      "@backstage-community/plugin-decision-records-common",
-      "@backstage-community/plugin-decision-records-node",
-      "@backstage-community/plugin-catalog-backend-module-decision-records"
+      "@gautampachnanda101/plugin-decision-records",
+      "@gautampachnanda101/plugin-decision-records-backend",
+      "@gautampachnanda101/plugin-decision-records-common",
+      "@gautampachnanda101/plugin-decision-records-node"
     ]
   },
   "publishConfig": {
@@ -18,11 +17,14 @@
     "main": "dist/index.cjs.js",
     "types": "dist/index.d.ts"
   },
-  "homepage": "https://backstage.io",
+  "homepage": "https://github.com/gautampachnanda101/backstage-plugins",
+  "bugs": {
+    "url": "https://github.com/gautampachnanda101/backstage-plugins/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/backstage/community-plugins",
-    "directory": "workspaces/decision-records/plugins/decision-records-backend"
+    "url": "https://github.com/gautampachnanda101/backstage-plugins",
+    "directory": "plugins/decision-records-backend"
   },
   "license": "Apache-2.0",
   "main": "src/index.ts",
@@ -43,8 +45,6 @@
     "test": "NODE_OPTIONS=--experimental-vm-modules backstage-cli package test"
   },
   "dependencies": {
-    "@backstage-community/plugin-decision-records-common": "workspace:^",
-    "@backstage-community/plugin-decision-records-node": "workspace:^",
     "@backstage/backend-defaults": "^0.19.1",
     "@backstage/backend-plugin-api": "^1.12.0",
     "@backstage/catalog-client": "^1.16.4",
@@ -56,15 +56,17 @@
     "@backstage/plugin-events-node": "^0.5.0",
     "@backstage/plugin-permission-common": "^0.9.13",
     "@backstage/plugin-permission-node": "^0.11.0",
+    "@gautampachnanda101/plugin-decision-records-common": "workspace:^",
+    "@gautampachnanda101/plugin-decision-records-node": "workspace:^",
     "express": "^4.21.0",
     "express-promise-router": "^4.1.1",
     "knex": "^3.1.0",
     "zod": "^3.25.0"
   },
   "devDependencies": {
-    "@backstage-community/plugin-org-units-backend": "workspace:^",
     "@backstage/backend-test-utils": "^1.12.0",
     "@backstage/cli": "^0.36.8",
+    "@gautampachnanda101/plugin-org-units-backend": "workspace:^",
     "@types/express": "^4.17.21",
     "@types/supertest": "^6.0.2",
     "supertest": "^7.0.0"
