@@ -202,8 +202,8 @@ describe('linkRows broken links', () => {
         { code: 'NO_STATUS', message: 'other' },
       ],
     });
-    const [row] = linkRows([r], new ActionCatalogue(), {});
-    expect(row.brokenLinks).toBe(2);
-    expect(row.actions[0].detail).toBe('bad');
+    const [only] = linkRows([r], new ActionCatalogue(), {});
+    expect(only.brokenLinks).toBe(2);
+    expect(only.actions[0].detail).toBe('bad');
   });
 });

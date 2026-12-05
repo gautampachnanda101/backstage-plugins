@@ -225,7 +225,7 @@ describe('impactRows', () => {
       adr(`n${i + 1}`, {
         decisionFor: Array.from(
           { length: i + 1 },
-          (_, k) => `component:default/c${i}-${k}`,
+          (_x, k) => `component:default/c${i}-${k}`,
         ),
       }),
     );
