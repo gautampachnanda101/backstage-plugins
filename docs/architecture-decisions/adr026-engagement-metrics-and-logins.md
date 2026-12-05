@@ -48,6 +48,13 @@ Option 3.
   comment (ADR011).
 - **Views:** a per-record Engagement panel, an Engagement table across all records (paginated, filterable by organisation
   and repository), a Top contributors view, and engagement facts for Tech Insights. Every view has a text form (ADR017).
+- **Also decided here, for the same views:** configurable review SLAs for open pull requests (`metrics.reviewSla`, per
+  kind and per organisation unit); a compliance view of records that do not follow their template, with a call to
+  action for each; link and dependency metrics over RFCs, ADRs and the things they decide about; and an impact index
+  with every factor shown. The index has no single industry standard behind it, so it is built from signals that
+  established practice already uses (traceable links, durability without supersession, time to first review, review
+  before merge, fan-in of the link graph), its weights are configurable, and the UI says it is an indicator and not a
+  verdict. The rules are in SPEC-09 §4a to §4e.
 - **Access:** the views need the same read permission as the rest of the decision records. With `showLogins` off, they
   show no names at all.
 

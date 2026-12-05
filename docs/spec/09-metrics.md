@@ -146,6 +146,83 @@ How people take part in decisions: for each record, its repository and pull requ
 - [ ] **T-MET-ENG-7** no response contains a field named `body`, `email` or `diff`, and the endpoints make no source control call (MET-ENG-7)
 - [ ] **T-MET-ENG-8** the panel, table and contributors render with a text form, show the "names hidden" notice when `showLogins` is false, and pass `jest-axe` (MET-ENG-8)
 
+## 4b. Review SLA (ADR026)
+
+How long decision pull requests wait for a review, against limits that each organisation sets.
+
+### Rules
+
+- **MET-SLA-1** MUST read `decisionRecords.metrics.reviewSla`: `firstReviewHours` and `decisionDays`, with defaults of 48 and 14 for an ADR and 72 and 30 for an RFC. A value can be overridden per kind (`byKind`) and per organisation unit (`byUnit`), and the most specific one wins: unit and kind, then unit, then kind, then the default. `excludeWeekends` (default `true`) leaves Saturdays and Sundays out of every elapsed time.
+- **MET-SLA-2** MUST give each open decision pull request an SLA `status`: `ok` below 75% of the limit, `at-risk` from 75% up to the limit, `breached` beyond it. The elapsed time for a pull request that has no review is counted from `openedAt` to now against `firstReviewHours`; once it has a review, `openedAt` to `mergedAt` or now against `decisionDays`.
+- **MET-SLA-3** MUST serve `GET /metrics/sla?unit=&repo=&status=&limit=&cursor=`: a `summary` (counts per status, and `compliance`, the share of pull requests of the last 90 days that got their first review within `firstReviewHours`) and, paginated like MET-ENG-2, the pull requests awaiting review with `record`, `repo`, `number`, `url`, `title`, `openedAt`, `elapsedHours`, `limitHours` and `status`, longest wait first.
+- **MET-SLA-4** MUST put a call to action on every `at-risk` or `breached` pull request: a link to the pull request and the text "Ask for a review", taken from the call-to-action catalogue (MET-CMP-3).
+- **MET-SLA-5** MUST answer from stored activity without calling the source control system (ADR011).
+
+### Tests
+
+- [ ] **T-MET-SLA-1** defaults, and the override order unit+kind, unit, kind, default (MET-SLA-1)
+- [ ] **T-MET-SLA-2** `ok`, `at-risk` and `breached` at 74%, 75% and 101% of the limit, with and without weekends excluded, and the switch from the first-review limit to the decision limit (MET-SLA-1, MET-SLA-2)
+- [ ] **T-MET-SLA-3** the summary counts and compliance of a fixture, the filters, the paging, longest wait first, and no source control call (MET-SLA-3, MET-SLA-5)
+- [ ] **T-MET-SLA-4** every at-risk and breached row has its link and action text, and an `ok` row has none (MET-SLA-4)
+
+## 4c. Template compliance and calls to action (ADR026)
+
+Which records do not follow their template, and exactly what to do about it.
+
+### Rules
+
+- **MET-CMP-1** MUST call a record non-compliant when its completeness against the template it was detected as (COM-PARSE-12 to COM-PARSE-16) is below `decisionRecords.metrics.compliance.minCompleteness` (default 80) or it has a finding of a code listed in `decisionRecords.metrics.compliance.blockingFindings` (default `MISSING_REQUIRED_SECTION`, `NO_STATUS`, `UNKNOWN_STATUS`, `NO_TITLE`, `NO_NUMBER`).
+- **MET-CMP-2** MUST serve `GET /metrics/compliance?unit=&repo=&template=&limit=&cursor=`: a `summary` (`compliance`, the share of compliant records, overall and per template) and, paginated like MET-ENG-2, the non-compliant records with `ref`, `title`, `repo`, `template`, `completeness`, `missingSections`, `findings` (codes), `fileUrl` and `actions`.
+- **MET-CMP-3** MUST give every non-compliant record at least one action, each with a `label`, a `detail` that names the exact missing sections or the finding, and a `link` (the file in the repository, and, when the authoring mode allows it, the pull request flow of `POST /records/pr`). The labels and details come from a call-to-action catalogue, which is data with a built-in default and a configuration override (ADR018, CNV-VOC-1): `decisionRecords.metrics.actions`, keyed by finding code or by `SLA_AT_RISK`, `SLA_BREACHED`, `ORPHAN` and `BROKEN_LINK`.
+- **MET-CMP-4** MUST show, in the UI, a Compliance section on the Dashboard: the summary, the list with its actions, and a text form that carries the same figures (ADR017, CNV-A11Y-9).
+
+### Tests
+
+- [ ] **T-MET-CMP-1** a record at 79% and one at 80%, one with a blocking finding at 100%, and a configured threshold and blocking list (MET-CMP-1)
+- [ ] **T-MET-CMP-2** the summary per template, the filters and the paging of a fixture (MET-CMP-2)
+- [ ] **T-MET-CMP-3** each non-compliant record has actions that name its missing sections, a configured label replaces the default, and an unknown code falls back to a generic action (MET-CMP-3)
+- [ ] **T-MET-CMP-4** the Compliance section renders its list with a text form and passes `jest-axe` (MET-CMP-4)
+
+## 4d. Links and dependencies (ADR026)
+
+How records depend on one another and on the things they are decisions for, from the links in the source.
+
+### Rules
+
+- **MET-LNK-1** MUST build a graph from the links the parser already finds (COM-PARSE-18 to COM-PARSE-20) and the relations of COM-REL: `supersedes` and `supersededBy`, `implements` and `implementedBy` (an RFC and the ADRs that carry it out), `relatesTo`, and `decisionFor` (a record and the component, system, API, resource or domain it decides about).
+- **MET-LNK-2** MUST serve `GET /metrics/links?unit=&kind=&flag=&limit=&cursor=`: per record, `inbound` and `outbound` counts per relation, `supersedeChain` (the length of the chain it sits in), `brokenLinks`, and `flags`: `orphan` (no link in or out and no `decisionFor`), `unimplemented` (an accepted RFC with no `implementedBy`), `broken` (has a `BAD_LINK` or `BROKEN_LINK` finding). Paginated like MET-ENG-2.
+- **MET-LNK-3** MUST serve `GET /records/:kind/:namespace/:name/links`: the neighbours of one record up to depth 2, each with `relation`, `kind`, `title` and status category.
+- **MET-LNK-4** MUST give every flagged record an action (MET-CMP-3), for example "Link this ADR to the RFC or component it belongs to".
+- **MET-LNK-5** MUST show the neighbours in the UI both as a graph and as a list that carries the same relations (ADR017, CNV-A11Y-9).
+
+### Tests
+
+- [ ] **T-MET-LNK-1** the counts of a fixture with a supersede chain of three, an RFC with two ADRs, and a record that decides for two components (MET-LNK-1, MET-LNK-2)
+- [ ] **T-MET-LNK-2** the flags `orphan`, `unimplemented` and `broken`, and the `flag` and `kind` filters (MET-LNK-2)
+- [ ] **T-MET-LNK-3** the neighbourhood to depth 2 and a missing record as a 404 (MET-LNK-3)
+- [ ] **T-MET-LNK-4** every flagged record has an action (MET-LNK-4)
+- [ ] **T-MET-LNK-5** the graph and its list carry the same relations, and pass `jest-axe` (MET-LNK-5)
+
+## 4e. Impact index (ADR026)
+
+How useful and influential a decision has been, compared with the others. There is no single industry standard for this, so the index is built from signals that established engineering practice already uses, and it shows every part of its score: the links that make a decision traceable (the ADR practice of Nygard and MADR), how long it stands without being superseded, review practice (time to first review and review before merge, as in Google's engineering practices and the DORA research on lead time), and how widely it is referred to (fan-in of the link graph).
+
+### Rules
+
+- **MET-IMP-1** MUST compute an impact `score` from 0 to 100 per record as the weighted sum of these factors, each scaled from 0 to 1: `reach` (the distinct entities it is a decision for, and the records that refer to it, capped at `reachCap`, default 5), `adoption` (inbound links from other records, capped at `adoptionCap`, default 5), `implementation` (an RFC with `implementedBy` ADRs, or an ADR with `implements` and a merged pull request; else 0), `durability` (days accepted without being superseded, capped at `durabilityDays`, default 365), `engagement` (distinct participants, capped at `engagementCap`, default 5), `timeliness` (the decision made within `decisionDays` of MET-SLA-1) and `reviewed` (reviewed before merge, MET-H-11).
+- **MET-IMP-2** MUST read the weights from `decisionRecords.metrics.impact.weights` with the defaults `reach` 25, `adoption` 20, `implementation` 15, `durability` 15, `engagement` 10, `timeliness` 10 and `reviewed` 5, and MUST reject weights that do not add up to 100 at startup, like MET-CFG-1.
+- **MET-IMP-3** MUST serve `GET /metrics/impact?unit=&kind=&limit=&cursor=`: per record its `score`, a `factors` list (`id`, `label`, `value`, `points`, `maxPoints`, `detail`) that adds up to the score, its `percentile` among records of the same kind, and a `band`: `high` for the top 10%, `low` for the bottom 10%, else `typical`, or `not-enough-data` when fewer than 10 records of that kind exist. Paginated like MET-ENG-2, highest score first.
+- **MET-IMP-4** MUST derive every factor from git activity, the links in the source or the stored metrics, with no manual input, and MUST NOT call the source control system (ADR011).
+- **MET-IMP-5** MUST show the impact in the UI as a ranked list with each record's factors, and a text form that carries the same figures (ADR017, CNV-A11Y-9). The page MUST say how the score is made and that it is an indicator to read together with the record, not a verdict.
+
+### Tests
+
+- [ ] **T-MET-IMP-1** each factor at its lower bound, at its cap and past it, for a fixture record (MET-IMP-1)
+- [ ] **T-MET-IMP-2** default weights add up to 100; weights of 99 or 101 are rejected naming the key; configured weights change the score (MET-IMP-2)
+- [ ] **T-MET-IMP-3** the factors of a record add up to its score; percentile and band for 12 records of one kind, and `not-enough-data` for 9 (MET-IMP-3)
+- [ ] **T-MET-IMP-4** no source control call and no manual input is needed to score the fixture world (MET-IMP-4)
+- [ ] **T-MET-IMP-5** the impact list renders with factors, a text form and the explanatory note, and passes `jest-axe` (MET-IMP-5)
+
 ## 5. Snapshot format and performance
 
 ### Rules
