@@ -1,5 +1,12 @@
 # @gpachnanda/plugin-decision-records-backend
 
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies [240ec41]
+  - @gpachnanda/plugin-decision-records-node@0.1.0
+
 ## 0.0.2
 
 ### Patch Changes
