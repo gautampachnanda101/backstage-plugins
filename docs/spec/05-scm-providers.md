@@ -78,6 +78,7 @@ req_prefix: SCM
   | branches         | `GET /repos/{o}/{r}/branches`, then `GET /compare/{default}...{branch}` for files touched                                        |
   | open PR          | `POST /git/refs`, `PUT /contents/{path}` (on the new branch), `POST /pulls`, `POST /pulls/{n}/requested_reviewers`               |
 
+- **SCM-GH-3a** MUST read the commenters of each pull request from the GraphQL request that already reads its review threads (the author of each review comment and conversation comment, up to 100 of each), and MUST NOT make a request per comment (ADR011, NODE-ACT-5).
 - **SCM-GH-4** MUST verify webhooks with `X-Hub-Signature-256 = 'sha256=' + hex(HMAC_SHA256(secret, rawBody))`. The delivery id is `X-GitHub-Delivery`.
 - **SCM-GH-5** MUST map `X-GitHub-Event` to `RepoEvent.type` as follows. Other events → undefined.
 
@@ -92,6 +93,7 @@ req_prefix: SCM
 
 - [ ] **T-SCM-GH-1** an activity fixture with 3 commits, 2 PRs (one merged, one open with 2 threads) and 1 stale branch maps to the expected `RepoActivity` (SCM-GH-3)
 - [ ] **T-SCM-GH-2** the openPullRequest call sequence, and that the default branch is never written (SCM-GH-3, NODE-SCM-3)
+- [ ] **T-SCM-GH-14** a pull request with 3 review comments by two people and 2 conversation comments by one maps to the expected `commenters`, and the provider makes no extra request per comment (SCM-GH-3a)
 - [ ] **T-SCM-GH-3** signature valid, invalid, missing, and second secret (SCM-GH-4)
 - [ ] **T-SCM-GH-4** event mapping table (SCM-GH-5)
 - [ ] **T-SCM-GH-6** with only an `integrations.github` token (no App) the provider reads with that token, and never sends it to a different host (SCM-GH-2)
