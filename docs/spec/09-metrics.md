@@ -137,13 +137,13 @@ How people take part in decisions: for each record, its repository and pull requ
 
 ### Tests
 
-- [ ] **T-MET-ENG-1** `showLogins` defaults to false and is reported by `GET /about` (MET-ENG-1)
-- [ ] **T-MET-ENG-2** the engagement table of a fixture with 3 repositories and 6 records returns the hand-computed rows, honours `unit`, `repo`, `sort`, `limit` and `cursor`, and rejects `limit=101` (MET-ENG-2)
-- [ ] **T-MET-ENG-3** the record engagement lists each pull request with its reviewers and commenters, and a missing record is a 404 (MET-ENG-3)
-- [ ] **T-MET-ENG-4** contributors are ranked by comments, honour `role`, and count each person's records once (MET-ENG-4)
-- [ ] **T-MET-ENG-5** with `showLogins` false no login appears in any response; with it true logins appear; a mapped User shows the display name in both; unmapped people get the label and short hash (MET-ENG-5)
-- [ ] **T-MET-ENG-6** the median hours to first review over three pull requests (one without a review) and the omitted case (MET-ENG-6)
-- [ ] **T-MET-ENG-7** no response contains a field named `body`, `email` or `diff`, and the endpoints make no source control call (MET-ENG-7)
+- [x] **T-MET-ENG-1** `showLogins` defaults to false and is reported by `GET /about` (MET-ENG-1)
+- [x] **T-MET-ENG-2** the engagement table of a fixture with 3 repositories and 6 records returns the hand-computed rows, honours `unit`, `repo`, `sort`, `limit` and `cursor`, and rejects `limit=101` (MET-ENG-2)
+- [x] **T-MET-ENG-3** the record engagement lists each pull request with its reviewers and commenters, and a missing record is a 404 (MET-ENG-3)
+- [x] **T-MET-ENG-4** contributors are ranked by comments, honour `role`, and count each person's records once (MET-ENG-4)
+- [x] **T-MET-ENG-5** with `showLogins` false no login appears in any response; with it true logins appear; a mapped User shows the display name in both; unmapped people get the label and short hash (MET-ENG-5)
+- [x] **T-MET-ENG-6** the median hours to first review over three pull requests (one without a review) and the omitted case (MET-ENG-6)
+- [x] **T-MET-ENG-7** no response contains a field named `body`, `email` or `diff`, and the endpoints make no source control call (MET-ENG-7)
 - [ ] **T-MET-ENG-8** the panel, table and contributors render with a text form, show the "names hidden" notice when `showLogins` is false, and pass `jest-axe` (MET-ENG-8)
 
 ## 4b. Review SLA (ADR026)

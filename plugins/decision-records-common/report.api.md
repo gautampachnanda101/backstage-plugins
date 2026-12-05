@@ -501,6 +501,23 @@ export type ParseWarningCode =
   | 'TOO_MANY_DIAGRAMS';
 
 // @public
+export type PullRequestCommenter = {
+  hash: string;
+  login?: string;
+  ref?: string;
+  reviewComments: number;
+  conversationComments: number;
+};
+
+// @public
+export type PullRequestReviewer = {
+  hash: string;
+  login?: string;
+  ref?: string;
+  approved: boolean;
+};
+
+// @public
 export type PullRequestSummary = {
   number: number;
   url: string;
@@ -515,6 +532,8 @@ export type PullRequestSummary = {
   reviewThreads: number;
   resolvedThreads: number;
   participants: number;
+  reviewers?: PullRequestReviewer[];
+  commenters?: PullRequestCommenter[];
 };
 
 // @public

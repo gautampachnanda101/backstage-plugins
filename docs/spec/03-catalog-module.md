@@ -137,7 +137,7 @@ Turn one repo into a set of entities, cheaply, and skip work whenever nothing ha
 - [ ] **T-CAT-SCAN-2** config present, absent and invalid (CAT-SCAN-2)
 - [ ] **T-CAT-SCAN-3** a fixture repo with 3 scopes and 12 files yields the expected entities (CAT-SCAN-3, CAT-SCAN-5)
 - [ ] **T-CAT-SCAN-4** the same content in two files is parsed once (CAT-SCAN-4)
-- [ ] **T-CAT-ACT-1** a pull request with 25 commenters keeps the 20 with the most comments, reviewers and commenters carry their hashes and counts, no `login` appears with `showLogins` false, a login appears with it true, and an entity without them validates (CAT-ACT-1)
+- [x] **T-CAT-ACT-1** a pull request with 25 commenters keeps the 20 with the most comments, reviewers and commenters carry their hashes and counts, no `login` appears with `showLogins` false, a login appears with it true, and an entity without them validates (CAT-ACT-1)
 - [ ] **T-CAT-SCAN-5** activity is ingested and status changes are observed (CAT-SCAN-6, CAT-SCAN-7)
 - [ ] **T-CAT-SCAN-6** a single file error is isolated, and a repo error keeps the previous entities (CAT-SCAN-9, CAT-SCAN-10)
 

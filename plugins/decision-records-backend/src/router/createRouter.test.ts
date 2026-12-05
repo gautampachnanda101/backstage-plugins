@@ -39,7 +39,43 @@ const adr = (name: string, org: string, extra = {}) => ({
   },
 });
 
-function build(opts: { allow?: boolean } = {}) {
+const prWithPeople = {
+  number: 7,
+  url: 'https://github.com/acme/d/pull/7',
+  state: 'merged' as const,
+  title: 'Use Postgres',
+  openedAt: '2026-11-03T00:00:00Z',
+  mergedAt: '2026-11-05T00:00:00Z',
+  firstReviewAt: '2026-11-03T06:00:00Z',
+  approvals: 1,
+  commentCount: 3,
+  reviewThreads: 2,
+  resolvedThreads: 1,
+  participants: 2,
+  reviewers: [
+    {
+      hash: 'hash-ada-1234',
+      login: 'ada',
+      ref: 'user:default/ada',
+      approved: true,
+    },
+  ],
+  commenters: [
+    { hash: 'hash-bob-1234', login: 'bob', reviewComments: 2, conversationComments: 1 },
+  ],
+};
+const engaged = (name: string, org: string, pr = prWithPeople) =>
+  adr(name, org, {
+    activity: { collectedAt: '2026-11-05T00:00:00Z', commitCount: 1, prs: [pr], branches: [] },
+  });
+const records = [
+  engaged('a1', 'group:default/pay'),
+  adr('a2', 'group:default/fin', { completeness: 0.2 }),
+  adr('a3', 'group:default/pay'),
+];
+const users = new Map([['user:default/ada', 'Ada Lovelace']]);
+
+function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
   const usage = new ScmUsageStore(() => Date.UTC(2026, 11, 4, 12));
   const openPr = jest.fn(async () => ({
     prs: [
@@ -61,11 +97,7 @@ function build(opts: { allow?: boolean } = {}) {
     remove: jest.fn(async () => {}),
   };
   const metrics = computeMetrics({
-    records: [
-      adr('a1', 'group:default/pay'),
-      adr('a2', 'group:default/fin', { completeness: 0.2 }),
-      adr('a3', 'group:default/pay'),
-    ],
+    records,
     units,
     components: [],
     now: new Date('2026-12-01'),
@@ -88,7 +120,7 @@ function build(opts: { allow?: boolean } = {}) {
       userRef: async () => 'user:default/tester',
       units: async () => units,
       rules,
-      metrics: { get: async () => metrics },
+      metrics: { get: async () => metrics, input: async () => ({ records, users }) },
       bodies: {
         get: async (_c: unknown, kind: string) => ({
           markdown: `body of ${kind}`,
@@ -100,6 +132,7 @@ function build(opts: { allow?: boolean } = {}) {
       dataSource: 'demo',
       usage,
       scoring: { weights: DEFAULT_WEIGHTS, staleProposalDays: 30 },
+      showLogins: opts.showLogins ?? false,
       findings: new FindingCatalogue({
         NO_NUMBER: { label: 'Missing ADR number' },
       }),
@@ -418,7 +451,11 @@ describe('decision-records router', () => {
   it('says where git data comes from', async () => {
     const { app } = build();
     const r = await request(app).get('/about').set('Authorization', asUser);
-    expect(r.body).toEqual({ dataSource: 'demo' });
+    expect(r.body).toEqual({ dataSource: 'demo', showLogins: false });
+    const on = await request(build({ showLogins: true }).app)
+      .get('/about')
+      .set('Authorization', asUser);
+    expect(on.body.showLogins).toBe(true);
   });
 
   it('T-MET-API-1 explains how the score is built, for readers with metrics permission', async () => {
@@ -526,5 +563,103 @@ describe('decision-records router', () => {
           .send(body)
       ).status,
     ).toBe(403);
+  });
+
+  describe('engagement', () => {
+    const get = (url: string, opts: Parameters<typeof build>[0] = {}) =>
+      request(build(opts).app).get(url).set('Authorization', asUser);
+
+    it('T-MET-ENG-2 lists one row per record, filtered by unit, and pages', async () => {
+      const all = await get('/metrics/engagement');
+      expect(all.status).toBe(200);
+      expect(all.body.total).toBe(3);
+      expect(all.body.items[0]).toMatchObject({
+        ref: 'adr:default/a1',
+        comments: 3,
+        reviewers: 1,
+        commenters: 1,
+        hoursToFirstReview: 6,
+      });
+      const pay = await get('/metrics/engagement?unit=pay');
+      expect(pay.body.items.map((r: any) => r.ref)).toEqual([
+        'adr:default/a1',
+        'adr:default/a3',
+      ]);
+      const fin = await get('/metrics/engagement?unit=fin');
+      expect(fin.body.total).toBe(3);
+      const page = await get('/metrics/engagement?limit=1');
+      expect(page.body.items).toHaveLength(1);
+      const next = await get(
+        `/metrics/engagement?limit=1&cursor=${page.body.nextCursor}`,
+      );
+      expect(next.body.items[0].ref).not.toBe(page.body.items[0].ref);
+    });
+
+    it('T-MET-ENG-2 rejects limit=101, a bad sort and a bad cursor, and needs the metrics permission', async () => {
+      expect((await get('/metrics/engagement?limit=101')).status).toBe(400);
+      expect((await get('/metrics/engagement?sort=nope')).status).toBe(400);
+      expect((await get('/metrics/engagement?cursor=zzz')).status).toBe(400);
+      expect((await get('/metrics/engagement', { allow: false })).status).toBe(
+        403,
+      );
+      expect(
+        (
+          await request(build().app)
+            .get('/metrics/engagement')
+            .set('Authorization', mockCredentials.none.header())
+        ).status,
+      ).toBe(401);
+    });
+
+    it('T-MET-ENG-2 filters by repository and sorts by title', async () => {
+      const r = await get('/metrics/engagement?repo=acme/none&sort=title');
+      expect(r.body.items).toEqual([]);
+    });
+
+    it('T-MET-ENG-3 returns the pull requests of one record with names, and 404 for a missing one', async () => {
+      const r = await get('/records/ADR/default/a1/engagement');
+      expect(r.status).toBe(200);
+      expect(r.body.pullRequests[0]).toMatchObject({
+        number: 7,
+        title: 'Use Postgres',
+        hoursToFirstReview: 6,
+        reviewers: [{ name: 'Ada Lovelace', approved: true }],
+      });
+      expect((await get('/records/ADR/default/zzz/engagement')).status).toBe(
+        404,
+      );
+    });
+
+    it('T-MET-ENG-4 ranks contributors, honours the role, and rejects a bad one', async () => {
+      const r = await get('/metrics/contributors');
+      expect(r.body.items.map((c: any) => c.comments)).toEqual([3, 0]);
+      const reviewers = await get('/metrics/contributors?role=reviewer');
+      expect(reviewers.body.items).toHaveLength(1);
+      expect((await get('/metrics/contributors?role=boss')).status).toBe(400);
+      const pay = await get('/metrics/contributors?unit=pay');
+      expect(pay.body.total).toBe(2);
+    });
+
+    it('T-MET-ENG-5 shows no login while showLogins is off, and the login when it is on', async () => {
+      const off = JSON.stringify([
+        (await get('/metrics/contributors')).body,
+        (await get('/records/ADR/default/a1/engagement')).body,
+      ]);
+      expect(off).not.toMatch(/"bob"/);
+      expect(off).toContain('Unmapped person hash-bob');
+      const on = JSON.stringify(
+        (await get('/metrics/contributors', { showLogins: true })).body,
+      );
+      expect(on).toContain('"bob"');
+    });
+
+    it('T-MET-ENG-7 returns no comment bodies, emails or diffs', async () => {
+      const json = JSON.stringify([
+        (await get('/metrics/engagement', { showLogins: true })).body,
+        (await get('/metrics/contributors', { showLogins: true })).body,
+        (await get('/records/ADR/default/a1/engagement', { showLogins: true })).body,
+      ]);
+      expect(json).not.toMatch(/"(body|email|diff)"/);
+    });
   });
 });

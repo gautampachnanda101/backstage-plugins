@@ -187,6 +187,9 @@ export const decisionRecordsPlugin = createBackendPlugin({
             usage: new ScmUsageStore(),
             dataSource: dataSourceOf(local),
             scoring: { weights, staleProposalDays },
+            showLogins:
+              config.getOptionalBoolean('decisionRecords.privacy.showLogins') ??
+              false,
           }),
         );
       },
