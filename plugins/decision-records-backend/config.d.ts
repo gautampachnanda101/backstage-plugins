@@ -12,6 +12,40 @@ export interface Config {
       staleProposalDays?: number;
       /** Seconds a computed metrics result is reused. Default 60. */
       cacheSeconds?: number;
+      /**
+       * How long open decision pull requests may wait for a review (MET-SLA-1). `firstReviewHours` and `decisionDays`
+       * apply to every kind; `byKind` and `byUnit` (by organisation unit id, and within it `byKind`) override them, the
+       * most specific winning. Built in: ADR 48 hours and 14 days, RFC 72 hours and 30 days.
+       */
+      reviewSla?: {
+        firstReviewHours?: number;
+        decisionDays?: number;
+        /** Leave Saturdays and Sundays out of every elapsed time. Default true. */
+        excludeWeekends?: boolean;
+        byKind?: {
+          ADR?: { firstReviewHours?: number; decisionDays?: number };
+          RFC?: { firstReviewHours?: number; decisionDays?: number };
+        };
+        byUnit?: {
+          [unitId: string]: {
+            firstReviewHours?: number;
+            decisionDays?: number;
+            byKind?: {
+              ADR?: { firstReviewHours?: number; decisionDays?: number };
+              RFC?: { firstReviewHours?: number; decisionDays?: number };
+            };
+          };
+        };
+      };
+      /** When a record counts as not following its template (MET-CMP-1). */
+      compliance?: {
+        /** Completeness against the template, as a percent. Default 80. */
+        minCompleteness?: number;
+        /** Finding codes that make a record non-compliant at any completeness. */
+        blockingFindings?: string[];
+      };
+      /** Replaces the label or detail of a call to action, by finding code or SLA_AT_RISK, SLA_BREACHED, ORPHAN, BROKEN_LINK (MET-CMP-3). `{what}` in a detail is replaced by the specifics. */
+      actions?: { [code: string]: { label?: string; detail?: string } };
       /** Points a failed check takes off a record's 100. Each is 0 to 100; absent keys use the defaults (SPEC-09). */
       weights?: {
         incompleteSections?: number;

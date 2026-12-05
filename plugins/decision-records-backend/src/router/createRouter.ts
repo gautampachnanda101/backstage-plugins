@@ -23,7 +23,10 @@ import express from 'express';
 import { z } from 'zod';
 import Router from 'express-promise-router';
 import { HealthWeights, describeScoring } from '../metrics/computeHealth';
+import { ActionCatalogue } from '../metrics/actions';
+import { ComplianceConfig, complianceReport } from '../metrics/compliance';
 import { ALL_UNITS } from '../metrics/computeMetrics';
+import { SlaConfig, slaReport } from '../metrics/sla';
 import {
   contributors,
   engagementRows,
@@ -57,6 +60,11 @@ export interface RouterOptions {
   scoring: { weights: HealthWeights; staleProposalDays?: number };
   /** `decisionRecords.privacy.showLogins`: whether the engagement views may name people by their GitHub login (ADR026). */
   showLogins: boolean;
+  /** review SLAs, template compliance and the calls to action, from `decisionRecords.metrics` (MET-SLA-1, MET-CMP-1, MET-CMP-3) */
+  sla: SlaConfig;
+  compliance: ComplianceConfig;
+  actions: ActionCatalogue;
+  now: () => Date;
 }
 
 const text = z.string().trim().min(1).max(300);
@@ -298,6 +306,37 @@ export function createRouter(o: RouterOptions): express.Router {
         cursor: str(req.query.cursor),
       }),
     );
+  });
+  router.get('/metrics/sla', async (req, res) => {
+    const { records } = await engagementInput(req);
+    const report = slaReport(
+      records,
+      o.sla,
+      o.actions,
+      o.now(),
+      { repo: str(req.query.repo), status: str(req.query.status) },
+    );
+    res.json({
+      summary: report.summary,
+      ...paginate(report.items, {
+        limit: str(req.query.limit),
+        cursor: str(req.query.cursor),
+      }),
+    });
+  });
+  router.get('/metrics/compliance', async (req, res) => {
+    const { records } = await engagementInput(req);
+    const report = complianceReport(records, o.compliance, o.actions, {
+      repo: str(req.query.repo),
+      template: str(req.query.template),
+    });
+    res.json({
+      summary: report.summary,
+      ...paginate(report.items, {
+        limit: str(req.query.limit),
+        cursor: str(req.query.cursor),
+      }),
+    });
   });
   router.get('/metrics/contributors', async (req, res) => {
     const { ctx, records } = await engagementInput(req);

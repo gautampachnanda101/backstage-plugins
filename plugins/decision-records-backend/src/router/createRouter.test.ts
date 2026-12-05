@@ -13,6 +13,9 @@ import express from 'express';
 import request from 'supertest';
 import { computeMetrics } from '../metrics/computeMetrics';
 import { DEFAULT_WEIGHTS } from '../metrics/computeHealth';
+import { ActionCatalogue } from '../metrics/actions';
+import { DEFAULT_COMPLIANCE } from '../metrics/compliance';
+import { DEFAULT_SLA } from '../metrics/sla';
 import { ScmUsageStore } from '../services/scmUsage';
 import { createRouter } from './createRouter';
 
@@ -133,6 +136,10 @@ function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
       usage,
       scoring: { weights: DEFAULT_WEIGHTS, staleProposalDays: 30 },
       showLogins: opts.showLogins ?? false,
+      sla: DEFAULT_SLA,
+      compliance: DEFAULT_COMPLIANCE,
+      actions: new ActionCatalogue(),
+      now: () => new Date('2026-12-01T00:00:00Z'),
       findings: new FindingCatalogue({
         NO_NUMBER: { label: 'Missing ADR number' },
       }),
@@ -660,6 +667,35 @@ describe('decision-records router', () => {
         (await get('/records/ADR/default/a1/engagement', { showLogins: true })).body,
       ]);
       expect(json).not.toMatch(/"(body|email|diff)"/);
+    });
+  });
+
+  describe('review SLA and compliance', () => {
+    const get = (url: string, opts: Parameters<typeof build>[0] = {}) =>
+      request(build(opts).app).get(url).set('Authorization', asUser);
+
+    it('T-MET-SLA-3 serves the summary and the paged list, filtered by unit, and rejects a bad status or limit', async () => {
+      const r = await get('/metrics/sla');
+      expect(r.status).toBe(200);
+      expect(r.body.summary.counts).toBeDefined();
+      expect(r.body.items).toEqual([]);
+      expect((await get('/metrics/sla?unit=pay&repo=x&limit=5')).status).toBe(200);
+      expect((await get('/metrics/sla?status=late')).status).toBe(400);
+      expect((await get('/metrics/sla?limit=101')).status).toBe(400);
+      expect((await get('/metrics/sla', { allow: false })).status).toBe(403);
+    });
+
+    it('T-MET-CMP-2 lists the records that do not follow their template, with actions, and pages', async () => {
+      const r = await get('/metrics/compliance');
+      expect(r.status).toBe(200);
+      expect(r.body.summary).toMatchObject({ total: 3, compliant: 2, compliance: 67 });
+      expect(r.body.items).toHaveLength(1);
+      expect(r.body.items[0]).toMatchObject({ ref: 'adr:default/a2', completeness: 20 });
+      expect(r.body.items[0].actions[0].code).toBe('LOW_COMPLETENESS');
+      expect((await get('/metrics/compliance?template=none')).body.summary.total).toBe(0);
+      expect((await get('/metrics/compliance?repo=x&limit=1')).status).toBe(200);
+      expect((await get('/metrics/compliance?limit=0')).status).toBe(400);
+      expect((await get('/metrics/compliance', { allow: false })).status).toBe(403);
     });
   });
 });

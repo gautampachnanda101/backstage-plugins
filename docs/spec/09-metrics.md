@@ -154,16 +154,16 @@ How long decision pull requests wait for a review, against limits that each orga
 
 - **MET-SLA-1** MUST read `decisionRecords.metrics.reviewSla`: `firstReviewHours` and `decisionDays`, with defaults of 48 and 14 for an ADR and 72 and 30 for an RFC. A value can be overridden per kind (`byKind`) and per organisation unit (`byUnit`), and the most specific one wins: unit and kind, then unit, then kind, then the default. `excludeWeekends` (default `true`) leaves Saturdays and Sundays out of every elapsed time.
 - **MET-SLA-2** MUST give each open decision pull request an SLA `status`: `ok` below 75% of the limit, `at-risk` from 75% up to the limit, `breached` beyond it. The elapsed time for a pull request that has no review is counted from `openedAt` to now against `firstReviewHours`; once it has a review, `openedAt` to `mergedAt` or now against `decisionDays`.
-- **MET-SLA-3** MUST serve `GET /metrics/sla?unit=&repo=&status=&limit=&cursor=`: a `summary` (counts per status, and `compliance`, the share of pull requests of the last 90 days that got their first review within `firstReviewHours`) and, paginated like MET-ENG-2, the pull requests awaiting review with `record`, `repo`, `number`, `url`, `title`, `openedAt`, `elapsedHours`, `limitHours` and `status`, longest wait first.
+- **MET-SLA-3** MUST serve `GET /metrics/sla?unit=&repo=&status=&limit=&cursor=`: a `summary` (counts per status, and `compliance`, the share of pull requests of the last 90 days that got their first review within `firstReviewHours`, counting those still waiting within the limit as undecided, so they are left out until they are reviewed or pass the limit; `null` when none is decided) and, paginated like MET-ENG-2, the pull requests awaiting review with `record`, `repo`, `number`, `url`, `title`, `openedAt`, `elapsedHours`, `limitHours` and `status`, longest wait first.
 - **MET-SLA-4** MUST put a call to action on every `at-risk` or `breached` pull request: a link to the pull request and the text "Ask for a review", taken from the call-to-action catalogue (MET-CMP-3).
 - **MET-SLA-5** MUST answer from stored activity without calling the source control system (ADR011).
 
 ### Tests
 
-- [ ] **T-MET-SLA-1** defaults, and the override order unit+kind, unit, kind, default (MET-SLA-1)
-- [ ] **T-MET-SLA-2** `ok`, `at-risk` and `breached` at 74%, 75% and 101% of the limit, with and without weekends excluded, and the switch from the first-review limit to the decision limit (MET-SLA-1, MET-SLA-2)
-- [ ] **T-MET-SLA-3** the summary counts and compliance of a fixture, the filters, the paging, longest wait first, and no source control call (MET-SLA-3, MET-SLA-5)
-- [ ] **T-MET-SLA-4** every at-risk and breached row has its link and action text, and an `ok` row has none (MET-SLA-4)
+- [x] **T-MET-SLA-1** defaults, and the override order unit+kind, unit, kind, default (MET-SLA-1)
+- [x] **T-MET-SLA-2** `ok`, `at-risk` and `breached` at 74%, 75% and 101% of the limit, with and without weekends excluded, and the switch from the first-review limit to the decision limit (MET-SLA-1, MET-SLA-2)
+- [x] **T-MET-SLA-3** the summary counts and compliance of a fixture, the filters, the paging, longest wait first, and no source control call (MET-SLA-3, MET-SLA-5)
+- [x] **T-MET-SLA-4** every at-risk and breached row has its link and action text, and an `ok` row has none (MET-SLA-4)
 
 ## 4c. Template compliance and calls to action (ADR026)
 
@@ -178,9 +178,9 @@ Which records do not follow their template, and exactly what to do about it.
 
 ### Tests
 
-- [ ] **T-MET-CMP-1** a record at 79% and one at 80%, one with a blocking finding at 100%, and a configured threshold and blocking list (MET-CMP-1)
-- [ ] **T-MET-CMP-2** the summary per template, the filters and the paging of a fixture (MET-CMP-2)
-- [ ] **T-MET-CMP-3** each non-compliant record has actions that name its missing sections, a configured label replaces the default, and an unknown code falls back to a generic action (MET-CMP-3)
+- [x] **T-MET-CMP-1** a record at 79% and one at 80%, one with a blocking finding at 100%, and a configured threshold and blocking list (MET-CMP-1)
+- [x] **T-MET-CMP-2** the summary per template, the filters and the paging of a fixture (MET-CMP-2)
+- [x] **T-MET-CMP-3** each non-compliant record has actions that name its missing sections, a configured label replaces the default, and an unknown code falls back to a generic action (MET-CMP-3)
 - [ ] **T-MET-CMP-4** the Compliance section renders its list with a text form and passes `jest-axe` (MET-CMP-4)
 
 ## 4d. Links and dependencies (ADR026)

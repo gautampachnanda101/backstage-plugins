@@ -29,6 +29,9 @@ import {
   parseRepoUrl,
 } from '@gpachnanda/plugin-decision-records-node';
 import { resolve as resolvePath } from 'node:path';
+import { ActionCatalogue, actionsFromConfig } from './metrics/actions';
+import { complianceFromConfig } from './metrics/compliance';
+import { slaFromConfig } from './metrics/sla';
 import { createRouter } from './router/createRouter';
 import { AuthoringService } from './services/AuthoringService';
 import { weightsFromConfig } from './metrics/computeHealth';
@@ -187,6 +190,24 @@ export const decisionRecordsPlugin = createBackendPlugin({
             usage: new ScmUsageStore(),
             dataSource: dataSourceOf(local),
             scoring: { weights, staleProposalDays },
+            now: () => new Date(),
+            sla: slaFromConfig(
+              config.has('decisionRecords.metrics.reviewSla')
+                ? config.get('decisionRecords.metrics.reviewSla')
+                : undefined,
+            ),
+            compliance: complianceFromConfig(
+              config.has('decisionRecords.metrics.compliance')
+                ? config.get('decisionRecords.metrics.compliance')
+                : undefined,
+            ),
+            actions: new ActionCatalogue(
+              actionsFromConfig(
+                config.has('decisionRecords.metrics.actions')
+                  ? config.get('decisionRecords.metrics.actions')
+                  : undefined,
+              ),
+            ),
             showLogins:
               config.getOptionalBoolean('decisionRecords.privacy.showLogins') ??
               false,
