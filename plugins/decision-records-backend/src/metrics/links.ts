@@ -23,7 +23,7 @@ const zero = (): Counts => ({
 });
 
 /** The links the records state, each once: a supersede link stated by both records is one edge (MET-LNK-1). */
-function edgesOf(records: DecisionRecordEntity[]): Edge[] {
+export function edgesOf(records: DecisionRecordEntity[]): Edge[] {
   const seen = new Map<string, Edge>();
   const add = (from: string, to: string, rel: Relation) =>
     seen.set(`${from}|${to}|${rel}`, { from, to, rel });

@@ -246,6 +246,7 @@ describe('decisionRecordsPlugin', () => {
         reviewSla: { firstReviewHours: 24, excludeWeekends: false },
         compliance: { minCompleteness: 90 },
         actions: { NO_STATUS: { label: 'Pick a status' } },
+        impact: { reachCap: 3 },
       },
     });
     const r = await request(server)
@@ -256,12 +257,22 @@ describe('decisionRecordsPlugin', () => {
       .get('/api/decision-records/metrics/sla')
       .set('Authorization', mockCredentials.user.header());
     expect(sla.status).toBe(200);
+    expect(
+      (
+        await request(server)
+          .get('/api/decision-records/metrics/impact')
+          .set('Authorization', mockCredentials.user.header())
+      ).status,
+    ).toBe(200);
     expect(sla.body.summary.counts).toEqual({ ok: 0, 'at-risk': 0, breached: 0 });
     await expect(
       boot({ metrics: { reviewSla: { firstReviewHours: -1 } } }),
     ).rejects.toThrow();
     await expect(
       boot({ metrics: { compliance: { minCompleteness: 500 } } }),
+    ).rejects.toThrow();
+    await expect(
+      boot({ metrics: { impact: { weights: { reach: 1 } } } }),
     ).rejects.toThrow();
     await expect(
       boot({ metrics: { actions: { NO_STATUS: { label: 5 } } } }),

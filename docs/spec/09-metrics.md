@@ -217,10 +217,10 @@ How useful and influential a decision has been, compared with the others. There 
 
 ### Tests
 
-- [ ] **T-MET-IMP-1** each factor at its lower bound, at its cap and past it, for a fixture record (MET-IMP-1)
-- [ ] **T-MET-IMP-2** default weights add up to 100; weights of 99 or 101 are rejected naming the key; configured weights change the score (MET-IMP-2)
-- [ ] **T-MET-IMP-3** the factors of a record add up to its score; percentile and band for 12 records of one kind, and `not-enough-data` for 9 (MET-IMP-3)
-- [ ] **T-MET-IMP-4** no source control call and no manual input is needed to score the fixture world (MET-IMP-4)
+- [x] **T-MET-IMP-1** each factor at its lower bound, at its cap and past it, for a fixture record (MET-IMP-1)
+- [x] **T-MET-IMP-2** default weights add up to 100; weights of 99 or 101 are rejected naming the key; configured weights change the score (MET-IMP-2)
+- [x] **T-MET-IMP-3** the factors of a record add up to its score; percentile and band for 12 records of one kind, and `not-enough-data` for 9 (MET-IMP-3)
+- [x] **T-MET-IMP-4** no source control call and no manual input is needed to score the fixture world (MET-IMP-4)
 - [ ] **T-MET-IMP-5** the impact list renders with factors, a text form and the explanatory note, and passes `jest-axe` (MET-IMP-5)
 
 ## 5. Snapshot format and performance

@@ -31,6 +31,7 @@ import {
 import { resolve as resolvePath } from 'node:path';
 import { ActionCatalogue, actionsFromConfig } from './metrics/actions';
 import { complianceFromConfig } from './metrics/compliance';
+import { impactFromConfig } from './metrics/impact';
 import { slaFromConfig } from './metrics/sla';
 import { createRouter } from './router/createRouter';
 import { AuthoringService } from './services/AuthoringService';
@@ -191,6 +192,11 @@ export const decisionRecordsPlugin = createBackendPlugin({
             dataSource: dataSourceOf(local),
             scoring: { weights, staleProposalDays },
             now: () => new Date(),
+            impact: impactFromConfig(
+              config.has('decisionRecords.metrics.impact')
+                ? config.get('decisionRecords.metrics.impact')
+                : undefined,
+            ),
             sla: slaFromConfig(
               config.has('decisionRecords.metrics.reviewSla')
                 ? config.get('decisionRecords.metrics.reviewSla')

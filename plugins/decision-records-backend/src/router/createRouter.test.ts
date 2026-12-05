@@ -15,6 +15,7 @@ import { computeMetrics } from '../metrics/computeMetrics';
 import { DEFAULT_WEIGHTS } from '../metrics/computeHealth';
 import { ActionCatalogue } from '../metrics/actions';
 import { DEFAULT_COMPLIANCE } from '../metrics/compliance';
+import { DEFAULT_IMPACT } from '../metrics/impact';
 import { DEFAULT_SLA } from '../metrics/sla';
 import { ScmUsageStore } from '../services/scmUsage';
 import { createRouter } from './createRouter';
@@ -138,6 +139,7 @@ function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
       showLogins: opts.showLogins ?? false,
       sla: DEFAULT_SLA,
       compliance: DEFAULT_COMPLIANCE,
+      impact: DEFAULT_IMPACT,
       actions: new ActionCatalogue(),
       now: () => new Date('2026-12-01T00:00:00Z'),
       findings: new FindingCatalogue({
@@ -719,6 +721,24 @@ describe('decision-records router', () => {
       expect(r.status).toBe(200);
       expect(r.body).toEqual({ ref: 'adr:default/a1', items: [] });
       expect((await get('/records/ADR/default/zzz/links')).status).toBe(404);
+    });
+  });
+
+  describe('impact', () => {
+    const get = (url: string, opts: Parameters<typeof build>[0] = {}) =>
+      request(build(opts).app).get(url).set('Authorization', asUser);
+
+    it('T-MET-IMP-3 ranks the records with the factors of each, narrowed by unit and kind', async () => {
+      const r = await get('/metrics/impact');
+      expect(r.status).toBe(200);
+      expect(r.body.total).toBe(3);
+      expect(r.body.items[0].factors).toHaveLength(7);
+      expect(r.body.items[0].band).toBe('not-enough-data');
+      expect((await get('/metrics/impact?unit=pay')).body.total).toBe(2);
+      expect((await get('/metrics/impact?kind=RFC')).body.total).toBe(0);
+      expect((await get('/metrics/impact?kind=SPEC')).status).toBe(400);
+      expect((await get('/metrics/impact?limit=1')).body.items).toHaveLength(1);
+      expect((await get('/metrics/impact', { allow: false })).status).toBe(403);
     });
   });
 });
