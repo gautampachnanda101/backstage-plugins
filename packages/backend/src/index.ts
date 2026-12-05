@@ -19,6 +19,9 @@ backend.add(import('@backstage/plugin-search-backend-module-catalog'));
 backend.add(import('@backstage/plugin-search-backend-module-techdocs'));
 backend.add(import('@backstage/plugin-techdocs-backend'));
 
+// DevTools: the Backstage version, and the installed versions of the plugins (devTools in app-config.yaml)
+backend.add(import('@backstage/plugin-devtools-backend'));
+
 // Community plugins shown next to ours in the demo
 backend.add(import('@backstage-community/plugin-todo-backend'));
 backend.add(import('@backstage-community/plugin-announcements-backend'));
@@ -31,9 +34,7 @@ backend.add(import('@backstage-community/plugin-explore-backend'));
 // Tech Insights: facts about entities (collected on a schedule) and the checks that judge them
 backend.add(import('@backstage-community/plugin-tech-insights-backend'));
 backend.add(
-  import(
-    '@gpachnanda/plugin-tech-insights-backend-module-decision-records'
-  ),
+  import('@gpachnanda/plugin-tech-insights-backend-module-decision-records'),
 );
 backend.add(
   import('@backstage-community/plugin-tech-insights-backend-module-jsonfc'),

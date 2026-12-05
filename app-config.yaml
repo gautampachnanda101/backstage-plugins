@@ -144,6 +144,14 @@ auth:
 permission:
   enabled: false
 
+# DevTools, under /devtools: Info lists the installed versions of every package whose name starts with one of these.
+# Backstage's own packages are always listed.
+devTools:
+  info:
+    packagePrefixes:
+      - '@gpachnanda/'
+      - '@backstage-community/'
+
 catalog:
   rules:
     - allow:

@@ -39,6 +39,7 @@
     "@backstage/plugin-catalog": "^2.1.0",
     "@backstage/plugin-catalog-graph": "^0.6.10",
     "@backstage/plugin-catalog-react": "^4.0.0",
+    "@backstage/plugin-devtools": "^0.1.45",
     "@backstage/plugin-home": "0.9.12",
     "@backstage/plugin-permission-react": "^0.5.7",
     "@backstage/plugin-search": "^1.8.0",
