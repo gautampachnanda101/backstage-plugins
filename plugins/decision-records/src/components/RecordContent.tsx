@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { useAsync } from './useAsync';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { entityPath } from './entityLink';
+import { EngagementPanel } from './EngagementPanel';
 import { LifecycleTimeline } from './LifecycleTimeline';
 import { Markdown } from './Markdown';
 import { statusLabel } from './statusLabel';
@@ -253,6 +254,8 @@ export function RecordContent() {
           </>
         )}
       </Panel>
+
+      <EngagementPanel recordRef={ref} />
 
       {(spec.warnings?.length ?? 0) > 0 && (
         <Panel id="warnings" title="Findings from the last scan">
