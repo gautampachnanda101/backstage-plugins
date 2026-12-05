@@ -14,8 +14,29 @@ export interface PullRequestActivity {
   closedAt?: string;
   firstReviewAt?: string;
   authorHash: string;
+  /** the clear GitHub login; set only when `decisionRecords.privacy.showLogins` is true (NODE-ACT-4) */
+  authorLogin?: string;
   authorRef?: string;
-  reviewers: { hash: string; ref?: string; approved: boolean }[];
+  reviewers: {
+    hash: string;
+    /** set only when `decisionRecords.privacy.showLogins` is true (NODE-ACT-4) */
+    login?: string;
+    ref?: string;
+    approved: boolean;
+  }[];
+  /**
+   * Who commented, counted per person from the first 100 review-thread and 100 conversation comments (NODE-ACT-5).
+   * The sum never exceeds `commentCount`, which is the total GitHub reports. Absent on activity stored before the
+   * engagement views existed, and on activity of sample folders, until the repository is scanned again.
+   */
+  commenters?: {
+    hash: string;
+    /** set only when `decisionRecords.privacy.showLogins` is true (NODE-ACT-4) */
+    login?: string;
+    ref?: string;
+    reviewComments: number;
+    conversationComments: number;
+  }[];
   approvals: number;
   commentCount: number;
   reviewThreads: number;
@@ -30,6 +51,8 @@ export interface RepoActivity {
     sha: string;
     path: string;
     authorHash: string;
+    /** set only when `decisionRecords.privacy.showLogins` is true (NODE-ACT-4) */
+    authorLogin?: string;
     authorRef?: string;
     date: string;
     additions?: number;

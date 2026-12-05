@@ -42,6 +42,8 @@ export interface GithubScmProviderOptions {
   integrations: ScmIntegrationRegistry;
   /** `decisionRecords.privacy.identitySalt` (NODE-ACT-1) */
   salt: string;
+  /** `decisionRecords.privacy.showLogins`: also keep the clear login next to each hash (NODE-ACT-4, ADR026); default false */
+  showLogins?: boolean;
   /** defaults to `DefaultGithubCredentialsProvider` (SCM-GH-1) */
   credentials?: GithubCredentialsProvider;
   /** one gate per host (SCM-ALL-3 … SCM-ALL-5); tests inject a gate that does not sleep */
@@ -124,18 +126,28 @@ const eventSchema = z.object({
     .optional(),
 });
 
+// One request per pull request reads the review threads and who wrote the comments (SCM-GH-3a): no request per comment.
 const THREADS = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
-      reviewThreads(first: 100) { totalCount nodes { isResolved } }
+      comments(first: 100) { nodes { author { login } } }
+      reviewThreads(first: 100) {
+        totalCount
+        nodes { isResolved comments(first: 100) { nodes { author { login } } } }
+      }
     }
   }
 }`;
 
+type CommentNodes = { nodes?: { author: { login: string } | null }[] };
 type ThreadsResult = {
   repository: {
     pullRequest: {
-      reviewThreads: { totalCount: number; nodes: { isResolved: boolean }[] };
+      comments?: CommentNodes;
+      reviewThreads: {
+        totalCount: number;
+        nodes: { isResolved: boolean; comments?: CommentNodes }[];
+      };
     } | null;
   };
 };
@@ -332,8 +344,11 @@ export class GithubScmProvider implements ScmProvider {
   ): Promise<RepoActivity> {
     const c = await this.clientFor(repo);
     const base = await this.defaultBranchOf(repo);
-    const { salt } = this.opts;
+    const { salt, showLogins } = this.opts;
     const hash = (login: string) => identityHash(salt, 'github', login);
+    // the clear login is kept only when the organisation opted in (NODE-ACT-4); otherwise the key is absent
+    const named = <K extends string>(key: K, login: string | undefined) =>
+      (showLogins && login ? { [key]: login } : {}) as { [P in K]?: string };
     const cursor = new Date().toISOString();
     return this.guard(c.secrets, async () => {
       const { rest, graphql } = c.octokit;
@@ -354,6 +369,7 @@ export class GithubScmProvider implements ScmProvider {
             authorHash: hash(
               cm.author?.login ?? cm.commit.author?.name ?? UNKNOWN,
             ),
+            ...named('authorLogin', cm.author?.login),
             date: cm.commit.author?.date ?? EPOCH,
           });
         }
@@ -417,6 +433,33 @@ export class GithubScmProvider implements ScmProvider {
         }
         const participants = new Set(approved.keys());
         if (author) participants.add(author);
+        // who commented, counted per person (NODE-ACT-5); a deleted account has no author and is left out
+        const commenters = new Map<
+          string,
+          { reviewComments: number; conversationComments: number }
+        >();
+        const count = (
+          nodes: NonNullable<CommentNodes['nodes']>,
+          kind: 'reviewComments' | 'conversationComments',
+        ) => {
+          for (const n of nodes) {
+            const login = n.author?.login;
+            if (!login) continue;
+            const tally = commenters.get(login) ?? {
+              reviewComments: 0,
+              conversationComments: 0,
+            };
+            tally[kind] += 1;
+            commenters.set(login, tally);
+          }
+        };
+        count(
+          threads.repository.pullRequest?.comments?.nodes ?? [],
+          'conversationComments',
+        );
+        for (const th of t?.nodes ?? []) {
+          count(th.comments?.nodes ?? [], 'reviewComments');
+        }
         pullRequests.push({
           number: d.number,
           url: d.html_url,
@@ -428,9 +471,16 @@ export class GithubScmProvider implements ScmProvider {
           closedAt: d.closed_at ?? undefined,
           firstReviewAt,
           authorHash: hash(author ?? UNKNOWN),
+          ...named('authorLogin', author),
           reviewers: [...approved].map(([login, ok]) => ({
             hash: hash(login),
+            ...named('login', login),
             approved: ok,
+          })),
+          commenters: [...commenters].map(([login, tally]) => ({
+            hash: hash(login),
+            ...named('login', login),
+            ...tally,
           })),
           approvals: [...approved.values()].filter(Boolean).length,
           commentCount: (d.comments ?? 0) + (d.review_comments ?? 0),

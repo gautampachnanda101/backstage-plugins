@@ -96,12 +96,20 @@ export interface PullRequestActivity {
   approvals: number;
   // (undocumented)
   authorHash: string;
+  authorLogin?: string;
   // (undocumented)
   authorRef?: string;
   // (undocumented)
   closedAt?: string;
   // (undocumented)
   commentCount: number;
+  commenters?: {
+    hash: string;
+    login?: string;
+    ref?: string;
+    reviewComments: number;
+    conversationComments: number;
+  }[];
   // (undocumented)
   firstReviewAt?: string;
   // (undocumented)
@@ -118,6 +126,7 @@ export interface PullRequestActivity {
   // (undocumented)
   reviewers: {
     hash: string;
+    login?: string;
     ref?: string;
     approved: boolean;
   }[];
@@ -155,6 +164,7 @@ export interface RepoActivity {
     sha: string;
     path: string;
     authorHash: string;
+    authorLogin?: string;
     authorRef?: string;
     date: string;
     additions?: number;

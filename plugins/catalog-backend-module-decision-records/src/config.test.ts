@@ -16,6 +16,7 @@ describe('readModuleConfig', () => {
       exclude: [],
       targets: [],
       salt: 'a-long-enough-salt',
+      showLogins: false,
       taxonomy: undefined,
       lifecycles: [],
       templates: [],
@@ -180,6 +181,24 @@ describe('readModuleConfig', () => {
     expect(() => readModuleConfig(new ConfigReader({}))).toThrow(
       /identitySalt/,
     );
+  });
+
+  it('T-MET-ENG-1 reads privacy.showLogins, off by default, and rejects a non-boolean', () => {
+    expect(readModuleConfig(reader(minimal)).showLogins).toBe(false);
+    expect(
+      readModuleConfig(
+        reader({
+          privacy: { identitySalt: 'a-long-enough-salt', showLogins: true },
+        }),
+      ).showLogins,
+    ).toBe(true);
+    expect(() =>
+      readModuleConfig(
+        reader({
+          privacy: { identitySalt: 'a-long-enough-salt', showLogins: 'yes' },
+        }),
+      ),
+    ).toThrow(/showLogins/);
   });
 
   it('T-CAT-DISC-1 rejects invalid values with the offending path', () => {

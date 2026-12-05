@@ -123,7 +123,13 @@ export function createDecisionRecordsCatalog(
   // Reading GitHub uses the credentials Backstage already manages under integrations.github (ADR021): a GitHub
   // App for organisations, a read-only token for personal accounts.
   // ScmIntegrations always includes github.com, so this provider is always available.
-  providers.push(new GithubScmProvider({ integrations, salt: mc.salt }));
+  providers.push(
+    new GithubScmProvider({
+      integrations,
+      salt: mc.salt,
+      showLogins: mc.showLogins,
+    }),
+  );
   // Some repositories can be read live while the rest come from folders (SCM-LOC-6)
   const live = new Set(mc.localRepos.live);
   const isLive = (r: RepoRef) => live.has(`${r.owner}/${r.name}`);

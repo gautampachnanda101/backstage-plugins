@@ -361,6 +361,7 @@ export interface GithubScmProviderOptions {
   // (undocumented)
   integrations: ScmIntegrationRegistry;
   salt: string;
+  showLogins?: boolean;
 }
 
 // @public
@@ -586,6 +587,7 @@ export interface ModuleConfig {
   salt: string;
   // (undocumented)
   schedule: SchedulerServiceTaskScheduleDefinition;
+  showLogins: boolean;
   // (undocumented)
   targets: DiscoveryTarget[];
   // (undocumented)
