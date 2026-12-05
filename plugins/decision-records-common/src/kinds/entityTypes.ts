@@ -58,6 +58,27 @@ export type PullRequestSummary = {
   reviewThreads: number;
   resolvedThreads: number;
   participants: number;
+  /** who reviewed; hashed, with the clear `login` only when `showLogins` is on (CAT-ACT-1, ADR026) */
+  reviewers?: PullRequestReviewer[];
+  /** who commented, with counts per person (CAT-ACT-1, ADR026) */
+  commenters?: PullRequestCommenter[];
+};
+
+/** A reviewer of a pull request, by hash. @public */
+export type PullRequestReviewer = {
+  hash: string;
+  login?: string;
+  ref?: string;
+  approved: boolean;
+};
+
+/** A commenter on a pull request, by hash, with counts only. @public */
+export type PullRequestCommenter = {
+  hash: string;
+  login?: string;
+  ref?: string;
+  reviewComments: number;
+  conversationComments: number;
 };
 
 /** Bounded git activity summary carried on the entity (ADR020). @public */
@@ -229,6 +250,42 @@ function schemaFor(kind: DecisionKind): JSONSchema7 {
                     reviewThreads: { type: 'integer', minimum: 0 },
                     resolvedThreads: { type: 'integer', minimum: 0 },
                     participants: { type: 'integer', minimum: 0 },
+                    reviewers: {
+                      type: 'array',
+                      maxItems: 20,
+                      items: {
+                        type: 'object',
+                        required: ['hash', 'approved'],
+                        properties: {
+                          hash: { type: 'string' },
+                          login: { type: 'string' },
+                          ref: { type: 'string' },
+                          approved: { type: 'boolean' },
+                        },
+                      },
+                    },
+                    commenters: {
+                      type: 'array',
+                      maxItems: 20,
+                      items: {
+                        type: 'object',
+                        required: [
+                          'hash',
+                          'reviewComments',
+                          'conversationComments',
+                        ],
+                        properties: {
+                          hash: { type: 'string' },
+                          login: { type: 'string' },
+                          ref: { type: 'string' },
+                          reviewComments: { type: 'integer', minimum: 0 },
+                          conversationComments: {
+                            type: 'integer',
+                            minimum: 0,
+                          },
+                        },
+                      },
+                    },
                   },
                 },
               },
