@@ -4,6 +4,14 @@ Catalog module for the decision-records plugins. It discovers repositories, scan
 for ADR and RFC markdown files, and emits `ADR` / `RFC` catalog entities with relations and org
 `Group` entities. See `docs/spec/03-catalog-module.md` and ADR020.
 
+## Install
+
+```sh
+yarn --cwd packages/backend add @gpachnanda/plugin-catalog-backend-module-decision-records
+```
+
+Then follow [Install and try it](https://github.com/gautampachnanda101/backstage-plugins/blob/main/docs/user-guide/install.md) to switch it on.
+
 ## More
 
 - [User guide](https://github.com/gautampachnanda101/backstage-plugins/tree/main/docs/user-guide)

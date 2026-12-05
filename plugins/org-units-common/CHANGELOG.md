@@ -1,5 +1,11 @@
 # @gpachnanda/plugin-org-units-common
 
+## 0.0.2
+
+### Patch Changes
+
+- Add search keywords and an Install section with the exact command to each package, so the npm page says how to use it.
+
 ## 0.0.1
 
 ### Patch Changes

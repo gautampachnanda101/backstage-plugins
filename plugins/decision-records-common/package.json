@@ -1,7 +1,14 @@
 {
   "name": "@gpachnanda/plugin-decision-records-common",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Common types, lifecycles, templates and parser for the decision-records plugins",
+  "keywords": [
+    "backstage",
+    "backstage-plugin",
+    "adr",
+    "rfc",
+    "decision-records"
+  ],
   "backstage": {
     "role": "common-library",
     "pluginId": "decision-records",

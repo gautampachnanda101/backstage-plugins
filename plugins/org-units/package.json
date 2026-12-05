@@ -1,7 +1,15 @@
 {
   "name": "@gpachnanda/plugin-org-units",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Frontend for the org-units plugin: the organisation tree as a page with its own sidebar entry",
+  "keywords": [
+    "backstage",
+    "backstage-plugin",
+    "adr",
+    "rfc",
+    "decision-records",
+    "org-units"
+  ],
   "backstage": {
     "role": "frontend-plugin",
     "pluginId": "org-units",

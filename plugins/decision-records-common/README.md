@@ -5,6 +5,10 @@ the markdown parser, repo configuration, entity naming, permissions and the SVG 
 
 See `docs/spec/01-common.md` in the repository root.
 
+## Install
+
+You do not normally install this package yourself: the plugins depend on it. See [Install and try it](https://github.com/gautampachnanda101/backstage-plugins/blob/main/docs/user-guide/install.md) for the packages to add.
+
 ## More
 
 - [User guide](https://github.com/gautampachnanda101/backstage-plugins/tree/main/docs/user-guide)

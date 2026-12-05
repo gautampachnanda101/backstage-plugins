@@ -1,7 +1,15 @@
 {
   "name": "@gpachnanda/plugin-org-units-common",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Shared types, permissions and validation for the org-units plugins",
+  "keywords": [
+    "backstage",
+    "backstage-plugin",
+    "adr",
+    "rfc",
+    "decision-records",
+    "org-units"
+  ],
   "backstage": {
     "role": "common-library",
     "pluginId": "org-units",

@@ -1,7 +1,15 @@
 {
   "name": "@gpachnanda/plugin-tech-insights-backend-module-decision-records",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Optional Tech Insights module that turns the git activity and quality of each ADR and RFC into facts that checks and scorecards can use",
+  "keywords": [
+    "backstage",
+    "backstage-plugin",
+    "adr",
+    "rfc",
+    "decision-records",
+    "tech-insights"
+  ],
   "backstage": {
     "role": "backend-plugin-module",
     "pluginId": "tech-insights",
