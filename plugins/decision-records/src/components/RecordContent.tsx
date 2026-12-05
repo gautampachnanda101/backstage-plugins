@@ -7,6 +7,7 @@ import { useAsync } from './useAsync';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { entityPath } from './entityLink';
 import { EngagementPanel } from './EngagementPanel';
+import { LinksPanel } from './LinksPanel';
 import { LifecycleTimeline } from './LifecycleTimeline';
 import { Markdown } from './Markdown';
 import { statusLabel } from './statusLabel';
@@ -256,6 +257,11 @@ export function RecordContent() {
       </Panel>
 
       <EngagementPanel recordRef={ref} />
+
+      <LinksPanel
+        recordRef={ref}
+        title={entity.metadata.title ?? entity.metadata.name}
+      />
 
       {(spec.warnings?.length ?? 0) > 0 && (
         <Panel id="warnings" title="Findings from the last scan">
