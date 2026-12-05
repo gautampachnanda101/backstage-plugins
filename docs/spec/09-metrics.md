@@ -173,7 +173,7 @@ Which records do not follow their template, and exactly what to do about it.
 
 - **MET-CMP-1** MUST call a record non-compliant when its completeness against the template it was detected as (COM-PARSE-12 to COM-PARSE-16) is below `decisionRecords.metrics.compliance.minCompleteness` (default 80) or it has a finding of a code listed in `decisionRecords.metrics.compliance.blockingFindings` (default `MISSING_REQUIRED_SECTION`, `NO_STATUS`, `UNKNOWN_STATUS`, `NO_TITLE`, `NO_NUMBER`).
 - **MET-CMP-2** MUST serve `GET /metrics/compliance?unit=&repo=&template=&limit=&cursor=`: a `summary` (`compliance`, the share of compliant records, overall and per template) and, paginated like MET-ENG-2, the non-compliant records with `ref`, `title`, `repo`, `template`, `completeness`, `missingSections`, `findings` (codes), `fileUrl` and `actions`.
-- **MET-CMP-3** MUST give every non-compliant record at least one action, each with a `label`, a `detail` that names the exact missing sections or the finding, and a `link` (the file in the repository, and, when the authoring mode allows it, the pull request flow of `POST /records/pr`). The labels and details come from a call-to-action catalogue, which is data with a built-in default and a configuration override (ADR018, CNV-VOC-1): `decisionRecords.metrics.actions`, keyed by finding code or by `SLA_AT_RISK`, `SLA_BREACHED`, `ORPHAN` and `BROKEN_LINK`.
+- **MET-CMP-3** MUST give every non-compliant record at least one action, each with a `label`, a `detail` that names the exact missing sections or the finding, and a `link` (the file in the repository, and, when the authoring mode allows it, the pull request flow of `POST /records/pr`). The labels and details come from a call-to-action catalogue, which is data with a built-in default and a configuration override (ADR018, CNV-VOC-1): `decisionRecords.metrics.actions`, keyed by finding code or by `SLA_AT_RISK`, `SLA_BREACHED`, `ORPHAN`, `UNIMPLEMENTED` and `BROKEN_LINK`.
 - **MET-CMP-4** MUST show, in the UI, a Compliance section on the Dashboard: the summary, the list with its actions, and a text form that carries the same figures (ADR017, CNV-A11Y-9).
 
 ### Tests
@@ -197,10 +197,10 @@ How records depend on one another and on the things they are decisions for, from
 
 ### Tests
 
-- [ ] **T-MET-LNK-1** the counts of a fixture with a supersede chain of three, an RFC with two ADRs, and a record that decides for two components (MET-LNK-1, MET-LNK-2)
-- [ ] **T-MET-LNK-2** the flags `orphan`, `unimplemented` and `broken`, and the `flag` and `kind` filters (MET-LNK-2)
-- [ ] **T-MET-LNK-3** the neighbourhood to depth 2 and a missing record as a 404 (MET-LNK-3)
-- [ ] **T-MET-LNK-4** every flagged record has an action (MET-LNK-4)
+- [x] **T-MET-LNK-1** the counts of a fixture with a supersede chain of three, an RFC with two ADRs, and a record that decides for two components (MET-LNK-1, MET-LNK-2)
+- [x] **T-MET-LNK-2** the flags `orphan`, `unimplemented` and `broken`, and the `flag` and `kind` filters (MET-LNK-2)
+- [x] **T-MET-LNK-3** the neighbourhood to depth 2 and a missing record as a 404 (MET-LNK-3)
+- [x] **T-MET-LNK-4** every flagged record has an action (MET-LNK-4)
 - [ ] **T-MET-LNK-5** the graph and its list carry the same relations, and pass `jest-axe` (MET-LNK-5)
 
 ## 4e. Impact index (ADR026)

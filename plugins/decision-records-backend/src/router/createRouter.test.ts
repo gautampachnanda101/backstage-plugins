@@ -698,4 +698,27 @@ describe('decision-records router', () => {
       expect((await get('/metrics/compliance', { allow: false })).status).toBe(403);
     });
   });
+
+  describe('links', () => {
+    const get = (url: string, opts: Parameters<typeof build>[0] = {}) =>
+      request(build(opts).app).get(url).set('Authorization', asUser);
+
+    it('T-MET-LNK-2 lists the links of every record, filtered by kind and flag, and pages', async () => {
+      const r = await get('/metrics/links');
+      expect(r.status).toBe(200);
+      expect(r.body.total).toBe(3);
+      expect(r.body.items[0]).toMatchObject({ ref: 'adr:default/a1', flags: ['orphan'] });
+      expect((await get('/metrics/links?flag=orphan&limit=1')).body.items).toHaveLength(1);
+      expect((await get('/metrics/links?kind=RFC')).body.total).toBe(0);
+      expect((await get('/metrics/links?flag=weird')).status).toBe(400);
+      expect((await get('/metrics/links', { allow: false })).status).toBe(403);
+    });
+
+    it('T-MET-LNK-3 returns the neighbours of one record, and 404 for a missing one', async () => {
+      const r = await get('/records/ADR/default/a1/links');
+      expect(r.status).toBe(200);
+      expect(r.body).toEqual({ ref: 'adr:default/a1', items: [] });
+      expect((await get('/records/ADR/default/zzz/links')).status).toBe(404);
+    });
+  });
 });

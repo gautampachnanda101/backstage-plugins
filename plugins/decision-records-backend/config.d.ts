@@ -44,7 +44,7 @@ export interface Config {
         /** Finding codes that make a record non-compliant at any completeness. */
         blockingFindings?: string[];
       };
-      /** Replaces the label or detail of a call to action, by finding code or SLA_AT_RISK, SLA_BREACHED, ORPHAN, BROKEN_LINK (MET-CMP-3). `{what}` in a detail is replaced by the specifics. */
+      /** Replaces the label or detail of a call to action, by finding code or SLA_AT_RISK, SLA_BREACHED, ORPHAN, UNIMPLEMENTED, BROKEN_LINK (MET-CMP-3). `{what}` in a detail is replaced by the specifics. */
       actions?: { [code: string]: { label?: string; detail?: string } };
       /** Points a failed check takes off a record's 100. Each is 0 to 100; absent keys use the defaults (SPEC-09). */
       weights?: {

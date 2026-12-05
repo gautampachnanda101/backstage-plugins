@@ -52,6 +52,10 @@ export const DEFAULT_ACTIONS = {
     label: 'Link this record',
     detail: 'Link this record to {what}.',
   },
+  UNIMPLEMENTED: {
+    label: 'Record how it is carried out',
+    detail: 'Write an ADR that implements this accepted RFC and link it with "implementsRfc".',
+  },
   BROKEN_LINK: {
     label: 'Fix the broken link',
     detail: '{what}',

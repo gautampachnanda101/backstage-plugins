@@ -26,6 +26,7 @@ import { HealthWeights, describeScoring } from '../metrics/computeHealth';
 import { ActionCatalogue } from '../metrics/actions';
 import { ComplianceConfig, complianceReport } from '../metrics/compliance';
 import { ALL_UNITS } from '../metrics/computeMetrics';
+import { linkRows, neighbours } from '../metrics/links';
 import { SlaConfig, slaReport } from '../metrics/sla';
 import {
   contributors,
@@ -337,6 +338,26 @@ export function createRouter(o: RouterOptions): express.Router {
         cursor: str(req.query.cursor),
       }),
     });
+  });
+  router.get('/metrics/links', async (req, res) => {
+    const { records } = await engagementInput(req);
+    res.json(
+      paginate(
+        linkRows(records, o.actions, {
+          kind: str(req.query.kind),
+          flag: str(req.query.flag),
+        }),
+        { limit: str(req.query.limit), cursor: str(req.query.cursor) },
+      ),
+    );
+  });
+  router.get('/records/:kind/:namespace/:name/links', async (req, res) => {
+    const { all } = await engagementInput(req);
+    const ref =
+      `${req.params.kind}:${req.params.namespace}/${req.params.name}`.toLowerCase();
+    const found = neighbours(all, ref);
+    if (!found) throw new NotFoundError(`No record ${ref}`);
+    res.json({ ref, items: found });
   });
   router.get('/metrics/contributors', async (req, res) => {
     const { ctx, records } = await engagementInput(req);
