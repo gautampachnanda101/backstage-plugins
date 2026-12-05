@@ -1,6 +1,7 @@
 name: Release
 # Publishes to npm when a push to main raises a package version (ADR025). No npm token is stored: npm trusted
 # publishing gives the job a short-lived OIDC identity, and provenance records where each package was built.
+# The plan job runs first: a push that raises no version skips the consumer test and the release (TST-REL-8).
 on:
   push:
     branches: [main]
@@ -10,16 +11,14 @@ concurrency:
   group: release
   cancel-in-progress: false
 jobs:
-  consumer:
-    uses: ./.github/workflows/consumer.yml
-  release:
-    needs: consumer
-    if: github.repository == 'gautampachnanda101/backstage-plugins'
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      packages: ${{ steps.plan.outputs.packages }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,19 +33,37 @@ jobs:
         env:
           RELEASE_BASE: ${{ github.event.before }}
         run: node scripts/release-plan.mjs
+  consumer:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    uses: ./.github/workflows/consumer.yml
+  release:
+    needs: [plan, consumer]
+    if: needs.plan.outputs.publish == 'true' && github.repository == 'gautampachnanda101/backstage-plugins'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .tool-versions
       - name: Require an npm that supports trusted publishing
-        if: steps.plan.outputs.publish == 'true'
         run: node -e 'const [a,b,c]=require("child_process").execFileSync("npm",["--version"],{encoding:"utf8"}).trim().split(".").map(Number); if (!(a>11||a===11&&(b>5||b===5&&c>=1))) throw new Error("npm 11.5.1 or newer is needed for trusted publishing")'
       - name: Build
-        if: steps.plan.outputs.publish == 'true'
         run: |
           node .yarn/releases/yarn-4.19.0.cjs install --immutable
           node .yarn/releases/yarn-4.19.0.cjs tsc
           node .yarn/releases/yarn-4.19.0.cjs build:all
       - name: Pack, inspect and publish each package
-        if: steps.plan.outputs.publish == 'true'
         env:
-          PACKAGES: ${{ steps.plan.outputs.packages }}
+          PACKAGES: ${{ needs.plan.outputs.packages }}
         run: |
           set -eu
           mkdir -p "$RUNNER_TEMP/packs"

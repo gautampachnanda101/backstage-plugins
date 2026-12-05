@@ -33,6 +33,27 @@ test('T-TST-REL-6 publishing waits for the consumer test on the same commit', ()
   assert.ok([release.jobs.release.needs].flat().includes('consumer'));
 });
 
+test('T-TST-REL-8 the plan runs first, and a push that raises no version skips the consumer test and the release', () => {
+  assert.ok([release.jobs.consumer.needs].flat().includes('plan'));
+  assert.ok([release.jobs.release.needs].flat().includes('plan'));
+  for (const name of ['consumer', 'release']) {
+    assert.match(
+      String(release.jobs[name].if),
+      /needs\.plan\.outputs\.publish == 'true'/,
+      name,
+    );
+  }
+  assert.match(
+    String(release.jobs.plan.outputs.publish),
+    /steps\.plan\.outputs\.publish/,
+  );
+  assert.match(
+    String(release.jobs.release.steps.map(s => s.env?.PACKAGES).join('')),
+    /needs\.plan\.outputs\.packages/,
+  );
+  assert.equal(release.jobs.plan.permissions['id-token'], undefined);
+});
+
 test('T-TST-REL-6 publishing uses npm trusted publishing: provenance, an OIDC token, and no stored npm secret', () => {
   const job = release.jobs.release;
   assert.equal(job.permissions['id-token'], 'write');
@@ -50,7 +71,7 @@ test('T-TST-REL-6 publishing uses npm trusted publishing: provenance, an OIDC to
 });
 
 test('T-TST-REL-6 the release compares against the previous push and does not keep the checkout token', () => {
-  const steps = release.jobs.release.steps;
+  const steps = release.jobs.plan.steps;
   const checkout = steps.find(s =>
     String(s.uses).startsWith('actions/checkout@'),
   );
