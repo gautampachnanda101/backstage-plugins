@@ -13,7 +13,13 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { applyEdit, extraGuides, extractSteps, registryRc } from './steps.mjs';
+import {
+  applyEdit,
+  dropOwnPackages,
+  extraGuides,
+  extractSteps,
+  registryRc,
+} from './steps.mjs';
 
 const appDir = resolve(process.argv[2] ?? '/app');
 // Set while the packages are only on the throw-away registry; unset once they are on npmjs.com
@@ -64,6 +70,15 @@ run(
 if (registry) {
   const rc = join(appDir, '.yarnrc.yml');
   writeFileSync(rc, registryRc(readFileSync(rc, 'utf8'), registry));
+}
+if (registry) {
+  // The Yarn cache may be kept between runs; our own packages must come from this run's registry, never from it
+  const cache = spawnSync('yarn', ['config', 'get', 'cacheFolder'], {
+    cwd: appDir,
+    encoding: 'utf8',
+  }).stdout.trim();
+  const dropped = dropOwnPackages(cache);
+  console.log(`Yarn cache: dropped ${dropped.length} of our own packages`);
 }
 run('yarn', ['install'], { cwd: appDir });
 

@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 /*
  * Reads the install guide the way the consumer test does (TST-REL-2). Two kinds of fenced block are steps:
  *   ```sh consumer-step                                  a shell command, run in the app folder
@@ -84,4 +86,18 @@ export function registryRc(stock, registry) {
     ? stock.replace(/^npmMinimalAgeGate:.*$/m, 'npmMinimalAgeGate: 0')
     : `${stock}\nnpmMinimalAgeGate: 0\n`;
   return `${lowered}\nunsafeHttpWhitelist:\n  - ${host}\nnpmScopes:\n  ${NPM_SCOPE}:\n    npmRegistryServer: "${registry}"\n`;
+}
+
+/**
+ * Deletes our own packages from a Yarn cache folder and returns their file names. The cache is kept between
+ * runs, but our packages are published again on every run under the same version, so a cached copy would be a
+ * stale build and the test would pass on code that is no longer there (TST-REL-7).
+ */
+export function dropOwnPackages(cacheDir) {
+  if (!existsSync(cacheDir)) return [];
+  const gone = readdirSync(cacheDir).filter(f =>
+    f.startsWith(`@${NPM_SCOPE}-`),
+  );
+  for (const f of gone) rmSync(join(cacheDir, f), { force: true });
+  return gone;
 }

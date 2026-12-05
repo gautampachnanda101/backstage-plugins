@@ -97,6 +97,7 @@ Prove that the packages an end user installs from npm work in a fresh Backstage 
 - **TST-REL-3a** SHOULD, once M9-T1 exists, also run the Playwright journeys T-TST-E2E-1 and T-TST-E2E-4 with axe (TST-A11Y-2) against the consumer app.
 - **TST-REL-4** SHOULD run the consumer test weekly against the newest `@backstage/create-app`, and report a failure without blocking releases (CNV-COMPAT-3).
 - **TST-REL-5** MUST fail a package when `yarn pack` output has no `dist` folder, has a `workspace:` dependency, ships test or fixture files, or lists a `main` or `types` entry that is missing.
+- **TST-REL-7** SHOULD keep the consumer app's Yarn cache between local runs (a mounted folder, `.docker-app/yarn-cache` by default), so the packages Backstage depends on are downloaded once. MUST NOT reuse our own packages from that cache: they are republished on every run under the same version, so the harness deletes every cached file of our scope before it installs.
 - **TST-DOC-1** MUST provide `docs/user-guide/` with `README.md`, `install.md`, `configure.md`, `use.md`, `upgrade.md` and `troubleshooting.md`, written in plain language: second person, short sentences, every term explained where it first appears, and every setting shown with what it does, its default and an example.
 - **TST-DOC-2** MUST check, with `yarn check:docs`, that every user-facing document (the README files and `docs/user-guide/`) names only packages that exist; that no document uses the old scope (`@backstage-community`) for one of our packages; that no document links to another copy of this repository; and that every relative link points to a file and anchor that exist. Specs may name packages that are planned.
 - **TST-DOC-3** MUST check, with `yarn check:docs`, that every configuration key declared in a package's `config.d.ts` appears in `docs/user-guide/configure.md`, and every key documented there is declared.
@@ -112,6 +113,7 @@ Prove that the packages an end user installs from npm work in a fresh Backstage 
 - [ ] **T-TST-DOC-3** the docs check reports a declared key missing from `configure.md` and a documented key that is not declared → fails (covers TST-DOC-3, CNV-REL-4)
 - [ ] **T-TST-REL-5** every package name in `plugins/*/package.json` starts with `@gpachnanda/`, and `repository` fields point at this repository (covers CNV-PKG-2, CNV-PKG-5)
 - [ ] **T-TST-REL-6** the release workflow publishes only on `main`, with provenance and an OIDC identity, no stored npm secret, after the consumer job succeeded (covers CNV-REL-1, CNV-REL-2, TST-CI-7)
+- [ ] **T-TST-REL-7** the harness removes cached files of our scope and keeps every other cached file; the compose file mounts the Yarn cache folder into the app (TST-REL-7)
 - [ ] **T-REL-1** only packages whose stable version increased are published; a package new since the previous push counts as 0.0.0 (CNV-REL-1)
 - [ ] **T-REL-2** a lower or unstable version, or a non-public package, stops the release; private packages are ignored (CNV-REL-1)
 

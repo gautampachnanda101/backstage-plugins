@@ -164,3 +164,55 @@ test('T-TST-REL-1 the generated app sends our scope, and only our scope, to the 
   assert.equal(lowered.match(/npmMinimalAgeGate/g).length, 1);
   assert.match(lowered, /npmMinimalAgeGate: 0/);
 });
+
+test('T-TST-REL-7 the harness drops our own packages from the Yarn cache and keeps everything else', async () => {
+  const { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } =
+    await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { dropOwnPackages, NPM_SCOPE } = await import('./steps.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'yarn-cache-'));
+  try {
+    const ours = [
+      `@${NPM_SCOPE}-plugin-org-units-npm-0.0.1-aaaaaaaaaa-1.zip`,
+      `@${NPM_SCOPE}-plugin-decision-records-npm-0.0.1-bbbbbbbbbb-2.zip`,
+    ];
+    const others = [
+      '@backstage-core-components-npm-1.0.0-cccccccccc-3.zip',
+      'express-npm-4.21.0-dddddddddd-4.zip',
+      `${NPM_SCOPE}-lookalike-npm-1.0.0-eeeeeeeeee-5.zip`,
+    ];
+    for (const f of [...ours, ...others]) writeFileSync(join(dir, f), 'x');
+    assert.deepEqual(dropOwnPackages(dir).sort(), [...ours].sort());
+    assert.deepEqual(readdirSync(dir).sort(), [...others].sort());
+    // an empty or missing cache folder is fine
+    assert.deepEqual(dropOwnPackages(dir), []);
+    assert.deepEqual(dropOwnPackages(join(dir, 'missing')), []);
+    assert.ok(!existsSync(join(dir, 'missing')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+
+  const compose = readFileSync(
+    new URL('../../docker/consumer/compose.yaml', import.meta.url),
+    'utf8',
+  );
+  assert.match(compose, /yarn-cache[^\n]*:\/root\/\.yarn\/berry\/cache/);
+});
+
+test('T-TST-REL-2 make-app.mjs imports every steps.mjs function it calls (it only runs inside Docker, so a missing import would otherwise show up as a 15 minute wait)', async () => {
+  const steps = await import('./steps.mjs');
+  const src = readFileSync(new URL('./make-app.mjs', import.meta.url), 'utf8');
+  const imported = new Set(
+    (src.match(/import\s*\{([^}]*)\}\s*from\s*'\.\/steps\.mjs'/)?.[1] ?? '')
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean),
+  );
+  for (const name of Object.keys(steps)) {
+    if (new RegExp(`\\b${name}\\s*\\(`).test(src)) {
+      assert.ok(imported.has(name), `${name} is called but not imported`);
+    }
+  }
+  assert.ok(imported.has('dropOwnPackages'));
+});
