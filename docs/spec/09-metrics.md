@@ -3,7 +3,7 @@ id: SPEC-09
 title: Health and adoption metrics
 package: '@gpachnanda/plugin-decision-records-backend (src/metrics)'
 depends_on: [SPEC-01, SPEC-02, SPEC-04]
-adrs: [ADR009, ADR011, ADR018]
+adrs: [ADR009, ADR011, ADR018, ADR026, ADR027]
 milestone: M6
 req_prefix: MET
 ---
@@ -261,6 +261,35 @@ Facts: `statusCategory`, `daysSinceLastActivity`, `daysOpen`, `daysToDecision`, 
 - [x] **T-TI-MOD-1**, **T-TI-MOD-2** registration and the configured stale limit (MET-TI-3, MET-TI-5)
 - [ ] **T-TI-DEF-1** `defaults.yaml` parses, schedules the retriever with a cadence, an initial delay and a time to live, and is listed in the package `files` (MET-TI-6)
 - [ ] **T-TI-DEF-2** the default checks are exactly those of MET-TI-7: each is limited to `adr` and `rfc`, uses only `decisionRecordsFactRetriever` and only facts in its schema, and has a name and a description (MET-TI-7)
+
+## Repository insights (ADR027)
+
+The same module adds a second retriever, `repositoryFactRetriever`, for Components. It is separate from `decisionRecordsFactRetriever`, so MET-TI-1 (no source control calls) still holds for that one.
+
+### Rules
+
+- **MET-REP-1** MUST read each Component that has `backstage.io/source-location` from the catalog, in pages of at most 200, and read the repository only through the source-control provider's API (SPEC-05), never through `UrlReader`. A repository the provider does not support is skipped, and its facts are omitted.
+- **MET-REP-2** MUST be incremental and bounded (ADR011): a repository whose default-branch head and pull request list are unchanged since the last run is not read again, every call is paged with a fixed page size, a run reads at most `techInsights.repositoryInsights.maxRepositories` repositories (default 200), and the per-host rate limit and circuit of SPEC-05 apply.
+- **MET-REP-3** MUST provide the pull request facts `openPullRequests`, `oldestOpenPullRequestDays`, `medianHoursToFirstReview`, `medianReviewHours`, `medianHoursToMerge`, `mergedPerWeek` and `mergedWithoutReviewPercent`, over a window of `windowDays` (default 90).
+- **MET-REP-4** MUST provide the CI facts `defaultBranchCiPassing`, `ciPassRatePercent` (over 30 days), `meanCiMinutes`, `ciRerunPercent` and `testsPassing`, from workflow runs and check runs. A repository without workflows omits them.
+- **MET-REP-5** MUST provide the branch and change facts `staleBranchCount` (no commit for `staleBranchDays`, default 30), `unmergedBranchCount`, `commitsPerWeek`, `changedFilesPerWeek` and `daysSinceLastRelease`.
+- **MET-REP-6** MUST provide the ownership facts `topAuthorSharePercent`, `activeAuthors` (over `windowDays`), `busFactor` (the fewest authors who made at least 50% of the commits) and `hasCatalogOwner`. Authors are counted by the salted hash of ADR009, and a fact never carries a login or name.
+- **MET-REP-7** MUST provide `hotspots`: up to `hotspotCount` (default 10) files with the highest churn times size over `windowDays`, each with its path, change count and size in bytes, ranked by their product. Size is a proxy for complexity, and the facts and the UI say so. Paths are repository content: they are sanitised before display (security.md).
+- **MET-REP-8** MUST read every threshold, window and count from `techInsights.repositoryInsights` with the defaults above (ADR018), validate it with a schema, and ship default checks in `defaults.yaml`: `repoCiPassingCheck`, `repoPrFlowHealthyCheck` (median hours to first review at most `reviewSlaHours`), `repoBusFactorCheck` (`busFactor` at least 2) and `repoNoStaleBranchesCheck`.
+- **MET-REP-9** MAY read coverage and the quality gate from SonarQube or Codecov (`coveragePercent`, `qualityGatePassing`) only when `techInsights.repositoryInsights.quality` has a URL and a token (ADR019). It is off by default, the token is never logged or returned, and without it the two facts are omitted and nothing fails.
+- **MET-REP-10** MUST return the repository facts through the decision-records backend as well, as `GET /metrics/repositories` (paginated, 1 to 100, default 25, sorted by name) and `GET /metrics/repositories/:name`, so the Repository insights tab (FE-VIS-9) does not depend on Tech Insights being installed. The response carries numbers and paths only.
+
+### Tests
+
+- [ ] **T-REP-1** the pull request facts of a fixture repository, including a merged-without-review pull request (MET-REP-3)
+- [ ] **T-REP-2** the CI facts from workflow-run and check-run fixtures, and their omission without workflows (MET-REP-4)
+- [ ] **T-REP-3** stale and unmerged branches and the weekly change counts (MET-REP-5)
+- [ ] **T-REP-4** bus factor and top-author share from hashed authors, and no login in any fact (MET-REP-6)
+- [ ] **T-REP-5** hotspot ranking, the count limit and path sanitising (MET-REP-7)
+- [ ] **T-REP-6** an unchanged repository is not read again, the repository limit and paging hold, and a rate-limited host is skipped (MET-REP-1, MET-REP-2)
+- [ ] **T-REP-7** the configuration schema rejects a bad window and the defaults parse; `defaults.yaml` lists the four checks (MET-REP-8)
+- [ ] **T-REP-8** the optional quality reader is off without configuration, and a failing reader omits its facts without logging the token (MET-REP-9)
+- [ ] **T-REP-9** `GET /metrics/repositories` paginates, validates `limit`, and returns no login (MET-REP-10)
 
 ## Additional coverage tests
 

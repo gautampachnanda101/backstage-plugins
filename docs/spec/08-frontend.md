@@ -3,7 +3,7 @@ id: SPEC-08
 title: Frontend plugin
 package: '@gpachnanda/plugin-decision-records'
 depends_on: [SPEC-01, SPEC-04, SPEC-07, SPEC-09]
-adrs: [ADR003, ADR012, ADR013, ADR016, ADR017, ADR018]
+adrs: [ADR003, ADR012, ADR013, ADR016, ADR017, ADR018, ADR026, ADR027]
 milestone: M5–M6
 req_prefix: FE
 ---
@@ -320,6 +320,32 @@ export interface DecisionRecordsApi {
 
 - [ ] **T-FE-CHART-1** the data table matches the series values (FE-CHART-2)
 - [ ] **T-FE-CHART-2** axe passes, and keyboard focus reaches every bar (FE-CHART-1, FE-CHART-3)
+
+### Rules: visuals for engagement, SLA, compliance, links, impact and repository insights (ADR026, ADR027)
+
+These visuals are plain SVG too (FE-CHART-1). Each one is built from one data model that also feeds its text form, so the two cannot differ (CNV-A11Y-9). They meet WCAG 2.2 AA as the floor and AAA as the target (ADR017).
+
+- **FE-VIS-1** MUST provide these components, each with a text form that carries the same facts: `TrendLine` (a value over time; text form is a table of the same points), `StackedBar` for lead-time breakdown and status mix (table with the shares), `Gauge` for compliance, SLA met and bus factor (the number as text, with a one-line meaning), `Heatmap` for hotspots and weekly engagement (sorted table), and `LinkGraph` for dependencies between RFCs, ADRs and kinds (linked list of "A depends on B").
+- **FE-VIS-2** MUST show the text form with the visual as a figure with a caption, a one-sentence summary that states the main finding (for example "Median lead time rose from 3 to 5 days over 6 months"), and a "Show data table" or "View as list" button (`aria-pressed`). The text form is never hidden from assistive technology, and the SVG is `role="img"` with the same summary as its label (FE-CHART-1).
+- **FE-VIS-3** MUST carry meaning in more than colour: every series and status has a text label, and marks differ by shape, pattern or line style as well as hue (CNV-A11Y-3). Text contrast is at least 7:1 and chart marks at least 3:1. Colours come from Backstage theme tokens, so light, dark and forced-colors modes work; in forced-colors mode marks use system colours and keep their patterns.
+- **FE-VIS-4** MUST let a keyboard user reach every data point of an interactive visual in a logical order (one tab stop for the chart, arrow keys between points), with a focus ring of at least 3 px, and a tooltip that is also shown on focus, stays until dismissed with Esc, and never hides the point it describes (WCAG 1.4.13). Targets are at least 44×44 CSS px (CNV-A11Y-4).
+- **FE-VIS-5** MUST NOT use animation that cannot be turned off; with `prefers-reduced-motion` there is none. Nothing flashes.
+- **FE-VIS-6** MUST reflow to one column at 320 CSS px and at 200% text zoom without horizontal scrolling of the page, scale text with the user's settings, and keep the visual and the table readable under the text-spacing overrides (1.4.10, 1.4.12). A chart wider than the screen is replaced by its table, not clipped.
+- **FE-VIS-7** MUST announce a change of period, unit or filter, and the new result count, in the `aria-live="polite"` region (CNV-A11Y-6). Missing values read "not enough data" in text, never as zero or an empty bar.
+- **FE-VIS-8** MUST give each visual a heading in the page outline, give the SVG a `title` and `desc`, mark purely decorative parts `aria-hidden`, and never rely on `title` tooltips alone.
+- **FE-VIS-9** MUST show, in the places the metrics specs name, these views (each with its table or list form): the engagement table and top contributors (MET-ENG), a review-SLA gauge with the breaching pull requests listed (MET-SLA), a compliance gauge with a to-do list of actions (MET-CMP), the link graph and list (MET-LNK), the ranked impact index with its factors (MET-IMP), and a "Repository insights" tab (ADR027) with the lead-time breakdown, CI pass-rate trend, branch and change trend, bus-factor gauge and hotspot heatmap.
+
+### Tests: visuals
+
+- [ ] **T-FE-VIS-1** every visual renders from a fixture with its text form, and the table or list holds exactly the values behind the marks (FE-VIS-1, FE-VIS-2)
+- [ ] **T-FE-VIS-2** `jest-axe` passes for every visual, in both the visual and the text-form state, including with the toggle pressed (FE-VIS-2, CNV-A11Y-8)
+- [ ] **T-FE-VIS-3** series and statuses differ by label and by shape or pattern; text contrast is at least 7:1 and mark contrast at least 3:1 in light, dark and forced-colors themes (FE-VIS-3)
+- [ ] **T-FE-VIS-4** keyboard reaches every point with the arrow keys, Esc dismisses a tooltip, the focus ring is at least 3 px and each target is at least 44×44 px (FE-VIS-4)
+- [ ] **T-FE-VIS-5** with `prefers-reduced-motion` nothing animates (FE-VIS-5)
+- [ ] **T-FE-VIS-6** at 320 px width a wide chart is replaced by its table, and no content is lost at 200% zoom (FE-VIS-6; the Playwright run in SPEC-10)
+- [ ] **T-FE-VIS-7** a period change is announced in the live region, and a missing value reads "not enough data" (FE-VIS-7)
+- [ ] **T-FE-VIS-8** every visual has a heading, an SVG `title` and `desc`, and an accessible name (FE-VIS-8)
+- [ ] **T-FE-VIS-9** each view named in FE-VIS-9 appears on its page with a table or list form (FE-VIS-9)
 
 ## 7. Cards on other entities
 
