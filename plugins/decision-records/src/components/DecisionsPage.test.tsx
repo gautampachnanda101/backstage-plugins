@@ -34,6 +34,8 @@ const api = makeApi({
     matrix: [],
   }),
   healthPage: async () => ({ unit: 'x', total: 0, items: [] }),
+  engagement: async () => ({ total: 0, items: [] }),
+  contributors: async () => ({ total: 0, items: [] }),
 });
 const catalog = {
   queryEntities: async () => ({ items: [], totalItems: 0, pageInfo: {} }),
@@ -68,6 +70,7 @@ describe('DecisionsPage', () => {
     ['dashboard', 'Key figures'],
     ['adoption', 'Coverage'],
     ['health', 'Records that need attention'],
+    ['engagement', 'Engagement by record'],
   ])('shows the %s section from the URL', async (tab, heading) => {
     await page(`/?tab=${tab}`);
     expect(
