@@ -15,6 +15,14 @@ orgUnits:
 
 Units in app-config win over units created in the UI. Other plugins read the tree with a service token at `/internal/units`.
 
+## Install
+
+```sh
+yarn --cwd packages/backend add @gpachnanda/plugin-org-units-backend
+```
+
+Then follow [Install and try it](https://github.com/gautampachnanda101/backstage-plugins/blob/main/docs/user-guide/install.md) to switch it on.
+
 ## More
 
 - [User guide](https://github.com/gautampachnanda101/backstage-plugins/tree/main/docs/user-guide)

@@ -4,6 +4,14 @@ Frontend for the organisation tree: a page at `/organisations` with its own side
 
 Install with `@gpachnanda/plugin-org-units-backend`. Independent of decision records (ADR024).
 
+## Install
+
+```sh
+yarn --cwd packages/app add @gpachnanda/plugin-org-units
+```
+
+Then follow [Install and try it](https://github.com/gautampachnanda101/backstage-plugins/blob/main/docs/user-guide/install.md) to switch it on.
+
 ## More
 
 - [User guide](https://github.com/gautampachnanda101/backstage-plugins/tree/main/docs/user-guide)

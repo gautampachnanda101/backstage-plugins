@@ -1,7 +1,15 @@
 {
   "name": "@gpachnanda/plugin-org-units-backend",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Backend for the org-units plugin: the organisation tree, its REST API and its database",
+  "keywords": [
+    "backstage",
+    "backstage-plugin",
+    "adr",
+    "rfc",
+    "decision-records",
+    "org-units"
+  ],
   "backstage": {
     "role": "backend-plugin",
     "pluginId": "org-units",

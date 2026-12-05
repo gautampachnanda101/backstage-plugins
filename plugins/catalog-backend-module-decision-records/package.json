@@ -1,7 +1,14 @@
 {
   "name": "@gpachnanda/plugin-catalog-backend-module-decision-records",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Catalog module that discovers ADR and RFC records in git repositories and turns them into catalog entities",
+  "keywords": [
+    "backstage",
+    "backstage-plugin",
+    "adr",
+    "rfc",
+    "decision-records"
+  ],
   "backstage": {
     "role": "backend-plugin-module",
     "pluginId": "catalog",

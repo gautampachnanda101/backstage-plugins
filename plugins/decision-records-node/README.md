@@ -4,6 +4,10 @@ Backend shared library for the decision-records plugins: repository references, 
 interface, git activity types, settings resolution (repo YAML > org > app), extension points, and
 redaction/limits helpers. See `docs/spec/02-node.md`.
 
+## Install
+
+You do not normally install this package yourself: the plugins depend on it. See [Install and try it](https://github.com/gautampachnanda101/backstage-plugins/blob/main/docs/user-guide/install.md) for the packages to add.
+
 ## More
 
 - [User guide](https://github.com/gautampachnanda101/backstage-plugins/tree/main/docs/user-guide)
