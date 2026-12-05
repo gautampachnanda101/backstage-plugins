@@ -6,6 +6,15 @@ import {
 import { ResponseError } from '@backstage/errors';
 import type {
   Adoption,
+  CompliancePage,
+  Contributor,
+  EngagementRow,
+  ImpactRow,
+  LinkRow,
+  Neighbour,
+  Page,
+  RecordEngagement,
+  SlaPage,
   Dashboard,
   Findings,
   Health,
@@ -33,6 +42,21 @@ export interface DecisionRecordsApi {
   scoring(): Promise<Scoring>;
   about(): Promise<About>;
   scmUsage(): Promise<ScmUsage>;
+  engagement(o: PagedQuery & { repo?: string; sort?: string }): Promise<Page<EngagementRow>>;
+  contributors(o: PagedQuery & { role?: string }): Promise<Page<Contributor>>;
+  sla(o: PagedQuery & { repo?: string; status?: string }): Promise<SlaPage>;
+  compliance(o: PagedQuery & { repo?: string; template?: string }): Promise<CompliancePage>;
+  links(o: PagedQuery & { kind?: string; flag?: string }): Promise<Page<LinkRow>>;
+  impact(o: PagedQuery & { kind?: string }): Promise<Page<ImpactRow>>;
+  recordEngagement(ref: RecordRef): Promise<RecordEngagement>;
+  recordLinks(ref: RecordRef): Promise<{ ref: string; items: Neighbour[] }>;
+}
+
+/** The paging and unit filter every list accepts. @public */
+export interface PagedQuery {
+  unit?: string;
+  limit?: number;
+  cursor?: string;
 }
 
 /** Identifies an ADR or RFC. @public */
@@ -113,6 +137,54 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
   }) {
     return this.request<HealthPage>(
       `/metrics/health${this.query({ unit, limit, cursor })}`,
+    );
+  }
+
+  engagement({ unit, repo, sort, limit, cursor }: PagedQuery & { repo?: string; sort?: string }) {
+    return this.request<Page<EngagementRow>>(
+      `/metrics/engagement${this.query({ unit, repo, sort, limit, cursor })}`,
+    );
+  }
+
+  contributors({ unit, role, limit, cursor }: PagedQuery & { role?: string }) {
+    return this.request<Page<Contributor>>(
+      `/metrics/contributors${this.query({ unit, role, limit, cursor })}`,
+    );
+  }
+
+  sla({ unit, repo, status, limit, cursor }: PagedQuery & { repo?: string; status?: string }) {
+    return this.request<SlaPage>(
+      `/metrics/sla${this.query({ unit, repo, status, limit, cursor })}`,
+    );
+  }
+
+  compliance({ unit, repo, template, limit, cursor }: PagedQuery & { repo?: string; template?: string }) {
+    return this.request<CompliancePage>(
+      `/metrics/compliance${this.query({ unit, repo, template, limit, cursor })}`,
+    );
+  }
+
+  links({ unit, kind, flag, limit, cursor }: PagedQuery & { kind?: string; flag?: string }) {
+    return this.request<Page<LinkRow>>(
+      `/metrics/links${this.query({ unit, kind, flag, limit, cursor })}`,
+    );
+  }
+
+  impact({ unit, kind, limit, cursor }: PagedQuery & { kind?: string }) {
+    return this.request<Page<ImpactRow>>(
+      `/metrics/impact${this.query({ unit, kind, limit, cursor })}`,
+    );
+  }
+
+  recordEngagement(r: RecordRef) {
+    return this.request<RecordEngagement>(
+      `/records/${seg(r.kind.toLowerCase())}/${seg(r.namespace)}/${seg(r.name)}/engagement`,
+    );
+  }
+
+  recordLinks(r: RecordRef) {
+    return this.request<{ ref: string; items: Neighbour[] }>(
+      `/records/${seg(r.kind.toLowerCase())}/${seg(r.namespace)}/${seg(r.name)}/links`,
     );
   }
 

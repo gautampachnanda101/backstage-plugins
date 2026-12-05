@@ -27,13 +27,18 @@ function rec(
     },
   };
 }
-const adr = (n: string, s: Partial<DecisionRecordSpec> = {}) => rec(n, 'ADR', s);
-const rfc = (n: string, s: Partial<DecisionRecordSpec> = {}) => rec(n, 'RFC', s);
+const adr = (n: string, s: Partial<DecisionRecordSpec> = {}) =>
+  rec(n, 'ADR', s);
+const rfc = (n: string, s: Partial<DecisionRecordSpec> = {}) =>
+  rec(n, 'RFC', s);
 
 const records = [
   // a supersede chain of three
   adr('s1', { supersededBy: ['adr:default/s2'] }),
-  adr('s2', { supersedes: ['adr:default/s1'], supersededBy: ['adr:default/s3'] }),
+  adr('s2', {
+    supersedes: ['adr:default/s1'],
+    supersededBy: ['adr:default/s3'],
+  }),
   adr('s3', { supersedes: ['adr:default/s2'] }),
   // an RFC carried out by two ADRs
   rfc('rfc1'),
@@ -70,7 +75,10 @@ describe('linkRows', () => {
   it('T-MET-LNK-1 counts an RFC carried out by two ADRs, and a record that decides for two components', () => {
     expect(row('rfc1').inbound.implements).toBe(2);
     expect(row('implA').outbound.implements).toBe(1);
-    expect(row('deci').outbound).toMatchObject({ decisionFor: 2, relatesTo: 1 });
+    expect(row('deci').outbound).toMatchObject({
+      decisionFor: 2,
+      relatesTo: 1,
+    });
     expect(row('s3').inbound.relatesTo).toBe(1);
   });
 
@@ -90,7 +98,10 @@ describe('linkRows', () => {
   });
 
   it('T-MET-LNK-2 does not call an RFC unimplemented before it is accepted', () => {
-    const draft = rfc('draft', { statusCategory: 'open', decisionFor: ['component:default/c'] });
+    const draft = rfc('draft', {
+      statusCategory: 'open',
+      decisionFor: ['component:default/c'],
+    });
     const [r] = linkRows([draft], new ActionCatalogue(), {});
     expect(r.flags).toEqual([]);
   });
@@ -100,10 +111,11 @@ describe('linkRows', () => {
       'adr:default/lonely',
       'rfc:default/open-rfc',
     ]);
-    expect(rows({ kind: 'RFC' }).map(r => r.ref).sort()).toEqual([
-      'rfc:default/open-rfc',
-      'rfc:default/rfc1',
-    ]);
+    expect(
+      rows({ kind: 'RFC' })
+        .map(r => r.ref)
+        .sort(),
+    ).toEqual(['rfc:default/open-rfc', 'rfc:default/rfc1']);
     expect(() => rows({ flag: 'weird' })).toThrow(/flag must be/);
     expect(() => rows({ kind: 'SPEC' })).toThrow(/kind must be/);
   });
@@ -116,7 +128,10 @@ describe('linkRows', () => {
         detail: 'Link this record to the RFC or component it belongs to.',
       }),
     ]);
-    expect(row('open-rfc').actions.map(a => a.code)).toEqual(['ORPHAN', 'UNIMPLEMENTED']);
+    expect(row('open-rfc').actions.map(a => a.code)).toEqual([
+      'ORPHAN',
+      'UNIMPLEMENTED',
+    ]);
     expect(row('broken').actions.map(a => a.code)).toEqual(['BROKEN_LINK']);
     expect(row('rfc1').actions).toEqual([]);
   });
@@ -133,16 +148,20 @@ describe('linkRows', () => {
 
 describe('neighbours', () => {
   it('T-MET-LNK-3 returns the records and things within two links, each with its relation and distance', () => {
-    const out = neighbours(records, 'adr:default/implA');
+    const out = neighbours(records, 'adr:default/implA')!;
     expect(out.map(n => [n.ref, n.relation, n.direction, n.depth])).toEqual([
       ['rfc:default/rfc1', 'implements', 'out', 1],
       ['adr:default/implB', 'implements', 'in', 2],
     ]);
-    expect(out[0]).toMatchObject({ kind: 'RFC', title: 'Title rfc1', statusCategory: 'accepted' });
+    expect(out[0]).toMatchObject({
+      kind: 'RFC',
+      title: 'Title rfc1',
+      statusCategory: 'accepted',
+    });
   });
 
   it('T-MET-LNK-3 includes things the record decides for at distance one, without going further', () => {
-    const out = neighbours(records, 'adr:default/deci');
+    const out = neighbours(records, 'adr:default/deci')!;
     expect(out.find(n => n.ref === 'component:default/c1')).toEqual({
       ref: 'component:default/c1',
       kind: 'component',
@@ -167,7 +186,9 @@ describe('neighbours', () => {
     const bare = adr('bare', { relatesTo: ['adr:default/other'] });
     delete bare.metadata.title;
     const other = adr('other');
-    expect(neighbours([bare, other], 'adr:default/other')![0].title).toBe('bare');
+    expect(neighbours([bare, other], 'adr:default/other')![0].title).toBe(
+      'bare',
+    );
   });
 });
 

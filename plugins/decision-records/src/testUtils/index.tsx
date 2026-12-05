@@ -25,8 +25,16 @@ export function makeApi(
       return { items: c.all(), fallback: c.fallback() };
     },
     scoring: async () => ({ total: 100, items: [] }),
-    about: async () => ({ dataSource: 'scm' as const }),
+    about: async () => ({ dataSource: 'scm' as const, showLogins: false }),
     scmUsage: async () => ({ hosts: [] }),
+    engagement: never,
+    contributors: never,
+    sla: never,
+    compliance: never,
+    links: never,
+    impact: never,
+    recordEngagement: never,
+    recordLinks: never,
     ...over,
   };
 }

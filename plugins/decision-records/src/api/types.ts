@@ -129,10 +129,166 @@ export interface Scoring {
 /** Where git data comes from: `demo` is local checkouts and sample fixtures, not real reviews. @public */
 export interface About {
   dataSource: 'demo' | 'scm' | 'mixed';
+  /** whether people are named by their GitHub login (`decisionRecords.privacy.showLogins`); when false, by display name or as unmapped people */
+  showLogins: boolean;
 }
 
 /** What the source control hosts were asked since Backstage started, as the catalog module last reported it. @public */
 export interface ScmUsage {
   hosts: HostUsage[];
   updatedAt?: string;
+}
+
+/** A page of a list; `nextCursor` is absent on the last page. @public */
+export interface Page<T> {
+  items: T[];
+  total: number;
+  nextCursor?: string;
+}
+
+/** A person as the API shows them: a name, or a label when no name may be shown. @public */
+export type Named = { name: string; label?: undefined } | { label: string; name?: undefined };
+
+/** The engagement figures of one record. @public */
+export interface EngagementRow {
+  ref: string;
+  kind: string;
+  title: string;
+  repo?: string;
+  pullRequests: Array<{ number: number; url: string; state: 'open' | 'merged' | 'closed' }>;
+  comments: number;
+  commenters: number;
+  reviewers: number;
+  approvals: number;
+  participants: number;
+  hoursToFirstReview?: number;
+  unresolvedThreads: number;
+}
+
+/** One pull request of a record, with who took part. @public */
+export interface PullRequestDetail {
+  number: number;
+  url: string;
+  state: 'open' | 'merged' | 'closed';
+  title: string;
+  openedAt: string;
+  mergedAt?: string;
+  hoursToFirstReview?: number;
+  reviewers: Array<Named & { approved: boolean }>;
+  commenters: Array<Named & { reviewComments: number; conversationComments: number }>;
+}
+
+/** @public */
+export type RecordEngagement = Omit<EngagementRow, 'pullRequests'> & {
+  pullRequests: PullRequestDetail[];
+};
+
+/** A person ranked by how much they took part. @public */
+export interface Contributor {
+  id: string;
+  name?: string;
+  label?: string;
+  comments: number;
+  reviews: number;
+  approvals: number;
+  records: number;
+}
+
+/** A call to action: what to do, exactly what is wrong, and where. @public */
+export interface Action {
+  code: string;
+  label: string;
+  detail: string;
+  link?: string;
+}
+
+/** @public */
+export type SlaStatus = 'ok' | 'at-risk' | 'breached';
+
+/** An open decision pull request and how long it has waited. @public */
+export interface SlaItem {
+  record: string;
+  repo?: string;
+  number: number;
+  url: string;
+  title: string;
+  openedAt: string;
+  elapsedHours: number;
+  limitHours: number;
+  status: SlaStatus;
+  action?: Action;
+}
+
+/** @public */
+export type SlaPage = Page<SlaItem> & {
+  summary: { counts: Record<SlaStatus, number>; compliance: number | null };
+};
+
+/** A record that does not follow its template. @public */
+export interface NonCompliantRecord {
+  ref: string;
+  title: string;
+  repo?: string;
+  template: string;
+  completeness: number;
+  missingSections: string[];
+  findings: string[];
+  fileUrl?: string;
+  actions: Action[];
+}
+
+/** @public */
+export type CompliancePage = Page<NonCompliantRecord> & {
+  summary: {
+    total: number;
+    compliant: number;
+    compliance: number | null;
+    byTemplate: Array<{ template: string; total: number; compliant: number; compliance: number }>;
+  };
+};
+
+/** @public */
+export type Relation = 'supersedes' | 'implements' | 'relatesTo' | 'decisionFor';
+
+/** The links of one record. @public */
+export interface LinkRow {
+  ref: string;
+  kind: string;
+  title: string;
+  inbound: Record<Relation, number>;
+  outbound: Record<Relation, number>;
+  supersedeChain: number;
+  brokenLinks: number;
+  flags: Array<'orphan' | 'unimplemented' | 'broken'>;
+  actions: Action[];
+}
+
+/** A record or thing within two links of a record. @public */
+export interface Neighbour {
+  ref: string;
+  kind: string;
+  title: string;
+  statusCategory?: string;
+  relation: Relation;
+  direction: 'out' | 'in';
+  depth: 1 | 2;
+}
+
+/** The impact of a record, with every part of its score. @public */
+export interface ImpactRow {
+  ref: string;
+  kind: string;
+  title: string;
+  unit?: string;
+  score: number;
+  factors: Array<{
+    id: string;
+    label: string;
+    value: number;
+    points: number;
+    maxPoints: number;
+    detail: string;
+  }>;
+  percentile: number;
+  band: 'high' | 'typical' | 'low' | 'not-enough-data';
 }
