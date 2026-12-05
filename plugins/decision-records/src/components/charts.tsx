@@ -1,0 +1,399 @@
+import { ReactNode, useState } from 'react';
+
+/**
+ * Charts as plain SVG, each with an equivalent table (FE-CHART-1, FE-CHART-2, FE-VIS-1..8, CNV-A11Y-7, CNV-A11Y-9).
+ * One data model feeds both the drawing and the table, so they cannot differ. Colours derive from the text colour,
+ * so contrast holds in light, dark and forced-colors themes; series differ by line style and marker shape as well.
+ */
+
+const MISSING = 'not enough data';
+const ink = 'currentColor';
+const soft = 'color-mix(in srgb, currentColor 18%, transparent)';
+const muted = 'color-mix(in srgb, currentColor 80%, transparent)';
+
+const cellStyle = {
+  textAlign: 'left',
+  padding: '10px 12px',
+  borderBottom: `1px solid ${soft}`,
+  fontSize: 14,
+  fontVariantNumeric: 'tabular-nums',
+} as const;
+
+type TableRow = {
+  key: string;
+  head: string;
+  cells: Array<string | number | null>;
+};
+
+function DataTable(props: {
+  caption: string;
+  headings: string[];
+  rows: TableRow[];
+}) {
+  return (
+    <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+      <caption style={{ textAlign: 'left', color: muted, paddingBottom: 4 }}>
+        {props.caption}
+      </caption>
+      <thead>
+        <tr>
+          {props.headings.map(h => (
+            <th key={h} scope="col" style={cellStyle}>
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {props.rows.map(r => (
+          <tr key={r.key}>
+            <th scope="row" style={cellStyle}>
+              {r.head}
+            </th>
+            {r.cells.map((c, i) => (
+              <td key={i} style={cellStyle}>
+                {c === null ? MISSING : c}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/**
+ * The figure around every chart: a heading, a one-sentence summary of the main finding, the drawing, and a
+ * "Show data table" button. Below 480 px the drawing is replaced by its table (FE-VIS-6).
+ */
+function ChartFrame(props: {
+  id: string;
+  title: string;
+  summary: string;
+  headings: string[];
+  rows: TableRow[];
+  legend?: ReactNode;
+  children: ReactNode;
+}) {
+  const [shown, setShown] = useState(false);
+  const cls = `chart-${props.id}`;
+  return (
+    <figure
+      aria-labelledby={`${cls}-h`}
+      style={{ margin: '0 0 20px' }}
+      className={cls}
+    >
+      <style>{`@media (max-width: 480px) { .${cls} .visual { display: none; } .${cls} .data[hidden] { display: block; } }`}</style>
+      <figcaption>
+        <h3 id={`${cls}-h`} style={{ margin: '0 0 4px', fontSize: 15 }}>
+          {props.title}
+        </h3>
+        <p style={{ margin: '0 0 8px', color: muted }}>{props.summary}</p>
+      </figcaption>
+      <div className="visual">
+        {props.children}
+        {props.legend}
+      </div>
+      <button
+        type="button"
+        aria-pressed={shown}
+        onClick={() => setShown(s => !s)}
+        style={{
+          minHeight: 44,
+          minWidth: 44,
+          padding: '0 14px',
+          margin: '8px 0',
+        }}
+      >
+        {shown ? 'Hide data table' : 'Show data table'}
+      </button>
+      <div className="data" hidden={!shown} style={{ overflowX: 'auto' }}>
+        <DataTable
+          caption={props.title}
+          headings={props.headings}
+          rows={props.rows}
+        />
+      </div>
+    </figure>
+  );
+}
+
+/** The accessible name, title and description of a drawing: the summary is its text alternative (FE-VIS-8). */
+function Drawing(props: {
+  title: string;
+  summary: string;
+  width: number;
+  height: number;
+  children: ReactNode;
+}) {
+  return (
+    <svg
+      role="img"
+      aria-label={props.summary}
+      viewBox={`0 0 ${props.width} ${props.height}`}
+      style={{ width: '100%', height: 'auto', display: 'block' }}
+    >
+      <title>{props.title}</title>
+      <desc>{props.summary}</desc>
+      <g aria-hidden="true">{props.children}</g>
+    </svg>
+  );
+}
+
+/** A horizontal bar chart. A missing value draws no bar and reads "not enough data" in the table. */
+export function BarChart(props: {
+  id: string;
+  title: string;
+  summary: string;
+  itemLabel: string;
+  valueLabel: string;
+  rows: Array<{ label: string; value: number | null }>;
+}) {
+  const rowH = 32;
+  const labelW = 170;
+  const barW = 380;
+  const max = Math.max(1, ...props.rows.map(r => r.value ?? 0));
+  const height = props.rows.length * rowH + 8;
+  return (
+    <ChartFrame
+      id={props.id}
+      title={props.title}
+      summary={props.summary}
+      headings={[props.itemLabel, props.valueLabel]}
+      rows={props.rows.map(r => ({
+        key: r.label,
+        head: r.label,
+        cells: [r.value],
+      }))}
+    >
+      <Drawing
+        title={props.title}
+        summary={props.summary}
+        width={labelW + barW + 50}
+        height={height}
+      >
+        {props.rows.map((r, i) => (
+          <g key={r.label} transform={`translate(0 ${i * rowH + 4})`}>
+            <text
+              x={labelW - 8}
+              y={18}
+              textAnchor="end"
+              fontSize={13}
+              fill={ink}
+            >
+              {r.label}
+            </text>
+            <rect x={labelW} y={4} width={barW} height={20} fill={soft} />
+            {r.value !== null && (
+              <>
+                <rect
+                  data-bar
+                  x={labelW}
+                  y={4}
+                  width={(r.value / max) * barW}
+                  height={20}
+                  fill={ink}
+                  fillOpacity={0.7}
+                />
+                <text x={labelW + barW + 6} y={19} fontSize={13} fill={ink}>
+                  {r.value}
+                </text>
+              </>
+            )}
+          </g>
+        ))}
+      </Drawing>
+    </ChartFrame>
+  );
+}
+
+export interface TrendSeries {
+  label: string;
+  points: Array<{ x: string; y: number | null }>;
+}
+
+const DASHES = [undefined, '8 4', '2 4', '10 3 2 3'];
+const SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
+
+function Marker(props: {
+  shape: (typeof SHAPES)[number];
+  cx: number;
+  cy: number;
+  series: number;
+}) {
+  const { cx, cy } = props;
+  const common = {
+    'data-marker': props.shape,
+    'data-series': props.series,
+    fill: ink,
+  };
+  if (props.shape === 'circle')
+    return <circle {...common} cx={cx} cy={cy} r={5} />;
+  if (props.shape === 'square')
+    return <rect {...common} x={cx - 5} y={cy - 5} width={10} height={10} />;
+  const pts =
+    props.shape === 'triangle'
+      ? `${cx},${cy - 6} ${cx + 6},${cy + 5} ${cx - 6},${cy + 5}`
+      : `${cx},${cy - 6} ${cx + 6},${cy} ${cx},${cy + 6} ${cx - 6},${cy}`;
+  return <polygon {...common} points={pts} />;
+}
+
+/** A line chart of one or more series over the same x values. A gap is drawn as a gap, never as zero. */
+export function TrendLine(props: {
+  id: string;
+  title: string;
+  summary: string;
+  xLabel: string;
+  series: TrendSeries[];
+}) {
+  const W = 600;
+  const H = 260;
+  const left = 48;
+  const right = 16;
+  const top = 16;
+  const bottom = 36;
+  const xs = props.series[0].points.map(p => p.x);
+  const max = Math.max(
+    1,
+    ...props.series.flatMap(s => s.points.map(p => p.y ?? 0)),
+  );
+  const px = (i: number) =>
+    left + (i / Math.max(xs.length - 1, 1)) * (W - left - right);
+  const py = (y: number) => H - bottom - (y / max) * (H - top - bottom);
+  const step = Math.ceil(xs.length / 8);
+  return (
+    <ChartFrame
+      id={props.id}
+      title={props.title}
+      summary={props.summary}
+      headings={[props.xLabel, ...props.series.map(s => s.label)]}
+      rows={xs.map((x, i) => ({
+        key: x,
+        head: x,
+        cells: props.series.map(s => s.points[i].y),
+      }))}
+      legend={
+        <ul
+          aria-label="Series"
+          style={{
+            listStyle: 'none',
+            padding: 0,
+            margin: '4px 0',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 16,
+          }}
+        >
+          {props.series.map((s, si) => (
+            <li
+              key={s.label}
+              style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+            >
+              <svg width={36} height={14} aria-hidden="true">
+                <line
+                  x1={0}
+                  x2={36}
+                  y1={7}
+                  y2={7}
+                  stroke={ink}
+                  strokeWidth={2}
+                  strokeDasharray={DASHES[si % 4]}
+                />
+                <Marker shape={SHAPES[si % 4]} cx={18} cy={7} series={si} />
+              </svg>
+              {s.label}
+            </li>
+          ))}
+        </ul>
+      }
+    >
+      <Drawing title={props.title} summary={props.summary} width={W} height={H}>
+        <line x1={left} x2={left} y1={top} y2={H - bottom} stroke={ink} />
+        <line
+          x1={left}
+          x2={W - right}
+          y1={H - bottom}
+          y2={H - bottom}
+          stroke={ink}
+        />
+        <text
+          x={left - 6}
+          y={H - bottom + 4}
+          textAnchor="end"
+          fontSize={12}
+          fill={ink}
+        >
+          0
+        </text>
+        <text
+          x={left - 6}
+          y={top + 4}
+          textAnchor="end"
+          fontSize={12}
+          fill={ink}
+        >
+          {max}
+        </text>
+        {xs.map((x, i) =>
+          i % step === 0 ? (
+            <text
+              key={x}
+              data-x-label
+              x={px(i)}
+              y={H - 12}
+              textAnchor="middle"
+              fontSize={12}
+              fill={ink}
+            >
+              {x}
+            </text>
+          ) : null,
+        )}
+        {props.series.map((s, si) => {
+          const runs: Array<Array<[number, number]>> = [[]];
+          s.points.forEach((p, i) => {
+            if (p.y === null) runs.push([]);
+            else runs[runs.length - 1].push([px(i), py(p.y)]);
+          });
+          return (
+            <g key={s.label}>
+              {runs
+                .filter(r => r.length > 1)
+                .map((r, ri) => (
+                  <polyline
+                    key={ri}
+                    data-series={si}
+                    points={r.map(([x, y]) => `${x},${y}`).join(' ')}
+                    fill="none"
+                    stroke={ink}
+                    strokeWidth={2}
+                    strokeDasharray={DASHES[si % 4]}
+                  />
+                ))}
+              {runs.flat().map(([x, y], mi) => (
+                <Marker
+                  key={mi}
+                  shape={SHAPES[si % 4]}
+                  cx={x}
+                  cy={y}
+                  series={si}
+                />
+              ))}
+            </g>
+          );
+        })}
+      </Drawing>
+    </ChartFrame>
+  );
+}
+
+/** One sentence that states the main finding of a set of counts, for the chart's text alternative (FE-VIS-2). */
+export function countSummary(
+  noun: string,
+  rows: Array<{ label: string; value: number }>,
+): string {
+  const total = rows.reduce((sum, r) => sum + r.value, 0);
+  if (total === 0) return `There are no ${noun} yet.`;
+  const top = rows.reduce((a, b) => (b.value > a.value ? b : a));
+  return `${top.label} is the largest group, with ${top.value} of ${total} ${noun}.`;
+}

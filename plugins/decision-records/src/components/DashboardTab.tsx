@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { useFindingInfo } from './findings';
 import type { FindingText } from '../api/types';
 import { useAsync } from './useAsync';
+import { BarChart, TrendLine, countSummary } from './charts';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import {
-  BarTable,
   Kpis,
   Notice,
   Panel,
@@ -25,6 +25,65 @@ const CATEGORY_LABEL: Record<string, string> = {
   retired: 'Retired',
   superseded: 'Superseded',
 };
+
+function StatusChart(props: { byCategory: Record<string, number> }) {
+  const rows = Object.entries(props.byCategory).map(([k, v]) => ({
+    label: CATEGORY_LABEL[k] ?? k,
+    value: v,
+  }));
+  return (
+    <BarChart
+      id="status"
+      title="Records by status category"
+      summary={countSummary('records', rows)}
+      itemLabel="Status"
+      valueLabel="Records"
+      rows={rows}
+    />
+  );
+}
+
+function MonthlyChart(props: {
+  monthly: Array<{ month: string; adr: number; rfc: number }>;
+}) {
+  const adrs = props.monthly.reduce((n, m) => n + m.adr, 0);
+  const rfcs = props.monthly.reduce((n, m) => n + m.rfc, 0);
+  const first = props.monthly[0].month;
+  const last = props.monthly[props.monthly.length - 1].month;
+  return (
+    <TrendLine
+      id="monthly"
+      title="New ADRs and RFCs per month"
+      summary={`From ${first} to ${last}, ${adrs} ADRs and ${rfcs} RFCs were created.`}
+      xLabel="Month"
+      series={[
+        {
+          label: 'ADRs',
+          points: props.monthly.map(m => ({ x: m.month, y: m.adr })),
+        },
+        {
+          label: 'RFCs',
+          points: props.monthly.map(m => ({ x: m.month, y: m.rfc })),
+        },
+      ]}
+    />
+  );
+}
+
+function FindingsChart(props: {
+  findings: Array<{ label: string; value: number }>;
+}) {
+  return (
+    <BarChart
+      id="findings"
+      title="Records affected by each finding"
+      summary={countSummary('findings', props.findings)}
+      itemLabel="Finding"
+      valueLabel="Records"
+      rows={props.findings}
+    />
+  );
+}
 
 export function DashboardTab() {
   const api = useApi(decisionRecordsApiRef);
@@ -106,30 +165,11 @@ export function DashboardTab() {
             />
           </Panel>
           <Panel id="status" title="Status distribution">
-            <BarTable
-              caption="Records by status category"
-              label="Status"
-              rows={(
-                Object.entries(data.value.statusByCategory) as Array<
-                  [string, number]
-                >
-              ).map(([k, v]) => ({ label: CATEGORY_LABEL[k] ?? k, value: v }))}
-            />
+            <StatusChart byCategory={data.value.statusByCategory} />
           </Panel>
           <Panel id="monthly" title="Records created per month">
             {data.value.monthly.length ? (
-              <Table
-                caption="New ADRs and RFCs per month"
-                columns={['Month', 'ADRs', 'RFCs']}
-              >
-                {data.value.monthly.map(m => (
-                  <tr key={m.month}>
-                    <Td>{m.month}</Td>
-                    <Td numeric>{m.adr}</Td>
-                    <Td numeric>{m.rfc}</Td>
-                  </tr>
-                ))}
-              </Table>
+              <MonthlyChart monthly={data.value.monthly} />
             ) : (
               <Notice kind="info">No dated records yet.</Notice>
             )}
@@ -170,10 +210,8 @@ export function DashboardTab() {
               title="Most common findings"
               description="What lowers health scores across these records."
             >
-              <BarTable
-                caption="Findings"
-                label="Finding"
-                rows={topFindings.map(f => ({
+              <FindingsChart
+                findings={topFindings.map(f => ({
                   label: f.info.label,
                   value: f.count,
                 }))}
