@@ -21,8 +21,7 @@ export const DEFAULT_ACTIONS = {
   },
   NO_STATUS: {
     label: 'Set a status',
-    detail:
-      'Add a status to the frontmatter or a "Status" section. {what}',
+    detail: 'Add a status to the frontmatter or a "Status" section. {what}',
   },
   UNKNOWN_STATUS: {
     label: 'Use a known status',
@@ -42,11 +41,13 @@ export const DEFAULT_ACTIONS = {
   },
   SLA_AT_RISK: {
     label: 'Ask for a review',
-    detail: 'This pull request has waited {what}. Ask a reviewer before it passes its limit.',
+    detail:
+      'This pull request has waited {what}. Ask a reviewer before it passes its limit.',
   },
   SLA_BREACHED: {
     label: 'Ask for a review',
-    detail: 'This pull request has waited {what}, past its limit. Ask a reviewer now.',
+    detail:
+      'This pull request has waited {what}, past its limit. Ask a reviewer now.',
   },
   ORPHAN: {
     label: 'Link this record',
@@ -54,7 +55,8 @@ export const DEFAULT_ACTIONS = {
   },
   UNIMPLEMENTED: {
     label: 'Record how it is carried out',
-    detail: 'Write an ADR that implements this accepted RFC and link it with "implementsRfc".',
+    detail:
+      'Write an ADR that implements this accepted RFC and link it with "implementsRfc".',
   },
   BROKEN_LINK: {
     label: 'Fix the broken link',
@@ -88,7 +90,9 @@ export class ActionCatalogue {
 
 const actionsSchema = z.record(
   z.string(),
-  z.object({ label: z.string().optional(), detail: z.string().optional() }).strict(),
+  z
+    .object({ label: z.string().optional(), detail: z.string().optional() })
+    .strict(),
 );
 
 /** Validates `decisionRecords.metrics.actions`. */

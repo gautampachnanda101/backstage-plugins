@@ -170,16 +170,25 @@ export function impactRows(
         DAY_MS
       : undefined;
 
-    const raw: Record<FactorId, { value: number; label: string; detail: string }> = {
+    const raw: Record<
+      FactorId,
+      { value: number; label: string; detail: string }
+    > = {
       reach: {
         value: scale(things + referrers, cfg.reachCap),
         label: 'Reach',
-        detail: `Decides for ${things} thing${things === 1 ? '' : 's'} and ${referrers} record${referrers === 1 ? ' refers' : 's refer'} to it; full marks at ${cfg.reachCap}.`,
+        detail: `Decides for ${things} thing${
+          things === 1 ? '' : 's'
+        } and ${referrers} record${
+          referrers === 1 ? ' refers' : 's refer'
+        } to it; full marks at ${cfg.reachCap}.`,
       },
       adoption: {
         value: scale(referrers, cfg.adoptionCap),
         label: 'Adoption',
-        detail: `${referrers} other record${referrers === 1 ? ' links' : 's link'} to it; full marks at ${cfg.adoptionCap}.`,
+        detail: `${referrers} other record${
+          referrers === 1 ? ' links' : 's link'
+        } to it; full marks at ${cfg.adoptionCap}.`,
       },
       implementation: {
         value: implementation ? 1 : 0,
@@ -191,12 +200,16 @@ export function impactRows(
       durability: {
         value: scale(standing, cfg.durabilityDays),
         label: 'Durability',
-        detail: `Accepted and not superseded for ${Math.floor(standing)} days; full marks at ${cfg.durabilityDays}.`,
+        detail: `Accepted and not superseded for ${Math.floor(
+          standing,
+        )} days; full marks at ${cfg.durabilityDays}.`,
       },
       engagement: {
         value: scale(participants, cfg.engagementCap),
         label: 'Engagement',
-        detail: `${participants} ${participants === 1 ? 'person' : 'people'} took part; full marks at ${cfg.engagementCap}.`,
+        detail: `${participants} ${
+          participants === 1 ? 'person' : 'people'
+        } took part; full marks at ${cfg.engagementCap}.`,
       },
       timeliness: {
         value: days !== undefined && days <= decisionDays ? 1 : 0,
@@ -204,7 +217,9 @@ export function impactRows(
         detail:
           days === undefined
             ? 'No merged pull request yet.'
-            : `Decided in ${Math.round(days)} days; the limit is ${decisionDays}.`,
+            : `Decided in ${Math.round(
+                days,
+              )} days; the limit is ${decisionDays}.`,
       },
       reviewed: {
         value: merged.length && merged[0].approvals > 0 ? 1 : 0,
@@ -237,7 +252,8 @@ export function impactRows(
   });
 
   const byKind = new Map<string, number[]>();
-  for (const s of scored) byKind.set(s.kind, [...(byKind.get(s.kind) ?? []), s.score]);
+  for (const s of scored)
+    byKind.set(s.kind, [...(byKind.get(s.kind) ?? []), s.score]);
   return scored
     .map(s => {
       const peers = byKind.get(s.kind)!;

@@ -264,7 +264,11 @@ describe('decisionRecordsPlugin', () => {
           .set('Authorization', mockCredentials.user.header())
       ).status,
     ).toBe(200);
-    expect(sla.body.summary.counts).toEqual({ ok: 0, 'at-risk': 0, breached: 0 });
+    expect(sla.body.summary.counts).toEqual({
+      ok: 0,
+      'at-risk': 0,
+      breached: 0,
+    });
     await expect(
       boot({ metrics: { reviewSla: { firstReviewHours: -1 } } }),
     ).rejects.toThrow();

@@ -147,7 +147,9 @@ export interface Page<T> {
 }
 
 /** A person as the API shows them: a name, or a label when no name may be shown. @public */
-export type Named = { name: string; label?: undefined } | { label: string; name?: undefined };
+export type Named =
+  | { name: string; label?: undefined }
+  | { label: string; name?: undefined };
 
 /** The engagement figures of one record. @public */
 export interface EngagementRow {
@@ -155,7 +157,11 @@ export interface EngagementRow {
   kind: string;
   title: string;
   repo?: string;
-  pullRequests: Array<{ number: number; url: string; state: 'open' | 'merged' | 'closed' }>;
+  pullRequests: Array<{
+    number: number;
+    url: string;
+    state: 'open' | 'merged' | 'closed';
+  }>;
   comments: number;
   commenters: number;
   reviewers: number;
@@ -175,7 +181,9 @@ export interface PullRequestDetail {
   mergedAt?: string;
   hoursToFirstReview?: number;
   reviewers: Array<Named & { approved: boolean }>;
-  commenters: Array<Named & { reviewComments: number; conversationComments: number }>;
+  commenters: Array<
+    Named & { reviewComments: number; conversationComments: number }
+  >;
 }
 
 /** @public */
@@ -243,12 +251,21 @@ export type CompliancePage = Page<NonCompliantRecord> & {
     total: number;
     compliant: number;
     compliance: number | null;
-    byTemplate: Array<{ template: string; total: number; compliant: number; compliance: number }>;
+    byTemplate: Array<{
+      template: string;
+      total: number;
+      compliant: number;
+      compliance: number;
+    }>;
   };
 };
 
 /** @public */
-export type Relation = 'supersedes' | 'implements' | 'relatesTo' | 'decisionFor';
+export type Relation =
+  | 'supersedes'
+  | 'implements'
+  | 'relatesTo'
+  | 'decisionFor';
 
 /** The links of one record. @public */
 export interface LinkRow {

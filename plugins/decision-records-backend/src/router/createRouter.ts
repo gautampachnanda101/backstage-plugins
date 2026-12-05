@@ -312,13 +312,10 @@ export function createRouter(o: RouterOptions): express.Router {
   });
   router.get('/metrics/sla', async (req, res) => {
     const { records } = await engagementInput(req);
-    const report = slaReport(
-      records,
-      o.sla,
-      o.actions,
-      o.now(),
-      { repo: str(req.query.repo), status: str(req.query.status) },
-    );
+    const report = slaReport(records, o.sla, o.actions, o.now(), {
+      repo: str(req.query.repo),
+      status: str(req.query.status),
+    });
     res.json({
       summary: report.summary,
       ...paginate(report.items, {
@@ -387,19 +384,16 @@ export function createRouter(o: RouterOptions): express.Router {
       }),
     );
   });
-  router.get(
-    '/records/:kind/:namespace/:name/engagement',
-    async (req, res) => {
-      const { ctx, all } = await engagementInput(req);
-      const ref =
-        `${req.params.kind}:${req.params.namespace}/${req.params.name}`.toLowerCase();
-      const found = all.find(
-        r => `${r.kind}:default/${r.metadata.name}`.toLowerCase() === ref,
-      );
-      if (!found) throw new NotFoundError(`No record ${ref}`);
-      res.json(recordEngagement(found, ctx, true));
-    },
-  );
+  router.get('/records/:kind/:namespace/:name/engagement', async (req, res) => {
+    const { ctx, all } = await engagementInput(req);
+    const ref =
+      `${req.params.kind}:${req.params.namespace}/${req.params.name}`.toLowerCase();
+    const found = all.find(
+      r => `${r.kind}:default/${r.metadata.name}`.toLowerCase() === ref,
+    );
+    if (!found) throw new NotFoundError(`No record ${ref}`);
+    res.json(recordEngagement(found, ctx, true));
+  });
 
   router.get('/metrics/health', async (req, res) => {
     const { unit, metrics } = await metricsFor(req);

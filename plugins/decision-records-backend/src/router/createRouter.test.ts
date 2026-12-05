@@ -65,12 +65,22 @@ const prWithPeople = {
     },
   ],
   commenters: [
-    { hash: 'hash-bob-1234', login: 'bob', reviewComments: 2, conversationComments: 1 },
+    {
+      hash: 'hash-bob-1234',
+      login: 'bob',
+      reviewComments: 2,
+      conversationComments: 1,
+    },
   ],
 };
 const engaged = (name: string, org: string, pr = prWithPeople) =>
   adr(name, org, {
-    activity: { collectedAt: '2026-11-05T00:00:00Z', commitCount: 1, prs: [pr], branches: [] },
+    activity: {
+      collectedAt: '2026-11-05T00:00:00Z',
+      commitCount: 1,
+      prs: [pr],
+      branches: [],
+    },
   });
 const records = [
   engaged('a1', 'group:default/pay'),
@@ -124,7 +134,10 @@ function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
       userRef: async () => 'user:default/tester',
       units: async () => units,
       rules,
-      metrics: { get: async () => metrics, input: async () => ({ records, users }) },
+      metrics: {
+        get: async () => metrics,
+        input: async () => ({ records, users }),
+      },
       bodies: {
         get: async (_c: unknown, kind: string) => ({
           markdown: `body of ${kind}`,
@@ -666,7 +679,8 @@ describe('decision-records router', () => {
       const json = JSON.stringify([
         (await get('/metrics/engagement', { showLogins: true })).body,
         (await get('/metrics/contributors', { showLogins: true })).body,
-        (await get('/records/ADR/default/a1/engagement', { showLogins: true })).body,
+        (await get('/records/ADR/default/a1/engagement', { showLogins: true }))
+          .body,
       ]);
       expect(json).not.toMatch(/"(body|email|diff)"/);
     });
@@ -681,7 +695,9 @@ describe('decision-records router', () => {
       expect(r.status).toBe(200);
       expect(r.body.summary.counts).toBeDefined();
       expect(r.body.items).toEqual([]);
-      expect((await get('/metrics/sla?unit=pay&repo=x&limit=5')).status).toBe(200);
+      expect((await get('/metrics/sla?unit=pay&repo=x&limit=5')).status).toBe(
+        200,
+      );
       expect((await get('/metrics/sla?status=late')).status).toBe(400);
       expect((await get('/metrics/sla?limit=101')).status).toBe(400);
       expect((await get('/metrics/sla', { allow: false })).status).toBe(403);
@@ -690,14 +706,27 @@ describe('decision-records router', () => {
     it('T-MET-CMP-2 lists the records that do not follow their template, with actions, and pages', async () => {
       const r = await get('/metrics/compliance');
       expect(r.status).toBe(200);
-      expect(r.body.summary).toMatchObject({ total: 3, compliant: 2, compliance: 67 });
+      expect(r.body.summary).toMatchObject({
+        total: 3,
+        compliant: 2,
+        compliance: 67,
+      });
       expect(r.body.items).toHaveLength(1);
-      expect(r.body.items[0]).toMatchObject({ ref: 'adr:default/a2', completeness: 20 });
+      expect(r.body.items[0]).toMatchObject({
+        ref: 'adr:default/a2',
+        completeness: 20,
+      });
       expect(r.body.items[0].actions[0].code).toBe('LOW_COMPLETENESS');
-      expect((await get('/metrics/compliance?template=none')).body.summary.total).toBe(0);
-      expect((await get('/metrics/compliance?repo=x&limit=1')).status).toBe(200);
+      expect(
+        (await get('/metrics/compliance?template=none')).body.summary.total,
+      ).toBe(0);
+      expect((await get('/metrics/compliance?repo=x&limit=1')).status).toBe(
+        200,
+      );
       expect((await get('/metrics/compliance?limit=0')).status).toBe(400);
-      expect((await get('/metrics/compliance', { allow: false })).status).toBe(403);
+      expect((await get('/metrics/compliance', { allow: false })).status).toBe(
+        403,
+      );
     });
   });
 
@@ -709,8 +738,13 @@ describe('decision-records router', () => {
       const r = await get('/metrics/links');
       expect(r.status).toBe(200);
       expect(r.body.total).toBe(3);
-      expect(r.body.items[0]).toMatchObject({ ref: 'adr:default/a1', flags: ['orphan'] });
-      expect((await get('/metrics/links?flag=orphan&limit=1')).body.items).toHaveLength(1);
+      expect(r.body.items[0]).toMatchObject({
+        ref: 'adr:default/a1',
+        flags: ['orphan'],
+      });
+      expect(
+        (await get('/metrics/links?flag=orphan&limit=1')).body.items,
+      ).toHaveLength(1);
       expect((await get('/metrics/links?kind=RFC')).body.total).toBe(0);
       expect((await get('/metrics/links?flag=weird')).status).toBe(400);
       expect((await get('/metrics/links', { allow: false })).status).toBe(403);

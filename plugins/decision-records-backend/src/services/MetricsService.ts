@@ -98,7 +98,9 @@ export class MetricsService {
     }));
     const users = new Map(
       people.map(u => [
-        `user:${u.metadata.namespace ?? 'default'}/${u.metadata.name}`.toLowerCase(),
+        `user:${u.metadata.namespace ?? 'default'}/${
+          u.metadata.name
+        }`.toLowerCase(),
         displayName(u),
       ]),
     );

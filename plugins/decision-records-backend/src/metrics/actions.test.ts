@@ -60,7 +60,9 @@ describe('DEFAULT_ACTIONS', () => {
       'ORPHAN',
       'BROKEN_LINK',
     ]) {
-      const a = (DEFAULT_ACTIONS as Record<string, { label: string; detail: string }>)[code];
+      const a = (
+        DEFAULT_ACTIONS as Record<string, { label: string; detail: string }>
+      )[code];
       expect(a.label.length).toBeGreaterThan(0);
       expect(a.detail.length).toBeGreaterThan(0);
     }

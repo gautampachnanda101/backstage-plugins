@@ -47,11 +47,16 @@ const missing = (s: string) => ({
 const records = [
   rec('r79', 0.79),
   rec('r80', 0.8),
-  rec('blocked', 1, { warnings: [{ code: 'NO_STATUS', message: 'no status' }] }),
+  rec('blocked', 1, {
+    warnings: [{ code: 'NO_STATUS', message: 'no status' }],
+  }),
   rec(
     'gaps',
     0.5,
-    { template: 'nygard', warnings: [missing('Options'), missing('Consequences')] },
+    {
+      template: 'nygard',
+      warnings: [missing('Options'), missing('Consequences')],
+    },
     'acme/other',
   ),
   rec('fine', 1, { warnings: [{ code: 'NAME_MISMATCH', message: 'x' }] }),
@@ -86,8 +91,18 @@ describe('complianceReport', () => {
   });
 
   it('T-MET-CMP-2 has no percentage when there are no records', () => {
-    const r = complianceReport([], DEFAULT_COMPLIANCE, new ActionCatalogue(), {});
-    expect(r.summary).toEqual({ total: 0, compliant: 0, compliance: null, byTemplate: [] });
+    const r = complianceReport(
+      [],
+      DEFAULT_COMPLIANCE,
+      new ActionCatalogue(),
+      {},
+    );
+    expect(r.summary).toEqual({
+      total: 0,
+      compliant: 0,
+      compliance: null,
+      byTemplate: [],
+    });
     expect(r.items).toEqual([]);
   });
 
@@ -103,9 +118,7 @@ describe('complianceReport', () => {
       missingSections: ['Options', 'Consequences'],
       findings: ['MISSING_REQUIRED_SECTION'],
       fileUrl: 'https://github.com/acme/other/blob/main/gaps.md',
-      actions: [
-        expect.objectContaining({ code: 'MISSING_REQUIRED_SECTION' }),
-      ],
+      actions: [expect.objectContaining({ code: 'MISSING_REQUIRED_SECTION' })],
     });
     expect(run({ template: 'nygard' }).items).toHaveLength(1);
     expect(run({ template: 'none' }).summary.total).toBe(0);
@@ -139,7 +152,12 @@ describe('complianceReport', () => {
   it('T-MET-CMP-3 works without a file address or a repository', () => {
     const bare = rec('bare', 0.1);
     delete bare.metadata.annotations;
-    const [item] = complianceReport([bare], DEFAULT_COMPLIANCE, new ActionCatalogue(), {}).items;
+    const [item] = complianceReport(
+      [bare],
+      DEFAULT_COMPLIANCE,
+      new ActionCatalogue(),
+      {},
+    ).items;
     expect(item).not.toHaveProperty('fileUrl');
     expect(item).not.toHaveProperty('repo');
     expect(item.actions[0]).not.toHaveProperty('link');
@@ -150,7 +168,9 @@ describe('complianceReport edge cases', () => {
   it('T-MET-CMP-2 falls back to the whole message for a section it cannot find in quotes, to the name for a missing title, and orders equal scores by reference', () => {
     const odd = (name: string) =>
       rec(name, 0.4, {
-        warnings: [{ code: 'MISSING_REQUIRED_SECTION', message: 'a section is missing' }],
+        warnings: [
+          { code: 'MISSING_REQUIRED_SECTION', message: 'a section is missing' },
+        ],
       });
     const second = odd('b-second');
     const first = odd('a-first');

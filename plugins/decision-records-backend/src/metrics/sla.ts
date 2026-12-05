@@ -23,10 +23,7 @@ interface Limits {
 export interface SlaConfig extends Limits {
   excludeWeekends: boolean;
   byKind?: Partial<Record<Kind, Limits>>;
-  byUnit?: Record<
-    string,
-    Limits & { byKind?: Partial<Record<Kind, Limits>> }
-  >;
+  byUnit?: Record<string, Limits & { byKind?: Partial<Record<Kind, Limits>> }>;
 }
 
 export const DEFAULT_SLA: SlaConfig = { excludeWeekends: true };
@@ -42,12 +39,16 @@ const limits = z
     decisionDays: z.number().positive().optional(),
   })
   .strict();
-const byKind = z.object({ ADR: limits.optional(), RFC: limits.optional() }).strict();
+const byKind = z
+  .object({ ADR: limits.optional(), RFC: limits.optional() })
+  .strict();
 const schema = limits
   .extend({
     excludeWeekends: z.boolean().optional(),
     byKind: byKind.optional(),
-    byUnit: z.record(z.string(), limits.extend({ byKind: byKind.optional() })).optional(),
+    byUnit: z
+      .record(z.string(), limits.extend({ byKind: byKind.optional() }))
+      .optional(),
   })
   .strict();
 
@@ -151,7 +152,11 @@ export function slaReport(
   if (opts.status && !STATUSES.includes(opts.status as SlaStatus)) {
     throw new InputError(`status must be one of ${STATUSES.join(', ')}`);
   }
-  const counts: Record<SlaStatus, number> = { ok: 0, 'at-risk': 0, breached: 0 };
+  const counts: Record<SlaStatus, number> = {
+    ok: 0,
+    'at-risk': 0,
+    breached: 0,
+  };
   const items: SlaItem[] = [];
   const seen = new Set<string>();
   let decided = 0;
@@ -165,7 +170,8 @@ export function slaReport(
     for (const p of r.spec.activity?.prs ?? []) {
       if (seen.has(p.url)) continue;
       seen.add(p.url);
-      const wait = (to: Date) => elapsedHours(p.openedAt, to, cfg.excludeWeekends);
+      const wait = (to: Date) =>
+        elapsedHours(p.openedAt, to, cfg.excludeWeekends);
       if (Date.parse(p.openedAt) >= since) {
         const tally = firstReviewOutcome(p, lim.firstReviewHours, wait, now);
         if (tally !== undefined) {
@@ -174,7 +180,9 @@ export function slaReport(
         }
       }
       if (p.state !== 'open') continue;
-      const limitHours = p.firstReviewAt ? lim.decisionDays * 24 : lim.firstReviewHours;
+      const limitHours = p.firstReviewAt
+        ? lim.decisionDays * 24
+        : lim.firstReviewHours;
       const elapsed = round1(wait(now));
       const status = slaStatus(elapsed, limitHours);
       counts[status] += 1;

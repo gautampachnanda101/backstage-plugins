@@ -66,7 +66,9 @@ describe('slaFromConfig', () => {
   it('T-MET-SLA-1 defaults to excluding weekends and rejects bad values naming the key', () => {
     expect(slaFromConfig(undefined)).toEqual(DEFAULT_SLA);
     expect(DEFAULT_SLA.excludeWeekends).toBe(true);
-    expect(slaFromConfig({ excludeWeekends: false }).excludeWeekends).toBe(false);
+    expect(slaFromConfig({ excludeWeekends: false }).excludeWeekends).toBe(
+      false,
+    );
     expect(() => slaFromConfig({ firstReviewHours: 0 })).toThrow(/reviewSla/);
     expect(() => slaFromConfig({ byKind: { SPEC: {} } })).toThrow(/reviewSla/);
   });
@@ -82,7 +84,11 @@ describe('elapsedHours', () => {
   it('T-MET-SLA-2 counts a weekday span exactly, and is zero for a span inside a weekend', () => {
     expect(elapsedHours('2026-12-02T00:00:00Z', FRI, true)).toBe(60);
     expect(
-      elapsedHours('2026-12-05T08:00:00Z', new Date('2026-12-06T20:00:00Z'), true),
+      elapsedHours(
+        '2026-12-05T08:00:00Z',
+        new Date('2026-12-06T20:00:00Z'),
+        true,
+      ),
     ).toBe(0);
     expect(elapsedHours(FRI.toISOString(), FRI, true)).toBe(0);
   });
@@ -152,15 +158,22 @@ describe('slaReport', () => {
     rec('ok', [pr(1, { openedAt: ago(10) })]),
     rec('risk', [pr(2, { openedAt: ago(40) })]),
     rec('late', [pr(3, { openedAt: ago(60) })], { repo: 'acme/other' }),
-    rec('reviewed', [
-      pr(4, { openedAt: ago(240), firstReviewAt: ago(200) }),
+    rec('reviewed', [pr(4, { openedAt: ago(240), firstReviewAt: ago(200) })]),
+    rec('merged', [
+      pr(5, {
+        state: 'merged',
+        openedAt: ago(500),
+        mergedAt: ago(100),
+        firstReviewAt: ago(490),
+      }),
     ]),
-    rec('merged', [pr(5, { state: 'merged', openedAt: ago(500), mergedAt: ago(100), firstReviewAt: ago(490) })]),
   ];
 
   it('T-MET-SLA-3 lists open pull requests, longest wait first, with the elapsed time, limit and status', () => {
     const { items } = report(records);
-    expect(items.map(i => [i.number, i.elapsedHours, i.limitHours, i.status])).toEqual([
+    expect(
+      items.map(i => [i.number, i.elapsedHours, i.limitHours, i.status]),
+    ).toEqual([
       [4, 240, 336, 'ok'], // has a review: judged against 14 days = 336 h, 71%
       [3, 60, 48, 'breached'],
       [2, 40, 48, 'at-risk'],
@@ -185,19 +198,35 @@ describe('slaReport', () => {
   });
 
   it('T-MET-SLA-3 filters by repository and status, and counts a pull request on two records once', () => {
-    expect(report(records, { repo: 'acme/other' }).items.map(i => i.number)).toEqual([3]);
-    expect(report(records, { status: 'breached' }).items.map(i => i.number)).toEqual([3]);
+    expect(
+      report(records, { repo: 'acme/other' }).items.map(i => i.number),
+    ).toEqual([3]);
+    expect(
+      report(records, { status: 'breached' }).items.map(i => i.number),
+    ).toEqual([3]);
     const shared = pr(9, { openedAt: ago(5) });
-    expect(report([rec('x', [shared]), rec('y', [shared])]).items).toHaveLength(1);
+    expect(report([rec('x', [shared]), rec('y', [shared])]).items).toHaveLength(
+      1,
+    );
     expect(() => report(records, { status: 'late' })).toThrow(/status must be/);
   });
 
   it('T-MET-SLA-3 judges an RFC by its own, longer limits, and a unit by its own', () => {
     const rfc = rec('rfc', [pr(6, { openedAt: ago(60) })], { kind: 'RFC' });
-    expect(report([rfc]).items[0]).toMatchObject({ limitHours: 72, status: 'at-risk' });
-    const cfg = slaFromConfig({ excludeWeekends: false, byUnit: { pay: { firstReviewHours: 24 } } });
-    const inPay = rec('p', [pr(7, { openedAt: ago(30) })], { org: 'group:default/pay' });
-    expect(slaReport([inPay], cfg, new ActionCatalogue(), FRI, {}).items[0]).toMatchObject({
+    expect(report([rfc]).items[0]).toMatchObject({
+      limitHours: 72,
+      status: 'at-risk',
+    });
+    const cfg = slaFromConfig({
+      excludeWeekends: false,
+      byUnit: { pay: { firstReviewHours: 24 } },
+    });
+    const inPay = rec('p', [pr(7, { openedAt: ago(30) })], {
+      org: 'group:default/pay',
+    });
+    expect(
+      slaReport([inPay], cfg, new ActionCatalogue(), FRI, {}).items[0],
+    ).toMatchObject({
       limitHours: 24,
       status: 'breached',
     });
@@ -206,9 +235,18 @@ describe('slaReport', () => {
   it('T-MET-SLA-2 leaves the weekend out of the wait by default', () => {
     const MON = new Date('2026-12-07T06:00:00Z');
     const r = rec('wk', [pr(8, { openedAt: '2026-12-04T18:00:00Z' })]);
-    const withWeekend = slaReport([r], noWeekends, new ActionCatalogue(), MON, {});
+    const withWeekend = slaReport(
+      [r],
+      noWeekends,
+      new ActionCatalogue(),
+      MON,
+      {},
+    );
     const without = slaReport([r], DEFAULT_SLA, new ActionCatalogue(), MON, {});
-    expect(withWeekend.items[0]).toMatchObject({ elapsedHours: 60, status: 'breached' });
+    expect(withWeekend.items[0]).toMatchObject({
+      elapsedHours: 60,
+      status: 'breached',
+    });
     expect(without.items[0]).toMatchObject({ elapsedHours: 12, status: 'ok' });
   });
 
@@ -218,10 +256,14 @@ describe('slaReport', () => {
     expect(byNumber(3).action).toEqual({
       code: 'SLA_BREACHED',
       label: 'Ask for a review',
-      detail: 'This pull request has waited 60 hours, past its limit. Ask a reviewer now.',
+      detail:
+        'This pull request has waited 60 hours, past its limit. Ask a reviewer now.',
       link: 'https://github.com/acme/repo/pull/3',
     });
-    expect(byNumber(2).action).toMatchObject({ code: 'SLA_AT_RISK', label: 'Ask for a review' });
+    expect(byNumber(2).action).toMatchObject({
+      code: 'SLA_AT_RISK',
+      label: 'Ask for a review',
+    });
     expect(byNumber(1)).not.toHaveProperty('action');
   });
 
@@ -234,7 +276,11 @@ describe('slaReport', () => {
     delete none.spec.activity;
     delete none.metadata.annotations;
     const old = rec('old', [
-      pr(20, { state: 'merged', openedAt: ago(24 * 100), firstReviewAt: ago(24 * 100 - 1) }),
+      pr(20, {
+        state: 'merged',
+        openedAt: ago(24 * 100),
+        firstReviewAt: ago(24 * 100 - 1),
+      }),
     ]);
     const a = rec('a', [pr(21, { openedAt: ago(10) })]);
     const b = rec('b', [pr(22, { openedAt: ago(10) })]);

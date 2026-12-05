@@ -42,11 +42,17 @@ export interface DecisionRecordsApi {
   scoring(): Promise<Scoring>;
   about(): Promise<About>;
   scmUsage(): Promise<ScmUsage>;
-  engagement(o: PagedQuery & { repo?: string; sort?: string }): Promise<Page<EngagementRow>>;
+  engagement(
+    o: PagedQuery & { repo?: string; sort?: string },
+  ): Promise<Page<EngagementRow>>;
   contributors(o: PagedQuery & { role?: string }): Promise<Page<Contributor>>;
   sla(o: PagedQuery & { repo?: string; status?: string }): Promise<SlaPage>;
-  compliance(o: PagedQuery & { repo?: string; template?: string }): Promise<CompliancePage>;
-  links(o: PagedQuery & { kind?: string; flag?: string }): Promise<Page<LinkRow>>;
+  compliance(
+    o: PagedQuery & { repo?: string; template?: string },
+  ): Promise<CompliancePage>;
+  links(
+    o: PagedQuery & { kind?: string; flag?: string },
+  ): Promise<Page<LinkRow>>;
   impact(o: PagedQuery & { kind?: string }): Promise<Page<ImpactRow>>;
   recordEngagement(ref: RecordRef): Promise<RecordEngagement>;
   recordLinks(ref: RecordRef): Promise<{ ref: string; items: Neighbour[] }>;
@@ -140,7 +146,13 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
     );
   }
 
-  engagement({ unit, repo, sort, limit, cursor }: PagedQuery & { repo?: string; sort?: string }) {
+  engagement({
+    unit,
+    repo,
+    sort,
+    limit,
+    cursor,
+  }: PagedQuery & { repo?: string; sort?: string }) {
     return this.request<Page<EngagementRow>>(
       `/metrics/engagement${this.query({ unit, repo, sort, limit, cursor })}`,
     );
@@ -152,19 +164,43 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
     );
   }
 
-  sla({ unit, repo, status, limit, cursor }: PagedQuery & { repo?: string; status?: string }) {
+  sla({
+    unit,
+    repo,
+    status,
+    limit,
+    cursor,
+  }: PagedQuery & { repo?: string; status?: string }) {
     return this.request<SlaPage>(
       `/metrics/sla${this.query({ unit, repo, status, limit, cursor })}`,
     );
   }
 
-  compliance({ unit, repo, template, limit, cursor }: PagedQuery & { repo?: string; template?: string }) {
+  compliance({
+    unit,
+    repo,
+    template,
+    limit,
+    cursor,
+  }: PagedQuery & { repo?: string; template?: string }) {
     return this.request<CompliancePage>(
-      `/metrics/compliance${this.query({ unit, repo, template, limit, cursor })}`,
+      `/metrics/compliance${this.query({
+        unit,
+        repo,
+        template,
+        limit,
+        cursor,
+      })}`,
     );
   }
 
-  links({ unit, kind, flag, limit, cursor }: PagedQuery & { kind?: string; flag?: string }) {
+  links({
+    unit,
+    kind,
+    flag,
+    limit,
+    cursor,
+  }: PagedQuery & { kind?: string; flag?: string }) {
     return this.request<Page<LinkRow>>(
       `/metrics/links${this.query({ unit, kind, flag, limit, cursor })}`,
     );
@@ -178,13 +214,17 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
 
   recordEngagement(r: RecordRef) {
     return this.request<RecordEngagement>(
-      `/records/${seg(r.kind.toLowerCase())}/${seg(r.namespace)}/${seg(r.name)}/engagement`,
+      `/records/${seg(r.kind.toLowerCase())}/${seg(r.namespace)}/${seg(
+        r.name,
+      )}/engagement`,
     );
   }
 
   recordLinks(r: RecordRef) {
     return this.request<{ ref: string; items: Neighbour[] }>(
-      `/records/${seg(r.kind.toLowerCase())}/${seg(r.namespace)}/${seg(r.name)}/links`,
+      `/records/${seg(r.kind.toLowerCase())}/${seg(r.namespace)}/${seg(
+        r.name,
+      )}/links`,
     );
   }
 

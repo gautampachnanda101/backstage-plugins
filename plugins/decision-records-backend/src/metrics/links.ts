@@ -5,7 +5,12 @@ import type {
 } from '@gpachnanda/plugin-decision-records-common';
 import type { Action, ActionCatalogue } from './actions';
 
-const RELATIONS = ['supersedes', 'implements', 'relatesTo', 'decisionFor'] as const;
+const RELATIONS = [
+  'supersedes',
+  'implements',
+  'relatesTo',
+  'decisionFor',
+] as const;
 export type Relation = (typeof RELATIONS)[number];
 const FLAGS = ['orphan', 'unimplemented', 'broken'] as const;
 export type LinkFlag = (typeof FLAGS)[number];
@@ -174,7 +179,7 @@ export function neighbours(
           ref: other,
           kind: r ? r.kind : other.slice(0, other.indexOf(':')),
           title: r
-            ? (r.metadata.title ?? r.metadata.name)
+            ? r.metadata.title ?? r.metadata.name
             : other.slice(other.lastIndexOf('/') + 1),
           ...(r ? { statusCategory: r.spec.statusCategory } : {}),
           relation: rel,

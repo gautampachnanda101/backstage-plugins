@@ -127,7 +127,13 @@ describe('DecisionRecordsClient', () => {
 
   it('T-MET-ENG-8 requests the engagement, SLA, compliance, links and impact lists with their filters and paging', async () => {
     const { client, fetch } = setup();
-    await client.engagement({ unit: 'fin', repo: 'acme/r', sort: 'title', limit: 10, cursor: 'c' });
+    await client.engagement({
+      unit: 'fin',
+      repo: 'acme/r',
+      sort: 'title',
+      limit: 10,
+      cursor: 'c',
+    });
     await client.engagement({});
     await client.contributors({ role: 'reviewer', limit: 5 });
     await client.sla({ status: 'breached', unit: 'a b' });
