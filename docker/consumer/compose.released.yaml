@@ -1,0 +1,6 @@
+# Used by `yarn test:released` (TST-REL-9) on top of compose.yaml: the app installs our packages from npmjs.com,
+# not from the throw-away registry. Nothing is uploaded.
+services:
+  app:
+    environment:
+      CONSUMER_REGISTRY: ''
