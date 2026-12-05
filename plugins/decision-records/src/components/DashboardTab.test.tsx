@@ -47,12 +47,16 @@ describe('DashboardTab', () => {
     expect(screen.getByText('67%')).toBeInTheDocument();
     expect(screen.getByText('3.5')).toBeInTheDocument();
     expect(screen.getAllByText('n/a').length).toBeGreaterThan(0);
-    expect(screen.getByText('2026-10')).toBeInTheDocument();
-    expect(screen.getAllByText('Broken link')).toHaveLength(2); // table row and glossary entry
+    expect(
+      screen.getByRole('img', {
+        name: 'From 2026-10 to 2026-10, 2 ADRs and 1 RFCs were created.',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Broken link')).toHaveLength(3); // drawing label, table row and glossary entry
     expect(
       screen.getByText(/A link in the record points to another record/),
     ).toBeInTheDocument();
-    expect(screen.getAllByText('Other problem')).toHaveLength(2); // table row and glossary entry, merged from two unknown codes
+    expect(screen.getAllByText('Other problem')).toHaveLength(3); // drawing label, table row and glossary entry, merged from two unknown codes
     expect(screen.queryByText('FUTURE_CODE')).toBeNull();
     await expectNoA11yViolations(container);
   });
@@ -102,7 +106,11 @@ describe('DashboardTab', () => {
       await screen.findByText('No dated records yet.'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Sub-organisations')).toBeNull();
-    expect(screen.getByText('weird')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', {
+        name: 'weird is the largest group, with 1 of 1 records.',
+      }),
+    ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 

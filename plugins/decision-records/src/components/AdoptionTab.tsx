@@ -2,9 +2,9 @@ import { DemoDataNotice } from './DemoDataNotice';
 import { useApi } from '@backstage/core-plugin-api';
 import { useState } from 'react';
 import { useAsync } from './useAsync';
+import { BarChart, countSummary } from './charts';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import {
-  BarTable,
   Kpis,
   Notice,
   Panel,
@@ -15,6 +15,28 @@ import {
   pct,
   Page,
 } from './ui';
+
+function MixChart(props: {
+  id: string;
+  title: string;
+  item: string;
+  mix: Record<string, number>;
+}) {
+  const rows = Object.entries(props.mix).map(([label, value]) => ({
+    label,
+    value,
+  }));
+  return (
+    <BarChart
+      id={props.id}
+      title={props.title}
+      summary={countSummary('records', rows)}
+      itemLabel={props.item}
+      valueLabel="Records"
+      rows={rows}
+    />
+  );
+}
 
 export function AdoptionTab() {
   const api = useApi(decisionRecordsApiRef);
@@ -92,21 +114,19 @@ export function AdoptionTab() {
             )}
           </Panel>
           <Panel id="templates" title="Templates in use">
-            <BarTable
-              caption="Records per template"
-              label="Template"
-              rows={Object.entries(data.value.templateMix).map(
-                ([label, value]) => ({ label, value }),
-              )}
+            <MixChart
+              id="templates"
+              title="Records per template"
+              item="Template"
+              mix={data.value.templateMix}
             />
           </Panel>
           <Panel id="lifecycles" title="Lifecycles in use">
-            <BarTable
-              caption="Records per lifecycle"
-              label="Lifecycle"
-              rows={Object.entries(data.value.lifecycleMix).map(
-                ([label, value]) => ({ label, value }),
-              )}
+            <MixChart
+              id="lifecycles"
+              title="Records per lifecycle"
+              item="Lifecycle"
+              mix={data.value.lifecycleMix}
             />
           </Panel>
           <Panel

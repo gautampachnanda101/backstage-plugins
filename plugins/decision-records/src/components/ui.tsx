@@ -155,40 +155,6 @@ export function Kpis(props: {
   );
 }
 
-/** A horizontal bar chart that is really a table: the numbers are always readable as text. */
-export function BarTable(props: {
-  caption: string;
-  label: string;
-  rows: Array<{ label: string; value: number }>;
-}) {
-  const max = Math.max(1, ...props.rows.map(r => r.value));
-  return (
-    <Table caption={props.caption} columns={[props.label, 'Count', 'Share']}>
-      {props.rows.map(r => (
-        <tr key={r.label}>
-          <Td>{r.label}</Td>
-          <Td numeric>{r.value}</Td>
-          <td style={{ ...cell, width: '45%' }}>
-            <div
-              aria-hidden="true"
-              style={{ background: colors.track, borderRadius: 4, height: 12 }}
-            >
-              <div
-                style={{
-                  width: `${(r.value / max) * 100}%`,
-                  background: colors.bar,
-                  height: 12,
-                  borderRadius: 4,
-                }}
-              />
-            </div>
-          </td>
-        </tr>
-      ))}
-    </Table>
-  );
-}
-
 export const pct = (v: number | null) => (v === null ? 'n/a' : `${v}%`);
 export function num(v: number | null): string {
   if (v === null) return 'n/a';

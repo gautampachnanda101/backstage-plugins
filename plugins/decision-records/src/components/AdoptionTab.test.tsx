@@ -51,7 +51,11 @@ describe('AdoptionTab', () => {
     ).toBeInTheDocument();
     // units are shown by name; one the list does not know falls back to its id
     expect(screen.getByRole('cell', { name: 'Fintech' })).toBeInTheDocument();
-    expect(screen.getByText('madr-4-full')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', {
+        name: 'madr-4-full is the largest group, with 12 of 12 records.',
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByText('payments')).toBeInTheDocument();
     await expectNoA11yViolations(container);
     fireEvent.change(screen.getByLabelText('Organisation'), {

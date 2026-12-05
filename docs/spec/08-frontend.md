@@ -318,7 +318,7 @@ export interface DecisionRecordsApi {
 
 ### Tests
 
-- [ ] **T-FE-CHART-1** the data table matches the series values (FE-CHART-2)
+- [x] **T-FE-CHART-1** the data table matches the series values (FE-CHART-2)
 - [ ] **T-FE-CHART-2** axe passes, and keyboard focus reaches every bar (FE-CHART-1, FE-CHART-3)
 
 ### Rules: visuals for engagement, SLA, compliance, links, impact and repository insights (ADR026, ADR027)
@@ -337,14 +337,14 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 
 ### Tests: visuals
 
-- [ ] **T-FE-VIS-1** every visual renders from a fixture with its text form, and the table or list holds exactly the values behind the marks (FE-VIS-1, FE-VIS-2)
-- [ ] **T-FE-VIS-2** `jest-axe` passes for every visual, in both the visual and the text-form state, including with the toggle pressed (FE-VIS-2, CNV-A11Y-8)
+- [x] **T-FE-VIS-1** every visual renders from a fixture with its text form, and the table or list holds exactly the values behind the marks (FE-VIS-1, FE-VIS-2)
+- [x] **T-FE-VIS-2** `jest-axe` passes for every visual, in both the visual and the text-form state, including with the toggle pressed (FE-VIS-2, CNV-A11Y-8)
 - [ ] **T-FE-VIS-3** series and statuses differ by label and by shape or pattern; text contrast is at least 7:1 and mark contrast at least 3:1 in light, dark and forced-colors themes (FE-VIS-3)
 - [ ] **T-FE-VIS-4** keyboard reaches every point with the arrow keys, Esc dismisses a tooltip, the focus ring is at least 3 px and each target is at least 44×44 px (FE-VIS-4)
-- [ ] **T-FE-VIS-5** with `prefers-reduced-motion` nothing animates (FE-VIS-5)
+- [x] **T-FE-VIS-5** with `prefers-reduced-motion` nothing animates (FE-VIS-5)
 - [ ] **T-FE-VIS-6** at 320 px width a wide chart is replaced by its table, and no content is lost at 200% zoom (FE-VIS-6; the Playwright run in SPEC-10)
 - [ ] **T-FE-VIS-7** a period change is announced in the live region, and a missing value reads "not enough data" (FE-VIS-7)
-- [ ] **T-FE-VIS-8** every visual has a heading, an SVG `title` and `desc`, and an accessible name (FE-VIS-8)
+- [x] **T-FE-VIS-8** every visual has a heading, an SVG `title` and `desc`, and an accessible name (FE-VIS-8)
 - [ ] **T-FE-VIS-9** each view named in FE-VIS-9 appears on its page with a table or list form (FE-VIS-9)
 
 ## 7. Cards on other entities
