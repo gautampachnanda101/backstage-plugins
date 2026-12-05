@@ -120,6 +120,32 @@ decisionRecords:
 
 - [ ] **T-MET-A-1** the adoption rows and matrix for the fixture world (MET-A-1 … MET-A-3)
 
+## 4a. Engagement (ADR026)
+
+How people take part in decisions: for each record, its repository and pull requests, who reviewed and commented, how many comments, and how fast the first review came. Names are shown only when `decisionRecords.privacy.showLogins` is `true`.
+
+### Rules
+
+- **MET-ENG-1** MUST read `decisionRecords.privacy.showLogins` (boolean, default `false`), and MUST report it as `showLogins` in `GET /about`, so that the UI can say that names are hidden.
+- **MET-ENG-2** MUST serve `GET /metrics/engagement?unit=&repo=&sort=&limit=&cursor=`: one row per record with `ref`, `kind`, `title`, `repo` (`owner/name`), `pullRequests` (`number`, `url`, `state`), `comments`, `commenters`, `reviewers`, `approvals`, `participants`, `hoursToFirstReview` and `unresolvedThreads`. `sort` is one of `comments`, `participants`, `hoursToFirstReview` or `title`, descending by comments by default. The list is paginated (`limit` 1 to 100, default 25, an opaque `cursor`) and filtered by organisation unit (with its sub-units) and repository (ADR011).
+- **MET-ENG-3** MUST serve `GET /records/:kind/:namespace/:name/engagement`: the same figures for one record, plus each pull request with its `title`, `state`, `openedAt`, `mergedAt`, `hoursToFirstReview`, its `reviewers` (`name`, `approved`) and its `commenters` (`name`, `reviewComments`, `conversationComments`).
+- **MET-ENG-4** MUST serve `GET /metrics/contributors?unit=&role=&limit=&cursor=`: people ranked by `comments`, with `reviews`, `approvals` and `records` (how many records they took part in). `role` is `reviewer`, `commenter` or `any` (default). Paginated like MET-ENG-2.
+- **MET-ENG-5** MUST name a person (`name`) as the catalog User's display name when a User maps to them, else as the login when `showLogins` is `true`, else leave `name` out and give a `label` of "Unmapped person" plus the first 8 characters of their hash. Logins MUST NOT appear anywhere in a response when `showLogins` is `false`. People are keyed by hash, so counts do not change when the setting does.
+- **MET-ENG-6** MUST compute `hoursToFirstReview` as the hours from `openedAt` to `firstReviewAt` of a pull request, and for a record as the median over its pull requests that have one; MUST leave it out when none has.
+- **MET-ENG-7** MUST NOT return comment bodies, emails or diffs (NODE-ACT-3), and MUST answer from the stored activity without calling the source control system (ADR011).
+- **MET-ENG-8** MUST show, in the UI, a Engagement panel on each record page, an Engagement table and a Top contributors section on the Dashboard, each with a text form that carries the same figures (ADR017, CNV-A11Y-9). When names are hidden, the UI says so and shows the labels of MET-ENG-5.
+
+### Tests
+
+- [ ] **T-MET-ENG-1** `showLogins` defaults to false and is reported by `GET /about` (MET-ENG-1)
+- [ ] **T-MET-ENG-2** the engagement table of a fixture with 3 repositories and 6 records returns the hand-computed rows, honours `unit`, `repo`, `sort`, `limit` and `cursor`, and rejects `limit=101` (MET-ENG-2)
+- [ ] **T-MET-ENG-3** the record engagement lists each pull request with its reviewers and commenters, and a missing record is a 404 (MET-ENG-3)
+- [ ] **T-MET-ENG-4** contributors are ranked by comments, honour `role`, and count each person's records once (MET-ENG-4)
+- [ ] **T-MET-ENG-5** with `showLogins` false no login appears in any response; with it true logins appear; a mapped User shows the display name in both; unmapped people get the label and short hash (MET-ENG-5)
+- [ ] **T-MET-ENG-6** the median hours to first review over three pull requests (one without a review) and the omitted case (MET-ENG-6)
+- [ ] **T-MET-ENG-7** no response contains a field named `body`, `email` or `diff`, and the endpoints make no source control call (MET-ENG-7)
+- [ ] **T-MET-ENG-8** the panel, table and contributors render with a text form, show the "names hidden" notice when `showLogins` is false, and pass `jest-axe` (MET-ENG-8)
+
 ## 5. Snapshot format and performance
 
 ### Rules
@@ -143,16 +169,18 @@ The package `@gpachnanda/plugin-tech-insights-backend-module-decision-records` a
 - **MET-TI-2** MUST derive every fact from `spec` (status category, owner, `decisionFor`, completeness, warnings, `reviewBy` and `activity`), and omit a fact it cannot know.
 - **MET-TI-3** MUST use `decisionRecords.metrics.staleProposalDays` (default 30) for `isStaleOpen`, the same limit as MET-H-3.
 - **MET-TI-4** MUST declare `entityFilter` for the kinds `adr` and `rfc`, and a described schema entry for every fact.
+- **MET-TI-8** MUST also provide the engagement facts `participantCount`, `reviewerCount`, `commenterCount` and `hoursToFirstReview` (MET-ENG-6), omitting a fact it cannot know. Facts are numbers: they never carry a login or a name.
 - **MET-TI-5** MUST leave the retriever off until `techInsights.factRetrievers.decisionRecordsFactRetriever` is configured. Tech Insights schedules a retriever, and reads checks, only from configuration, and allows one fact checker, so a module cannot switch them on by itself; MET-TI-6 gives the configuration instead.
 - **MET-TI-6** MUST ship `defaults.yaml` in the package: a ready `techInsights` section that schedules `decisionRecordsFactRetriever` (cadence, an initial delay so the catalog has loaded, and a time to live) and defines the default checks of MET-TI-7. The install guide adds it with one step, and every value stays overridable in the app's own configuration.
 - **MET-TI-7** MUST define these default checks, each limited to the kinds `adr` and `rfc`, each on `decisionRecordsFactRetriever` only, and each on facts that the retriever declares: `decisionNotStaleCheck` (`isStaleOpen` is false), `decisionReviewedBeforeMergeCheck` (`reviewedBeforeMerge` is true), `decisionReviewNotOverdueCheck` (`reviewNotOverdue` is true), `decisionHasOwnerCheck` (`hasOwner` is true), `decisionIsCompleteCheck` (`completenessPercent` is at least 80) and `decisionHasRequiredLinksCheck` (`hasRequiredLinks` is true). Each has a name and a description in plain language.
 
-Facts: `statusCategory`, `daysSinceLastActivity`, `daysOpen`, `daysToDecision`, `commitCount`, `openPullRequests`, `reviewComments`, `unresolvedThreads`, `isStaleOpen`, `reviewedBeforeMerge`, `reviewNotOverdue`, `hasOwner`, `hasRequiredLinks`, `completenessPercent`, `findingCount`. The package README lists their meaning.
+Facts: `statusCategory`, `daysSinceLastActivity`, `daysOpen`, `daysToDecision`, `commitCount`, `openPullRequests`, `reviewComments`, `unresolvedThreads`, `isStaleOpen`, `reviewedBeforeMerge`, `reviewNotOverdue`, `hasOwner`, `hasRequiredLinks`, `completenessPercent`, `findingCount`, and, from MET-TI-8, `participantCount`, `reviewerCount`, `commenterCount`, `hoursToFirstReview`. The package README lists their meaning.
 
 ### Tests
 
 - [x] **T-TI-FACT-1**, **T-TI-FACT-2**, **T-TI-FACT-3**, **T-TI-FACT-4**, **T-TI-FACT-5** the facts of decided, stale, unreviewed, empty and future-dated records (MET-TI-2, MET-TI-3)
 - [x] **T-TI-RET-1**, **T-TI-RET-2**, **T-TI-RET-3** the retriever's description, paging, service token and default catalog access (MET-TI-1, MET-TI-4)
+- [ ] **T-TI-ENG-1** the engagement facts of a record with two reviewers and three commenters, and their omission for a record without pull requests (MET-TI-8)
 - [x] **T-TI-MOD-1**, **T-TI-MOD-2** registration and the configured stale limit (MET-TI-3, MET-TI-5)
 - [ ] **T-TI-DEF-1** `defaults.yaml` parses, schedules the retriever with a cadence, an initial delay and a time to live, and is listed in the package `files` (MET-TI-6)
 - [ ] **T-TI-DEF-2** the default checks are exactly those of MET-TI-7: each is limited to `adr` and `rfc`, uses only `decisionRecordsFactRetriever` and only facts in its schema, and has a name and a description (MET-TI-7)
