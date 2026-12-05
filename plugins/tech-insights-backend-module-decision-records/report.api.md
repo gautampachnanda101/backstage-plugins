@@ -32,6 +32,8 @@ export interface DecisionFactRetrieverOptions {
 // @public
 export interface DecisionFacts {
   // (undocumented)
+  commenterCount?: number;
+  // (undocumented)
   commitCount: number;
   completenessPercent: number;
   daysOpen?: number;
@@ -42,12 +44,16 @@ export interface DecisionFacts {
   // (undocumented)
   hasOwner: boolean;
   hasRequiredLinks: boolean;
+  hoursToFirstReview?: number;
   isStaleOpen: boolean;
   // (undocumented)
   openPullRequests: number;
+  participantCount?: number;
   // (undocumented)
   reviewComments: number;
   reviewedBeforeMerge: boolean;
+  // (undocumented)
+  reviewerCount?: number;
   reviewNotOverdue: boolean;
   // (undocumented)
   statusCategory: string;

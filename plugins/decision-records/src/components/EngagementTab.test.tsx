@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { EngagementTab } from './EngagementTab';
 import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
 import type { Contributor, EngagementRow } from '../api/types';
@@ -121,5 +121,37 @@ describe('EngagementTab', () => {
     expect(
       await screen.findByText('No one has reviewed or commented yet.'),
     ).toBeInTheDocument();
+  });
+  it('T-MET-ENG-8 ignores a late answer for a selection that has been replaced', async () => {
+    let late!: (v: unknown) => void;
+    let lateFail!: (e: Error) => void;
+    const engagement = jest
+      .fn()
+      .mockImplementationOnce(() => new Promise(r => (late = r)))
+      .mockImplementationOnce(
+        () => new Promise((_r, rej) => (lateFail = rej)),
+      )
+      .mockImplementation(async () => ({ items: [row(5)], total: 1 }));
+    await renderWith(
+      <EngagementTab />,
+      apiWith({
+        engagement,
+        orgUnits: async () => [{ id: 'payments', name: 'Payments' }],
+      }),
+    );
+    fireEvent.change(await screen.findByLabelText('Sort by'), {
+      target: { value: 'title' },
+    });
+    fireEvent.change(await screen.findByLabelText('Organisation'), {
+      target: { value: 'payments' },
+    });
+    expect(await screen.findByText('Record 5')).toBeInTheDocument();
+    await act(async () => {
+      late({ items: [row(1)], total: 1 });
+      lateFail(new Error('stale'));
+    });
+    expect(screen.getByText('Record 5')).toBeInTheDocument();
+    expect(screen.queryByText('Record 1')).toBeNull();
+    expect(screen.queryByText(/stale/)).toBeNull();
   });
 });

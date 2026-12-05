@@ -57,6 +57,9 @@ describe('computeDecisionFacts', () => {
       hasRequiredLinks: true,
       completenessPercent: 80,
       findingCount: 2,
+      participantCount: 0,
+      reviewerCount: 0,
+      commenterCount: 0,
     });
   });
 
@@ -158,5 +161,80 @@ describe('computeDecisionFacts', () => {
     );
     expect(f.daysOpen).toBe(0);
     expect(f.daysSinceLastActivity).toBe(0);
+  });
+  it('T-TI-ENG-1 counts the people on a record, and reports the hours to the first review, as numbers only', () => {
+    const f = computeDecisionFacts(
+      adr({
+        statusCategory: 'accepted',
+        activity: {
+          commitCount: 2,
+          prs: [
+            pr({
+              openedAt: '2026-10-01T00:00:00Z',
+              firstReviewAt: '2026-10-01T06:00:00Z',
+              participants: 3,
+              reviewers: [
+                { hash: 'h1', approved: true },
+                { hash: 'h2', approved: false },
+              ],
+              commenters: [
+                { hash: 'h1', reviewComments: 1, conversationComments: 0 },
+                { hash: 'h3', reviewComments: 2, conversationComments: 1 },
+                { hash: 'h4', reviewComments: 0, conversationComments: 1 },
+              ],
+            }),
+            pr({
+              openedAt: '2026-10-05T00:00:00Z',
+              firstReviewAt: '2026-10-05T12:00:00Z',
+              participants: 1,
+              reviewers: [{ hash: 'h1', approved: true }],
+            }),
+          ],
+        },
+      }),
+      now,
+      30,
+    );
+    expect(f.reviewerCount).toBe(2);
+    expect(f.commenterCount).toBe(3);
+    expect(f.participantCount).toBe(4);
+    // the median of 6 and 12 hours
+    expect(f.hoursToFirstReview).toBe(9);
+    expect(JSON.stringify(f)).not.toMatch(/h1|login/);
+  });
+
+  it('T-TI-ENG-1 omits the engagement facts for a record without pull requests, and the review time when nothing was reviewed', () => {
+    const none = computeDecisionFacts(
+      adr({ statusCategory: 'open', activity: { commitCount: 1, prs: [] } }),
+      now,
+      30,
+    );
+    expect(none.participantCount).toBeUndefined();
+    expect(none.reviewerCount).toBeUndefined();
+    expect(none.commenterCount).toBeUndefined();
+    expect(none.hoursToFirstReview).toBeUndefined();
+    const unreviewed = computeDecisionFacts(
+      adr({ activity: { commitCount: 1, prs: [pr({ participants: 2 })] } }),
+      now,
+      30,
+    );
+    expect(unreviewed.participantCount).toBe(2);
+    expect(unreviewed.hoursToFirstReview).toBeUndefined();
+    const one = computeDecisionFacts(
+      adr({
+        activity: {
+          commitCount: 1,
+          prs: [
+            pr({
+              openedAt: '2026-10-01T00:00:00Z',
+              firstReviewAt: '2026-10-01T06:00:00Z',
+            }),
+          ],
+        },
+      }),
+      now,
+      30,
+    );
+    expect(one.hoursToFirstReview).toBe(6);
   });
 });

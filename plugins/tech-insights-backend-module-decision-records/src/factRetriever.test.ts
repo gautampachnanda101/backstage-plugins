@@ -28,6 +28,10 @@ describe('decision fact retriever', () => {
         'isStaleOpen',
         'reviewedBeforeMerge',
         'hasOwner',
+        'participantCount',
+        'reviewerCount',
+        'commenterCount',
+        'hoursToFirstReview',
       ]),
     );
     for (const s of Object.values(r.schema)) expect(s.description).toBeTruthy();

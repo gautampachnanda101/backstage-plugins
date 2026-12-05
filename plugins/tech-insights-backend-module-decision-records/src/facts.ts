@@ -25,6 +25,12 @@ export interface DecisionFacts {
   /** how complete the record is against its template, 0 to 100 */
   completenessPercent: number;
   findingCount: number;
+  /** people who reviewed or commented, counted once each; absent when no pull request touched the record */
+  participantCount?: number;
+  reviewerCount?: number;
+  commenterCount?: number;
+  /** median hours from opening a pull request to its first review; absent when none was reviewed */
+  hoursToFirstReview?: number;
 }
 
 type Pr = {
@@ -35,6 +41,10 @@ type Pr = {
   commentCount: number;
   reviewThreads: number;
   resolvedThreads: number;
+  firstReviewAt?: string;
+  participants?: number;
+  reviewers?: Array<{ hash: string }>;
+  commenters?: Array<{ hash: string }>;
 };
 type Spec = {
   statusCategory?: string;
@@ -52,6 +62,7 @@ type Spec = {
 };
 
 const DAY = 86_400_000;
+const HOUR = 3_600_000;
 const days = (from: string, to: Date) =>
   Math.max(0, Math.floor((to.getTime() - Date.parse(from)) / DAY));
 
@@ -75,6 +86,21 @@ export function computeDecisionFacts(
   const last = moments.length ? Math.max(...moments) : undefined;
   const sinceLast =
     last === undefined ? undefined : days(new Date(last).toISOString(), now);
+
+  const reviewers = new Set(
+    prs.flatMap(p => (p.reviewers ?? []).map(x => x.hash)),
+  );
+  const commenters = new Set(
+    prs.flatMap(p => (p.commenters ?? []).map(x => x.hash)),
+  );
+  const people = new Set([...reviewers, ...commenters]);
+  const waits = prs
+    .filter(p => p.firstReviewAt)
+    .map(p => (Date.parse(p.firstReviewAt!) - Date.parse(p.openedAt)) / HOUR)
+    .sort((a, b) => a - b);
+  const mid = Math.floor(waits.length / 2);
+  const hours =
+    waits.length % 2 ? waits[mid] : (waits[mid - 1] + waits[mid]) / 2;
 
   const merged = prs
     .filter(p => p.mergedAt)
@@ -117,5 +143,18 @@ export function computeDecisionFacts(
       (spec.decisionFor?.length ?? 0) > 0,
     completenessPercent: Math.round((spec.completeness ?? 0) * 100),
     findingCount: spec.warnings?.length ?? 0,
+    ...(prs.length
+      ? {
+          participantCount: Math.max(
+            people.size,
+            ...prs.map(p => p.participants ?? 0),
+          ),
+          reviewerCount: reviewers.size,
+          commenterCount: commenters.size,
+        }
+      : {}),
+    ...(waits.length
+      ? { hoursToFirstReview: Math.round(hours * 10) / 10 }
+      : {}),
   };
 }

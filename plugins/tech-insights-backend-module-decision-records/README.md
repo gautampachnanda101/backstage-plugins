@@ -29,23 +29,27 @@ The stale limit is `decisionRecords.metrics.staleProposalDays` (30 days when abs
 
 ## Facts
 
-| Fact                    | Type    | Meaning                                                         |
-| ----------------------- | ------- | --------------------------------------------------------------- |
-| `statusCategory`        | string  | `open`, `accepted`, `rejected`, `retired` or `superseded`       |
-| `daysSinceLastActivity` | integer | Days since the last commit or pull request activity             |
-| `daysOpen`              | integer | Days an open record has existed                                 |
-| `daysToDecision`        | integer | Days from the first commit to the merge that decided it         |
-| `commitCount`           | integer | Commits that touched the record                                 |
-| `openPullRequests`      | integer | Open pull requests that change the record                       |
-| `reviewComments`        | integer | Review comments across its pull requests                        |
-| `unresolvedThreads`     | integer | Review threads still open                                       |
-| `isStaleOpen`           | boolean | Open, with no activity for longer than the stale limit          |
-| `reviewedBeforeMerge`   | boolean | The latest merged pull request had an approval                  |
-| `reviewNotOverdue`      | boolean | An accepted record is not past its review date                  |
-| `hasOwner`              | boolean | The record names an owner                                       |
-| `hasRequiredLinks`      | boolean | An ADR names what it is a decision for (always true for an RFC) |
-| `completenessPercent`   | integer | How complete the record is against its template, 0 to 100       |
-| `findingCount`          | integer | Findings from the last scan                                     |
+| Fact                    | Type    | Meaning                                                                            |
+| ----------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `statusCategory`        | string  | `open`, `accepted`, `rejected`, `retired` or `superseded`                          |
+| `daysSinceLastActivity` | integer | Days since the last commit or pull request activity                                |
+| `daysOpen`              | integer | Days an open record has existed                                                    |
+| `daysToDecision`        | integer | Days from the first commit to the merge that decided it                            |
+| `commitCount`           | integer | Commits that touched the record                                                    |
+| `openPullRequests`      | integer | Open pull requests that change the record                                          |
+| `reviewComments`        | integer | Review comments across its pull requests                                           |
+| `unresolvedThreads`     | integer | Review threads still open                                                          |
+| `isStaleOpen`           | boolean | Open, with no activity for longer than the stale limit                             |
+| `reviewedBeforeMerge`   | boolean | The latest merged pull request had an approval                                     |
+| `reviewNotOverdue`      | boolean | An accepted record is not past its review date                                     |
+| `hasOwner`              | boolean | The record names an owner                                                          |
+| `hasRequiredLinks`      | boolean | An ADR names what it is a decision for (always true for an RFC)                    |
+| `completenessPercent`   | integer | How complete the record is against its template, 0 to 100                          |
+| `participantCount`      | integer | People who reviewed or commented, counted once each (absent without pull requests) |
+| `reviewerCount`         | integer | People who reviewed its pull requests                                              |
+| `commenterCount`        | integer | People who commented on its pull requests                                          |
+| `hoursToFirstReview`    | number  | Median hours from opening a pull request to its first review                       |
+| `findingCount`          | integer | Findings from the last scan                                                        |
 
 A fact is left out when it cannot be known, for example `daysOpen` for a record with no git history.
 

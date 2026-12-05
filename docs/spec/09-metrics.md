@@ -133,7 +133,7 @@ How people take part in decisions: for each record, its repository and pull requ
 - **MET-ENG-5** MUST name a person (`name`) as the catalog User's display name when a User maps to them, else as the login when `showLogins` is `true`, else leave `name` out and give a `label` of "Unmapped person" plus the first 8 characters of their hash. Logins MUST NOT appear anywhere in a response when `showLogins` is `false`. People are keyed by hash, so counts do not change when the setting does.
 - **MET-ENG-6** MUST compute `hoursToFirstReview` as the hours from `openedAt` to `firstReviewAt` of a pull request, and for a record as the median over its pull requests that have one; MUST leave it out when none has.
 - **MET-ENG-7** MUST NOT return comment bodies, emails or diffs (NODE-ACT-3), and MUST answer from the stored activity without calling the source control system (ADR011).
-- **MET-ENG-8** MUST show, in the UI, a Engagement panel on each record page, an Engagement table and a Top contributors section on the Dashboard, each with a text form that carries the same figures (ADR017, CNV-A11Y-9). When names are hidden, the UI says so and shows the labels of MET-ENG-5.
+- **MET-ENG-8** MUST show, in the UI, a Engagement panel on each record page, an Engagement table and a Top contributors section on the Engagement tab, each with a text form that carries the same figures (ADR017, CNV-A11Y-9). When names are hidden, the UI says so and shows the labels of MET-ENG-5.
 
 ### Tests
 
@@ -144,7 +144,7 @@ How people take part in decisions: for each record, its repository and pull requ
 - [x] **T-MET-ENG-5** with `showLogins` false no login appears in any response; with it true logins appear; a mapped User shows the display name in both; unmapped people get the label and short hash (MET-ENG-5)
 - [x] **T-MET-ENG-6** the median hours to first review over three pull requests (one without a review) and the omitted case (MET-ENG-6)
 - [x] **T-MET-ENG-7** no response contains a field named `body`, `email` or `diff`, and the endpoints make no source control call (MET-ENG-7)
-- [ ] **T-MET-ENG-8** the panel, table and contributors render with a text form, show the "names hidden" notice when `showLogins` is false, and pass `jest-axe` (MET-ENG-8)
+- [x] **T-MET-ENG-8** the panel, table and contributors render with a text form, show the "names hidden" notice when `showLogins` is false, and pass `jest-axe` (MET-ENG-8)
 
 ## 4b. Review SLA (ADR026)
 
@@ -174,14 +174,14 @@ Which records do not follow their template, and exactly what to do about it.
 - **MET-CMP-1** MUST call a record non-compliant when its completeness against the template it was detected as (COM-PARSE-12 to COM-PARSE-16) is below `decisionRecords.metrics.compliance.minCompleteness` (default 80) or it has a finding of a code listed in `decisionRecords.metrics.compliance.blockingFindings` (default `MISSING_REQUIRED_SECTION`, `NO_STATUS`, `UNKNOWN_STATUS`, `NO_TITLE`, `NO_NUMBER`).
 - **MET-CMP-2** MUST serve `GET /metrics/compliance?unit=&repo=&template=&limit=&cursor=`: a `summary` (`compliance`, the share of compliant records, overall and per template) and, paginated like MET-ENG-2, the non-compliant records with `ref`, `title`, `repo`, `template`, `completeness`, `missingSections`, `findings` (codes), `fileUrl` and `actions`.
 - **MET-CMP-3** MUST give every non-compliant record at least one action, each with a `label`, a `detail` that names the exact missing sections or the finding, and a `link` (the file in the repository, and, when the authoring mode allows it, the pull request flow of `POST /records/pr`). The labels and details come from a call-to-action catalogue, which is data with a built-in default and a configuration override (ADR018, CNV-VOC-1): `decisionRecords.metrics.actions`, keyed by finding code or by `SLA_AT_RISK`, `SLA_BREACHED`, `ORPHAN`, `UNIMPLEMENTED` and `BROKEN_LINK`.
-- **MET-CMP-4** MUST show, in the UI, a Compliance section on the Dashboard: the summary, the list with its actions, and a text form that carries the same figures (ADR017, CNV-A11Y-9).
+- **MET-CMP-4** MUST show, in the UI, a Compliance section on the Quality tab: the summary, the list with its actions, and a text form that carries the same figures (ADR017, CNV-A11Y-9).
 
 ### Tests
 
 - [x] **T-MET-CMP-1** a record at 79% and one at 80%, one with a blocking finding at 100%, and a configured threshold and blocking list (MET-CMP-1)
 - [x] **T-MET-CMP-2** the summary per template, the filters and the paging of a fixture (MET-CMP-2)
 - [x] **T-MET-CMP-3** each non-compliant record has actions that name its missing sections, a configured label replaces the default, and an unknown code falls back to a generic action (MET-CMP-3)
-- [ ] **T-MET-CMP-4** the Compliance section renders its list with a text form and passes `jest-axe` (MET-CMP-4)
+- [x] **T-MET-CMP-4** the Compliance section renders its list with a text form and passes `jest-axe` (MET-CMP-4)
 
 ## 4d. Links and dependencies (ADR026)
 
@@ -201,7 +201,7 @@ How records depend on one another and on the things they are decisions for, from
 - [x] **T-MET-LNK-2** the flags `orphan`, `unimplemented` and `broken`, and the `flag` and `kind` filters (MET-LNK-2)
 - [x] **T-MET-LNK-3** the neighbourhood to depth 2 and a missing record as a 404 (MET-LNK-3)
 - [x] **T-MET-LNK-4** every flagged record has an action (MET-LNK-4)
-- [ ] **T-MET-LNK-5** the graph and its list carry the same relations, and pass `jest-axe` (MET-LNK-5)
+- [x] **T-MET-LNK-5** the graph and its list carry the same relations, and pass `jest-axe` (MET-LNK-5)
 
 ## 4e. Impact index (ADR026)
 
@@ -221,7 +221,7 @@ How useful and influential a decision has been, compared with the others. There 
 - [x] **T-MET-IMP-2** default weights add up to 100; weights of 99 or 101 are rejected naming the key; configured weights change the score (MET-IMP-2)
 - [x] **T-MET-IMP-3** the factors of a record add up to its score; percentile and band for 12 records of one kind, and `not-enough-data` for 9 (MET-IMP-3)
 - [x] **T-MET-IMP-4** no source control call and no manual input is needed to score the fixture world (MET-IMP-4)
-- [ ] **T-MET-IMP-5** the impact list renders with factors, a text form and the explanatory note, and passes `jest-axe` (MET-IMP-5)
+- [x] **T-MET-IMP-5** the impact list renders with factors, a text form and the explanatory note, and passes `jest-axe` (MET-IMP-5)
 
 ## 5. Snapshot format and performance
 
@@ -257,7 +257,7 @@ Facts: `statusCategory`, `daysSinceLastActivity`, `daysOpen`, `daysToDecision`, 
 
 - [x] **T-TI-FACT-1**, **T-TI-FACT-2**, **T-TI-FACT-3**, **T-TI-FACT-4**, **T-TI-FACT-5** the facts of decided, stale, unreviewed, empty and future-dated records (MET-TI-2, MET-TI-3)
 - [x] **T-TI-RET-1**, **T-TI-RET-2**, **T-TI-RET-3** the retriever's description, paging, service token and default catalog access (MET-TI-1, MET-TI-4)
-- [ ] **T-TI-ENG-1** the engagement facts of a record with two reviewers and three commenters, and their omission for a record without pull requests (MET-TI-8)
+- [x] **T-TI-ENG-1** the engagement facts of a record with two reviewers and three commenters, and their omission for a record without pull requests (MET-TI-8)
 - [x] **T-TI-MOD-1**, **T-TI-MOD-2** registration and the configured stale limit (MET-TI-3, MET-TI-5)
 - [ ] **T-TI-DEF-1** `defaults.yaml` parses, schedules the retriever with a cadence, an initial delay and a time to live, and is listed in the package `files` (MET-TI-6)
 - [ ] **T-TI-DEF-2** the default checks are exactly those of MET-TI-7: each is limited to `adr` and `rfc`, uses only `decisionRecordsFactRetriever` and only facts in its schema, and has a name and a description (MET-TI-7)

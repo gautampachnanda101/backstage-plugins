@@ -2,11 +2,11 @@ import { DependencyList, useEffect, useState } from 'react';
 import type { Page } from '../api/types';
 
 /** Loads a list a page at a time: the first page replaces the list, "more" appends the next (ADR011). */
-export function usePaged<T, P extends Page<T>>(
+export function usePaged<P extends Page<unknown>>(
   fetch: (cursor?: string) => Promise<P>,
   deps: DependencyList,
 ) {
-  const [items, setItems] = useState<T[]>([]);
+  const [items, setItems] = useState<P['items']>([]);
   const [first, setFirst] = useState<P>();
   const [next, setNext] = useState<string>();
   const [cursor, setCursor] = useState<string>();
@@ -24,7 +24,9 @@ export function usePaged<T, P extends Page<T>>(
     fetch(cursor)
       .then(p => {
         if (cancelled) return;
-        setItems(prev => (cursor ? [...prev, ...p.items] : p.items));
+        setItems(prev =>
+          cursor ? ([...prev, ...p.items] as P['items']) : p.items,
+        );
         if (!cursor) setFirst(p);
         setNext(p.nextCursor);
         setError(undefined);

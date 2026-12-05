@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { QualityTab } from './QualityTab';
 import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
 
@@ -9,7 +9,7 @@ const action = {
   link: 'https://github.com/a/b/edit/main/x.md',
 };
 
-const compliance = {
+const compliance0 = {
   total: 4,
   items: [
     {
@@ -63,7 +63,7 @@ const sla = {
   },
 };
 
-const links = {
+const linksData = {
   total: 1,
   items: [
     {
@@ -106,9 +106,9 @@ const impact = {
 
 const apiWith = (over = {}) =>
   makeApi({
-    compliance: async () => compliance,
+    compliance: async () => compliance0,
     sla: async () => sla,
-    links: async () => links,
+    links: async () => linksData,
     impact: async () => impact,
     ...over,
   });
@@ -193,8 +193,8 @@ describe('QualityTab', () => {
   it('shows "Show more" on each list that has another page, and the empty and error states', async () => {
     const more = jest.fn(async ({ cursor }: { cursor?: string }) =>
       cursor
-        ? { ...compliance, items: [{ ...compliance.items[0], ref: 'adr:default/a9', title: 'Second' }] }
-        : { ...compliance, nextCursor: 'c2' },
+        ? { ...compliance0, items: [{ ...compliance0.items[0], ref: 'adr:default/a9', title: 'Second' }] }
+        : { ...compliance0, nextCursor: 'c2' },
     );
     await renderWith(
       <QualityTab />,
@@ -221,7 +221,7 @@ describe('QualityTab', () => {
       <QualityTab />,
       apiWith({
         compliance: async () => ({
-          ...compliance,
+          ...compliance0,
           items: [],
           total: 0,
           summary: { total: 0, compliant: 0, compliance: null, byTemplate: [] },
@@ -235,5 +235,45 @@ describe('QualityTab', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText(/Could not load review waits: sla down/)).toBeInTheDocument();
     expect(await screen.findByText(/Could not load links: links down/)).toBeInTheDocument();
+  });
+  it('shows "Nothing" and "None" for a record with no missing section and no problem, and ignores a late answer for an organisation that is no longer selected', async () => {
+    let late!: (v: unknown) => void;
+    let lateFail!: (e: Error) => void;
+    const compliance = jest
+      .fn()
+      .mockImplementationOnce(() => new Promise(r => (late = r)))
+      .mockImplementation(async () => ({
+        ...compliance0,
+        items: [{ ...compliance0.items[0], title: 'Fresh', missingSections: [] }],
+      }));
+    const links = jest
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise((_r, rej) => (lateFail = rej)),
+      )
+      .mockImplementation(async () => ({
+        total: 1,
+        items: [{ ...linksData.items[0], flags: [], actions: [] }],
+      }));
+    await renderWith(
+      <QualityTab />,
+      apiWith({
+        compliance,
+        links,
+        orgUnits: async () => [{ id: 'payments', name: 'Payments' }],
+      }),
+    );
+    fireEvent.change(await screen.findByLabelText('Organisation'), {
+      target: { value: 'payments' },
+    });
+    expect(await screen.findByText('Fresh')).toBeInTheDocument();
+    await act(async () => {
+      late(compliance0);
+      lateFail(new Error('stale'));
+    });
+    expect(screen.getByText('Fresh')).toBeInTheDocument();
+    expect(screen.queryByText(/stale/)).toBeNull();
+    expect(screen.getAllByText('Nothing').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('None').length).toBeGreaterThan(0);
   });
 });
