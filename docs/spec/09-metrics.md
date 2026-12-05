@@ -143,7 +143,9 @@ The package `@gpachnanda/plugin-tech-insights-backend-module-decision-records` a
 - **MET-TI-2** MUST derive every fact from `spec` (status category, owner, `decisionFor`, completeness, warnings, `reviewBy` and `activity`), and omit a fact it cannot know.
 - **MET-TI-3** MUST use `decisionRecords.metrics.staleProposalDays` (default 30) for `isStaleOpen`, the same limit as MET-H-3.
 - **MET-TI-4** MUST declare `entityFilter` for the kinds `adr` and `rfc`, and a described schema entry for every fact.
-- **MET-TI-5** MUST leave the retriever off until `techInsights.factRetrievers.decisionRecordsFactRetriever` is configured.
+- **MET-TI-5** MUST leave the retriever off until `techInsights.factRetrievers.decisionRecordsFactRetriever` is configured. Tech Insights schedules a retriever, and reads checks, only from configuration, and allows one fact checker, so a module cannot switch them on by itself; MET-TI-6 gives the configuration instead.
+- **MET-TI-6** MUST ship `defaults.yaml` in the package: a ready `techInsights` section that schedules `decisionRecordsFactRetriever` (cadence, an initial delay so the catalog has loaded, and a time to live) and defines the default checks of MET-TI-7. The install guide adds it with one step, and every value stays overridable in the app's own configuration.
+- **MET-TI-7** MUST define these default checks, each limited to the kinds `adr` and `rfc`, each on `decisionRecordsFactRetriever` only, and each on facts that the retriever declares: `decisionNotStaleCheck` (`isStaleOpen` is false), `decisionReviewedBeforeMergeCheck` (`reviewedBeforeMerge` is true), `decisionReviewNotOverdueCheck` (`reviewNotOverdue` is true), `decisionHasOwnerCheck` (`hasOwner` is true), `decisionIsCompleteCheck` (`completenessPercent` is at least 80) and `decisionHasRequiredLinksCheck` (`hasRequiredLinks` is true). Each has a name and a description in plain language.
 
 Facts: `statusCategory`, `daysSinceLastActivity`, `daysOpen`, `daysToDecision`, `commitCount`, `openPullRequests`, `reviewComments`, `unresolvedThreads`, `isStaleOpen`, `reviewedBeforeMerge`, `reviewNotOverdue`, `hasOwner`, `hasRequiredLinks`, `completenessPercent`, `findingCount`. The package README lists their meaning.
 
@@ -152,6 +154,8 @@ Facts: `statusCategory`, `daysSinceLastActivity`, `daysOpen`, `daysToDecision`, 
 - [x] **T-TI-FACT-1**, **T-TI-FACT-2**, **T-TI-FACT-3**, **T-TI-FACT-4**, **T-TI-FACT-5** the facts of decided, stale, unreviewed, empty and future-dated records (MET-TI-2, MET-TI-3)
 - [x] **T-TI-RET-1**, **T-TI-RET-2**, **T-TI-RET-3** the retriever's description, paging, service token and default catalog access (MET-TI-1, MET-TI-4)
 - [x] **T-TI-MOD-1**, **T-TI-MOD-2** registration and the configured stale limit (MET-TI-3, MET-TI-5)
+- [ ] **T-TI-DEF-1** `defaults.yaml` parses, schedules the retriever with a cadence, an initial delay and a time to live, and is listed in the package `files` (MET-TI-6)
+- [ ] **T-TI-DEF-2** the default checks are exactly those of MET-TI-7: each is limited to `adr` and `rfc`, uses only `decisionRecordsFactRetriever` and only facts in its schema, and has a name and a description (MET-TI-7)
 
 ## Additional coverage tests
 

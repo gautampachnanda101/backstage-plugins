@@ -218,7 +218,11 @@ test('T-TST-IMG-9 the Tech Insights guide page has steps that install and switch
     assert.match(shell, new RegExp(`${pkg}(@|\\s|$)`));
   const edits = steps.filter(s => s.type !== 'sh');
   assert.ok(edits.some(e => e.file === 'packages/backend/src/index.ts'));
-  assert.ok(edits.some(e => e.file === 'app-config.local.yaml'));
+  // the settings come from the preset the package ships (MET-TI-6), appended to app-config.local.yaml
+  assert.match(
+    shell,
+    /cat node_modules\/@gpachnanda\/plugin-tech-insights-backend-module-decision-records\/defaults\.yaml >> app-config\.local\.yaml/,
+  );
 });
 
 test('T-TST-IMG-9 the demo configuration carries the techInsights section of the demo app', async () => {

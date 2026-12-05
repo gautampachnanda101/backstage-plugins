@@ -35,45 +35,20 @@ backend.add(
 );
 ```
 
-## Step 3. Add your settings
+## Step 3. Add the ready-made settings
 
-Tech Insights runs only the fact retrievers you list. Add this to `app-config.local.yaml`:
+Tech Insights runs only the fact retrievers and checks that your configuration lists, and a plugin cannot switch them
+on for you. The decision-records package therefore ships a ready set: it schedules the facts about decisions to
+refresh every ten minutes, and adds six checks, such as "Not a stale proposal" and "Reviewed before it was merged".
+This step copies it into `app-config.local.yaml`:
 
-```yaml consumer-edit file="app-config.local.yaml" append
-techInsights:
-  factRetrievers:
-    entityOwnershipFactRetriever:
-      cadence: '*/10 * * * *'
-      lifecycle: { timeToLive: { weeks: 2 } }
-    # Git activity, review and quality facts for every ADR and RFC
-    decisionRecordsFactRetriever:
-      cadence: '*/10 * * * *'
-      # The catalog is still loading just after a start; wait, or the first run stores no facts.
-      initialDelay: { minutes: 2 }
-      lifecycle: { timeToLive: { weeks: 2 } }
-  factChecker:
-    checks:
-      groupOwnerCheck:
-        type: json-rules-engine
-        name: Owned by a group
-        description: The entity names a group as its owner.
-        factIds: [entityOwnershipFactRetriever]
-        filter: { kind: [component, system, api, resource, domain] }
-        rule:
-          conditions:
-            all:
-              - { fact: hasGroupOwner, operator: equal, value: true }
-      decisionNotStaleCheck:
-        type: json-rules-engine
-        name: Not a stale proposal
-        description: An open decision has seen activity within the stale limit.
-        factIds: [decisionRecordsFactRetriever]
-        filter: { kind: [adr, rfc] }
-        rule:
-          conditions:
-            all:
-              - { fact: isStaleOpen, operator: equal, value: false }
+```sh consumer-step
+cat node_modules/@gpachnanda/plugin-tech-insights-backend-module-decision-records/defaults.yaml >> app-config.local.yaml
 ```
+
+If `app-config.local.yaml` already has a `techInsights:` section, do not append a second one. Open
+`node_modules/@gpachnanda/plugin-tech-insights-backend-module-decision-records/defaults.yaml` and merge its
+`factRetrievers` and `checks` into yours. You can change any value afterwards; your settings are the ones that count.
 
 Restart Backstage. Open a component or a decision and look for the **Scorecard** tab. The first facts appear
 after the first run, a few minutes after the start.
