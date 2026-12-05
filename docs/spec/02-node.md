@@ -264,14 +264,14 @@ export function identityHash(salt: string, scm: ScmType, login: string): string;
 - **NODE-ACT-2** MUST set `authorRef` only when a catalog User carries the matching login annotation (e.g. `github.com/user-login`).
 - **NODE-ACT-3** MUST NOT include emails, comment bodies or diff content in `RepoActivity`.
 - **NODE-ACT-4** MUST set the optional `login` of an author, reviewer or commenter only when `decisionRecords.privacy.showLogins` is `true` (default `false`), and MUST leave it unset otherwise (ADR026).
-- **NODE-ACT-5** MUST describe the commenters of a pull request as `commenters: { hash: string; login?: string; ref?: string; reviewComments: number; conversationComments: number }[]`, and MUST keep `commentCount` equal to the sum of all their comments plus any comments of authors that GitHub no longer names.
+- **NODE-ACT-5** MUST describe the commenters of a pull request as the optional `commenters?: { hash: string; login?: string; ref?: string; reviewComments: number; conversationComments: number }[]`, counted per person from the first 100 review-thread comments and the first 100 conversation comments, leaving out comments whose author GitHub no longer names. The sum of their comments therefore never exceeds `commentCount`, the total that GitHub reports. Activity stored before this field existed has none, until the repository is scanned again.
 
 ### Tests
 
 - [ ] **T-NODE-ACT-1** the hash is deterministic and changes with the salt (NODE-ACT-1)
 - [ ] **T-NODE-ACT-2** a type-level test: `RepoActivity` has no string field named `body`, `email` or `diff` (NODE-ACT-3)
 - [ ] **T-NODE-ACT-3** with `showLogins` false no `login` is set anywhere in the activity; with it true, the author, reviewers and commenters carry their login next to the same hash (NODE-ACT-4)
-- [ ] **T-NODE-ACT-4** the commenters of a pull request add up to its `commentCount` (NODE-ACT-5)
+- [ ] **T-NODE-ACT-4** the commenters of a pull request are counted per person, leave out a deleted account, and never add up to more than its `commentCount`; activity without `commenters` is still valid (NODE-ACT-5)
 
 ## 4. Publisher interface (ADR008, ADR015)
 

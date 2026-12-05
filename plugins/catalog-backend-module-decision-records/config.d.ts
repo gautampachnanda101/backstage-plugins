@@ -96,6 +96,12 @@ export interface Config {
        * @visibility secret
        */
       identitySalt?: string;
+      /**
+       * Keep the clear GitHub login of authors, reviewers and commenters next to its hash, so that the
+       * engagement views can show who took part (ADR026). Default false: names are then shown only for people
+       * that a catalog User maps to. Comment text and emails are never stored.
+       */
+      showLogins?: boolean;
     };
     /** Development only: read repositories from local checkouts. Ignored when NODE_ENV=production. */
     dev?: {

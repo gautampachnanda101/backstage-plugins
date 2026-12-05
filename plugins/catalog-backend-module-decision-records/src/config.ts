@@ -107,8 +107,12 @@ const schema = z.object({
     })
     .default({}),
   privacy: z
-    .object({ identitySalt: z.string().min(8) })
-    .default({} as { identitySalt: string }),
+    .object({
+      identitySalt: z.string().min(8),
+      // keep the clear GitHub login next to each hash, so engagement views can name people (ADR026)
+      showLogins: z.boolean().default(false),
+    })
+    .default({} as { identitySalt: string; showLogins: boolean }),
   dev: z
     .object({
       localRepos: z
@@ -158,6 +162,8 @@ export interface ModuleConfig {
   /** checks at the level of all records, a kind and a type (see `resolveRules`) */
   rules?: RulesConfig;
   salt: string;
+  /** keep the clear GitHub login next to each hash (ADR026) */
+  showLogins: boolean;
   localRepos: {
     enabled: boolean;
     root: string;
@@ -216,6 +222,7 @@ export function readModuleConfig(config: Config): ModuleConfig {
     taxonomy: c.taxonomy.tags,
     rules: c.rules,
     salt: c.privacy.identitySalt,
+    showLogins: c.privacy.showLogins,
     localRepos: c.dev.localRepos,
     orgRules: c.orgRules,
   };

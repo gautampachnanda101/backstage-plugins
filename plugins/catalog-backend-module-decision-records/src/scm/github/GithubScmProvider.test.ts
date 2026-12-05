@@ -667,6 +667,121 @@ describe('GithubScmProvider', () => {
       expect(JSON.stringify(a)).not.toMatch(/email|diff|body/i);
     });
 
+    const author = (login: string | null) => ({
+      author: login ? { login } : null,
+    });
+    const withComments = () =>
+      server.use(
+        http.post(`${API}/graphql`, async ({ request }) => {
+          const { variables } = (await request.json()) as {
+            variables: { number: number };
+          };
+          return HttpResponse.json({
+            data: {
+              repository: {
+                pullRequest:
+                  variables.number === 1
+                    ? {
+                        comments: {
+                          nodes: [author('bob'), author('bob'), author(null)],
+                        },
+                        reviewThreads: {
+                          totalCount: 2,
+                          nodes: [
+                            {
+                              isResolved: true,
+                              comments: {
+                                nodes: [author('ann'), author('bob')],
+                              },
+                            },
+                            {
+                              isResolved: false,
+                              comments: { nodes: [author('ann')] },
+                            },
+                          ],
+                        },
+                      }
+                    : { reviewThreads: { totalCount: 0, nodes: [] } },
+              },
+            },
+          });
+        }),
+      );
+    const withLogins = (showLogins?: boolean) =>
+      new GithubScmProvider({
+        integrations: integrations(),
+        salt: SALT,
+        gateFor: () => fastGate(),
+        showLogins,
+      });
+
+    it('T-SCM-GH-14 reads who commented from the review thread request, with no request per comment, and sets no login by default', async () => {
+      install();
+      withComments();
+      const a = await make().getActivity(
+        repo,
+        ['docs/adr'],
+        '2026-10-01T00:00:00Z',
+      );
+      const h = (login: string) => identityHash(SALT, 'github', login);
+      const merged = a.pullRequests.find(p => p.number === 1);
+      expect(merged?.commenters).toEqual([
+        { hash: h('bob'), reviewComments: 1, conversationComments: 2 },
+        { hash: h('ann'), reviewComments: 2, conversationComments: 0 },
+      ]);
+      expect(a.pullRequests.find(p => p.number === 2)?.commenters).toEqual([]);
+      // T-NODE-ACT-3: no clear login anywhere while showLogins is off
+      expect(JSON.stringify(a)).not.toMatch(/"(author|reviewer)?[Ll]ogin"/);
+    });
+
+    it('T-NODE-ACT-3 with showLogins on, the author, reviewers, commenters and commit authors carry their login next to the same hash', async () => {
+      install();
+      withComments();
+      const a = await withLogins(true).getActivity(
+        repo,
+        ['docs/adr'],
+        '2026-10-01T00:00:00Z',
+      );
+      const h = (login: string) => identityHash(SALT, 'github', login);
+      const merged = a.pullRequests.find(p => p.number === 1);
+      expect(merged?.authorLogin).toBe('ann');
+      expect(merged?.authorHash).toBe(h('ann'));
+      expect(merged?.reviewers).toEqual([
+        { hash: h('bob'), login: 'bob', approved: true },
+      ]);
+      expect(merged?.commenters).toEqual([
+        {
+          hash: h('bob'),
+          login: 'bob',
+          reviewComments: 1,
+          conversationComments: 2,
+        },
+        {
+          hash: h('ann'),
+          login: 'ann',
+          reviewComments: 2,
+          conversationComments: 0,
+        },
+      ]);
+      expect(a.commits.map(c => c.authorLogin)).toEqual([
+        'ann',
+        undefined,
+        'cy',
+      ]);
+      expect(JSON.stringify(a)).not.toMatch(/email|diff|body/i);
+    });
+
+    it('T-NODE-ACT-3 showLogins false behaves as the default', async () => {
+      install();
+      withComments();
+      const a = await withLogins(false).getActivity(
+        repo,
+        ['docs/adr'],
+        '2026-10-01T00:00:00Z',
+      );
+      expect(JSON.stringify(a)).not.toMatch(/"(author|reviewer)?[Ll]ogin"/);
+    });
+
     it('treats a pull request with no review thread data as having none', async () => {
       install();
       server.use(
