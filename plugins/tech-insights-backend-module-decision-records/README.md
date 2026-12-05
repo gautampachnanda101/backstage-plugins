@@ -17,15 +17,13 @@ backend.add(
 );
 ```
 
-Tech Insights runs only the fact retrievers you list, so turn this one on:
+Tech Insights runs only the fact retrievers and checks that your configuration lists, and a module cannot switch them on itself. The package ships `defaults.yaml`: the schedule for this retriever and six default checks. Append it to your app config:
 
-```yaml title="app-config.yaml"
-techInsights:
-  factRetrievers:
-    decisionRecordsFactRetriever:
-      cadence: '*/10 * * * *'
-      lifecycle: { timeToLive: { weeks: 2 } }
+```bash
+cat node_modules/@gpachnanda/plugin-tech-insights-backend-module-decision-records/defaults.yaml >> app-config.local.yaml
 ```
+
+If you already have a `techInsights:` section, merge the file into it by hand. Any value can be overridden.
 
 The stale limit is `decisionRecords.metrics.staleProposalDays` (30 days when absent), the same setting the health score uses.
 
@@ -53,7 +51,9 @@ A fact is left out when it cannot be known, for example `daysOpen` for a record 
 
 ## Checks
 
-Checks use `json-rules-engine` through the Tech Insights jsonfc module. Limit them to decisions with `filter`:
+The default checks in `defaults.yaml` are: `decisionNotStaleCheck`, `decisionReviewedBeforeMergeCheck`, `decisionReviewNotOverdueCheck`, `decisionHasOwnerCheck`, `decisionIsCompleteCheck` (at least 80 percent complete) and `decisionHasRequiredLinksCheck`. Each applies to ADRs and RFCs only.
+
+To write your own, checks use `json-rules-engine` through the Tech Insights jsonfc module. Limit them to decisions with `filter`:
 
 ```yaml title="app-config.yaml"
 techInsights:

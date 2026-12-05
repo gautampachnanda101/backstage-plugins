@@ -6189,6 +6189,7 @@ __metadata:
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
     "@gpachnanda/plugin-decision-records-common": "workspace:^"
+    yaml: "npm:^2.4.0"
   languageName: unknown
   linkType: soft
 

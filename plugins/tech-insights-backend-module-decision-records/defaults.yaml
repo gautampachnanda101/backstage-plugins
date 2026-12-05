@@ -1,0 +1,76 @@
+# Ready-made Tech Insights settings for decision records (MET-TI-6, MET-TI-7).
+# Add them to app-config.local.yaml, then restart Backstage. Every value can be overridden in your own configuration.
+techInsights:
+  factRetrievers:
+    # Git activity, review and quality facts for every ADR and RFC
+    decisionRecordsFactRetriever:
+      cadence: '*/10 * * * *'
+      # The catalog is still loading just after a start; wait, or the first run stores no facts.
+      initialDelay: { minutes: 2 }
+      lifecycle: { timeToLive: { weeks: 2 } }
+  factChecker:
+    checks:
+      decisionNotStaleCheck:
+        type: json-rules-engine
+        name: Not a stale proposal
+        description: An open decision has seen activity within the stale limit.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - { fact: isStaleOpen, operator: equal, value: false }
+      decisionReviewedBeforeMergeCheck:
+        type: json-rules-engine
+        name: Reviewed before it was merged
+        description: The latest merged pull request for the decision had an approval.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - { fact: reviewedBeforeMerge, operator: equal, value: true }
+      decisionReviewNotOverdueCheck:
+        type: json-rules-engine
+        name: Review date has not passed
+        description: An accepted decision is not past its review date.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - { fact: reviewNotOverdue, operator: equal, value: true }
+      decisionHasOwnerCheck:
+        type: json-rules-engine
+        name: Has an owner
+        description: The decision names an owner.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - { fact: hasOwner, operator: equal, value: true }
+      decisionIsCompleteCheck:
+        type: json-rules-engine
+        name: Required sections are filled in
+        description: At least 80 percent of the sections that its template requires are filled in.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - {
+                  fact: completenessPercent,
+                  operator: greaterThanInclusive,
+                  value: 80,
+                }
+      decisionHasRequiredLinksCheck:
+        type: json-rules-engine
+        name: Says what it is a decision for
+        description: An ADR names the component or system that it is a decision for.
+        factIds: [decisionRecordsFactRetriever]
+        filter: { kind: [adr, rfc] }
+        rule:
+          conditions:
+            all:
+              - { fact: hasRequiredLinks, operator: equal, value: true }

@@ -1,5 +1,11 @@
 # @gpachnanda/plugin-tech-insights-backend-module-decision-records
 
+## 0.1.0
+
+### Minor Changes
+
+- Ship `defaults.yaml`: a ready Tech Insights section that schedules the decision facts and adds six default checks (not stale, reviewed before merge, review not overdue, has an owner, complete, has required links). The install guide adds it with one step.
+
 ## 0.0.2
 
 ### Patch Changes
