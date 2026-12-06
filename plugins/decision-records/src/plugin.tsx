@@ -25,8 +25,10 @@ import {
   loadDecisionHealthWidget,
   loadOpenProposalsWidget,
   loadDecisionsCard,
+  loadEngagement,
   loadExplore,
   loadHealth,
+  loadQuality,
   loadRecordContent,
 } from './loaders';
 import { DecisionsIcon } from './components/DecisionsIcon';
@@ -57,6 +59,8 @@ const subPages = [
   ['dashboard', 'Dashboard', loadDashboard],
   ['health', 'Health', loadHealth],
   ['adoption', 'Adoption', loadAdoption],
+  ['engagement', 'Engagement', loadEngagement],
+  ['quality', 'Quality', loadQuality],
 ].map(([path, title, loader]) =>
   SubPageBlueprint.make({
     attachTo: { id: 'page:decision-records', input: 'pages' },

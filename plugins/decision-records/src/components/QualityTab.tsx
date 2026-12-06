@@ -131,7 +131,13 @@ export function QualityTab() {
         {compliance.items.length > 0 && (
           <Table
             caption="Records that do not follow their template"
-            columns={['Record', 'Template', 'Complete', 'Missing', 'What to do']}
+            columns={[
+              'Record',
+              'Template',
+              'Complete',
+              'Missing',
+              'What to do',
+            ]}
           >
             {compliance.items.map(r => (
               <tr key={r.ref}>
@@ -199,7 +205,9 @@ export function QualityTab() {
                 <Td numeric>
                   {i.elapsedHours} h of {i.limitHours} h
                 </Td>
-                <Td>{i.action ? <Actions actions={[i.action]} /> : 'Nothing'}</Td>
+                <Td>
+                  {i.action ? <Actions actions={[i.action]} /> : 'Nothing'}
+                </Td>
               </tr>
             ))}
           </Table>
@@ -216,7 +224,9 @@ export function QualityTab() {
         description="How each record links to others and to the things it decides for. Problems are named: no links, not implemented, or a link that does not resolve."
       >
         {links.error && (
-          <Notice kind="error">Could not load links: {links.error.message}</Notice>
+          <Notice kind="error">
+            Could not load links: {links.error.message}
+          </Notice>
         )}
         {links.items.length > 0 && (
           <Table
@@ -264,7 +274,9 @@ export function QualityTab() {
         description="How useful and influential each decision has been, compared with others of the same kind. The score is an indicator to read together with the record, not a verdict. It adds up the points of the factors shown."
       >
         {impact.error && (
-          <Notice kind="error">Could not load impact: {impact.error.message}</Notice>
+          <Notice kind="error">
+            Could not load impact: {impact.error.message}
+          </Notice>
         )}
         {impact.items.length > 0 && (
           <Table
@@ -282,7 +294,8 @@ export function QualityTab() {
                   <ul style={{ margin: 0, paddingLeft: 18 }}>
                     {r.factors.map(f => (
                       <li key={f.id}>
-                        {f.label}: {f.points} of {f.maxPoints} points. {f.detail}
+                        {f.label}: {f.points} of {f.maxPoints} points.{' '}
+                        {f.detail}
                       </li>
                     ))}
                   </ul>

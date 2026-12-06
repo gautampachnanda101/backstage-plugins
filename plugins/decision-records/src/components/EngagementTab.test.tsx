@@ -19,8 +19,22 @@ const row = (n: number, over: Partial<EngagementRow> = {}): EngagementRow => ({
 });
 
 const people: Contributor[] = [
-  { id: 'aaa', name: 'Ada Lovelace', comments: 9, reviews: 3, approvals: 2, records: 4 },
-  { id: 'bbb', label: 'Unmapped person 1a2b3c4d', comments: 2, reviews: 1, approvals: 0, records: 1 },
+  {
+    id: 'aaa',
+    name: 'Ada Lovelace',
+    comments: 9,
+    reviews: 3,
+    approvals: 2,
+    records: 4,
+  },
+  {
+    id: 'bbb',
+    label: 'Unmapped person 1a2b3c4d',
+    comments: 2,
+    reviews: 1,
+    approvals: 0,
+    records: 1,
+  },
 ];
 
 const apiWith = (over = {}) =>
@@ -39,10 +53,9 @@ describe('EngagementTab', () => {
     const table = await screen.findByRole('table', {
       name: 'Showing 2 of 3 records',
     });
-    expect(within(table).getByRole('link', { name: 'Record 1' })).toHaveAttribute(
-      'href',
-      '/catalog/default/adr/a1',
-    );
+    expect(
+      within(table).getByRole('link', { name: 'Record 1' }),
+    ).toHaveAttribute('href', '/catalog/default/adr/a1');
     fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
     expect(
       await screen.findByRole('table', { name: 'Showing 3 of 3 records' }),
@@ -53,7 +66,9 @@ describe('EngagementTab', () => {
 
   it('T-MET-ENG-8 shows top contributors as a chart and a table, and says names are hidden', async () => {
     await renderWith(<EngagementTab />, apiWith());
-    const table = await screen.findByRole('table', { name: 'Top contributors' });
+    const table = await screen.findByRole('table', {
+      name: 'Top contributors',
+    });
     expect(table).toHaveTextContent('Ada Lovelace');
     expect(table).toHaveTextContent('Unmapped person 1a2b3c4d');
     expect(
@@ -128,9 +143,7 @@ describe('EngagementTab', () => {
     const engagement = jest
       .fn()
       .mockImplementationOnce(() => new Promise(r => (late = r)))
-      .mockImplementationOnce(
-        () => new Promise((_r, rej) => (lateFail = rej)),
-      )
+      .mockImplementationOnce(() => new Promise((_r, rej) => (lateFail = rej)))
       .mockImplementation(async () => ({ items: [row(5)], total: 1 }));
     await renderWith(
       <EngagementTab />,

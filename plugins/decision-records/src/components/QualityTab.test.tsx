@@ -122,10 +122,9 @@ describe('QualityTab', () => {
     const table = await screen.findByRole('table', {
       name: 'Records that do not follow their template',
     });
-    expect(within(table).getByRole('link', { name: 'Use Postgres' })).toHaveAttribute(
-      'href',
-      '/catalog/default/adr/a1',
-    );
+    expect(
+      within(table).getByRole('link', { name: 'Use Postgres' }),
+    ).toHaveAttribute('href', '/catalog/default/adr/a1');
     expect(table).toHaveTextContent('60%');
     expect(table).toHaveTextContent('Consequences');
     expect(
@@ -193,14 +192,31 @@ describe('QualityTab', () => {
   it('shows "Show more" on each list that has another page, and the empty and error states', async () => {
     const more = jest.fn(async ({ cursor }: { cursor?: string }) =>
       cursor
-        ? { ...compliance0, items: [{ ...compliance0.items[0], ref: 'adr:default/a9', title: 'Second' }] }
+        ? {
+            ...compliance0,
+            items: [
+              {
+                ...compliance0.items[0],
+                ref: 'adr:default/a9',
+                title: 'Second',
+              },
+            ],
+          }
         : { ...compliance0, nextCursor: 'c2' },
     );
     await renderWith(
       <QualityTab />,
       apiWith({
         compliance: more,
-        sla: async () => ({ ...sla, items: [], total: 0, summary: { counts: { ok: 0, 'at-risk': 0, breached: 0 }, compliance: null } }),
+        sla: async () => ({
+          ...sla,
+          items: [],
+          total: 0,
+          summary: {
+            counts: { ok: 0, 'at-risk': 0, breached: 0 },
+            compliance: null,
+          },
+        }),
         links: async () => ({ items: [], total: 0 }),
         impact: async () => Promise.reject(new Error('down')),
       }),
@@ -210,10 +226,18 @@ describe('QualityTab', () => {
     });
     fireEvent.click(screen.getAllByRole('button', { name: 'Show more' })[0]);
     expect(await screen.findByText('Second')).toBeInTheDocument();
-    expect(await screen.findByText('No open decision pull request.')).toBeInTheDocument();
-    expect(await screen.findByText('There are no records yet.')).toBeInTheDocument();
-    expect(await screen.findByText(/Could not load impact: down/)).toBeInTheDocument();
-    expect(screen.getByText(/No review has been decided yet/)).toBeInTheDocument();
+    expect(
+      await screen.findByText('No open decision pull request.'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('There are no records yet.'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Could not load impact: down/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/No review has been decided yet/),
+    ).toBeInTheDocument();
   });
 
   it('shows "no records" for compliance and a failure of the others', async () => {
@@ -233,8 +257,12 @@ describe('QualityTab', () => {
     expect(
       await screen.findByText('Every record follows its template.'),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/Could not load review waits: sla down/)).toBeInTheDocument();
-    expect(await screen.findByText(/Could not load links: links down/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Could not load review waits: sla down/),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Could not load links: links down/),
+    ).toBeInTheDocument();
   });
   it('shows "Nothing" and "None" for a record with no missing section and no problem, and ignores a late answer for an organisation that is no longer selected', async () => {
     let late!: (v: unknown) => void;
@@ -244,13 +272,13 @@ describe('QualityTab', () => {
       .mockImplementationOnce(() => new Promise(r => (late = r)))
       .mockImplementation(async () => ({
         ...compliance0,
-        items: [{ ...compliance0.items[0], title: 'Fresh', missingSections: [] }],
+        items: [
+          { ...compliance0.items[0], title: 'Fresh', missingSections: [] },
+        ],
       }));
     const links = jest
       .fn()
-      .mockImplementationOnce(
-        () => new Promise((_r, rej) => (lateFail = rej)),
-      )
+      .mockImplementationOnce(() => new Promise((_r, rej) => (lateFail = rej)))
       .mockImplementation(async () => ({
         total: 1,
         items: [{ ...linksData.items[0], flags: [], actions: [] }],

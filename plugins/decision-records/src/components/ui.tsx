@@ -75,7 +75,14 @@ export function Table(props: {
   children: ReactNode;
 }) {
   return (
-    <div style={{ overflowX: 'auto' }}>
+    <div
+      role="region"
+      aria-label={`${props.caption}, table`}
+      // a sideways-scrolling region must take focus so the keyboard can scroll it (WCAG 2.1.1, axe scrollable-region-focusable)
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      style={{ overflowX: 'auto' }}
+    >
       <table style={table}>
         <caption
           style={{ textAlign: 'left', color: colors.muted, paddingBottom: 4 }}

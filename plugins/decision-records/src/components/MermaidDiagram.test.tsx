@@ -30,6 +30,9 @@ describe('MermaidDiagram', () => {
       screen.getByText('Diagram source (text alternative)'),
     ).toBeInTheDocument();
     expect(screen.getByText(/A-->B/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Diagram source', hidden: true }),
+    ).toHaveAttribute('tabindex', '0');
     await expectNoA11yViolations(container);
   });
 

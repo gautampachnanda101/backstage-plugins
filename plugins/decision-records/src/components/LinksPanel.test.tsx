@@ -32,7 +32,9 @@ const items: Neighbour[] = [
   },
 ];
 const withLinks = (list: Neighbour[]) =>
-  makeApi({ recordLinks: async () => ({ ref: 'adr:default/a1', items: list }) });
+  makeApi({
+    recordLinks: async () => ({ ref: 'adr:default/a1', items: list }),
+  });
 
 describe('LinksPanel', () => {
   it('T-MET-LNK-5 draws the graph and lists the same relations, and passes axe', async () => {
@@ -45,7 +47,9 @@ describe('LinksPanel', () => {
     });
     expect(graph.querySelectorAll('[data-node]')).toHaveLength(4);
     const table = screen.getByRole('table', { name: 'Connected records' });
-    const rows = within(table).getAllByRole('row').map(r => r.textContent);
+    const rows = within(table)
+      .getAllByRole('row')
+      .map(r => r.textContent);
     expect(rows).toEqual([
       'RecordKindRelationDistance',
       'ProposalRFCImplements (this record points to it)1',

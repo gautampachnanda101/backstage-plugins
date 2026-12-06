@@ -78,6 +78,16 @@ const withProbe = (
 const search = () => screen.getByTestId('search').textContent;
 
 describe('ExploreTab', () => {
+  it('T-FE-VIS-11 lets the filters and the results stack when the screen is narrow, so nothing is cut off at 320 px', async () => {
+    const { container } = await renderWith(<ExploreTab />, makeApi(), [
+      ...apis(catalog([{ items: [] }])),
+    ]);
+    await screen.findByRole('heading', { name: 'Filters' });
+    const layout = container.firstElementChild as HTMLElement;
+    expect(layout.style.display).toBe('flex');
+    expect(layout.style.flexWrap).toBe('wrap');
+  });
+
   it('T-FE-EXP-5 the source is never a link unless its address is a web address, and a short repository name is shown as it is', async () => {
     const c = catalog([
       {

@@ -65,7 +65,9 @@ export function EngagementTab() {
     <Page>
       <DemoDataNotice />
       <UnitSelect units={units.value ?? []} value={unit} onChange={setUnit} />
-      <label style={{ display: 'inline-flex', gap: 8, margin: '0 0 12px 16px' }}>
+      <label
+        style={{ display: 'inline-flex', gap: 8, margin: '0 0 12px 16px' }}
+      >
         <span>Sort by</span>
         <select
           value={sort}
@@ -85,7 +87,9 @@ export function EngagementTab() {
         description="How many people reviewed and commented on each record, and how quickly the first review came."
       >
         {error && (
-          <Notice kind="error">Could not load engagement: {error.message}</Notice>
+          <Notice kind="error">
+            Could not load engagement: {error.message}
+          </Notice>
         )}
         {rows.length > 0 && (
           <Table
@@ -157,14 +161,19 @@ export function EngagementTab() {
             />
             {top.some(p => p.label !== undefined) && (
               <Notice kind="info">
-                Names are hidden. Set decisionRecords.privacy.showLogins to
-                true to show GitHub logins for people who are not in the
-                catalog.
+                Names are hidden. Set decisionRecords.privacy.showLogins to true
+                to show GitHub logins for people who are not in the catalog.
               </Notice>
             )}
             <Table
               caption="Top contributors"
-              columns={['Person', 'Comments', 'Reviews', 'Approvals', 'Records']}
+              columns={[
+                'Person',
+                'Comments',
+                'Reviews',
+                'Approvals',
+                'Records',
+              ]}
             >
               {top.map(p => (
                 <tr key={p.id}>

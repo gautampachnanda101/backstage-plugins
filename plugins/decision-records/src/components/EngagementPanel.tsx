@@ -74,7 +74,9 @@ export function EngagementPanel(props: { recordRef: RecordRef }) {
                       <ul style={{ margin: 0, paddingLeft: 18 }}>
                         {p.reviewers.map(r => (
                           <li key={who(r)}>
-                            <span>{who(r)}</span>{" — "}<span>{r.approved ? "Approved" : "Reviewed"}</span>
+                            <span>{who(r)}</span>
+                            {' — '}
+                            <span>{r.approved ? 'Approved' : 'Reviewed'}</span>
                           </li>
                         ))}
                       </ul>
@@ -87,9 +89,9 @@ export function EngagementPanel(props: { recordRef: RecordRef }) {
                       <ul style={{ margin: 0, paddingLeft: 18 }}>
                         {p.commenters.map(c => (
                           <li key={who(c)}>
-                            <span>{who(c)}</span>{": "}
-                            {c.reviewComments + c.conversationComments}{' '}
-                            comments
+                            <span>{who(c)}</span>
+                            {': '}
+                            {c.reviewComments + c.conversationComments} comments
                           </li>
                         ))}
                       </ul>

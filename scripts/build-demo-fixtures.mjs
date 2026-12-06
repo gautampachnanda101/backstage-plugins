@@ -249,12 +249,20 @@ const activity = (repo, prs) =>
         reviewThreads: 0,
         resolvedThreads: 0,
         participants: 2,
-        commentCount: 0,
+        // every reviewer left three comments, so the engagement views have something to show
+        commentCount: reviewers.length * 3,
         ...p,
         authorHash: hash(author),
         reviewers: reviewers.map(r => ({
           hash: hash(r),
+          login: r,
           approved: p.approvals > 0,
+        })),
+        commenters: reviewers.map(r => ({
+          hash: hash(r),
+          login: r,
+          reviewComments: 2,
+          conversationComments: 1,
         })),
         url: `https://github.com/acme/${repo}/pull/${p.number}`,
       })),

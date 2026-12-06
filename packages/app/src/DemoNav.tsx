@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import {
   Sidebar,
+  SidebarGroup,
   SidebarItem,
   SidebarSubmenu,
   SidebarSubmenuItem,
@@ -14,7 +15,16 @@ const DECISION_SUBPAGES = [
   ['Dashboard', 'dashboard'],
   ['Health', 'health'],
   ['Adoption', 'adoption'],
+  ['Engagement', 'engagement'],
+  ['Quality', 'quality'],
 ] as const;
+
+// The icon of the one button the phone-width navigation shows; the group needs a label so that button has a name.
+const MENU_ICON = (
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor">
+    <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
+  </svg>
+);
 
 // Backstage's own search page, on the catalog results, which is where ADRs and RFCs are indexed.
 const SEARCH_DECISIONS = '/search?types%5B0%5D=software-catalog';
@@ -47,6 +57,7 @@ export function DemoNav({ navItems }: NavContentComponentProps) {
   const afterCatalog = others.some(i => i.href === '/catalog');
   return (
     <Sidebar>
+      <SidebarGroup label="Menu" icon={MENU_ICON}>
       {others.map(item => (
         <Fragment key={item.href}>
           <SidebarItem
@@ -58,6 +69,7 @@ export function DemoNav({ navItems }: NavContentComponentProps) {
         </Fragment>
       ))}
       {!afterCatalog && decisionsItem}
+      </SidebarGroup>
     </Sidebar>
   );
 }

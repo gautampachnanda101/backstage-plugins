@@ -44,7 +44,16 @@ export function MermaidDiagram(props: { source: string }) {
       )}
       <details>
         <summary>Diagram source (text alternative)</summary>
-        <pre style={{ overflowX: 'auto' }}>{props.source}</pre>
+        <pre
+          role="region"
+          aria-label="Diagram source"
+          // a sideways-scrolling region must take focus so the keyboard can scroll it (WCAG 2.1.1, axe scrollable-region-focusable)
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          style={{ overflowX: 'auto' }}
+        >
+          {props.source}
+        </pre>
       </details>
     </figure>
   );

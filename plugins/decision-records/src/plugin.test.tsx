@@ -41,9 +41,23 @@ describe('decisionRecordsPlugin', () => {
     );
   });
 
-  it('T-FE-NAV-3 offers Explore, Dashboard, Health, and Adoption as sub-pages, in that order', () => {
-    const ids = ['explore', 'dashboard', 'health', 'adoption'];
-    const titles = ['Explore', 'Dashboard', 'Health', 'Adoption'];
+  it('T-FE-NAV-3 offers Explore, Dashboard, Health, Adoption, Engagement and Quality as sub-pages, in that order', () => {
+    const ids = [
+      'explore',
+      'dashboard',
+      'health',
+      'adoption',
+      'engagement',
+      'quality',
+    ];
+    const titles = [
+      'Explore',
+      'Dashboard',
+      'Health',
+      'Adoption',
+      'Engagement',
+      'Quality',
+    ];
     ids.forEach((id, i) => {
       const sub = createExtensionTester(
         decisionRecordsPlugin.getExtension(

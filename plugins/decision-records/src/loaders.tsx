@@ -18,6 +18,10 @@ export const loadHealth = () =>
   import('./components/HealthTab').then(m => <m.HealthTab />);
 export const loadAdoption = () =>
   import('./components/AdoptionTab').then(m => <m.AdoptionTab />);
+export const loadEngagement = () =>
+  import('./components/EngagementTab').then(m => <m.EngagementTab />);
+export const loadQuality = () =>
+  import('./components/QualityTab').then(m => <m.QualityTab />);
 export const loadDecisionsPage = () =>
   import('./components/DecisionsPage').then(m => <m.DecisionsPage />);
 export const loadRecordContent = () =>

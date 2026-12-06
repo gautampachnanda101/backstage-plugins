@@ -105,7 +105,9 @@ export function LinksPanel(props: { recordRef: RecordRef; title: string }) {
       description="Records and things within two links of this record."
     >
       {data.error && (
-        <Notice kind="info">Links are not available: {data.error.message}</Notice>
+        <Notice kind="info">
+          Links are not available: {data.error.message}
+        </Notice>
       )}
       {data.value && items.length === 0 && (
         <p>This record is not linked to anything yet.</p>

@@ -5,6 +5,8 @@ import {
   isDecidable,
   isDecisionRecord,
   loadAdoption,
+  loadEngagement,
+  loadQuality,
   loadDashboard,
   loadDecisionCard,
   loadDecisionsCard,
@@ -16,6 +18,8 @@ import {
   loadRecordContent,
 } from './loaders';
 import { AdoptionTab } from './components/AdoptionTab';
+import { EngagementTab } from './components/EngagementTab';
+import { QualityTab } from './components/QualityTab';
 import { DashboardTab } from './components/DashboardTab';
 import { ExploreTab } from './components/ExploreTab';
 import { HealthTab } from './components/HealthTab';
@@ -38,6 +42,8 @@ describe('loaders', () => {
     expect((await loadDashboard()).type).toBe(DashboardTab);
     expect((await loadHealth()).type).toBe(HealthTab);
     expect((await loadAdoption()).type).toBe(AdoptionTab);
+    expect((await loadEngagement()).type).toBe(EngagementTab);
+    expect((await loadQuality()).type).toBe(QualityTab);
   });
 
   it('lazily loads the page, the record tab and the card', async () => {

@@ -94,6 +94,15 @@ describe('BarChart', () => {
     expect(svg.querySelector('[aria-hidden="true"]')).not.toBeNull();
   });
 
+  it('T-FE-VIS-10 puts the data table in a focusable region named after the chart', () => {
+    render(<BarChart {...bars} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show data table' }));
+    const region = screen.getByRole('region', {
+      name: 'Records by status, data table',
+    });
+    expect(region).toHaveAttribute('tabindex', '0');
+  });
+
   it('T-FE-VIS-5 sets no animation', () => {
     const { container } = render(<BarChart {...bars} />);
     expect(container.innerHTML).not.toMatch(/animate|transition/);

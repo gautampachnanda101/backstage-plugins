@@ -107,7 +107,16 @@ function ChartFrame(props: {
       >
         {shown ? 'Hide data table' : 'Show data table'}
       </button>
-      <div className="data" hidden={!shown} style={{ overflowX: 'auto' }}>
+      <div
+        className="data"
+        hidden={!shown}
+        role="region"
+        aria-label={`${props.title}, data table`}
+        // a sideways-scrolling region must take focus so the keyboard can scroll it (WCAG 2.1.1, axe scrollable-region-focusable)
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        style={{ overflowX: 'auto' }}
+      >
         <DataTable
           caption={props.title}
           headings={props.headings}

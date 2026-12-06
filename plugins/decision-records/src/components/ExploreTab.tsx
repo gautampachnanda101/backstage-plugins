@@ -236,14 +236,15 @@ export function ExploreTab() {
   return (
     <div
       style={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(200px, 260px) minmax(0, 1fr)',
+        // Filters and results sit side by side when there is room and stack when there is not (FE-VIS-11).
+        display: 'flex',
+        flexWrap: 'wrap',
         gap: 24,
-        alignItems: 'start',
+        alignItems: 'flex-start',
         padding: 24,
       }}
     >
-      <aside aria-label="Filters">
+      <aside aria-label="Filters" style={{ flex: '1 1 200px', maxWidth: 260 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <h2 style={{ fontSize: '1.1rem', margin: 0 }}>Filters</h2>
           <button
@@ -288,7 +289,7 @@ export function ExploreTab() {
         ))}
       </aside>
 
-      <div>
+      <div style={{ flex: '999 1 min(100%, 420px)', minWidth: 0 }}>
         <div
           style={{
             display: 'flex',

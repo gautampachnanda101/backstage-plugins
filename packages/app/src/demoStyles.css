@@ -11,3 +11,11 @@ body[data-theme-mode='dark']
 body[data-theme-mode='dark'] [class*='RadarAccordion_detailsLink'] {
   color: #cfe8ff;
 }
+
+/*
+ * With six tabs the decisions tab bar is wider than a phone, and the page itself scrolled sideways (WCAG 1.4.10).
+ * The bar scrolls inside itself instead; its tabs are links, so the keyboard can reach every one.
+ */
+[class*='Tabs_bui-TabListWrapper'] {
+  overflow-x: auto;
+}

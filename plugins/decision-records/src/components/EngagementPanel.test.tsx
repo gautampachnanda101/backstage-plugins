@@ -56,18 +56,22 @@ describe('EngagementPanel', () => {
     expect(
       await screen.findByRole('heading', { name: 'Engagement' }),
     ).toBeInTheDocument();
-    const kpis = screen.getByText('Comments', { selector: 'dt' }).parentElement!;
+    const kpis = screen.getByText('Comments', { selector: 'dt' })
+      .parentElement!;
     expect(kpis).toHaveTextContent('5');
-    expect(screen.getByText('Hours to first review', { selector: 'dt' })
-      .parentElement).toHaveTextContent('4.5');
+    expect(
+      screen.getByText('Hours to first review', { selector: 'dt' })
+        .parentElement,
+    ).toHaveTextContent('4.5');
     const table = screen.getByRole('table', {
       name: 'People who took part, by pull request',
     });
-    expect(within(table).getByRole('link', { name: '#7 Add the ADR' })).toHaveAttribute(
-      'href',
-      'https://github.com/a/b/pull/7',
+    expect(
+      within(table).getByRole('link', { name: '#7 Add the ADR' }),
+    ).toHaveAttribute('href', 'https://github.com/a/b/pull/7');
+    expect(within(table).getAllByText('Ada Lovelace').length).toBeGreaterThan(
+      0,
     );
-    expect(within(table).getAllByText('Ada Lovelace').length).toBeGreaterThan(0);
     expect(within(table).getByText('Approved')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -93,7 +97,10 @@ describe('EngagementPanel', () => {
         },
       ],
     };
-    await renderWith(<EngagementPanel recordRef={ref} />, withEngagement(named, true));
+    await renderWith(
+      <EngagementPanel recordRef={ref} />,
+      withEngagement(named, true),
+    );
     await screen.findByRole('heading', { name: 'Engagement' });
     expect(screen.queryByRole('status')).toBeNull();
   });
@@ -117,7 +124,8 @@ describe('EngagementPanel', () => {
       await screen.findByText(/No pull request has touched this record yet/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Hours to first review', { selector: 'dt' }).parentElement,
+      screen.getByText('Hours to first review', { selector: 'dt' })
+        .parentElement,
     ).toHaveTextContent('n/a');
     await expectNoA11yViolations(container);
   });
@@ -125,18 +133,31 @@ describe('EngagementPanel', () => {
   it('T-MET-ENG-8 explains when engagement is not available, and when a pull request has no one on it, and while loading', async () => {
     const failing = await renderWith(
       <EngagementPanel recordRef={ref} />,
-      makeApi({ recordEngagement: async () => Promise.reject(new Error('down')) }),
+      makeApi({
+        recordEngagement: async () => Promise.reject(new Error('down')),
+      }),
     );
-    expect(await screen.findByText(/Engagement is not available: down/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Engagement is not available: down/),
+    ).toBeInTheDocument();
     failing.unmount();
 
     const quiet: RecordEngagement = {
       ...engagement,
       pullRequests: [
-        { ...engagement.pullRequests[0], reviewers: [], commenters: [], mergedAt: undefined, hoursToFirstReview: undefined },
+        {
+          ...engagement.pullRequests[0],
+          reviewers: [],
+          commenters: [],
+          mergedAt: undefined,
+          hoursToFirstReview: undefined,
+        },
       ],
     };
-    await renderWith(<EngagementPanel recordRef={ref} />, withEngagement(quiet));
+    await renderWith(
+      <EngagementPanel recordRef={ref} />,
+      withEngagement(quiet),
+    );
     expect((await screen.findAllByText('No one yet')).length).toBe(2);
   });
 });
