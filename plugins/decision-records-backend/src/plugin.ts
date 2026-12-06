@@ -216,7 +216,7 @@ export const decisionRecordsPlugin = createBackendPlugin({
             ),
             showLogins:
               config.getOptionalBoolean('decisionRecords.privacy.showLogins') ??
-              false,
+              true,
           }),
         );
       },

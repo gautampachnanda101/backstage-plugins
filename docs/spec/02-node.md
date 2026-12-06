@@ -263,7 +263,7 @@ export function identityHash(salt: string, scm: ScmType, login: string): string;
 - **NODE-ACT-1** MUST hash every SCM login with `identityHash`, using the salt `decisionRecords.privacy.identitySalt`. The hash is always stored and is the stable key of a person (ADR026).
 - **NODE-ACT-2** MUST set `authorRef` only when a catalog User carries the matching login annotation (e.g. `github.com/user-login`).
 - **NODE-ACT-3** MUST NOT include emails, comment bodies or diff content in `RepoActivity`.
-- **NODE-ACT-4** MUST set the optional `login` of an author, reviewer or commenter only when `decisionRecords.privacy.showLogins` is `true` (default `false`), and MUST leave it unset otherwise (ADR026).
+- **NODE-ACT-4** MUST set the optional `login` of an author, reviewer or commenter only when `decisionRecords.privacy.showLogins` is `true` (default `true`), and MUST leave it unset otherwise (ADR026).
 - **NODE-ACT-5** MUST describe the commenters of a pull request as the optional `commenters?: { hash: string; login?: string; ref?: string; reviewComments: number; conversationComments: number }[]`, counted per person from the first 100 review-thread comments and the first 100 conversation comments, leaving out comments whose author GitHub no longer names. The sum of their comments therefore never exceeds `commentCount`, the total that GitHub reports. Activity stored before this field existed has none, until the repository is scanned again.
 
 ### Tests

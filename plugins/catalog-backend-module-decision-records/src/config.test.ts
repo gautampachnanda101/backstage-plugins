@@ -16,7 +16,7 @@ describe('readModuleConfig', () => {
       exclude: [],
       targets: [],
       salt: 'a-long-enough-salt',
-      showLogins: false,
+      showLogins: true,
       taxonomy: undefined,
       lifecycles: [],
       templates: [],
@@ -183,15 +183,15 @@ describe('readModuleConfig', () => {
     );
   });
 
-  it('T-MET-ENG-1 reads privacy.showLogins, off by default, and rejects a non-boolean', () => {
-    expect(readModuleConfig(reader(minimal)).showLogins).toBe(false);
+  it('T-MET-ENG-1 reads privacy.showLogins, on by default, and rejects a non-boolean', () => {
+    expect(readModuleConfig(reader(minimal)).showLogins).toBe(true);
     expect(
       readModuleConfig(
         reader({
-          privacy: { identitySalt: 'a-long-enough-salt', showLogins: true },
+          privacy: { identitySalt: 'a-long-enough-salt', showLogins: false },
         }),
       ).showLogins,
-    ).toBe(true);
+    ).toBe(false);
     expect(() =>
       readModuleConfig(
         reader({

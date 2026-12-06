@@ -126,7 +126,7 @@ How people take part in decisions: for each record, its repository and pull requ
 
 ### Rules
 
-- **MET-ENG-1** MUST read `decisionRecords.privacy.showLogins` (boolean, default `false`), and MUST report it as `showLogins` in `GET /about`, so that the UI can say that names are hidden.
+- **MET-ENG-1** MUST read `decisionRecords.privacy.showLogins` (boolean, default `true`), and MUST report it as `showLogins` in `GET /about`, so that the UI can say that names are hidden.
 - **MET-ENG-2** MUST serve `GET /metrics/engagement?unit=&repo=&sort=&limit=&cursor=`: one row per record with `ref`, `kind`, `title`, `repo` (`owner/name`), `pullRequests` (`number`, `url`, `state`), `comments`, `commenters`, `reviewers`, `approvals`, `participants`, `hoursToFirstReview` and `unresolvedThreads`. `sort` is one of `comments`, `participants`, `hoursToFirstReview` or `title`, descending by comments by default. The list is paginated (`limit` 1 to 100, default 25, an opaque `cursor`) and filtered by organisation unit (with its sub-units) and repository (ADR011).
 - **MET-ENG-3** MUST serve `GET /records/:kind/:namespace/:name/engagement`: the same figures for one record, plus each pull request with its `title`, `state`, `openedAt`, `mergedAt`, `hoursToFirstReview`, its `reviewers` (`name`, `approved`) and its `commenters` (`name`, `reviewComments`, `conversationComments`).
 - **MET-ENG-4** MUST serve `GET /metrics/contributors?unit=&role=&limit=&cursor=`: people ranked by `comments`, with `reviews`, `approvals` and `records` (how many records they took part in). `role` is `reviewer`, `commenter` or `any` (default). Paginated like MET-ENG-2.
@@ -137,7 +137,7 @@ How people take part in decisions: for each record, its repository and pull requ
 
 ### Tests
 
-- [x] **T-MET-ENG-1** `showLogins` defaults to false and is reported by `GET /about` (MET-ENG-1)
+- [x] **T-MET-ENG-1** `showLogins` defaults to true and is reported by `GET /about` (MET-ENG-1)
 - [x] **T-MET-ENG-2** the engagement table of a fixture with 3 repositories and 6 records returns the hand-computed rows, honours `unit`, `repo`, `sort`, `limit` and `cursor`, and rejects `limit=101` (MET-ENG-2)
 - [x] **T-MET-ENG-3** the record engagement lists each pull request with its reviewers and commenters, and a missing record is a 404 (MET-ENG-3)
 - [x] **T-MET-ENG-4** contributors are ranked by comments, honour `role`, and count each person's records once (MET-ENG-4)

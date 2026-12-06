@@ -35,14 +35,14 @@ const wire = (privacy: Record<string, unknown>) =>
 describe('createDecisionRecordsCatalog and privacy.showLogins', () => {
   beforeEach(() => (GithubScmProvider as unknown as jest.Mock).mockClear());
 
-  it('T-MET-ENG-1 gives the GitHub provider the showLogins setting, off by default', () => {
+  it('T-MET-ENG-1 gives the GitHub provider the showLogins setting, on by default', () => {
     wire({});
     expect(GithubScmProvider).toHaveBeenLastCalledWith(
-      expect.objectContaining({ showLogins: false }),
-    );
-    wire({ showLogins: true });
-    expect(GithubScmProvider).toHaveBeenLastCalledWith(
       expect.objectContaining({ showLogins: true }),
+    );
+    wire({ showLogins: false });
+    expect(GithubScmProvider).toHaveBeenLastCalledWith(
+      expect.objectContaining({ showLogins: false }),
     );
   });
 });

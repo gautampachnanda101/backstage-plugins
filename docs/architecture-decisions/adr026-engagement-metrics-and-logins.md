@@ -7,8 +7,8 @@ date: 2026-12-05
 ---
 
 > **Decision:** The plugins show how people engage with decisions: for each ADR and RFC its repository, its pull
-> requests, who reviewed and commented, how many comments, and how fast the first review came. Names are **off by
-> default**. An organisation switches on `decisionRecords.privacy.showLogins` to store and show clear GitHub logins.
+> requests, who reviewed and commented, how many comments, and how fast the first review came. Names are **on by
+> default**. An organisation switches off `decisionRecords.privacy.showLogins` to keep only hashes.
 > Comment text, emails and diffs are never stored. This **narrows ADR009**: it keeps "metadata only" but no longer
 > says that a login is never stored in clear.
 
@@ -35,16 +35,16 @@ name. The owner of this deployment asked for raw logins in engagement views.
 
 Option 3.
 
-- **Setting:** `decisionRecords.privacy.showLogins` (boolean, default `false`). When it is `false`, nothing changes:
-  logins are hashed, and a person is named only when a catalog User maps to them (NODE-ACT-1, NODE-ACT-2).
-- **When it is `true`:** the catalog module also stores the clear login next to the hash, for the author, the reviewers
+- **Setting:** `decisionRecords.privacy.showLogins` (boolean, default `true`). When it is `false`, logins are
+  hashed, and a person is named only when a catalog User maps to them (NODE-ACT-1, NODE-ACT-2).
+- **When it is `true` (the default):** the catalog module also stores the clear login next to the hash, for the author, the reviewers
   and the commenters of each decision pull request. The engagement views show the login, and show the catalog User's
   name when one maps to it. The hash stays the stable key, so switching the setting off later hides the names again
   without losing the counts.
 - **Where it lives:** the backend only reads catalog entities (ADR020), so the catalog module writes the reviewers and
   commenters of each pull request onto the entity, in `spec.activity.prs[]`: the hash, the optional login and the
-  counts, at most 20 per pull request. With `showLogins` off the entity holds hashes only; with it on, anyone who can
-  read the catalog entity can read the logins, which is part of what the owner opts into.
+  counts, at most 20 per pull request. With `showLogins` off the entity holds hashes only; with it on (the default), anyone who can
+  read the catalog entity can read the logins. An owner who does not want that sets it to `false`.
 - **Never stored:** comment bodies, emails, diff content (NODE-ACT-3 is unchanged).
 - **What is collected:** per pull request, who commented (review comments and conversation comments, counted per
   person), who reviewed and whether they approved, how many threads are open, and the time to the first review. The

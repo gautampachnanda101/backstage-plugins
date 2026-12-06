@@ -42,7 +42,7 @@ export interface GithubScmProviderOptions {
   integrations: ScmIntegrationRegistry;
   /** `decisionRecords.privacy.identitySalt` (NODE-ACT-1) */
   salt: string;
-  /** `decisionRecords.privacy.showLogins`: also keep the clear login next to each hash (NODE-ACT-4, ADR026); default false */
+  /** `decisionRecords.privacy.showLogins`: also keep the clear login next to each hash (NODE-ACT-4, ADR026); default true in the config, off when unset here */
   showLogins?: boolean;
   /** defaults to `DefaultGithubCredentialsProvider` (SCM-GH-1) */
   credentials?: GithubCredentialsProvider;

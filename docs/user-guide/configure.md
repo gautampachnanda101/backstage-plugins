@@ -40,13 +40,13 @@ decisionRecords:
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | `decisionRecords.privacy`              | Groups privacy settings                                                                                                                                                                                                                              |         |
 | `decisionRecords.privacy.identitySalt` | A secret string. Names from git are scrambled with it before they are stored. At least 8 characters. **Required.**                                                                                                                                   | none    |
-| `decisionRecords.privacy.showLogins`   | `true` to keep and show the GitHub username of authors, reviewers and commenters in the engagement views. Off, a person is named only when a catalog User maps to them, and everyone else is a short code. Comment text and emails are never stored. | `false` |
+| `decisionRecords.privacy.showLogins`   | Show the GitHub username of authors, reviewers and commenters in the engagement views. `false` hides them: only people a catalog User maps to are named, the rest are a short code. Comment text and emails are never stored.                        | `true`  |
 
 Keep the salt the same over time. If you change it, the stored scrambled names no longer match, and activity
 counts per person start again.
 
-Turn `showLogins` on only when your staff know that the engagement views name who reviewed and commented. It applies to
-activity collected after you turn it on; older stored activity stays unnamed until the next full scan.
+The engagement views name who reviewed and commented. Make sure your staff know this, or set `showLogins: false`. A change applies to
+activity collected after it; activity stored while names were hidden stays unnamed until the next full scan.
 
 ### Finding repositories (`decisionRecords.discovery`)
 

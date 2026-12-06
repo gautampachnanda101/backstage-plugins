@@ -110,7 +110,7 @@ const schema = z.object({
     .object({
       identitySalt: z.string().min(8),
       // keep the clear GitHub login next to each hash, so engagement views can name people (ADR026)
-      showLogins: z.boolean().default(false),
+      showLogins: z.boolean().default(true),
     })
     .default({} as { identitySalt: string; showLogins: boolean }),
   dev: z

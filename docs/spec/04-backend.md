@@ -416,7 +416,7 @@ decisionRecords:
     onBehalfOf: true          # default on GitHub (ADR021)
     github: { app: { appId: 2, privateKey: ${GH_AUTHOR_KEY} } }   # optional dedicated authoring App; @visibility secret
   # Reader credentials and webhook secrets come from Backstage's `integrations:` config (ADR021).
-  privacy: { identitySalt: ${DECISIONS_ID_SALT}, retentionDays: 400, showLogins: false }   # salt REQUIRED, secret; showLogins: ADR026
+  privacy: { identitySalt: ${DECISIONS_ID_SALT}, retentionDays: 400, showLogins: true }   # salt REQUIRED, secret; showLogins: ADR026
   taxonomy: { tags: [security, events, database] }
   diagrams:
     client: { disabled: [] }                   # tier-1 types to skip, e.g. [vega, wavedrom]
