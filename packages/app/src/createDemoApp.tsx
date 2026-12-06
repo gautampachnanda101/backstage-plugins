@@ -4,6 +4,7 @@ import {
   NavContentBlueprint,
   SignInPageBlueprint,
 } from '@backstage/plugin-app-react';
+import './demoStyles.css';
 import { DemoNav } from './DemoNav';
 import { loadGuestSignInPage } from './GuestSignInPage';
 
