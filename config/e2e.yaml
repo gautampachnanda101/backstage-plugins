@@ -1,0 +1,20 @@
+# End-to-end tests (Playwright, TST-CI-1). Other ports than the demo, so a running dev server is never touched.
+# Used with app-config.yaml and config/techdocs-prebuilt.yaml: `yarn e2e` starts the app with all three.
+app:
+  baseUrl: http://localhost:13000
+  listen:
+    port: 13000
+backend:
+  baseUrl: http://localhost:17007
+  listen:
+    port: 17007
+  cors:
+    origin: http://localhost:13000
+decisionRecords:
+  discovery:
+    # Only the fictional organisation, which `node scripts/build-demo-fixtures.mjs` builds offline. The real public
+    # repositories of the demo need the network and change over time, so the tests would not be repeatable.
+    repos:
+      - https://github.com/acme/architecture
+      - https://github.com/acme/payments-api
+      - https://github.com/acme/checkout-web
