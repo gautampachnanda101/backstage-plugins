@@ -4,9 +4,10 @@ import {
 } from '@backstage/backend-plugin-api';
 import { techInsightsFactRetrieversExtensionPoint } from '@backstage-community/plugin-tech-insights-node';
 import { createDecisionFactRetriever } from './factRetriever';
+import { createRepositoryFactRetriever } from './repositoryFactRetriever';
 
 /**
- * Adds the `decisionRecordsFactRetriever` to Tech Insights. Enable it under `techInsights.factRetrievers` like any other,
+ * Adds the `decisionRecordsFactRetriever` and the `repositoryFactRetriever` to Tech Insights. Enable it under `techInsights.factRetrievers` like any other,
  * then write checks on its facts.
  * @public
  */
@@ -27,6 +28,7 @@ export const techInsightsModuleDecisionRecords = createBackendModule({
                 'decisionRecords.metrics.staleProposalDays',
               ) ?? 30,
           }),
+          repositoryFactRetriever: createRepositoryFactRetriever({}),
         });
       },
     });

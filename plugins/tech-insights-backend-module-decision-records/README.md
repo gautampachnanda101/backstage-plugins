@@ -53,6 +53,23 @@ The stale limit is `decisionRecords.metrics.staleProposalDays` (30 days when abs
 
 A fact is left out when it cannot be known, for example `daysOpen` for a record with no git history.
 
+## Repository facts
+
+A second retriever, `repositoryFactRetriever`, gives every Component the facts of its repository. The catalog module reads the repository through the source-control provider and writes a `repository-insights` resource; this retriever reads that resource and makes no call to GitHub. A fact that could not be read is absent, so a check on it neither passes nor fails. No fact names a person.
+
+| Fact                                                                                                       | Meaning                                                                            |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `openPullRequests`, `oldestOpenPullRequestDays`                                                            | Open pull requests, and the age of the oldest                                      |
+| `medianHoursToFirstReview`, `medianReviewHours`, `medianHoursToMerge`                                      | Median hours to a first review, from first review to approval, and to the merge    |
+| `mergedPerWeek`, `mergedWithoutReviewPercent`                                                              | Merge rate, and the share of merges that had no review                             |
+| `defaultBranchCiPassing`, `ciPassRatePercent`, `meanCiMinutes`, `ciRerunPercent`, `testsPassing`           | Builds on the default branch over 30 days                                          |
+| `staleBranchCount`, `unmergedBranchCount`, `commitsPerWeek`, `changedFilesPerWeek`, `daysSinceLastRelease` | Branches and change rate                                                           |
+| `topAuthorSharePercent`, `activeAuthors`, `busFactor`, `hasCatalogOwner`                                   | Who commits, counted by hash                                                       |
+| `hotspots`                                                                                                 | Paths of the files with the most changes times size. Size stands in for complexity |
+| `coveragePercent`, `qualityGatePassing`                                                                    | Only when the optional quality reader is configured                                |
+
+The ready-made settings add four checks for these: `repoCiPassingCheck`, `repoPrFlowHealthyCheck` (first review within 24 hours, change it to your review SLA), `repoBusFactorCheck` and `repoNoStaleBranchesCheck`. The windows and limits are `techInsights.repositoryInsights` in [Configure](../../docs/user-guide/configure.md).
+
 ## Checks
 
 The default checks in `defaults.yaml` are: `decisionNotStaleCheck`, `decisionReviewedBeforeMergeCheck`, `decisionReviewNotOverdueCheck`, `decisionHasOwnerCheck`, `decisionIsCompleteCheck` (at least 80 percent complete) and `decisionHasRequiredLinksCheck`. Each applies to ADRs and RFCs only.

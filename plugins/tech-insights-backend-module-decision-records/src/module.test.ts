@@ -19,11 +19,14 @@ describe('techInsightsModuleDecisionRecords', () => {
     return addFactRetrievers;
   };
 
-  it('T-TI-MOD-1 registers the decision fact retriever, and is the default export', async () => {
+  it('T-TI-MOD-1 registers the decision and the repository fact retrievers, and is the default export', async () => {
     const add = await boot({});
     expect(add).toHaveBeenCalledWith({
       decisionRecordsFactRetriever: expect.objectContaining({
         id: 'decisionRecordsFactRetriever',
+      }),
+      repositoryFactRetriever: expect.objectContaining({
+        id: 'repositoryFactRetriever',
       }),
     });
     expect(defaultExport).toBe(techInsightsModuleDecisionRecords);

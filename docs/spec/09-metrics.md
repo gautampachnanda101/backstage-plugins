@@ -289,7 +289,7 @@ The **catalog module** reads each repository through the source-control provider
 - [x] **T-REP-4** bus factor and top-author share from hashed authors, and no login in any fact (MET-REP-6)
 - [x] **T-REP-5** hotspot ranking, the count limit and path sanitising (MET-REP-7)
 - [x] **T-REP-6** an unchanged repository is not read again, the repository limit and paging hold, and a rate-limited host is skipped (MET-REP-1, MET-REP-2)
-- [ ] **T-REP-7** the configuration schema rejects a bad window and the defaults parse; `defaults.yaml` lists the four checks (MET-REP-8)
+- [x] **T-REP-7** the configuration schema rejects a bad window and the defaults parse; `defaults.yaml` lists the four checks (MET-REP-8)
 - [ ] **T-REP-8** the optional quality reader is off without configuration, and a failing reader omits its facts without logging the token (MET-REP-9)
 - [x] **T-REP-10** the catalog module writes one `repository-insights` Resource per repository, with the facts under `spec.insights` and no login, and removes it when the Component goes (MET-REP-11)
 - [x] **T-REP-9** `GET /metrics/repositories` paginates, validates `limit`, and returns no login (MET-REP-10)

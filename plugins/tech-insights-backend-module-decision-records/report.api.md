@@ -8,6 +8,7 @@ import type { CatalogApi } from '@backstage/catalog-client';
 import type { Entity } from '@backstage/catalog-model';
 import type { FactRetriever } from '@backstage-community/plugin-tech-insights-node';
 import type { FactRetrieverContext } from '@backstage-community/plugin-tech-insights-node';
+import type { RepositoryInsights } from '@gpachnanda/plugin-decision-records-common';
 
 // @public
 export function computeDecisionFacts(
@@ -19,6 +20,11 @@ export function computeDecisionFacts(
 // @public
 export function createDecisionFactRetriever(
   o: DecisionFactRetrieverOptions,
+): FactRetriever;
+
+// @public
+export function createRepositoryFactRetriever(
+  o: RepositoryFactRetrieverOptions,
 ): FactRetriever;
 
 // @public
@@ -60,6 +66,17 @@ export interface DecisionFacts {
   // (undocumented)
   unresolvedThreads: number;
 }
+
+// @public
+export interface RepositoryFactRetrieverOptions {
+  catalogFor?: (ctx: FactRetrieverContext) => CatalogApi;
+}
+
+// @public
+export type RepositoryFacts = Record<string, number | boolean | string[]>;
+
+// @public
+export function repositoryFacts(i: RepositoryInsights): RepositoryFacts;
 
 // @public
 const techInsightsModuleDecisionRecords: BackendFeature;
