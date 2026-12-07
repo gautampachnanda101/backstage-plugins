@@ -264,11 +264,11 @@ Facts: `statusCategory`, `daysSinceLastActivity`, `daysOpen`, `daysToDecision`, 
 
 ## Repository insights (ADR027)
 
-The same module adds a second retriever, `repositoryFactRetriever`, for Components. It is separate from `decisionRecordsFactRetriever`, so MET-TI-1 (no source control calls) still holds for that one.
+The **catalog module** reads each repository through the source-control provider and writes one Resource entity per repository (`spec.type: repository-insights`) that carries the facts (ADR020: the entity is the contract). The Tech Insights module adds a second retriever, `repositoryFactRetriever`, that reads those entities, and the decision-records backend serves them. Neither of them calls source control, so MET-TI-1 still holds for both retrievers.
 
 ### Rules
 
-- **MET-REP-1** MUST read each Component that has `backstage.io/source-location` from the catalog, in pages of at most 200, and read the repository only through the source-control provider's API (SPEC-05), never through `UrlReader`. A repository the provider does not support is skipped, and its facts are omitted.
+- **MET-REP-1** MUST (in the catalog module) read each Component that has `backstage.io/source-location` from the catalog, in pages of at most 200, and read its repository only through the source-control provider's API (SPEC-05), never through `UrlReader`. A repository the provider does not support is skipped, and its facts are omitted. The module writes one Resource entity per repository, named after the Component, with `spec.type: repository-insights`, and `spec.owner`, and the facts in `spec.insights` (MET-REP-11).
 - **MET-REP-2** MUST be incremental and bounded (ADR011): a repository whose default-branch head and pull request list are unchanged since the last run is not read again, every call is paged with a fixed page size, a run reads at most `techInsights.repositoryInsights.maxRepositories` repositories (default 200), and the per-host rate limit and circuit of SPEC-05 apply.
 - **MET-REP-3** MUST provide the pull request facts `openPullRequests`, `oldestOpenPullRequestDays`, `medianHoursToFirstReview`, `medianReviewHours`, `medianHoursToMerge`, `mergedPerWeek` and `mergedWithoutReviewPercent`, over a window of `windowDays` (default 90).
 - **MET-REP-4** MUST provide the CI facts `defaultBranchCiPassing`, `ciPassRatePercent` (over 30 days), `meanCiMinutes`, `ciRerunPercent` and `testsPassing`, from workflow runs and check runs. A repository without workflows omits them.
@@ -277,18 +277,21 @@ The same module adds a second retriever, `repositoryFactRetriever`, for Componen
 - **MET-REP-7** MUST provide `hotspots`: up to `hotspotCount` (default 10) files with the highest churn times size over `windowDays`, each with its path, change count and size in bytes, ranked by their product. Size is a proxy for complexity, and the facts and the UI say so. Paths are repository content: they are sanitised before display (security.md).
 - **MET-REP-8** MUST read every threshold, window and count from `techInsights.repositoryInsights` with the defaults above (ADR018), validate it with a schema, and ship default checks in `defaults.yaml`: `repoCiPassingCheck`, `repoPrFlowHealthyCheck` (median hours to first review at most `reviewSlaHours`), `repoBusFactorCheck` (`busFactor` at least 2) and `repoNoStaleBranchesCheck`.
 - **MET-REP-9** MAY read coverage and the quality gate from SonarQube or Codecov (`coveragePercent`, `qualityGatePassing`) only when `techInsights.repositoryInsights.quality` has a URL and a token (ADR019). It is off by default, the token is never logged or returned, and without it the two facts are omitted and nothing fails.
-- **MET-REP-10** MUST return the repository facts through the decision-records backend as well, as `GET /metrics/repositories` (paginated, 1 to 100, default 25, sorted by name) and `GET /metrics/repositories/:name`, so the Repository insights tab (FE-VIS-9) does not depend on Tech Insights being installed. The response carries numbers and paths only.
+- **MET-REP-10** MUST return the repository facts through the decision-records backend, read from the `repository-insights` entities in the catalog (ADR020), as `GET /metrics/repositories` (paginated, 1 to 100, default 25, sorted by name) and `GET /metrics/repositories/:name`, so the Repository insights tab (FE-VIS-9) does not depend on Tech Insights being installed. The response carries numbers and paths only.
+
+- **MET-REP-11** MUST keep the facts of one repository on its `repository-insights` entity as `spec.insights`: `{ collectedAt, headSha, windowDays, pullRequests, ci, branches, ownership, hotspots, quality? }`. Each group holds only the numbers named in MET-REP-3 to MET-REP-7 and MET-REP-9, and a fact that could not be read is left out, never zero. The entity holds no login, no name and no file content.
 
 ### Tests
 
-- [ ] **T-REP-1** the pull request facts of a fixture repository, including a merged-without-review pull request (MET-REP-3)
-- [ ] **T-REP-2** the CI facts from workflow-run and check-run fixtures, and their omission without workflows (MET-REP-4)
-- [ ] **T-REP-3** stale and unmerged branches and the weekly change counts (MET-REP-5)
-- [ ] **T-REP-4** bus factor and top-author share from hashed authors, and no login in any fact (MET-REP-6)
-- [ ] **T-REP-5** hotspot ranking, the count limit and path sanitising (MET-REP-7)
+- [x] **T-REP-1** the pull request facts of a fixture repository, including a merged-without-review pull request (MET-REP-3)
+- [x] **T-REP-2** the CI facts from workflow-run and check-run fixtures, and their omission without workflows (MET-REP-4)
+- [x] **T-REP-3** stale and unmerged branches and the weekly change counts (MET-REP-5)
+- [x] **T-REP-4** bus factor and top-author share from hashed authors, and no login in any fact (MET-REP-6)
+- [x] **T-REP-5** hotspot ranking, the count limit and path sanitising (MET-REP-7)
 - [ ] **T-REP-6** an unchanged repository is not read again, the repository limit and paging hold, and a rate-limited host is skipped (MET-REP-1, MET-REP-2)
 - [ ] **T-REP-7** the configuration schema rejects a bad window and the defaults parse; `defaults.yaml` lists the four checks (MET-REP-8)
 - [ ] **T-REP-8** the optional quality reader is off without configuration, and a failing reader omits its facts without logging the token (MET-REP-9)
+- [ ] **T-REP-10** the catalog module writes one `repository-insights` Resource per repository, with the facts under `spec.insights` and no login, and removes it when the Component goes (MET-REP-11)
 - [ ] **T-REP-9** `GET /metrics/repositories` paginates, validates `limit`, and returns no login (MET-REP-10)
 
 ## Additional coverage tests

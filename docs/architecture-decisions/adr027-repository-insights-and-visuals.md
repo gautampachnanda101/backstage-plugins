@@ -31,8 +31,10 @@ trends. Our own frontend today shows stat tiles and a small bar table, which the
 
 Option 3.
 
-- **Facts** (module `@gpachnanda/plugin-tech-insights-backend-module-decision-records`, new retriever
-  `repositoryFactRetriever`): all read through the source-control provider, paged, cached and rate-limited
+- **Facts**, collected by the **catalog module** (it already owns the source-control provider) and written as one
+  `repository-insights` Resource entity per repository (ADR020: the entity is the contract). The Tech Insights
+  module's new retriever `repositoryFactRetriever` and the decision-records backend both read those entities, so the
+  Repository insights tab does not need Tech Insights. All reads go through the provider, paged, cached and rate-limited
   (ADR011). Scans are incremental: a repository whose default-branch head and pull request list are unchanged is not
   read again.
   - **Pull request flow:** open count, age, hours to first review, review hours, hours to merge, merged per week, merged
