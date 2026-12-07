@@ -101,6 +101,28 @@ test.describe('decision records journeys', () => {
     ).toBeVisible();
   });
 
+  test('T-TST-E2E-10 the Repository insights tab compares the demo repositories and shows one in detail, each as text', async ({
+    page,
+  }) => {
+    await open(page, '/decisions/repositories');
+    await expect(
+      page.getByRole('heading', { name: 'Compare repositories' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('table', { name: 'All repositories' }),
+    ).toBeVisible();
+    await expect(page.getByText(/not trends over time/)).toBeVisible();
+    for (const name of ['Pull request lead time', 'Bus factor', 'Hotspots']) {
+      await expect(
+        page.getByRole('heading', { name, exact: true }),
+      ).toBeVisible();
+    }
+    await page.getByLabel('Repository').selectOption('checkout-web');
+    await expect(
+      page.getByText(/The bus factor of checkout-web/),
+    ).toBeVisible();
+  });
+
   test('T-TST-E2E-9 the tabs are reachable and operable with the keyboard alone', async ({
     page,
   }) => {

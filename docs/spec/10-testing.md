@@ -71,6 +71,7 @@ req_prefix: TST
 - [ ] **T-TST-E2E-6** manual publish against the Confluence mock server (msw in the backend under `NODE_ENV=test`) shows "Published"
 - [x] **T-TST-E2E-7** the Engagement tab lists the fixture records and offers the same figures as a table (MET-ENG-8)
 - [x] **T-TST-E2E-8** the Quality tab shows compliance, review waits, links and impact, each as text (MET-CMP-4, MET-SLA-5, MET-LNK-5, MET-IMP-5)
+- [x] **T-TST-E2E-10** the Repository insights tab compares the demo repositories and shows one in detail, each as text (MET-REP-10, FE-VIS-9)
 - [x] **T-TST-E2E-9** the decisions tabs are reachable and operable with the keyboard alone (TST-A11Y-3)
 - [x] **T-TST-A11Y-2** axe finds no violation on any decisions page in light, dark and forced-colors mode at 320 and 1440 px, nothing makes a page wider than 320 px, and a selected Tech Radar entry is readable in dark mode (TST-A11Y-2, FE-VIS-11)
 - [x] **T-TST-CI-8** the CI workflow has the end-to-end job with fixtures, the browser install and the failure report (TST-CI-8)

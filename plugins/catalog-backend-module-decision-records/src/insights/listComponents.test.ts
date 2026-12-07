@@ -90,6 +90,34 @@ describe('listComponents', () => {
     expect(out.map(c => c.name)).toEqual(['x']);
   });
 
+  it('T-REP-6 falls back to the GitHub project slug when the source location is not a supported repository', async () => {
+    const withSlug = (name: string, location: string, slug?: string) => ({
+      kind: 'Component',
+      metadata: {
+        name,
+        annotations: {
+          'backstage.io/source-location': location,
+          ...(slug ? { 'github.com/project-slug': slug } : {}),
+        },
+      },
+    });
+    const queryEntities = jest.fn().mockResolvedValue({
+      items: [
+        withSlug('a', 'url:local://acme/a/', 'acme/a'),
+        withSlug('b', 'url:local://acme/b/'),
+      ],
+      pageInfo: {},
+    });
+    const out = await listComponents({
+      catalogApi: { queryEntities },
+      credentials: async () => ({} as never),
+      integrations,
+    });
+    expect(out.map(c => [c.name, c.repo.owner, c.repo.name])).toEqual([
+      ['a', 'acme', 'a'],
+    ]);
+  });
+
   it('T-REP-8 carries the SonarQube project key a Component names', async () => {
     const queryEntities = jest.fn().mockResolvedValue({
       items: [

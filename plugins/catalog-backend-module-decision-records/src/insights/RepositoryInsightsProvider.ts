@@ -44,7 +44,7 @@ export interface RepositoryInsightsProviderOptions {
   taskRunner: {
     run(task: { id: string; fn: () => Promise<void> }): Promise<void>;
   };
-  logger: { warn(message: string): void };
+  logger: { warn(message: string): void; info(message: string): void };
   settings: InsightsSettings;
   /** every Component that has a source location, read from the catalog in pages of at most 200 (MET-REP-1) */
   listComponents(): Promise<ComponentRef[]>;
@@ -114,10 +114,13 @@ export class RepositoryInsightsProvider implements EntityProvider {
     const live = new Set(components.map(c => repoKey(c.repo)));
     for (const key of [...this.cache.keys()])
       if (!live.has(key)) this.cache.delete(key);
-    await this.connection.applyMutation({
-      type: 'full',
-      entities: entities.filter((e): e is DeferredEntity => e !== undefined),
-    });
+    const written = entities.filter(
+      (e): e is DeferredEntity => e !== undefined,
+    );
+    await this.connection.applyMutation({ type: 'full', entities: written });
+    logger.info(
+      `Repository insights: wrote ${written.length} of ${components.length} repositories`,
+    );
   }
 
   /** Adds coverage and the gate when the optional reader is configured; a reader that fails leaves them out (MET-REP-9). */

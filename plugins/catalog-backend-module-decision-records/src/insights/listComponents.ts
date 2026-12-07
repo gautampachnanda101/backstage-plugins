@@ -52,9 +52,13 @@ export async function listComponents(deps: {
         /^url:/,
         '',
       );
-      const repo = location
-        ? parseRepoUrl(location, deps.integrations)
-        : undefined;
+      // a source location the integrations do not know (the demo's local://) falls back to the GitHub project slug
+      const slug = e.metadata.annotations?.['github.com/project-slug'];
+      const repo =
+        (location ? parseRepoUrl(location, deps.integrations) : undefined) ??
+        (slug
+          ? parseRepoUrl(`https://github.com/${slug}`, deps.integrations)
+          : undefined);
       if (!repo || seen.has(repoKey(repo))) continue;
       seen.add(repoKey(repo));
       const owner = e.spec?.owner;

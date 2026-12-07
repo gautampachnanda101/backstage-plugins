@@ -70,7 +70,7 @@ function setup(opts: {
   clock?: { now: Date };
 }) {
   const clock = opts.clock ?? { now: new Date('2026-12-01T00:00:00Z') };
-  const logger = { warn: jest.fn() };
+  const logger = { warn: jest.fn(), info: jest.fn() };
   const provider = opts.provider ?? fake();
   const components = { current: opts.components ?? [comp('svc')] };
   const entityProvider = new RepositoryInsightsProvider({
@@ -223,6 +223,16 @@ describe('RepositoryInsightsProvider', () => {
     expect(s.emitted().map(e => e.entity.metadata.name)).toEqual(['a', 'b']);
     expect(s.logger.warn).toHaveBeenCalledWith(
       expect.stringContaining('github.com/acme/a'),
+    );
+  });
+
+  it('T-REP-6 says how many repositories it wrote out of how many Components it found', async () => {
+    const provider = fake();
+    provider.getRepositorySnapshot.mockRejectedValueOnce(new Error('boom'));
+    const s = setup({ provider, components: [comp('a'), comp('b')] });
+    await s.entityProvider.connect(s.connection);
+    expect(s.logger.info).toHaveBeenCalledWith(
+      'Repository insights: wrote 1 of 2 repositories',
     );
   });
 

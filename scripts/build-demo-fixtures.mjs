@@ -438,6 +438,83 @@ const repos = {
   'checkout-web': { files: checkout, activity: [] },
 };
 
+// Repository facts (ADR027) for the demo's Repository insights tab, read by the local provider (SCM-LOC-7).
+// Each repository gets its own shape, so the charts differ: a busy one, a single-author one, a quiet one.
+const insightsFor = (name, shape) => {
+  const at = (days, hour = 9) =>
+    new Date(Date.UTC(2026, 11, 3, hour) - days * 86_400_000).toISOString();
+  const pulls = shape.pulls.map(([opened, review, approved, merged], i) => ({
+    number: i + 1,
+    state: merged === undefined ? 'open' : 'merged',
+    openedAt: at(opened),
+    ...(review === undefined ? {} : { firstReviewAt: at(opened - review) }),
+    ...(approved === undefined ? {} : { approvedAt: at(opened - approved) }),
+    ...(merged === undefined ? {} : { mergedAt: at(opened - merged) }),
+  }));
+  const commits = shape.authors.flatMap(([author, count]) =>
+    Array.from({ length: count }, (_, i) => ({
+      author,
+      at: at(1 + ((i * 7) % 26)),
+      files: [shape.files[i % shape.files.length]],
+    })),
+  );
+  return JSON.stringify({
+    headSha: hash(name).padEnd(40, '0').slice(0, 40),
+    defaultBranch: 'main',
+    pulls,
+    workflowRuns: Array.from({ length: shape.runs }, (_, i) => ({
+      branch: 'main',
+      conclusion: i < shape.failing ? 'failure' : 'success',
+      attempt: 1,
+      startedAt: at(1 + i),
+      completedAt: at(1 + i, 10),
+    })),
+    checkRuns: [
+      { name: 'build', conclusion: shape.failing ? 'failure' : 'success' },
+    ],
+    branches: shape.branches.map(([n, age, ahead]) => ({
+      name: n,
+      lastCommitAt: at(age),
+      aheadBy: ahead,
+    })),
+    commits,
+    releases: [{ publishedAt: at(9) }],
+    fileSizes: Object.fromEntries(
+      shape.files.map((p, i) => [p, 1200 + i * 900]),
+    ),
+  });
+};
+const insights = {
+  'payments-api': {
+    pulls: [
+      [25, 4, 6, 9],
+      [11, 2, 3, 5],
+      [3, 1, undefined, undefined],
+    ],
+    authors: [
+      ['alice', 22],
+      ['bob', 2],
+    ],
+    files: [
+      'src/ledger.ts',
+      'src/refunds.ts',
+      'docs/adr/0001-use-grpc-for-internal-calls.md',
+      'src/index.ts',
+    ],
+    runs: 16,
+    failing: 4,
+    branches: [['feature/refunds', 12, 6]],
+  },
+  'checkout-web': {
+    pulls: [[18, 6, 9, 20]],
+    authors: [['dave', 5]],
+    files: ['src/Cart.tsx', 'src/Checkout.tsx'],
+    runs: 5,
+    failing: 0,
+    branches: [],
+  },
+};
+
 const git = (cwd, env, ...args) =>
   execFileSync('git', args, {
     cwd,
@@ -468,5 +545,11 @@ for (const [name, { files, activity: prs }] of Object.entries(repos)) {
     git(dir, env, 'commit', '--quiet', '-m', `Add ${path}`);
   });
   writeFileSync(join(dir, '.activity.json'), activity(name, prs));
+  if (insights[name]) {
+    writeFileSync(
+      join(dir, '.insights.json'),
+      insightsFor(name, insights[name]),
+    );
+  }
   console.log(`✓ acme/${name}: ${entries.length} files`);
 }
