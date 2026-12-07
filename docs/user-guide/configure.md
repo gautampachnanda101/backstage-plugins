@@ -264,19 +264,23 @@ reads with. Give the App exactly one of `privateKey`, `privateKeyFile` or `signe
 
 ### Repository facts (`techInsights.repositoryInsights`)
 
-The catalog module reads each repository that a Component points to and keeps its facts (pull request flow, builds, branches, who commits, the files that change most) on a `repository-insights` resource. Nothing here names a person. It uses the same GitHub access as the rest of the plugin, and reads an unchanged repository again only after `refreshHours`.
+The catalog module reads each repository that a Component points to and keeps its facts (pull request flow, builds, branches, who commits, the files that change most) on a `repository-insights` resource. Nothing here names a person. It uses the same GitHub access as the rest of the plugin, and reads an unchanged repository again only after `refreshHours`. Coverage and the quality gate come from SonarQube or Codecov only when you configure `quality`; a Component can name its SonarQube project with the `sonarqube.org/project-key` annotation, and otherwise it is `owner_name`. Codecov has no gate, so only coverage is read.
 
-| Setting                                           | What it does                                                          | Default |
-| ------------------------------------------------- | --------------------------------------------------------------------- | ------- |
-| `techInsights`                                    | Groups settings shared with Tech Insights                             |         |
-| `techInsights.repositoryInsights`                 | Groups the repository fact settings                                   |         |
-| `techInsights.repositoryInsights.enabled`         | `false` stops reading repositories and writing facts                  | `true`  |
-| `techInsights.repositoryInsights.windowDays`      | Days of history the facts cover, 7 to 365                             | `90`    |
-| `techInsights.repositoryInsights.staleBranchDays` | Days without a commit before a branch counts as stale, 1 to 365       | `30`    |
-| `techInsights.repositoryInsights.hotspotCount`    | How many files to keep in the list of files that change most, 1 to 50 | `10`    |
-| `techInsights.repositoryInsights.maxRepositories` | The most repositories one run reads, 1 to 1000                        | `200`   |
-| `techInsights.repositoryInsights.refreshHours`    | An unchanged repository is read again after this many hours, 1 to 168 | `24`    |
-| `techInsights.repositoryInsights.concurrency`     | Repositories read at the same time, 1 to 16                           | `4`     |
+| Setting                                           | What it does                                                                                         | Default  |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------- |
+| `techInsights`                                    | Groups settings shared with Tech Insights                                                            |          |
+| `techInsights.repositoryInsights`                 | Groups the repository fact settings                                                                  |          |
+| `techInsights.repositoryInsights.enabled`         | `false` stops reading repositories and writing facts                                                 | `true`   |
+| `techInsights.repositoryInsights.windowDays`      | Days of history the facts cover, 7 to 365                                                            | `90`     |
+| `techInsights.repositoryInsights.staleBranchDays` | Days without a commit before a branch counts as stale, 1 to 365                                      | `30`     |
+| `techInsights.repositoryInsights.hotspotCount`    | How many files to keep in the list of files that change most, 1 to 50                                | `10`     |
+| `techInsights.repositoryInsights.maxRepositories` | The most repositories one run reads, 1 to 1000                                                       | `200`    |
+| `techInsights.repositoryInsights.refreshHours`    | An unchanged repository is read again after this many hours, 1 to 168                                | `24`     |
+| `techInsights.repositoryInsights.concurrency`     | Repositories read at the same time, 1 to 16                                                          | `4`      |
+| `techInsights.repositoryInsights.quality`         | Groups the optional reader of coverage and the quality gate. Off unless you set all three keys below | off      |
+| `techInsights.repositoryInsights.quality.kind`    | `sonarqube` or `codecov`                                                                             | required |
+| `techInsights.repositoryInsights.quality.url`     | The base URL of that service                                                                         | required |
+| `techInsights.repositoryInsights.quality.token`   | An access token that may only read. A secret. It is never logged or returned                         | required |
 
 ### Trying things out on your computer (`decisionRecords.dev`)
 

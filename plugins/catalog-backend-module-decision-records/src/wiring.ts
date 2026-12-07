@@ -1,6 +1,7 @@
 import { resolve } from 'path';
 import { RepositoryInsightsProvider } from './insights';
 import { listComponents } from './insights/listComponents';
+import { createQualityReader } from './insights/qualityReader';
 import type {
   AuthService,
   DiscoveryService,
@@ -323,6 +324,9 @@ export function createDecisionRecordsCatalog(
             integrations,
           }),
         providerFor: host => providers.find(p => p.supports(host)),
+        quality: mc.insights.quality
+          ? createQualityReader(mc.insights.quality, deps.fetch)
+          : undefined,
       })
     : undefined;
 

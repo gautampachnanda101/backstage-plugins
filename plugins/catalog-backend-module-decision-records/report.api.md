@@ -128,6 +128,7 @@ export interface ComponentRef {
   // (undocumented)
   namespace: string;
   owner?: string;
+  projectKey?: string;
   // (undocumented)
   repo: RepoRef;
 }
@@ -602,6 +603,11 @@ export interface ModuleConfig {
     maxRepositories: number;
     refreshHours: number;
     concurrency: number;
+    quality?: {
+      kind: 'sonarqube' | 'codecov';
+      url: string;
+      token: string;
+    };
   };
   // (undocumented)
   lifecycles: z.infer<typeof lifecycleSchema>[];
@@ -680,6 +686,20 @@ export interface ParseCache<T = ParsedRecord> {
 export function privateKeySigner(pem: string): JwtSigner;
 
 // @public
+export interface Quality {
+  // (undocumented)
+  coveragePercent?: number;
+  // (undocumented)
+  qualityGatePassing?: boolean;
+}
+
+// @public
+export type QualityReader = (c: {
+  repo: RepoRef;
+  projectKey?: string;
+}) => Promise<Quality>;
+
+// @public
 export function readAuthoringApp(
   config: Config,
   readFile?: (path: string, encoding: 'utf8') => string,
@@ -729,6 +749,7 @@ export interface RepositoryInsightsProviderOptions {
   now?: () => Date;
   // (undocumented)
   providerFor(host: string): ScmProvider | undefined;
+  quality?: QualityReader;
   // (undocumented)
   settings: InsightsSettings;
   // (undocumented)

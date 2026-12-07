@@ -13,7 +13,13 @@ const snapshot = {
   fileSizes: {},
 };
 
-const wire = (insights: { enabled?: boolean } = {}) => {
+const wire = (
+  insights: {
+    enabled?: boolean;
+    quality?: { kind: string; url: string; token: string };
+  } = {},
+  fetchFn: unknown = jest.fn(),
+) => {
   const queryEntities = jest.fn(async () => ({
     items: [
       {
@@ -51,7 +57,7 @@ const wire = (insights: { enabled?: boolean } = {}) => {
     catalogApi: { queryEntities, getEntityByRef: jest.fn() } as any,
     auth: { getOwnServiceCredentials: jest.fn(async () => ({})) } as any,
     discovery: {} as any,
-    fetch: jest.fn() as any,
+    fetch: fetchFn as any,
     extraProviders: [provider as any],
     env: undefined,
     cwd: '/tmp',
@@ -77,6 +83,34 @@ describe('createDecisionRecordsCatalog and the repository insights provider', ()
       metadata: { name: 'svc' },
       spec: { type: 'repository-insights', owner: 'group:default/team' },
     });
+  });
+
+  it('T-REP-8 reads coverage through the configured quality reader, with the configured fetch', async () => {
+    const fetchFn = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ totals: { coverage: 90 } }),
+    }));
+    const { wiring } = wire(
+      {
+        quality: {
+          kind: 'codecov',
+          url: 'https://c.example.com',
+          token: 'tkn',
+        },
+      },
+      fetchFn,
+    );
+    const applyMutation = jest.fn(async () => undefined);
+    await wiring.insightsProvider!.connect({
+      applyMutation,
+      refresh: jest.fn(),
+    } as any);
+    const [{ entities }] = applyMutation.mock.calls[0] as any;
+    expect(entities[0].entity.spec.insights.quality).toEqual({
+      coveragePercent: 90,
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it('T-REP-7 has no insights provider when it is switched off', () => {

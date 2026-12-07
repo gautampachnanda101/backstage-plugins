@@ -145,6 +145,18 @@ export interface Config {
       refreshHours?: number;
       /** Repositories read at the same time, 1 to 16. @default 4 */
       concurrency?: number;
+      /** Optional: read coverage and the quality gate from SonarQube or Codecov. Off unless configured. */
+      quality?: {
+        /** Which service to read. */
+        kind: 'sonarqube' | 'codecov';
+        /** Its base URL. */
+        url: string;
+        /**
+         * An access token that may only read. Never logged or returned.
+         * @visibility secret
+         */
+        token: string;
+      };
     };
   };
 }

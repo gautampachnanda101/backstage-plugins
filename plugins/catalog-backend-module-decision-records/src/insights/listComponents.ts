@@ -58,10 +58,12 @@ export async function listComponents(deps: {
       if (!repo || seen.has(repoKey(repo))) continue;
       seen.add(repoKey(repo));
       const owner = e.spec?.owner;
+      const projectKey = e.metadata.annotations?.['sonarqube.org/project-key'];
       out.push({
         name: e.metadata.name,
         namespace: e.metadata.namespace ?? 'default',
         ...(typeof owner === 'string' ? { owner } : {}),
+        ...(projectKey ? { projectKey } : {}),
         repo,
       });
     }

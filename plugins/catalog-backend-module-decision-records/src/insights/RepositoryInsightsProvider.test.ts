@@ -66,6 +66,7 @@ function setup(opts: {
   components?: ComponentRef[];
   provider?: ScmProvider;
   settings?: Partial<InsightsSettings>;
+  quality?: (c: ComponentRef) => Promise<object>;
   clock?: { now: Date };
 }) {
   const clock = opts.clock ?? { now: new Date('2026-12-01T00:00:00Z') };
@@ -82,6 +83,7 @@ function setup(opts: {
     },
     providerFor: host => (provider.supports(host) ? provider : undefined),
     now: () => clock.now,
+    quality: opts.quality as never,
   });
   const mutations: EntityProviderMutation[] = [];
   const connection = {
@@ -231,6 +233,40 @@ describe('RepositoryInsightsProvider', () => {
     await s.entityProvider.connect(s.connection);
     expect(s.emitted()).toEqual([]);
     expect(s.logger.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('T-REP-8 adds coverage and the gate when the quality reader is configured, and nothing when it finds none', async () => {
+    const withQ = setup({
+      quality: async () => ({ coveragePercent: 80, qualityGatePassing: true }),
+    });
+    await withQ.entityProvider.connect(withQ.connection);
+    expect(withQ.emitted()[0].entity.spec.insights.quality).toEqual({
+      coveragePercent: 80,
+      qualityGatePassing: true,
+    });
+    const none = setup({ quality: async () => ({}) });
+    await none.entityProvider.connect(none.connection);
+    expect(none.emitted()[0].entity.spec.insights).not.toHaveProperty(
+      'quality',
+    );
+    const off = setup({});
+    await off.entityProvider.connect(off.connection);
+    expect(off.emitted()[0].entity.spec.insights).not.toHaveProperty('quality');
+  });
+
+  it('T-REP-8 keeps the other facts and warns when the quality reader fails', async () => {
+    const s = setup({
+      quality: async () => {
+        throw new Error('sonarqube answered 401');
+      },
+    });
+    await s.entityProvider.connect(s.connection);
+    const insights = s.emitted()[0].entity.spec.insights;
+    expect(insights.pullRequests.openPullRequests).toBe(1);
+    expect(insights).not.toHaveProperty('quality');
+    expect(s.logger.warn).toHaveBeenCalledWith(
+      'Quality of github.com/acme/svc could not be read: sonarqube answered 401',
+    );
   });
 
   it('T-REP-10 removes the entity of a Component that is gone', async () => {

@@ -279,6 +279,34 @@ describe('readModuleConfig', () => {
     });
   });
 
+  it('T-REP-8 has no quality reader unless a kind, a URL and a token are given, and rejects a bad one', () => {
+    const withQuality = (quality: unknown) =>
+      new ConfigReader({
+        decisionRecords: minimal,
+        techInsights: { repositoryInsights: { quality } },
+      } as any);
+    expect(readModuleConfig(reader(minimal)).insights.quality).toBeUndefined();
+    expect(
+      readModuleConfig(
+        withQuality({
+          kind: 'codecov',
+          url: 'https://c.example.com',
+          token: 't',
+        }),
+      ).insights.quality,
+    ).toEqual({ kind: 'codecov', url: 'https://c.example.com', token: 't' });
+    expect(() =>
+      readModuleConfig(
+        withQuality({ kind: 'sonarqube', url: 'nope', token: 't' }),
+      ),
+    ).toThrow(/quality\.url/);
+    expect(() =>
+      readModuleConfig(
+        withQuality({ kind: 'sonarqube', url: 'https://s.example.com' }),
+      ),
+    ).toThrow(/quality\.token/);
+  });
+
   it('T-REP-7 takes overrides, and rejects a bad window or count with the offending path', () => {
     const withInsights = (repositoryInsights: unknown) =>
       new ConfigReader({

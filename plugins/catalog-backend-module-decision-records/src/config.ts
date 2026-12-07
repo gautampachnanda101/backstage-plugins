@@ -180,6 +180,7 @@ export interface ModuleConfig {
     maxRepositories: number;
     refreshHours: number;
     concurrency: number;
+    quality?: { kind: 'sonarqube' | 'codecov'; url: string; token: string };
   };
   orgRules: Array<{
     unit: string;
@@ -205,6 +206,14 @@ const insightsSchema = z
     maxRepositories: z.number().int().min(1).max(1000).default(200),
     refreshHours: z.number().int().min(1).max(168).default(24),
     concurrency: z.number().int().min(1).max(16).default(4),
+    // off unless both a URL and a token are given (MET-REP-9, ADR019)
+    quality: z
+      .object({
+        kind: z.enum(['sonarqube', 'codecov']),
+        url: z.string().url(),
+        token: z.string().min(1),
+      })
+      .optional(),
   })
   .default({});
 

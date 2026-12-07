@@ -15,6 +15,7 @@ import {
   repoKey,
 } from '@gpachnanda/plugin-decision-records-node';
 import { computeInsights } from './computeInsights';
+import type { QualityReader } from './qualityReader';
 
 /** A Component with a source location, as the catalog module reads it (MET-REP-1). @public */
 export interface ComponentRef {
@@ -23,6 +24,8 @@ export interface ComponentRef {
   /** the entity ref of `spec.owner`; undefined when the Component names none */
   owner?: string;
   repo: RepoRef;
+  /** the SonarQube project key from the Component's annotation, when it has one */
+  projectKey?: string;
 }
 
 /** The knobs of `techInsights.repositoryInsights` (MET-REP-8). @public */
@@ -46,6 +49,8 @@ export interface RepositoryInsightsProviderOptions {
   /** every Component that has a source location, read from the catalog in pages of at most 200 (MET-REP-1) */
   listComponents(): Promise<ComponentRef[]>;
   providerFor(host: string): ScmProvider | undefined;
+  /** the optional reader of coverage and the quality gate; absent unless configured (MET-REP-9) */
+  quality?: QualityReader;
   now?: () => Date;
 }
 
@@ -115,6 +120,25 @@ export class RepositoryInsightsProvider implements EntityProvider {
     });
   }
 
+  /** Adds coverage and the gate when the optional reader is configured; a reader that fails leaves them out (MET-REP-9). */
+  private async withQuality(
+    c: ComponentRef,
+    insights: RepositoryInsights,
+  ): Promise<RepositoryInsights> {
+    if (!this.o.quality) return insights;
+    try {
+      const quality = await this.o.quality(c);
+      return Object.keys(quality).length ? { ...insights, quality } : insights;
+    } catch (e) {
+      this.o.logger.warn(
+        `Quality of ${repoKey(c.repo)} could not be read: ${
+          (e as Error).message
+        }`,
+      );
+      return insights;
+    }
+  }
+
   private async insightsOf(
     c: ComponentRef,
     now: Date,
@@ -135,9 +159,12 @@ export class RepositoryInsightsProvider implements EntityProvider {
       }
       const { windowDays, staleBranchDays, hotspotCount } = this.o.settings;
       const snap = await scm.getRepositorySnapshot(c.repo, { windowDays });
-      const insights = computeInsights(
-        { ...snap, now, hasCatalogOwner: c.owner !== undefined },
-        { windowDays, staleBranchDays, hotspotCount },
+      const insights = await this.withQuality(
+        c,
+        computeInsights(
+          { ...snap, now, hasCatalogOwner: c.owner !== undefined },
+          { windowDays, staleBranchDays, hotspotCount },
+        ),
       );
       this.cache.set(key, { fingerprint, at: now.getTime(), insights });
       return insights;

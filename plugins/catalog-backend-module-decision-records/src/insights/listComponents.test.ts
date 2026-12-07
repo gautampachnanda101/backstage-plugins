@@ -90,6 +90,30 @@ describe('listComponents', () => {
     expect(out.map(c => c.name)).toEqual(['x']);
   });
 
+  it('T-REP-8 carries the SonarQube project key a Component names', async () => {
+    const queryEntities = jest.fn().mockResolvedValue({
+      items: [
+        {
+          kind: 'Component',
+          metadata: {
+            name: 'k',
+            annotations: {
+              'backstage.io/source-location': 'url:https://github.com/acme/k',
+              'sonarqube.org/project-key': 'acme:k',
+            },
+          },
+        },
+      ],
+      pageInfo: {},
+    });
+    const out = await listComponents({
+      catalogApi: { queryEntities },
+      credentials: async () => ({} as never),
+      integrations,
+    });
+    expect(out[0].projectKey).toBe('acme:k');
+  });
+
   it('T-REP-6 puts a Component without a namespace in the default one', async () => {
     const queryEntities = jest.fn().mockResolvedValue({
       items: [
