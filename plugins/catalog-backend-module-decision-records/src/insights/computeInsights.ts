@@ -1,33 +1,11 @@
 import type { RepositoryInsights } from '@gpachnanda/plugin-decision-records-common';
+import type { RepositorySnapshot } from '@gpachnanda/plugin-decision-records-node';
 
-/** What the provider read from one repository, with authors already hashed (ADR009). */
-export interface RepoSnapshot {
+/** What the provider read, plus the clock and whether the catalog names an owner. */
+export type RepoSnapshot = RepositorySnapshot & {
   now: Date;
-  headSha: string;
-  defaultBranch: string;
   hasCatalogOwner: boolean;
-  pulls: Array<{
-    number: number;
-    state: 'open' | 'merged' | 'closed';
-    openedAt: string;
-    firstReviewAt?: string;
-    approvedAt?: string;
-    mergedAt?: string;
-  }>;
-  workflowRuns: Array<{
-    branch: string;
-    conclusion: string;
-    attempt: number;
-    startedAt: string;
-    completedAt?: string;
-  }>;
-  checkRuns: Array<{ name: string; conclusion: string }>;
-  branches: Array<{ name: string; lastCommitAt: string; aheadBy: number }>;
-  commits: Array<{ author: string; at: string; files?: string[] }>;
-  releases: Array<{ publishedAt: string }>;
-  /** size in bytes by path, for the files the hotspots can name */
-  fileSizes: Record<string, number>;
-}
+};
 
 /** The thresholds, from `techInsights.repositoryInsights` (MET-REP-8). */
 export interface InsightOptions {

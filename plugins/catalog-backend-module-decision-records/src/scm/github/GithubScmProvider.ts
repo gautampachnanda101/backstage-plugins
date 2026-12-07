@@ -17,6 +17,7 @@ import {
   RepoActivity,
   RepoEvent,
   RepoRef,
+  RepositorySnapshot,
   ScmProvider,
   WebhookVerification,
   assertValidPullRequest,
@@ -27,6 +28,7 @@ import { Octokit } from '@octokit/rest';
 import { z } from 'zod';
 import { GithubAppAuthor } from './appAuth';
 import { HostGate } from '../hostGate';
+import { readSnapshot } from './insightsReader';
 
 /** Largest numbers of vendor objects read per repository, so that no query is unbounded (ADR011). */
 const MAX_COMMITS_PER_PATH = 100;
@@ -335,6 +337,42 @@ export class GithubScmProvider implements ScmProvider {
   ): Promise<{ topics: string[]; archived: boolean }> {
     const r = await this.repoJson(repo);
     return { topics: r.topics ?? [], archived: Boolean(r.archived) };
+  }
+
+  async getInsightsFingerprint(repo: RepoRef): Promise<string> {
+    const sha = await this.getHeadSha(repo);
+    const c = await this.clientFor(repo);
+    return this.guard(c.secrets, async () => {
+      const { data } = await c.octokit.rest.pulls.list({
+        owner: repo.owner,
+        repo: repo.name,
+        state: 'all',
+        sort: 'updated',
+        direction: 'desc',
+        per_page: 1,
+      });
+      return `${sha}:${data[0]?.updated_at ?? 'none'}`;
+    });
+  }
+
+  async getRepositorySnapshot(
+    repo: RepoRef,
+    opts: { windowDays: number },
+  ): Promise<RepositorySnapshot> {
+    const defaultBranch = await this.defaultBranchOf(repo);
+    const headSha = await this.getHeadSha(repo);
+    const c = await this.clientFor(repo);
+    return this.guard(c.secrets, () =>
+      readSnapshot({
+        octokit: c.octokit,
+        coords: { owner: repo.owner, repo: repo.name },
+        defaultBranch,
+        headSha,
+        windowDays: opts.windowDays,
+        now: new Date(),
+        hash: login => identityHash(this.opts.salt, 'github', login),
+      }),
+    );
   }
 
   async getActivity(

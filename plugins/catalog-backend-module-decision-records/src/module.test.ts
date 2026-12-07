@@ -42,6 +42,7 @@ describe('catalogModuleDecisionRecords', () => {
     ).toEqual([
       'DecisionRecordEntityProvider',
       'DecisionRecordsOrgEntityProvider',
+      'RepositoryInsightsProvider',
     ]);
     expect(addProcessor).toHaveBeenCalledTimes(1);
     expect(addProcessor.mock.calls[0][0].getProcessorName()).toBe(
@@ -96,6 +97,20 @@ describe('catalogModuleDecisionRecords', () => {
     await backend.stop();
   });
 
+  it('T-REP-7 registers no insights provider when techInsights.repositoryInsights.enabled is false', async () => {
+    const { addEntityProvider, backend } = await boot({
+      ...data(),
+      techInsights: { repositoryInsights: { enabled: false } },
+    });
+    expect(
+      addEntityProvider.mock.calls.map(c => c[0].getProviderName()).sort(),
+    ).toEqual([
+      'DecisionRecordEntityProvider',
+      'DecisionRecordsOrgEntityProvider',
+    ]);
+    await backend.stop();
+  });
+
   it('T-CAT-MOD-1 enables the local provider outside production and exposes the SCM extension point', async () => {
     const { addEntityProvider, backend } = await boot(
       data({
@@ -111,7 +126,7 @@ describe('catalogModuleDecisionRecords', () => {
         },
       }),
     );
-    expect(addEntityProvider).toHaveBeenCalledTimes(2);
+    expect(addEntityProvider).toHaveBeenCalledTimes(3);
     expect(decisionScmExtensionPoint.id).toBe('decision-records.scm');
     await backend.stop();
   });

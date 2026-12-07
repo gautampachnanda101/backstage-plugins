@@ -36,11 +36,11 @@ decisionRecords:
 
 ### Privacy (`decisionRecords.privacy`)
 
-| Setting                                | What it does                                                                                                                                                                                                                                         | Default |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `decisionRecords.privacy`              | Groups privacy settings                                                                                                                                                                                                                              |         |
-| `decisionRecords.privacy.identitySalt` | A secret string. Names from git are scrambled with it before they are stored. At least 8 characters. **Required.**                                                                                                                                   | none    |
-| `decisionRecords.privacy.showLogins`   | Show the GitHub username of authors, reviewers and commenters in the engagement views. `false` hides them: only people a catalog User maps to are named, the rest are a short code. Comment text and emails are never stored.                        | `true`  |
+| Setting                                | What it does                                                                                                                                                                                                                  | Default |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `decisionRecords.privacy`              | Groups privacy settings                                                                                                                                                                                                       |         |
+| `decisionRecords.privacy.identitySalt` | A secret string. Names from git are scrambled with it before they are stored. At least 8 characters. **Required.**                                                                                                            | none    |
+| `decisionRecords.privacy.showLogins`   | Show the GitHub username of authors, reviewers and commenters in the engagement views. `false` hides them: only people a catalog User maps to are named, the rest are a short code. Comment text and emails are never stored. | `true`  |
 
 Keep the salt the same over time. If you change it, the stored scrambled names no longer match, and activity
 counts per person start again.
@@ -261,6 +261,22 @@ reads with. Give the App exactly one of `privateKey`, `privateKeyFile` or `signe
 | `decisionRecords.authoring.github.app.signer.keyName` | The name of the Transit key that holds the App's private key                    | required  |
 | `decisionRecords.authoring.github.app.signer.mount`   | Where the Transit engine is mounted                                             | `transit` |
 | `decisionRecords.authoring.github.app.signer.token`   | A Vault token that may only sign with that key. A secret                        | required  |
+
+### Repository facts (`techInsights.repositoryInsights`)
+
+The catalog module reads each repository that a Component points to and keeps its facts (pull request flow, builds, branches, who commits, the files that change most) on a `repository-insights` resource. Nothing here names a person. It uses the same GitHub access as the rest of the plugin, and reads an unchanged repository again only after `refreshHours`.
+
+| Setting                                           | What it does                                                          | Default |
+| ------------------------------------------------- | --------------------------------------------------------------------- | ------- |
+| `techInsights`                                    | Groups settings shared with Tech Insights                             |         |
+| `techInsights.repositoryInsights`                 | Groups the repository fact settings                                   |         |
+| `techInsights.repositoryInsights.enabled`         | `false` stops reading repositories and writing facts                  | `true`  |
+| `techInsights.repositoryInsights.windowDays`      | Days of history the facts cover, 7 to 365                             | `90`    |
+| `techInsights.repositoryInsights.staleBranchDays` | Days without a commit before a branch counts as stale, 1 to 365       | `30`    |
+| `techInsights.repositoryInsights.hotspotCount`    | How many files to keep in the list of files that change most, 1 to 50 | `10`    |
+| `techInsights.repositoryInsights.maxRepositories` | The most repositories one run reads, 1 to 1000                        | `200`   |
+| `techInsights.repositoryInsights.refreshHours`    | An unchanged repository is read again after this many hours, 1 to 168 | `24`    |
+| `techInsights.repositoryInsights.concurrency`     | Repositories read at the same time, 1 to 16                           | `4`     |
 
 ### Trying things out on your computer (`decisionRecords.dev`)
 

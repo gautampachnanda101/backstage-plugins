@@ -74,6 +74,9 @@ export const catalogModuleDecisionRecords = createBackendModule({
         });
         catalog.addEntityProvider(wiring.entityProvider);
         catalog.addEntityProvider(wiring.orgProvider);
+        if (wiring.insightsProvider) {
+          catalog.addEntityProvider(wiring.insightsProvider);
+        }
         catalog.addProcessor(wiring.processor);
         // Backstage remembers when the scan last ran: without this a restart waits for the next scheduled run (CAT-SCHED-1a)
         void scanSoonAfterStart({

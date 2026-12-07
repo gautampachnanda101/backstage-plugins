@@ -1,4 +1,6 @@
 import { resolve } from 'path';
+import { RepositoryInsightsProvider } from './insights';
+import { listComponents } from './insights/listComponents';
 import type {
   AuthService,
   DiscoveryService,
@@ -75,6 +77,8 @@ export interface WiringDeps {
 export interface DecisionRecordsCatalog {
   entityProvider: DecisionRecordEntityProvider;
   orgProvider: OrgEntityProvider;
+  /** writes the repository facts (MET-REP-1); absent when `techInsights.repositoryInsights.enabled` is false */
+  insightsProvider?: RepositoryInsightsProvider;
   processor: DecisionRecordProcessor;
   schedule: SchedulerServiceTaskScheduleDefinition;
   refreshOrgs(): Promise<void>;
@@ -307,9 +311,25 @@ export function createDecisionRecordsCatalog(
       ),
   });
 
+  const insightsProvider = mc.insights.enabled
+    ? new RepositoryInsightsProvider({
+        taskRunner: deps.createTaskRunner(mc.schedule),
+        logger,
+        settings: mc.insights,
+        listComponents: () =>
+          listComponents({
+            catalogApi,
+            credentials: () => auth.getOwnServiceCredentials(),
+            integrations,
+          }),
+        providerFor: host => providers.find(p => p.supports(host)),
+      })
+    : undefined;
+
   return {
     entityProvider,
     orgProvider,
+    insightsProvider,
     processor: new DecisionRecordProcessor({
       lifecycles,
       taxonomy: mc.taxonomy,

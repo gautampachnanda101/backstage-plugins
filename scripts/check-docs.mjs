@@ -12,7 +12,7 @@ import ts from 'typescript';
 
 const OWN_SCOPE = '@gpachnanda/';
 const OWN_REPO = 'gautampachnanda101/backstage-plugins';
-const CONFIG_ROOTS = ['decisionRecords', 'orgUnits'];
+const CONFIG_ROOTS = ['decisionRecords', 'orgUnits', 'techInsights'];
 const CONFIGURE = 'docs/user-guide/configure.md';
 
 /** GitHub's heading anchor: lower-case, punctuation removed, spaces to hyphens. */

@@ -73,6 +73,36 @@ export interface RepoEvent {
   prNumber?: number;
 }
 
+/**
+ * What a provider read from one repository for the repository facts (MET-REP-3 to MET-REP-7). Authors are already hashed
+ * (ADR009), so nothing here names a person. Each list is bounded by the provider (ADR011). @public
+ */
+export interface RepositorySnapshot {
+  headSha: string;
+  defaultBranch: string;
+  pulls: Array<{
+    number: number;
+    state: 'open' | 'merged' | 'closed';
+    openedAt: string;
+    firstReviewAt?: string;
+    approvedAt?: string;
+    mergedAt?: string;
+  }>;
+  workflowRuns: Array<{
+    branch: string;
+    conclusion: string;
+    attempt: number;
+    startedAt: string;
+    completedAt?: string;
+  }>;
+  checkRuns: Array<{ name: string; conclusion: string }>;
+  branches: Array<{ name: string; lastCommitAt: string; aheadBy: number }>;
+  commits: Array<{ author: string; at: string; files?: string[] }>;
+  releases: Array<{ publishedAt: string }>;
+  /** size in bytes by path, for the files that changed in the window */
+  fileSizes: Record<string, number>;
+}
+
 /** All SCM access goes through this interface (SPEC-02 §2). @public */
 export interface ScmProvider {
   readonly type: ScmType;
@@ -97,6 +127,13 @@ export interface ScmProvider {
     paths: string[],
     since: string | undefined,
   ): Promise<RepoActivity>;
+  /** A short string that changes when the head or the pull request list does, so an unchanged repository is not read again (MET-REP-2). Optional: a provider without it is skipped. */
+  getInsightsFingerprint?(repo: RepoRef): Promise<string>;
+  /** The raw facts of one repository over the last `windowDays` days (MET-REP-1). Optional: a provider without it is skipped. */
+  getRepositorySnapshot?(
+    repo: RepoRef,
+    opts: { windowDays: number },
+  ): Promise<RepositorySnapshot>;
   openPullRequest(req: OpenPullRequestRequest): Promise<OpenPullRequestResult>;
   verifyWebhook(req: RawWebhookRequest, secrets: string[]): WebhookVerification;
   toRepoEvent(
