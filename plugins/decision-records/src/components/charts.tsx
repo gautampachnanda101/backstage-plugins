@@ -396,6 +396,272 @@ export function TrendLine(props: {
   );
 }
 
+/** A single value on a scale from 0 to `max`: a bar with the number and its meaning written out (FE-VIS-1). */
+export function Gauge(props: {
+  id: string;
+  title: string;
+  summary: string;
+  label: string;
+  value: number | null;
+  max: number;
+  /** one line that says what the number means */
+  meaning: string;
+}) {
+  const W = 400;
+  const barW = 320;
+  const share = props.value === null ? 0 : Math.min(props.value / props.max, 1);
+  return (
+    <ChartFrame
+      id={props.id}
+      title={props.title}
+      summary={props.summary}
+      headings={['Measure', 'Value']}
+      rows={[{ key: props.label, head: props.label, cells: [props.value] }]}
+      legend={
+        <p style={{ margin: '4px 0' }}>
+          <strong>
+            {props.value === null ? MISSING : `${props.value} of ${props.max}`}
+          </strong>
+          <br />
+          {props.meaning}
+        </p>
+      }
+    >
+      <Drawing
+        title={props.title}
+        summary={props.summary}
+        width={W}
+        height={44}
+      >
+        <rect
+          data-track
+          x={8}
+          y={10}
+          width={barW}
+          height={24}
+          fill={soft}
+          stroke={ink}
+        />
+        {props.value !== null && share > 0 && (
+          <rect
+            data-fill
+            x={8}
+            y={10}
+            width={share * barW}
+            height={24}
+            fill={ink}
+            fillOpacity={0.7}
+          />
+        )}
+        {[0, 0.25, 0.5, 0.75, 1].map(p => (
+          <line
+            key={p}
+            x1={8 + p * barW}
+            x2={8 + p * barW}
+            y1={34}
+            y2={40}
+            stroke={ink}
+          />
+        ))}
+        <text x={8 + barW + 6} y={28} fontSize={13} fill={ink}>
+          {props.value === null ? '' : props.value}
+        </text>
+      </Drawing>
+    </ChartFrame>
+  );
+}
+
+const PATTERNS = ['solid', 'stripes', 'dots', 'cross'] as const;
+
+/** One bar split into labelled parts, each with its own pattern, with the values and shares listed (FE-VIS-1, FE-VIS-3). */
+export function StackedBar(props: {
+  id: string;
+  title: string;
+  summary: string;
+  /** the unit of every value, as a plural noun, such as "hours" */
+  unit: string;
+  segments: Array<{ label: string; value: number | null }>;
+}) {
+  const total = props.segments.reduce((n, s) => n + (s.value ?? 0), 0);
+  const share = (v: number | null) =>
+    v === null || total === 0 ? null : Math.round((v / total) * 100);
+  const barW = 520;
+  let x = 8;
+  const drawn = props.segments.flatMap((s, i) => {
+    if (!s.value || total === 0) return [];
+    const w = (s.value / total) * barW;
+    const out = { s, i, x, w };
+    x += w;
+    return [out];
+  });
+  const unitHeading = props.unit.charAt(0).toUpperCase() + props.unit.slice(1);
+  return (
+    <ChartFrame
+      id={props.id}
+      title={props.title}
+      summary={props.summary}
+      headings={['Segment', unitHeading, 'Share']}
+      rows={props.segments.map(s => ({
+        key: s.label,
+        head: s.label,
+        cells: [s.value, share(s.value) === null ? null : `${share(s.value)}%`],
+      }))}
+      legend={
+        <ul
+          aria-label="Segments"
+          style={{ listStyle: 'none', padding: 0, margin: '4px 0' }}
+        >
+          {props.segments.map(s => (
+            <li key={s.label}>
+              {s.value === null
+                ? `${s.label}: ${MISSING}`
+                : `${s.label}: ${s.value} ${props.unit} (${share(s.value)}%)`}
+            </li>
+          ))}
+        </ul>
+      }
+    >
+      <Drawing
+        title={props.title}
+        summary={props.summary}
+        width={barW + 16}
+        height={44}
+      >
+        <defs>
+          <pattern
+            id={`${props.id}-stripes`}
+            width={8}
+            height={8}
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <rect width={8} height={8} fill={soft} />
+            <line x1={0} y1={0} x2={0} y2={8} stroke={ink} strokeWidth={3} />
+          </pattern>
+          <pattern
+            id={`${props.id}-dots`}
+            width={8}
+            height={8}
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width={8} height={8} fill={soft} />
+            <circle cx={4} cy={4} r={2} fill={ink} />
+          </pattern>
+          <pattern
+            id={`${props.id}-cross`}
+            width={8}
+            height={8}
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width={8} height={8} fill={soft} />
+            <path d="M0 0 L8 8 M8 0 L0 8" stroke={ink} strokeWidth={1.5} />
+          </pattern>
+        </defs>
+        {drawn.map(d => {
+          const pattern = PATTERNS[d.i % 4];
+          return (
+            <rect
+              key={d.s.label}
+              data-segment
+              data-pattern={pattern}
+              x={d.x}
+              y={8}
+              width={d.w}
+              height={28}
+              fill={pattern === 'solid' ? ink : `url(#${props.id}-${pattern})`}
+              fillOpacity={pattern === 'solid' ? 0.7 : 1}
+              stroke={ink}
+            />
+          );
+        })}
+      </Drawing>
+    </ChartFrame>
+  );
+}
+
+/** Rows as cells whose fill follows the value, with the value written beside each cell and the table sorted from the largest (FE-VIS-1). */
+export function Heatmap(props: {
+  id: string;
+  title: string;
+  summary: string;
+  itemLabel: string;
+  valueLabel: string;
+  rows: Array<{ label: string; value: number | null }>;
+}) {
+  const sorted = [...props.rows].sort(
+    (a, b) =>
+      (b.value ?? -1) - (a.value ?? -1) || a.label.localeCompare(b.label),
+  );
+  const shown = sorted.filter(r => r.value !== null) as Array<{
+    label: string;
+    value: number;
+  }>;
+  const max = Math.max(1, ...shown.map(r => r.value));
+  const rowH = 30;
+  const labelW = 260;
+  const cellW = 160;
+  return (
+    <ChartFrame
+      id={props.id}
+      title={props.title}
+      summary={props.summary}
+      headings={[props.itemLabel, props.valueLabel]}
+      rows={sorted.map(r => ({
+        key: r.label,
+        head: r.label,
+        cells: [r.value],
+      }))}
+    >
+      <Drawing
+        title={props.title}
+        summary={props.summary}
+        width={labelW + cellW + 90}
+        height={shown.length * rowH + 8}
+      >
+        {shown.map((r, i) => (
+          <g key={r.label} transform={`translate(0 ${i * rowH + 4})`}>
+            <text
+              x={labelW - 8}
+              y={19}
+              textAnchor="end"
+              fontSize={13}
+              fill={ink}
+            >
+              {r.label}
+            </text>
+            <rect
+              x={labelW}
+              y={3}
+              width={cellW}
+              height={22}
+              fill="none"
+              stroke={ink}
+            />
+            <rect
+              data-cell-fill
+              x={labelW}
+              y={3}
+              width={cellW}
+              height={22}
+              fill={ink}
+              fillOpacity={0.15 + 0.7 * (r.value / max)}
+            />
+            <text
+              data-cell
+              x={labelW + cellW + 8}
+              y={19}
+              fontSize={13}
+              fill={ink}
+            >
+              {r.value}
+            </text>
+          </g>
+        ))}
+      </Drawing>
+    </ChartFrame>
+  );
+}
+
 /** One sentence that states the main finding of a set of counts, for the chart's text alternative (FE-VIS-2). */
 export function countSummary(
   noun: string,

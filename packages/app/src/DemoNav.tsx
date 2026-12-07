@@ -17,11 +17,18 @@ const DECISION_SUBPAGES = [
   ['Adoption', 'adoption'],
   ['Engagement', 'engagement'],
   ['Quality', 'quality'],
+  ['Repository insights', 'repositories'],
 ] as const;
 
 // The icon of the one button the phone-width navigation shows; the group needs a label so that button has a name.
 const MENU_ICON = (
-  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor">
+  <svg
+    viewBox="0 0 24 24"
+    width="24"
+    height="24"
+    aria-hidden="true"
+    fill="currentColor"
+  >
     <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
   </svg>
 );
@@ -58,17 +65,17 @@ export function DemoNav({ navItems }: NavContentComponentProps) {
   return (
     <Sidebar>
       <SidebarGroup label="Menu" icon={MENU_ICON}>
-      {others.map(item => (
-        <Fragment key={item.href}>
-          <SidebarItem
-            to={item.href}
-            icon={() => item.icon}
-            text={item.title}
-          />
-          {item.href === '/catalog' && decisionsItem}
-        </Fragment>
-      ))}
-      {!afterCatalog && decisionsItem}
+        {others.map(item => (
+          <Fragment key={item.href}>
+            <SidebarItem
+              to={item.href}
+              icon={() => item.icon}
+              text={item.title}
+            />
+            {item.href === '/catalog' && decisionsItem}
+          </Fragment>
+        ))}
+        {!afterCatalog && decisionsItem}
       </SidebarGroup>
     </Sidebar>
   );

@@ -1,4 +1,7 @@
-import type { HostUsage } from '@gpachnanda/plugin-decision-records-common';
+import type {
+  HostUsage,
+  RepositoryInsights,
+} from '@gpachnanda/plugin-decision-records-common';
 
 /** API response shape: StatusCategory. @public */
 export type StatusCategory =
@@ -137,6 +140,16 @@ export interface About {
 export interface ScmUsage {
   hosts: HostUsage[];
   updatedAt?: string;
+}
+
+/** One repository and its facts: numbers and paths only (MET-REP-10). @public */
+export interface RepositoryRow {
+  name: string;
+  namespace: string;
+  owner: string;
+  /** the ref of the Component whose source location this is */
+  component: string;
+  insights: RepositoryInsights;
 }
 
 /** A page of a list; `nextCursor` is absent on the last page. @public */

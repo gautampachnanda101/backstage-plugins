@@ -12,6 +12,7 @@ const PAGES = [
   ['adoption', 'Adoption', 'Coverage'],
   ['engagement', 'Engagement', 'Engagement by record'],
   ['quality', 'Quality', 'Template compliance'],
+  ['repositories', 'Repository insights', 'Compare repositories'],
   ['health', 'Health', 'Records that need attention'],
 ] as const;
 const MODES = [

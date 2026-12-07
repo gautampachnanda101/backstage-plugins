@@ -1,6 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { BarChart, TrendLine, countSummary } from './charts';
+import {
+  BarChart,
+  Gauge,
+  Heatmap,
+  StackedBar,
+  TrendLine,
+  countSummary,
+} from './charts';
 
 const bars = {
   id: 'by-status',
@@ -245,5 +252,186 @@ describe('countSummary', () => {
       'There are no records yet.',
     );
     expect(countSummary('records', [])).toBe('There are no records yet.');
+  });
+});
+
+describe('Gauge', () => {
+  const gauge = {
+    id: 'bus-factor',
+    title: 'Bus factor',
+    summary: 'Bus factor is 2 of a possible 5.',
+    label: 'Bus factor',
+    value: 2,
+    max: 5,
+    meaning: 'Two people wrote half of the commits.',
+  };
+
+  it('T-FE-VIS-12 shows the number and its meaning as text, and the same value in a table', async () => {
+    const { container } = render(<Gauge {...gauge} />);
+    expect(
+      screen.getByRole('heading', { name: 'Bus factor' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: gauge.summary }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('2 of 5')).toBeInTheDocument();
+    expect(screen.getByText(gauge.meaning)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show data table' }));
+    expect(
+      within(screen.getByRole('table', { name: 'Bus factor' }))
+        .getAllByRole('row')
+        .map(r => r.textContent),
+    ).toEqual(['MeasureValue', 'Bus factor2']);
+    expect(container.querySelector('svg rect[data-fill]')).not.toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('T-FE-VIS-12 says "not enough data" and draws no fill for a missing value, and caps a value above the maximum', () => {
+    const { container, rerender } = render(<Gauge {...gauge} value={null} />);
+    expect(container.querySelector('svg rect[data-fill]')).toBeNull();
+    expect(
+      screen.getByText('not enough data', { selector: 'strong' }),
+    ).toBeInTheDocument();
+    rerender(<Gauge {...gauge} value={9} />);
+    expect(
+      container.querySelector('svg rect[data-fill]')!.getAttribute('width'),
+    ).toBe(
+      container.querySelector('svg rect[data-track]')!.getAttribute('width'),
+    );
+  });
+});
+
+describe('StackedBar', () => {
+  const stacked = {
+    id: 'lead-time',
+    title: 'Pull request lead time',
+    summary:
+      'A pull request waits 6 hours for a first review, then 4 hours in review.',
+    unit: 'hours',
+    segments: [
+      { label: 'Waiting for a first review', value: 6 },
+      { label: 'In review', value: 4 },
+      { label: 'Waiting to merge', value: null },
+    ],
+  };
+
+  it('T-FE-VIS-12 draws a segment per value with its own pattern, lists labels with values and shares, and has a table', async () => {
+    const { container } = render(<StackedBar {...stacked} />);
+    expect(
+      screen.getByRole('img', { name: stacked.summary }),
+    ).toBeInTheDocument();
+    const legend = screen.getByRole('list', { name: 'Segments' });
+    expect(
+      within(legend)
+        .getAllByRole('listitem')
+        .map(l => l.textContent),
+    ).toEqual([
+      'Waiting for a first review: 6 hours (60%)',
+      'In review: 4 hours (40%)',
+      'Waiting to merge: not enough data',
+    ]);
+    const patterns = [
+      ...container.querySelectorAll('svg rect[data-segment]'),
+    ].map(r => r.getAttribute('data-pattern'));
+    expect(new Set(patterns).size).toBe(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Show data table' }));
+    expect(
+      within(screen.getByRole('table', { name: 'Pull request lead time' }))
+        .getAllByRole('row')
+        .map(r => r.textContent),
+    ).toEqual([
+      'SegmentHoursShare',
+      'Waiting for a first review660%',
+      'In review440%',
+      'Waiting to mergenot enough datanot enough data',
+    ]);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('T-FE-VIS-12 draws nothing and says so when no segment has a value', () => {
+    const { container } = render(
+      <StackedBar
+        {...stacked}
+        segments={[
+          { label: 'A', value: null },
+          { label: 'B', value: 0 },
+        ]}
+      />,
+    );
+    expect(container.querySelectorAll('svg rect[data-segment]')).toHaveLength(
+      0,
+    );
+  });
+});
+
+describe('Heatmap', () => {
+  const heat = {
+    id: 'hotspots',
+    title: 'Hotspots',
+    summary: 'src/a.ts changes most, with a score of 900.',
+    itemLabel: 'File',
+    valueLabel: 'Changes times size',
+    rows: [
+      { label: 'src/b.ts', value: 100 },
+      { label: 'src/a.ts', value: 900 },
+      { label: 'src/c.ts', value: null },
+    ],
+  };
+
+  it('T-FE-VIS-12 prints each value beside its cell, sorts the table from the largest, and passes axe', async () => {
+    const { container } = render(<Heatmap {...heat} />);
+    expect(screen.getByRole('img', { name: heat.summary })).toBeInTheDocument();
+    const cells = [...container.querySelectorAll('svg [data-cell]')].map(
+      c => c.textContent,
+    );
+    expect(cells).toEqual(['900', '100']);
+    fireEvent.click(screen.getByRole('button', { name: 'Show data table' }));
+    expect(
+      within(screen.getByRole('table', { name: 'Hotspots' }))
+        .getAllByRole('row')
+        .map(r => r.textContent),
+    ).toEqual([
+      'FileChanges times size',
+      'src/a.ts900',
+      'src/b.ts100',
+      'src/c.tsnot enough data',
+    ]);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('T-FE-VIS-12 gives the strongest cell the strongest fill and the weakest a visible one', () => {
+    const { container } = render(<Heatmap {...heat} />);
+    const fills = [
+      ...container.querySelectorAll('svg rect[data-cell-fill]'),
+    ].map(r => Number(r.getAttribute('fill-opacity')));
+    expect(fills[0]).toBe(0.85);
+    expect(fills[1]).toBeGreaterThanOrEqual(0.15);
+    expect(fills[1]).toBeLessThan(fills[0]);
+  });
+
+  it('T-FE-VIS-12 orders rows with the same value, or none, by name', () => {
+    render(
+      <Heatmap
+        {...heat}
+        rows={[
+          { label: 'b.ts', value: 5 },
+          { label: 'a.ts', value: 5 },
+          { label: 'd.ts', value: null },
+          { label: 'c.ts', value: null },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Show data table' }));
+    expect(
+      within(screen.getByRole('table', { name: 'Hotspots' }))
+        .getAllByRole('row')
+        .map(r => r.textContent),
+    ).toEqual([
+      'FileChanges times size',
+      'a.ts5',
+      'b.ts5',
+      'c.tsnot enough data',
+      'd.tsnot enough data',
+    ]);
   });
 });

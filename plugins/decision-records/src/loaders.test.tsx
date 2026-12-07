@@ -7,6 +7,7 @@ import {
   loadAdoption,
   loadEngagement,
   loadQuality,
+  loadRepositories,
   loadDashboard,
   loadDecisionCard,
   loadDecisionsCard,
@@ -20,6 +21,7 @@ import {
 import { AdoptionTab } from './components/AdoptionTab';
 import { EngagementTab } from './components/EngagementTab';
 import { QualityTab } from './components/QualityTab';
+import { RepositoryTab } from './components/RepositoryTab';
 import { DashboardTab } from './components/DashboardTab';
 import { ExploreTab } from './components/ExploreTab';
 import { HealthTab } from './components/HealthTab';
@@ -44,6 +46,7 @@ describe('loaders', () => {
     expect((await loadAdoption()).type).toBe(AdoptionTab);
     expect((await loadEngagement()).type).toBe(EngagementTab);
     expect((await loadQuality()).type).toBe(QualityTab);
+    expect((await loadRepositories()).type).toBe(RepositoryTab);
   });
 
   it('lazily loads the page, the record tab and the card', async () => {

@@ -45,6 +45,7 @@ describe('DemoNav', () => {
       ['Adoption', '/decisions/adoption'],
       ['Engagement', '/decisions/engagement'],
       ['Quality', '/decisions/quality'],
+      ['Repository insights', '/decisions/repositories'],
       ['Search', '/search?types%5B0%5D=software-catalog'],
     ];
     for (const [name, href] of expected) {

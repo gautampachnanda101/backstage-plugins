@@ -33,6 +33,7 @@ const api = makeApi({
     lifecycleMix: {},
     matrix: [],
   }),
+  repositories: async () => ({ total: 0, items: [] }),
   healthPage: async () => ({ unit: 'x', total: 0, items: [] }),
   engagement: async () => ({ total: 0, items: [] }),
   contributors: async () => ({ total: 0, items: [] }),
@@ -88,6 +89,13 @@ describe('DecisionsPage', () => {
     await page(`/?tab=${tab}`);
     expect(
       await screen.findByRole('heading', { name: heading }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the repositories section from the URL', async () => {
+    await page('/?tab=repositories');
+    expect(
+      await screen.findByText(/No repository facts yet/),
     ).toBeInTheDocument();
   });
 

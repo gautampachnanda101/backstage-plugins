@@ -43,4 +43,5 @@ export type {
   LinkRow,
   Neighbour,
   ImpactRow,
+  RepositoryRow,
 } from './api/types';

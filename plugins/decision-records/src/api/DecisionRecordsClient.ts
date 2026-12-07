@@ -10,6 +10,7 @@ import type {
   Contributor,
   EngagementRow,
   ImpactRow,
+  RepositoryRow,
   LinkRow,
   Neighbour,
   Page,
@@ -54,6 +55,7 @@ export interface DecisionRecordsApi {
     o: PagedQuery & { kind?: string; flag?: string },
   ): Promise<Page<LinkRow>>;
   impact(o: PagedQuery & { kind?: string }): Promise<Page<ImpactRow>>;
+  repositories(o: Omit<PagedQuery, 'unit'>): Promise<Page<RepositoryRow>>;
   recordEngagement(ref: RecordRef): Promise<RecordEngagement>;
   recordLinks(ref: RecordRef): Promise<{ ref: string; items: Neighbour[] }>;
 }
@@ -209,6 +211,12 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
   impact({ unit, kind, limit, cursor }: PagedQuery & { kind?: string }) {
     return this.request<Page<ImpactRow>>(
       `/metrics/impact${this.query({ unit, kind, limit, cursor })}`,
+    );
+  }
+
+  repositories({ limit, cursor }: Omit<PagedQuery, 'unit'>) {
+    return this.request<Page<RepositoryRow>>(
+      `/metrics/repositories${this.query({ limit, cursor })}`,
     );
   }
 

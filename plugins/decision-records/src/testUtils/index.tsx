@@ -33,6 +33,7 @@ export function makeApi(
     compliance: never,
     links: never,
     impact: never,
+    repositories: never,
     recordEngagement: never,
     recordLinks: never,
     ...over,

@@ -3,6 +3,7 @@ import { AdoptionTab } from './AdoptionTab';
 import { DashboardTab } from './DashboardTab';
 import { EngagementTab } from './EngagementTab';
 import { QualityTab } from './QualityTab';
+import { RepositoryTab } from './RepositoryTab';
 import { ExploreTab } from './ExploreTab';
 import { HealthTab } from './HealthTab';
 
@@ -12,6 +13,11 @@ const TABS = [
   { id: 'adoption', label: 'Adoption', render: () => <AdoptionTab /> },
   { id: 'engagement', label: 'Engagement', render: () => <EngagementTab /> },
   { id: 'quality', label: 'Quality', render: () => <QualityTab /> },
+  {
+    id: 'repositories',
+    label: 'Repository insights',
+    render: () => <RepositoryTab />,
+  },
   { id: 'health', label: 'Health', render: () => <HealthTab /> },
 ] as const;
 

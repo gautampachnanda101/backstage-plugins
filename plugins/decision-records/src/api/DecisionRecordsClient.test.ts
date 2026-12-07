@@ -140,6 +140,8 @@ describe('DecisionRecordsClient', () => {
     await client.compliance({ template: 'madr', repo: 'acme/r' });
     await client.links({ kind: 'RFC', flag: 'orphan' });
     await client.impact({ kind: 'ADR', unit: 'fin', limit: 3, cursor: 'x' });
+    await client.repositories({ limit: 5, cursor: 'r' });
+    await client.repositories({});
     expect(fetch.mock.calls.map(c => (c as unknown[])[0])).toEqual([
       'http://be/api/decision-records/metrics/engagement?unit=fin&repo=acme%2Fr&sort=title&limit=10&cursor=c',
       'http://be/api/decision-records/metrics/engagement',
@@ -148,6 +150,8 @@ describe('DecisionRecordsClient', () => {
       'http://be/api/decision-records/metrics/compliance?repo=acme%2Fr&template=madr',
       'http://be/api/decision-records/metrics/links?kind=RFC&flag=orphan',
       'http://be/api/decision-records/metrics/impact?unit=fin&kind=ADR&limit=3&cursor=x',
+      'http://be/api/decision-records/metrics/repositories?limit=5&cursor=r',
+      'http://be/api/decision-records/metrics/repositories',
     ]);
   });
 

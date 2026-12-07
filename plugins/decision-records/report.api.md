@@ -22,6 +22,7 @@ import { JSXElementConstructor } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { ReactElement } from 'react';
+import type { RepositoryInsights } from '@gpachnanda/plugin-decision-records-common';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
@@ -202,6 +203,8 @@ export interface DecisionRecordsApi {
     ref: string;
     items: Neighbour[];
   }>;
+  // (undocumented)
+  repositories(o: Omit<PagedQuery, 'unit'>): Promise<Page<RepositoryRow>>;
   // (undocumented)
   scmUsage(): Promise<ScmUsage>;
   // (undocumented)
@@ -844,6 +847,19 @@ export type Relation =
   | 'implements'
   | 'relatesTo'
   | 'decisionFor';
+
+// @public
+export interface RepositoryRow {
+  component: string;
+  // (undocumented)
+  insights: RepositoryInsights;
+  // (undocumented)
+  name: string;
+  // (undocumented)
+  namespace: string;
+  // (undocumented)
+  owner: string;
+}
 
 // @public
 export interface ScmUsage {

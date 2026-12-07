@@ -29,6 +29,7 @@ import {
   loadExplore,
   loadHealth,
   loadQuality,
+  loadRepositories,
   loadRecordContent,
 } from './loaders';
 import { DecisionsIcon } from './components/DecisionsIcon';
@@ -61,6 +62,7 @@ const subPages = [
   ['adoption', 'Adoption', loadAdoption],
   ['engagement', 'Engagement', loadEngagement],
   ['quality', 'Quality', loadQuality],
+  ['repositories', 'Repository insights', loadRepositories],
 ].map(([path, title, loader]) =>
   SubPageBlueprint.make({
     attachTo: { id: 'page:decision-records', input: 'pages' },
