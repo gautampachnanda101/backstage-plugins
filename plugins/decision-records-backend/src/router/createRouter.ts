@@ -35,6 +35,7 @@ import {
   paginate,
   recordEngagement,
 } from '../metrics/engagement';
+import { findRepository, repositoryRows } from '../metrics/repositories';
 import type { AuthoringService } from '../services/AuthoringService';
 import type { MetricsService } from '../services/MetricsService';
 import type { OrgRuleService } from '../services/OrgRuleService';
@@ -48,7 +49,7 @@ export interface RouterOptions {
   /** The org tree, read from the org-units plugin; empty when that plugin is not installed. */
   units: () => Promise<OrgUnit[]>;
   rules: Pick<OrgRuleService, 'list' | 'add' | 'remove'>;
-  metrics: Pick<MetricsService, 'get' | 'input'>;
+  metrics: Pick<MetricsService, 'get' | 'input' | 'repositories'>;
   bodies: Pick<RecordBodyService, 'get'>;
   lifecycles: LifecycleRegistry;
   templates: TemplateRegistry;
@@ -309,6 +310,28 @@ export function createRouter(o: RouterOptions): express.Router {
         cursor: str(req.query.cursor),
       }),
     );
+  });
+  // Repository facts, read from the repository-insights entities the catalog module wrote (MET-REP-10).
+  router.get('/metrics/repositories', async (req, res) => {
+    await authorize(req, decisionMetricsReadPermission);
+    res.json(
+      paginate(repositoryRows(await o.metrics.repositories()), {
+        limit: str(req.query.limit),
+        cursor: str(req.query.cursor),
+      }),
+    );
+  });
+  router.get('/metrics/repositories/:name', async (req, res) => {
+    await authorize(req, decisionMetricsReadPermission);
+    const found = findRepository(
+      await o.metrics.repositories(),
+      req.params.name,
+      str(req.query.namespace),
+    );
+    if (!found) {
+      throw new NotFoundError(`No repository facts for "${req.params.name}"`);
+    }
+    res.json(found);
   });
   router.get('/metrics/sla', async (req, res) => {
     const { records } = await engagementInput(req);

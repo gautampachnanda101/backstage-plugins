@@ -1,7 +1,9 @@
 import type { Entity } from '@backstage/catalog-model';
 import {
   DecisionRecordEntity,
+  RepositoryInsightsEntity,
   isDecisionRecordEntity,
+  isRepositoryInsightsEntity,
 } from '@gpachnanda/plugin-decision-records-common';
 import type { OrgUnit } from '@gpachnanda/plugin-decision-records-node';
 import {
@@ -52,6 +54,10 @@ interface Computed {
 /** Computes metrics from catalog entities and caches the result, so request handlers never scan (ADR011). */
 export class MetricsService {
   private cached?: { at: number; value: Promise<Computed> };
+  private cachedRepos?: {
+    at: number;
+    value: Promise<RepositoryInsightsEntity[]>;
+  };
 
   constructor(private readonly opts: MetricsServiceOptions) {}
 
@@ -66,6 +72,28 @@ export class MetricsService {
   }> {
     const { records, users } = await this.computed();
     return { records, users };
+  }
+
+  /** The `repository-insights` entities the catalog module wrote, cached like the metrics (MET-REP-10, ADR011). */
+  repositories(): Promise<RepositoryInsightsEntity[]> {
+    const now = (this.opts.now ?? (() => new Date()))();
+    const ttl = this.opts.ttlMs ?? 60_000;
+    if (!this.cachedRepos || now.getTime() - this.cachedRepos.at >= ttl) {
+      const value = this.opts
+        .credentials()
+        .then(credentials =>
+          this.readAll(
+            { kind: 'Resource', 'spec.type': 'repository-insights' },
+            credentials,
+          ),
+        )
+        .then(all => all.filter(isRepositoryInsightsEntity));
+      this.cachedRepos = { at: now.getTime(), value };
+      value.catch(() => {
+        this.cachedRepos = undefined;
+      });
+    }
+    return this.cachedRepos.value;
   }
 
   private computed(): Promise<Computed> {

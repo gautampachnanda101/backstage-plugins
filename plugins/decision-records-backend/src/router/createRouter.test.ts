@@ -88,6 +88,30 @@ const records = [
   adr('a3', 'group:default/pay'),
 ];
 const users = new Map([['user:default/ada', 'Ada Lovelace']]);
+const insights = {
+  collectedAt: '2026-12-01T00:00:00.000Z',
+  headSha: 'h',
+  windowDays: 90,
+  pullRequests: { openPullRequests: 2, mergedPerWeek: 1.5 },
+  branches: {
+    staleBranchCount: 0,
+    unmergedBranchCount: 0,
+    commitsPerWeek: 3,
+    changedFilesPerWeek: 5,
+  },
+  ownership: { activeAuthors: 2, hasCatalogOwner: true },
+  hotspots: [{ path: 'src/a.ts', changes: 4, bytes: 900 }],
+};
+const repoEntities = ['svc-b', 'svc-a', 'svc-c'].map(name => ({
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'Resource' as const,
+  metadata: { name, namespace: 'default', annotations: { x: 'y' } },
+  spec: {
+    type: 'repository-insights' as const,
+    owner: 'group:default/t',
+    insights,
+  },
+}));
 
 function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
   const usage = new ScmUsageStore(() => Date.UTC(2026, 11, 4, 12));
@@ -137,6 +161,7 @@ function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
       metrics: {
         get: async () => metrics,
         input: async () => ({ records, users }),
+        repositories: async () => repoEntities,
       },
       bodies: {
         get: async (_c: unknown, kind: string) => ({
@@ -683,6 +708,56 @@ describe('decision-records router', () => {
           .body,
       ]);
       expect(json).not.toMatch(/"(body|email|diff)"/);
+    });
+  });
+
+  describe('repository facts', () => {
+    const get = (url: string, opts: Parameters<typeof build>[0] = {}) =>
+      request(build(opts).app).get(url).set('Authorization', asUser);
+
+    it('T-REP-9 pages the repositories by name, validates limit, and returns numbers and paths only', async () => {
+      const first = await get('/metrics/repositories?limit=2');
+      expect(first.status).toBe(200);
+      expect(first.body.items.map((r: any) => r.name)).toEqual([
+        'svc-a',
+        'svc-b',
+      ]);
+      expect(first.body.total).toBe(3);
+      const next = await get(
+        `/metrics/repositories?limit=2&cursor=${first.body.nextCursor}`,
+      );
+      expect(next.body.items.map((r: any) => r.name)).toEqual(['svc-c']);
+      expect((await get('/metrics/repositories?limit=0')).status).toBe(400);
+      expect((await get('/metrics/repositories?limit=101')).status).toBe(400);
+      const json = JSON.stringify(first.body);
+      expect(json).not.toMatch(/login|"x":"y"|annotations/i);
+      expect(first.body.items[0].insights.hotspots[0]).toEqual({
+        path: 'src/a.ts',
+        changes: 4,
+        bytes: 900,
+      });
+    });
+
+    it('T-REP-9 returns one repository, and 404 for one it does not know', async () => {
+      const ok = await get('/metrics/repositories/svc-a');
+      expect(ok.status).toBe(200);
+      expect(ok.body).toMatchObject({
+        name: 'svc-a',
+        component: 'component:default/svc-a',
+      });
+      expect((await get('/metrics/repositories/nope')).status).toBe(404);
+      expect(
+        (await get('/metrics/repositories/svc-a?namespace=other')).status,
+      ).toBe(404);
+    });
+
+    it('T-REP-9 needs the metrics read permission', async () => {
+      expect(
+        (await get('/metrics/repositories', { allow: false })).status,
+      ).toBe(403);
+      expect(
+        (await get('/metrics/repositories/svc-a', { allow: false })).status,
+      ).toBe(403);
     });
   });
 

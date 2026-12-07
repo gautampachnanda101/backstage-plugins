@@ -39,6 +39,24 @@ function catalog() {
     queryEntities: jest.fn(async (req: any) => {
       if (req.cursor === 'next')
         return { items: [adr('a2', 'group:default/fin')], pageInfo: {} };
+      if (req.filter.kind === 'Resource')
+        return {
+          items: [
+            {
+              apiVersion: 'backstage.io/v1alpha1',
+              kind: 'Resource',
+              metadata: { name: 'r1' },
+              spec: { type: 'repository-insights', owner: 'x', insights: {} },
+            },
+            {
+              apiVersion: 'backstage.io/v1alpha1',
+              kind: 'Resource',
+              metadata: { name: 'other' },
+              spec: {},
+            },
+          ],
+          pageInfo: {},
+        };
       if (req.filter.kind === 'User')
         return {
           items: [
@@ -89,6 +107,46 @@ describe('MetricsService', () => {
     expect(c.queryEntities.mock.calls.some(([r]) => r.cursor === 'next')).toBe(
       true,
     );
+  });
+
+  it('T-REP-9 reads the repository-insights resources only, with service credentials, and caches them for the TTL', async () => {
+    const c = catalog();
+    let t = 0;
+    const svc = new MetricsService({
+      catalog: c,
+      credentials: async () => 'svc',
+      units,
+      now: () => new Date(t),
+      ttlMs: 1000,
+    });
+    const first = await svc.repositories();
+    expect(first.map(e => e.metadata.name)).toEqual(['r1']);
+    expect(c.queryEntities).toHaveBeenCalledWith(
+      {
+        filter: { kind: 'Resource', 'spec.type': 'repository-insights' },
+        limit: 500,
+      },
+      { credentials: 'svc' },
+    );
+    const calls = c.queryEntities.mock.calls.length;
+    t = 500;
+    await svc.repositories();
+    expect(c.queryEntities.mock.calls.length).toBe(calls);
+    t = 1500;
+    await svc.repositories();
+    expect(c.queryEntities.mock.calls.length).toBe(calls + 1);
+  });
+
+  it('T-REP-9 does not keep a failed read', async () => {
+    const c = catalog();
+    c.queryEntities.mockRejectedValueOnce(new Error('down'));
+    const svc = new MetricsService({
+      catalog: c,
+      credentials: async () => 'svc',
+      units,
+    });
+    await expect(svc.repositories()).rejects.toThrow('down');
+    await expect(svc.repositories()).resolves.toHaveLength(1);
   });
 
   it('serves the cached result inside the TTL and recomputes after it', async () => {
