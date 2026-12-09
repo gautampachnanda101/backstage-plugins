@@ -2,14 +2,28 @@ import { ReactNode, useState } from 'react';
 
 /**
  * Charts as plain SVG, each with an equivalent table (FE-CHART-1, FE-CHART-2, FE-VIS-1..8, CNV-A11Y-7, CNV-A11Y-9).
- * One data model feeds both the drawing and the table, so they cannot differ. Colours derive from the text colour,
- * so contrast holds in light, dark and forced-colors themes; series differ by line style and marker shape as well.
+ * One data model feeds both the drawing and the table, so they cannot differ. Chrome (text, axes, outlines) takes the text colour,
+ * so it holds in light, dark and forced-colors themes; series colours come from PALETTE, and series also differ by line style and marker shape.
  */
 
 const MISSING = 'not enough data';
 const ink = 'currentColor';
 const soft = 'color-mix(in srgb, currentColor 18%, transparent)';
 const muted = 'color-mix(in srgb, currentColor 80%, transparent)';
+/**
+ * Series colours: blue, orange, green, purple, pink, teal. Each keeps at least 3:1 contrast against both a white and a
+ * black page, so a mark reads in light and dark themes. Colour is never the only cue: patterns, shapes, dashes and text
+ * say the same thing, and forced-colors mode replaces the colours with system ones.
+ */
+const PALETTE = [
+  '#2563EB',
+  '#EA580C',
+  '#16A34A',
+  '#9333EA',
+  '#DB2777',
+  '#0891B2',
+];
+const hue = (i: number) => PALETTE[i % PALETTE.length];
 
 const cellStyle = {
   textAlign: 'left',
@@ -201,8 +215,7 @@ export function BarChart(props: {
                   y={4}
                   width={(r.value / max) * barW}
                   height={20}
-                  fill={ink}
-                  fillOpacity={0.7}
+                  fill={hue(0)}
                 />
                 <text x={labelW + barW + 6} y={19} fontSize={13} fill={ink}>
                   {r.value}
@@ -234,7 +247,7 @@ function Marker(props: {
   const common = {
     'data-marker': props.shape,
     'data-series': props.series,
-    fill: ink,
+    fill: hue(props.series),
   };
   if (props.shape === 'circle')
     return <circle {...common} cx={cx} cy={cy} r={5} />;
@@ -304,7 +317,7 @@ export function TrendLine(props: {
                   x2={36}
                   y1={7}
                   y2={7}
-                  stroke={ink}
+                  stroke={hue(si)}
                   strokeWidth={2}
                   strokeDasharray={DASHES[si % 4]}
                 />
@@ -374,7 +387,7 @@ export function TrendLine(props: {
                     data-series={si}
                     points={r.map(([x, y]) => `${x},${y}`).join(' ')}
                     fill="none"
-                    stroke={ink}
+                    stroke={hue(si)}
                     strokeWidth={2}
                     strokeDasharray={DASHES[si % 4]}
                   />
@@ -449,8 +462,7 @@ export function Gauge(props: {
             y={10}
             width={share * barW}
             height={24}
-            fill={ink}
-            fillOpacity={0.7}
+            fill={hue(5)}
           />
         )}
         {[0, 0.25, 0.5, 0.75, 1].map(p => (
@@ -511,8 +523,16 @@ export function StackedBar(props: {
           aria-label="Segments"
           style={{ listStyle: 'none', padding: 0, margin: '4px 0' }}
         >
-          {props.segments.map(s => (
+          {props.segments.map((s, i) => (
             <li key={s.label}>
+              <svg
+                width={12}
+                height={12}
+                aria-hidden="true"
+                style={{ marginRight: 6, verticalAlign: '-1px' }}
+              >
+                <rect width={12} height={12} fill={hue(i)} stroke={ink} />
+              </svg>
               {s.value === null
                 ? `${s.label}: ${MISSING}`
                 : `${s.label}: ${s.value} ${props.unit} (${share(s.value)}%)`}
@@ -535,7 +555,6 @@ export function StackedBar(props: {
             patternUnits="userSpaceOnUse"
             patternTransform="rotate(45)"
           >
-            <rect width={8} height={8} fill={soft} />
             <line x1={0} y1={0} x2={0} y2={8} stroke={ink} strokeWidth={3} />
           </pattern>
           <pattern
@@ -544,7 +563,6 @@ export function StackedBar(props: {
             height={8}
             patternUnits="userSpaceOnUse"
           >
-            <rect width={8} height={8} fill={soft} />
             <circle cx={4} cy={4} r={2} fill={ink} />
           </pattern>
           <pattern
@@ -553,25 +571,34 @@ export function StackedBar(props: {
             height={8}
             patternUnits="userSpaceOnUse"
           >
-            <rect width={8} height={8} fill={soft} />
             <path d="M0 0 L8 8 M8 0 L0 8" stroke={ink} strokeWidth={1.5} />
           </pattern>
         </defs>
         {drawn.map(d => {
           const pattern = PATTERNS[d.i % 4];
           return (
-            <rect
-              key={d.s.label}
-              data-segment
-              data-pattern={pattern}
-              x={d.x}
-              y={8}
-              width={d.w}
-              height={28}
-              fill={pattern === 'solid' ? ink : `url(#${props.id}-${pattern})`}
-              fillOpacity={pattern === 'solid' ? 0.7 : 1}
-              stroke={ink}
-            />
+            <g key={d.s.label}>
+              <rect
+                data-segment-colour
+                x={d.x}
+                y={8}
+                width={d.w}
+                height={28}
+                fill={hue(d.i)}
+              />
+              <rect
+                data-segment
+                data-pattern={pattern}
+                x={d.x}
+                y={8}
+                width={d.w}
+                height={28}
+                fill={
+                  pattern === 'solid' ? 'none' : `url(#${props.id}-${pattern})`
+                }
+                stroke={ink}
+              />
+            </g>
           );
         })}
       </Drawing>
@@ -643,7 +670,7 @@ export function Heatmap(props: {
               y={3}
               width={cellW}
               height={22}
-              fill={ink}
+              fill={hue(1)}
               fillOpacity={0.15 + 0.7 * (r.value / max)}
             />
             <text
