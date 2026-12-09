@@ -251,6 +251,7 @@ export interface NonCompliantRecord {
   title: string;
   repo?: string;
   template: string;
+  /** how much of the template the record fills in, as a whole percent from 0 to 100 (MET-CMP-2) */
   completeness: number;
   missingSections: string[];
   findings: string[];

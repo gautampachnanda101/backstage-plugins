@@ -116,6 +116,12 @@ export function DashboardTab() {
         </Notice>
       )}
       {data.loading && <Notice kind="info">Loading dashboard…</Notice>}
+      {data.value && data.value.kpis.records === 0 && (
+        <Notice kind="info">
+          No decision records yet. The first read of your repositories can take
+          a few minutes; this page fills in as it goes.
+        </Notice>
+      )}
       {data.value && (
         <>
           <Panel

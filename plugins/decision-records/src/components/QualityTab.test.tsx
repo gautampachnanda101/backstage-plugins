@@ -16,7 +16,7 @@ const compliance0 = {
       ref: 'adr:default/a1',
       title: 'Use Postgres',
       template: 'madr-4-full',
-      completeness: 0.6,
+      completeness: 60,
       missingSections: ['Consequences'],
       findings: [],
       actions: [action],
@@ -125,7 +125,8 @@ describe('QualityTab', () => {
     expect(
       within(table).getByRole('link', { name: 'Use Postgres' }),
     ).toHaveAttribute('href', '/catalog/default/adr/a1');
-    expect(table).toHaveTextContent('60%');
+    expect(table).toHaveTextContent(/^.*60%/);
+    expect(table).not.toHaveTextContent('6000%');
     expect(table).toHaveTextContent('Consequences');
     expect(
       within(table).getByRole('link', { name: 'Complete the record' }),
@@ -145,7 +146,7 @@ describe('QualityTab', () => {
       name: 'Open decision pull requests and how long they have waited',
     });
     expect(table).toHaveTextContent('Breached');
-    expect(table).toHaveTextContent('100 h of 48 h');
+    expect(table).toHaveTextContent('4.2 days of 2 days');
     expect(table).toHaveTextContent('On time');
     expect(
       within(table).getByRole('link', { name: 'Review this now' }),

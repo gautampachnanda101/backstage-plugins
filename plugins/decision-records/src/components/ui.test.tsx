@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { StatusPill, Table, Td } from './ui';
+import { StatusPill, Table, Td, readable } from './ui';
 
 describe('StatusPill', () => {
   it('T-FE-UI-1 shows the status text with or without a category, with no accessibility violations', async () => {
@@ -29,5 +29,16 @@ describe('Table', () => {
     expect(region).toHaveAttribute('tabindex', '0');
     expect(region).toContainElement(screen.getByRole('table'));
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('readable', () => {
+  it('says hours up to two days, then days, then years with one decimal', () => {
+    expect(readable(2)).toBe('2 h');
+    expect(readable(47.9)).toBe('47.9 h');
+    expect(readable(48)).toBe('2 days');
+    expect(readable(60)).toBe('2.5 days');
+    expect(readable(336)).toBe('14 days');
+    expect(readable(50553.2)).toBe('5.8 years');
   });
 });

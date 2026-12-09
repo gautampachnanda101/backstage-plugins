@@ -8,7 +8,16 @@ import { DemoDataNotice } from './DemoDataNotice';
 import { entityPath } from './entityLink';
 import { useAsync } from './useAsync';
 import { usePaged } from './usePaged';
-import { Notice, Page, Panel, Table, Td, UnitSelect, pct } from './ui';
+import {
+  Notice,
+  Page,
+  Panel,
+  Table,
+  Td,
+  UnitSelect,
+  pct,
+  readable,
+} from './ui';
 
 const PAGE = 25;
 
@@ -145,7 +154,7 @@ export function QualityTab() {
                   <Link to={entityPath(r.ref)}>{r.title}</Link>
                 </Td>
                 <Td>{r.template}</Td>
-                <Td numeric>{Math.round(r.completeness * 100)}%</Td>
+                <Td numeric>{r.completeness}%</Td>
                 <Td>{r.missingSections.join(', ') || 'Nothing'}</Td>
                 <Td>
                   <Actions actions={r.actions} />
@@ -203,7 +212,7 @@ export function QualityTab() {
                 </Td>
                 <Td>{STATUS[i.status]}</Td>
                 <Td numeric>
-                  {i.elapsedHours} h of {i.limitHours} h
+                  {readable(i.elapsedHours)} of {readable(i.limitHours)}
                 </Td>
                 <Td>
                   {i.action ? <Actions actions={[i.action]} /> : 'Nothing'}

@@ -162,6 +162,14 @@ export function Kpis(props: {
   );
 }
 
+/** A wait a person can read: hours up to two days, then days, then years with one decimal. */
+export function readable(hours: number): string {
+  if (hours < 48) return `${hours} h`;
+  const days = hours / 24;
+  if (days < 365) return `${Math.round(days * 10) / 10} days`;
+  return `${(days / 365).toFixed(1)} years`;
+}
+
 export const pct = (v: number | null) => (v === null ? 'n/a' : `${v}%`);
 export function num(v: number | null): string {
   if (v === null) return 'n/a';

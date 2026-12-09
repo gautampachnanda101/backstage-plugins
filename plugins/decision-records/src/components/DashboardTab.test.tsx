@@ -89,6 +89,21 @@ describe('DashboardTab', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('boom');
   });
 
+  it('says the first read may still be running when there are no records', async () => {
+    await renderWith(
+      <DashboardTab />,
+      makeApi({
+        dashboard: async () => ({
+          ...dash('x'),
+          kpis: { ...kpis, records: 0 },
+        }),
+      }),
+    );
+    expect(
+      await screen.findByText(/No decision records yet.*first read/),
+    ).toBeInTheDocument();
+  });
+
   it('copes with no months, no sub-organisations and no findings', async () => {
     const empty = {
       ...dash('x'),
