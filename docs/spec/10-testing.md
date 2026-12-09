@@ -64,7 +64,7 @@ req_prefix: TST
 ### Tests
 
 - [x] **T-TST-E2E-1** the catalog lists the fixture ADRs and RFCs, and the record page shows the body, diagrams, relations graph and list
-- [ ] **T-TST-E2E-2** creating an org unit in the UI produces a Group entity within 1 provider cycle (trigger a refresh in the test)
+- [x] **T-TST-E2E-2** creating an org unit in the UI produces a Group entity within 1 provider cycle (the test triggers the refresh), and deleting it removes the Group
 - [ ] **T-TST-E2E-3** search "kafka" returns records, including a diagram-label match, and the facets narrow the results
 - [x] **T-TST-E2E-4** dashboard numbers equal the fixture world's expected values
 - [ ] **T-TST-E2E-5** the wizard with the local provider writes files under `fixtures/out/…` and shows the PR link

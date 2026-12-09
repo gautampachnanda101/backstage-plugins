@@ -362,7 +362,7 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 - [x] **T-FE-SUB-5** a failing lookup and a domain too large to look up in full are reported (FE-SUB-1)
 - [x] **T-FE-SUB-6** the record page shows the panel when the record names subjects (FE-SUB-1)
 - [x] **T-FE-DASH-5** the records figure shows a line and a sentence for a rising, falling, equal and flat month, and no line for a single month (FE-DASH-1a)
-- [ ] **T-FE-VIS-9** each view named in FE-VIS-9 appears on its page with a table or list form (FE-VIS-9)
+- [x] **T-FE-VIS-9** each view named in FE-VIS-9 appears on its page with a table or list form (FE-VIS-9)
 - [x] **T-FE-VIS-10** a table, a chart table and a diagram source are each a focusable region named after what they hold (FE-VIS-10)
 - [x] **T-FE-VIS-11** the Explore layout wraps its columns, and at 320 px no decision-records page is wider than the screen (FE-VIS-11)
 
