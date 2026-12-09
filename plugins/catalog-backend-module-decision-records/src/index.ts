@@ -31,5 +31,6 @@ export * from './org';
 export * from './processor';
 export * from './scm';
 export * from './provider';
+export * from './insights';
 export * from './config';
 export * from './wiring';

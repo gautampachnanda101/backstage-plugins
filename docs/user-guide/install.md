@@ -160,6 +160,23 @@ Wait about a minute, then open <http://localhost:3000>. Sign in as **Guest**.
 
 If a page is empty or something fails, see [troubleshooting](troubleshooting.md).
 
+### See which versions are installed
+
+Backstage has a plugin for this, DevTools. Add `@backstage/plugin-devtools` to the app and
+`@backstage/plugin-devtools-backend` to the backend (`backend.add(import('@backstage/plugin-devtools-backend'))`).
+Its **Info** tab then lists the Backstage version and the installed version of every plugin. It lists Backstage's own
+packages by default; add ours to the list in `app-config.yaml`:
+
+```yaml
+devTools:
+  info:
+    packagePrefixes:
+      - '@gpachnanda/'
+```
+
+The page needs the `devtools.read` permission, so if you use the permission framework, allow it for the people who
+should see it.
+
 ## Next
 
 When this works, [connect your real repositories](connect-github.md). You then remove the `dev` block and the

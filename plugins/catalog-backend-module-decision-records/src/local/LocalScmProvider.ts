@@ -11,6 +11,7 @@ import {
   RepoActivity,
   RepoEvent,
   RepoRef,
+  RepositorySnapshot,
   ScmProvider,
   WebhookVerification,
   assertValidPullRequest,
@@ -65,6 +66,47 @@ const activitySchema = z.object({
       })
       .passthrough(),
   ),
+});
+
+const snapshotSchema = z.object({
+  headSha: z.string(),
+  defaultBranch: z.string(),
+  pulls: z.array(
+    z.object({
+      number: z.number(),
+      state: z.enum(['open', 'merged', 'closed']),
+      openedAt: z.string(),
+      firstReviewAt: z.string().optional(),
+      approvedAt: z.string().optional(),
+      mergedAt: z.string().optional(),
+    }),
+  ),
+  workflowRuns: z.array(
+    z.object({
+      branch: z.string(),
+      conclusion: z.string(),
+      attempt: z.number(),
+      startedAt: z.string(),
+      completedAt: z.string().optional(),
+    }),
+  ),
+  checkRuns: z.array(z.object({ name: z.string(), conclusion: z.string() })),
+  branches: z.array(
+    z.object({
+      name: z.string(),
+      lastCommitAt: z.string(),
+      aheadBy: z.number(),
+    }),
+  ),
+  commits: z.array(
+    z.object({
+      author: z.string(),
+      at: z.string(),
+      files: z.array(z.string()).optional(),
+    }),
+  ),
+  releases: z.array(z.object({ publishedAt: z.string() })),
+  fileSizes: z.record(z.string(), z.number()),
 });
 
 const repoMetaSchema = z.object({
@@ -230,6 +272,33 @@ export class LocalScmProvider implements ScmProvider {
       return { cursor: head, commits };
     } catch {
       return undefined;
+    }
+  }
+
+  /** Changes when `.insights.json` does, so the facts are read again only then (MET-REP-2). */
+  async getInsightsFingerprint(repo: RepoRef): Promise<string> {
+    try {
+      return sha256Hex(
+        await fs.readFile(join(this.dir(repo), '.insights.json'), 'utf8'),
+      );
+    } catch {
+      throw new Error(`No .insights.json for ${repo.owner}/${repo.name}`);
+    }
+  }
+
+  /** The demo's repository facts, from an optional `.insights.json` (SCM-LOC-7). */
+  async getRepositorySnapshot(
+    repo: RepoRef,
+    _opts: { windowDays: number },
+  ): Promise<RepositorySnapshot> {
+    try {
+      return snapshotSchema.parse(
+        JSON.parse(
+          await fs.readFile(join(this.dir(repo), '.insights.json'), 'utf8'),
+        ),
+      );
+    } catch {
+      throw new Error(`No valid .insights.json for ${repo.owner}/${repo.name}`);
     }
   }
 

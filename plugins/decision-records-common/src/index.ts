@@ -22,6 +22,7 @@
 
 export * from './kinds/constants';
 export * from './kinds/entityTypes';
+export * from './kinds/repositoryInsights';
 export * from './lifecycle';
 export * from './relations/relations';
 export * from './templates';

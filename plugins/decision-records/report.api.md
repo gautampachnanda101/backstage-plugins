@@ -22,6 +22,7 @@ import { JSXElementConstructor } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { ReactElement } from 'react';
+import type { RepositoryInsights } from '@gpachnanda/plugin-decision-records-common';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
@@ -29,6 +30,19 @@ import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 export interface About {
   // (undocumented)
   dataSource: 'demo' | 'scm' | 'mixed';
+  showLogins: boolean;
+}
+
+// @public
+export interface Action {
+  // (undocumented)
+  code: string;
+  // (undocumented)
+  detail: string;
+  // (undocumented)
+  label: string;
+  // (undocumented)
+  link?: string;
 }
 
 // @public
@@ -69,6 +83,39 @@ export interface AdoptionRow {
   unit: string;
 }
 
+// @public (undocumented)
+export type CompliancePage = Page<NonCompliantRecord> & {
+  summary: {
+    total: number;
+    compliant: number;
+    compliance: number | null;
+    byTemplate: Array<{
+      template: string;
+      total: number;
+      compliant: number;
+      compliance: number;
+    }>;
+  };
+};
+
+// @public
+export interface Contributor {
+  // (undocumented)
+  approvals: number;
+  // (undocumented)
+  comments: number;
+  // (undocumented)
+  id: string;
+  // (undocumented)
+  label?: string;
+  // (undocumented)
+  name?: string;
+  // (undocumented)
+  records: number;
+  // (undocumented)
+  reviews: number;
+}
+
 // @public
 export interface Dashboard {
   // (undocumented)
@@ -101,7 +148,27 @@ export interface DecisionRecordsApi {
   // (undocumented)
   adoption(unit?: string): Promise<Adoption>;
   // (undocumented)
+  compliance(
+    o: PagedQuery & {
+      repo?: string;
+      template?: string;
+    },
+  ): Promise<CompliancePage>;
+  // (undocumented)
+  contributors(
+    o: PagedQuery & {
+      role?: string;
+    },
+  ): Promise<Page<Contributor>>;
+  // (undocumented)
   dashboard(unit?: string): Promise<Dashboard>;
+  // (undocumented)
+  engagement(
+    o: PagedQuery & {
+      repo?: string;
+      sort?: string;
+    },
+  ): Promise<Page<EngagementRow>>;
   // (undocumented)
   findings(): Promise<Findings>;
   // (undocumented)
@@ -111,15 +178,44 @@ export interface DecisionRecordsApi {
     limit?: number;
   }): Promise<HealthPage>;
   // (undocumented)
+  impact(
+    o: PagedQuery & {
+      kind?: string;
+    },
+  ): Promise<Page<ImpactRow>>;
+  // (undocumented)
+  links(
+    o: PagedQuery & {
+      kind?: string;
+      flag?: string;
+    },
+  ): Promise<Page<LinkRow>>;
+  // (undocumented)
   orgUnits(): Promise<OrgUnit[]>;
   // (undocumented)
   recordBody(ref: RecordRef): Promise<RecordBody>;
   // (undocumented)
+  recordEngagement(ref: RecordRef): Promise<RecordEngagement>;
+  // (undocumented)
   recordHealth(ref: RecordRef): Promise<Health>;
+  // (undocumented)
+  recordLinks(ref: RecordRef): Promise<{
+    ref: string;
+    items: Neighbour[];
+  }>;
+  // (undocumented)
+  repositories(o: Omit<PagedQuery, 'unit'>): Promise<Page<RepositoryRow>>;
   // (undocumented)
   scmUsage(): Promise<ScmUsage>;
   // (undocumented)
   scoring(): Promise<Scoring>;
+  // (undocumented)
+  sla(
+    o: PagedQuery & {
+      repo?: string;
+      status?: string;
+    },
+  ): Promise<SlaPage>;
 }
 
 // @public (undocumented)
@@ -438,6 +534,38 @@ const decisionRecordsPlugin: OverridableFrontendPlugin<
 export default decisionRecordsPlugin;
 
 // @public
+export interface EngagementRow {
+  // (undocumented)
+  approvals: number;
+  // (undocumented)
+  commenters: number;
+  // (undocumented)
+  comments: number;
+  // (undocumented)
+  hoursToFirstReview?: number;
+  // (undocumented)
+  kind: string;
+  // (undocumented)
+  participants: number;
+  // (undocumented)
+  pullRequests: Array<{
+    number: number;
+    url: string;
+    state: 'open' | 'merged' | 'closed';
+  }>;
+  // (undocumented)
+  ref: string;
+  // (undocumented)
+  repo?: string;
+  // (undocumented)
+  reviewers: number;
+  // (undocumented)
+  title: string;
+  // (undocumented)
+  unresolvedThreads: number;
+}
+
+// @public
 export interface Findings {
   // (undocumented)
   fallback: FindingText;
@@ -500,6 +628,33 @@ export interface HealthPage {
 }
 
 // @public
+export interface ImpactRow {
+  // (undocumented)
+  band: 'high' | 'typical' | 'low' | 'not-enough-data';
+  // (undocumented)
+  factors: Array<{
+    id: string;
+    label: string;
+    value: number;
+    points: number;
+    maxPoints: number;
+    detail: string;
+  }>;
+  // (undocumented)
+  kind: string;
+  // (undocumented)
+  percentile: number;
+  // (undocumented)
+  ref: string;
+  // (undocumented)
+  score: number;
+  // (undocumented)
+  title: string;
+  // (undocumented)
+  unit?: string;
+}
+
+// @public
 export interface Kpis {
   // (undocumented)
   averageHealth: number | null;
@@ -524,6 +679,79 @@ export interface Kpis {
 }
 
 // @public
+export interface LinkRow {
+  // (undocumented)
+  actions: Action[];
+  // (undocumented)
+  brokenLinks: number;
+  // (undocumented)
+  flags: Array<'orphan' | 'unimplemented' | 'broken'>;
+  // (undocumented)
+  inbound: Record<Relation, number>;
+  // (undocumented)
+  kind: string;
+  // (undocumented)
+  outbound: Record<Relation, number>;
+  // (undocumented)
+  ref: string;
+  // (undocumented)
+  supersedeChain: number;
+  // (undocumented)
+  title: string;
+}
+
+// @public
+export type Named =
+  | {
+      name: string;
+      label?: undefined;
+    }
+  | {
+      label: string;
+      name?: undefined;
+    };
+
+// @public
+export interface Neighbour {
+  // (undocumented)
+  depth: 1 | 2;
+  // (undocumented)
+  direction: 'out' | 'in';
+  // (undocumented)
+  kind: string;
+  // (undocumented)
+  ref: string;
+  // (undocumented)
+  relation: Relation;
+  // (undocumented)
+  statusCategory?: string;
+  // (undocumented)
+  title: string;
+}
+
+// @public
+export interface NonCompliantRecord {
+  // (undocumented)
+  actions: Action[];
+  // (undocumented)
+  completeness: number;
+  // (undocumented)
+  fileUrl?: string;
+  // (undocumented)
+  findings: string[];
+  // (undocumented)
+  missingSections: string[];
+  // (undocumented)
+  ref: string;
+  // (undocumented)
+  repo?: string;
+  // (undocumented)
+  template: string;
+  // (undocumented)
+  title: string;
+}
+
+// @public
 export interface OrgUnit {
   // (undocumented)
   id: string;
@@ -538,6 +766,57 @@ export interface OrgUnit {
 }
 
 // @public
+export interface Page<T> {
+  // (undocumented)
+  items: T[];
+  // (undocumented)
+  nextCursor?: string;
+  // (undocumented)
+  total: number;
+}
+
+// @public
+export interface PagedQuery {
+  // (undocumented)
+  cursor?: string;
+  // (undocumented)
+  limit?: number;
+  // (undocumented)
+  unit?: string;
+}
+
+// @public
+export interface PullRequestDetail {
+  // (undocumented)
+  commenters: Array<
+    Named & {
+      reviewComments: number;
+      conversationComments: number;
+    }
+  >;
+  // (undocumented)
+  hoursToFirstReview?: number;
+  // (undocumented)
+  mergedAt?: string;
+  // (undocumented)
+  number: number;
+  // (undocumented)
+  openedAt: string;
+  // (undocumented)
+  reviewers: Array<
+    Named & {
+      approved: boolean;
+    }
+  >;
+  // (undocumented)
+  state: 'open' | 'merged' | 'closed';
+  // (undocumented)
+  title: string;
+  // (undocumented)
+  url: string;
+}
+
+// @public
 export interface RecordBody {
   // (undocumented)
   editUrl?: string;
@@ -547,6 +826,11 @@ export interface RecordBody {
   viewUrl?: string;
 }
 
+// @public (undocumented)
+export type RecordEngagement = Omit<EngagementRow, 'pullRequests'> & {
+  pullRequests: PullRequestDetail[];
+};
+
 // @public
 export interface RecordRef {
   // (undocumented)
@@ -555,6 +839,26 @@ export interface RecordRef {
   name: string;
   // (undocumented)
   namespace: string;
+}
+
+// @public (undocumented)
+export type Relation =
+  | 'supersedes'
+  | 'implements'
+  | 'relatesTo'
+  | 'decisionFor';
+
+// @public
+export interface RepositoryRow {
+  component: string;
+  // (undocumented)
+  insights: RepositoryInsights;
+  // (undocumented)
+  name: string;
+  // (undocumented)
+  namespace: string;
+  // (undocumented)
+  owner: string;
 }
 
 // @public
@@ -584,6 +888,41 @@ export interface ScoringItem {
   // (undocumented)
   maxPoints: number;
 }
+
+// @public
+export interface SlaItem {
+  // (undocumented)
+  action?: Action;
+  // (undocumented)
+  elapsedHours: number;
+  // (undocumented)
+  limitHours: number;
+  // (undocumented)
+  number: number;
+  // (undocumented)
+  openedAt: string;
+  // (undocumented)
+  record: string;
+  // (undocumented)
+  repo?: string;
+  // (undocumented)
+  status: SlaStatus;
+  // (undocumented)
+  title: string;
+  // (undocumented)
+  url: string;
+}
+
+// @public (undocumented)
+export type SlaPage = Page<SlaItem> & {
+  summary: {
+    counts: Record<SlaStatus, number>;
+    compliance: number | null;
+  };
+};
+
+// @public (undocumented)
+export type SlaStatus = 'ok' | 'at-risk' | 'breached';
 
 // @public
 export type StatusCategory =

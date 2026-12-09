@@ -298,6 +298,13 @@ export interface HostUsage {
   retries: number;
 }
 
+// @public
+export type Hotspot = {
+  path: string;
+  changes: number;
+  bytes: number;
+};
+
 // @public (undocumented)
 export function isAllowedTransition(
   lifecycle: Lifecycle,
@@ -310,6 +317,11 @@ export function isDecisionRecordEntity(e: Entity): e is DecisionRecordEntity;
 
 // @public (undocumented)
 export function isRecordFile(path: string): boolean;
+
+// @public
+export function isRepositoryInsightsEntity(
+  e: Entity,
+): e is RepositoryInsightsEntity;
 
 // @public (undocumented)
 export const LABEL_DRAFT = 'decisions.backstage.io/draft';
@@ -501,6 +513,23 @@ export type ParseWarningCode =
   | 'TOO_MANY_DIAGRAMS';
 
 // @public
+export type PullRequestCommenter = {
+  hash: string;
+  login?: string;
+  ref?: string;
+  reviewComments: number;
+  conversationComments: number;
+};
+
+// @public
+export type PullRequestReviewer = {
+  hash: string;
+  login?: string;
+  ref?: string;
+  approved: boolean;
+};
+
+// @public
 export type PullRequestSummary = {
   number: number;
   url: string;
@@ -515,6 +544,8 @@ export type PullRequestSummary = {
   reviewThreads: number;
   resolvedThreads: number;
   participants: number;
+  reviewers?: PullRequestReviewer[];
+  commenters?: PullRequestCommenter[];
 };
 
 // @public
@@ -862,6 +893,62 @@ export const repoConfigSchema: z.ZodObject<
 export type RepoScope = NonNullable<RepoConfig['records']>[number] & {
   id: string;
 };
+
+// @public
+export const REPOSITORY_INSIGHTS_TYPE = 'repository-insights';
+
+// @public
+export type RepositoryInsights = {
+  collectedAt: string;
+  headSha: string;
+  windowDays: number;
+  pullRequests: {
+    openPullRequests: number;
+    oldestOpenPullRequestDays?: number;
+    medianHoursToFirstReview?: number;
+    medianReviewHours?: number;
+    medianHoursToMerge?: number;
+    mergedPerWeek: number;
+    mergedWithoutReviewPercent?: number;
+  };
+  ci?: {
+    defaultBranchCiPassing?: boolean;
+    ciPassRatePercent?: number;
+    meanCiMinutes?: number;
+    ciRerunPercent?: number;
+    testsPassing?: boolean;
+  };
+  branches: {
+    staleBranchCount: number;
+    unmergedBranchCount: number;
+    commitsPerWeek: number;
+    changedFilesPerWeek: number;
+    daysSinceLastRelease?: number;
+  };
+  ownership: {
+    topAuthorSharePercent?: number;
+    activeAuthors: number;
+    busFactor?: number;
+    hasCatalogOwner: boolean;
+  };
+  hotspots?: Hotspot[];
+  quality?: {
+    coveragePercent?: number;
+    qualityGatePassing?: boolean;
+  };
+};
+
+// @public
+export interface RepositoryInsightsEntity extends Entity {
+  // (undocumented)
+  kind: 'Resource';
+  // (undocumented)
+  spec: {
+    type: typeof REPOSITORY_INSIGHTS_TYPE;
+    owner: string;
+    insights: RepositoryInsights;
+  };
+}
 
 // @public (undocumented)
 export interface ResolvedRules {

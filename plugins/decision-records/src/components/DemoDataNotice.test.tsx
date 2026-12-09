@@ -6,7 +6,9 @@ describe('DemoDataNotice', () => {
   it('warns when git data is demo data, and passes axe', async () => {
     const { container } = await renderWith(
       <DemoDataNotice />,
-      makeApi({ about: async () => ({ dataSource: 'demo' }) }),
+      makeApi({
+        about: async () => ({ dataSource: 'demo', showLogins: false }),
+      }),
     );
     expect(await screen.findByText(/Demo data:/)).toBeInTheDocument();
     await expectNoA11yViolations(container);
@@ -15,7 +17,9 @@ describe('DemoDataNotice', () => {
   it('T-FE-DEMO-1 says which part is live when only some repositories are read from the source control provider, and passes axe', async () => {
     const { container } = await renderWith(
       <DemoDataNotice />,
-      makeApi({ about: async () => ({ dataSource: 'mixed' }) }),
+      makeApi({
+        about: async () => ({ dataSource: 'mixed', showLogins: false }),
+      }),
     );
     expect(
       await screen.findByText(/Some of these figures are demo data/),

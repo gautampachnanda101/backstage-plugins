@@ -201,7 +201,7 @@ export interface DecisionRecordsApi {
 
 ### Rules: shell and Explore [`Main.dc.html`]
 
-- **FE-PAGE-1** MUST render the `/decisions` shell with `HeaderPage` and tabs: Explore, Dashboard, Health, Adoption, Templates & integrations, Orgs. The tabs come from the sub-pages.
+- **FE-PAGE-1** MUST render the `/decisions` shell with `HeaderPage` and tabs: Explore, Dashboard, Health, Adoption, Engagement, Quality, Templates & integrations, Orgs. The tabs come from the sub-pages.
 - **FE-DEMO-1** MUST say, on every screen with git-derived figures, where those figures come from, using `/about`: for `demo` that pull requests, approvals and review comments are sample files; for `mixed` that this is true for the repositories read from folders and that the others are read live from the source control provider; nothing for `scm`.
 - **FE-USAGE-1** MUST show, on the Health tab, a "Source control API usage" panel from `GET /scm-usage`: a table with one row per host (calls, failed, retries, rate limited, circuit open or closed, rate limit remaining of limit with the reset time, last updated), which is its own text form. With no hosts it says that no calls have been made yet and why (in demo mode repositories are read from sample files, which make no calls). A host with fewer than 10% of its rate limit left, or an open circuit, is marked with text as well as colour.
 - **FE-EXP-1** MUST list decision entities through `catalogApi.queryEntities` with `filter: { kind: ['ADR','RFC'], ...facetFilters }`, `fields` limited to the table columns, `limit: 25` and cursor paging.
@@ -333,7 +333,9 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 - **FE-VIS-6** MUST reflow to one column at 320 CSS px and at 200% text zoom without horizontal scrolling of the page, scale text with the user's settings, and keep the visual and the table readable under the text-spacing overrides (1.4.10, 1.4.12). A chart wider than the screen is replaced by its table, not clipped.
 - **FE-VIS-7** MUST announce a change of period, unit or filter, and the new result count, in the `aria-live="polite"` region (CNV-A11Y-6). Missing values read "not enough data" in text, never as zero or an empty bar.
 - **FE-VIS-8** MUST give each visual a heading in the page outline, give the SVG a `title` and `desc`, mark purely decorative parts `aria-hidden`, and never rely on `title` tooltips alone.
-- **FE-VIS-9** MUST show, in the places the metrics specs name, these views (each with its table or list form): the engagement table and top contributors (MET-ENG), a review-SLA gauge with the breaching pull requests listed (MET-SLA), a compliance gauge with a to-do list of actions (MET-CMP), the link graph and list (MET-LNK), the ranked impact index with its factors (MET-IMP), and a "Repository insights" tab (ADR027) with the lead-time breakdown, CI pass-rate trend, branch and change trend, bus-factor gauge and hotspot heatmap.
+- **FE-VIS-9** MUST show, in the places the metrics specs name, these views (each with its table or list form): the engagement table and top contributors (MET-ENG), a review-SLA gauge with the breaching pull requests listed (MET-SLA), a compliance gauge with a to-do list of actions (MET-CMP), the link graph and list (MET-LNK), the ranked impact index with its factors (MET-IMP), and a "Repository insights" tab (ADR027) with the lead-time breakdown of one repository, the CI pass rate and the commits per week of every repository side by side, a bus-factor gauge and a hotspot heatmap. A repository has only its latest facts, so the CI and change views compare repositories and are not trends; a real trend needs stored history, which is a later change.
+- **FE-VIS-10** MUST make every area that scrolls sideways (a table wider than its panel, a chart table, a diagram source) reachable by keyboard: it is a labelled `region` with `tabindex="0"`, so a person who cannot use a pointer can scroll it (WCAG 2.1.1, 2.1.2).
+- **FE-VIS-11** MUST reflow: at a width of 320 CSS pixels a page needs no sideways scrolling, except inside a table, chart table or diagram, which scroll in their own region (WCAG 1.4.10). Side-by-side columns stack when they do not fit.
 
 ### Tests: visuals
 
@@ -345,7 +347,10 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 - [ ] **T-FE-VIS-6** at 320 px width a wide chart is replaced by its table, and no content is lost at 200% zoom (FE-VIS-6; the Playwright run in SPEC-10)
 - [ ] **T-FE-VIS-7** a period change is announced in the live region, and a missing value reads "not enough data" (FE-VIS-7)
 - [x] **T-FE-VIS-8** every visual has a heading, an SVG `title` and `desc`, and an accessible name (FE-VIS-8)
+- [x] **T-FE-VIS-12** `Gauge`, `StackedBar` and `Heatmap` each render a heading, an `img` named by its summary, a data table with the same values, "not enough data" for a missing value, shapes or patterns besides colour, and pass `jest-axe` in both states (FE-VIS-1, FE-VIS-2, FE-VIS-3, FE-VIS-7)
 - [ ] **T-FE-VIS-9** each view named in FE-VIS-9 appears on its page with a table or list form (FE-VIS-9)
+- [x] **T-FE-VIS-10** a table, a chart table and a diagram source are each a focusable region named after what they hold (FE-VIS-10)
+- [x] **T-FE-VIS-11** the Explore layout wraps its columns, and at 320 px no decision-records page is wider than the screen (FE-VIS-11)
 
 ## 7. Cards on other entities
 

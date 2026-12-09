@@ -110,7 +110,7 @@ const schema = z.object({
     .object({
       identitySalt: z.string().min(8),
       // keep the clear GitHub login next to each hash, so engagement views can name people (ADR026)
-      showLogins: z.boolean().default(false),
+      showLogins: z.boolean().default(true),
     })
     .default({} as { identitySalt: string; showLogins: boolean }),
   dev: z
@@ -171,6 +171,17 @@ export interface ModuleConfig {
     hostAlias: string;
     live: string[];
   };
+  /** `techInsights.repositoryInsights` (MET-REP-8) */
+  insights: {
+    enabled: boolean;
+    windowDays: number;
+    staleBranchDays: number;
+    hotspotCount: number;
+    maxRepositories: number;
+    refreshHours: number;
+    concurrency: number;
+    quality?: { kind: 'sonarqube' | 'codecov'; url: string; token: string };
+  };
   orgRules: Array<{
     unit: string;
     kind: OrgRule['kind'];
@@ -185,6 +196,27 @@ const DEFAULT_SCHEDULE: SchedulerServiceTaskScheduleDefinition = {
   initialDelay: { seconds: 15 },
 };
 
+/** `techInsights.repositoryInsights`: the windows, thresholds and limits of the repository facts (MET-REP-8, ADR018). */
+const insightsSchema = z
+  .object({
+    enabled: z.boolean().default(true),
+    windowDays: z.number().int().min(7).max(365).default(90),
+    staleBranchDays: z.number().int().min(1).max(365).default(30),
+    hotspotCount: z.number().int().min(1).max(50).default(10),
+    maxRepositories: z.number().int().min(1).max(1000).default(200),
+    refreshHours: z.number().int().min(1).max(168).default(24),
+    concurrency: z.number().int().min(1).max(16).default(4),
+    // off unless both a URL and a token are given (MET-REP-9, ADR019)
+    quality: z
+      .object({
+        kind: z.enum(['sonarqube', 'codecov']),
+        url: z.string().url(),
+        token: z.string().min(1),
+      })
+      .optional(),
+  })
+  .default({});
+
 /** Reads and validates `decisionRecords.*`; fails fast with the offending path (BE-CFG-1). @public */
 export function readModuleConfig(config: Config): ModuleConfig {
   const parsed = schema.safeParse(config.getOptional('decisionRecords') ?? {});
@@ -197,6 +229,17 @@ export function readModuleConfig(config: Config): ModuleConfig {
     );
   }
   const c = parsed.data;
+  const insights = insightsSchema.safeParse(
+    config.getOptional('techInsights.repositoryInsights') ?? {},
+  );
+  if (!insights.success) {
+    const issues = insights.error.issues.map(
+      i => `techInsights.repositoryInsights.${i.path.join('.')}: ${i.message}`,
+    );
+    throw new InputError(
+      `Invalid repository insights configuration. ${issues.join('; ')}`,
+    );
+  }
   const scheduleConfig = config.getOptionalConfig('decisionRecords.schedule');
   return {
     namespace: c.catalog.namespace,
@@ -225,6 +268,7 @@ export function readModuleConfig(config: Config): ModuleConfig {
     showLogins: c.privacy.showLogins,
     localRepos: c.dev.localRepos,
     orgRules: c.orgRules,
+    insights: insights.data,
   };
 }
 

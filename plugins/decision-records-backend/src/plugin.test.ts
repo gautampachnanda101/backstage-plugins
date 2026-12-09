@@ -240,6 +240,49 @@ describe('decisionRecordsPlugin', () => {
     ).rejects.toThrow();
   });
 
+  it('T-MET-SLA-1 T-MET-CMP-1 T-MET-CMP-3 reads the review SLA, compliance and action settings, and refuses bad ones at startup', async () => {
+    const { server } = await boot({
+      metrics: {
+        reviewSla: { firstReviewHours: 24, excludeWeekends: false },
+        compliance: { minCompleteness: 90 },
+        actions: { NO_STATUS: { label: 'Pick a status' } },
+        impact: { reachCap: 3 },
+      },
+    });
+    const r = await request(server)
+      .get('/api/decision-records/metrics/compliance')
+      .set('Authorization', mockCredentials.user.header());
+    expect(r.status).toBe(200);
+    const sla = await request(server)
+      .get('/api/decision-records/metrics/sla')
+      .set('Authorization', mockCredentials.user.header());
+    expect(sla.status).toBe(200);
+    expect(
+      (
+        await request(server)
+          .get('/api/decision-records/metrics/impact')
+          .set('Authorization', mockCredentials.user.header())
+      ).status,
+    ).toBe(200);
+    expect(sla.body.summary.counts).toEqual({
+      ok: 0,
+      'at-risk': 0,
+      breached: 0,
+    });
+    await expect(
+      boot({ metrics: { reviewSla: { firstReviewHours: -1 } } }),
+    ).rejects.toThrow();
+    await expect(
+      boot({ metrics: { compliance: { minCompleteness: 500 } } }),
+    ).rejects.toThrow();
+    await expect(
+      boot({ metrics: { impact: { weights: { reach: 1 } } } }),
+    ).rejects.toThrow();
+    await expect(
+      boot({ metrics: { actions: { NO_STATUS: { label: 5 } } } }),
+    ).rejects.toThrow();
+  });
+
   it('refuses to start when the findings configuration is invalid', async () => {
     await expect(
       boot({ findings: { lower_case: { label: 'x' } } }),

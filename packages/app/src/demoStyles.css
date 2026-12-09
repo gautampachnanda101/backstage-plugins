@@ -1,0 +1,21 @@
+/*
+ * The Tech Radar picks the colour of a selected entry from the theme id ("dark"), and falls back to its light
+ * colours when the app follows the system setting. The text then stays white on a pale green card, which is
+ * unreadable. These rules key on the mode the page is really in, and keep the contrast above 7:1 (WCAG 2.2 AAA).
+ */
+body[data-theme-mode='dark']
+  [class*='RadarAccordion_accordion'][style*='background-color'] {
+  background-color: color-mix(in srgb, #8bc34a 28%, #1a1a1a) !important;
+  color: #ffffff;
+}
+body[data-theme-mode='dark'] [class*='RadarAccordion_detailsLink'] {
+  color: #cfe8ff;
+}
+
+/*
+ * With six tabs the decisions tab bar is wider than a phone, and the page itself scrolled sideways (WCAG 1.4.10).
+ * The bar scrolls inside itself instead; its tabs are links, so the keyboard can reach every one.
+ */
+[class*='Tabs_bui-TabListWrapper'] {
+  overflow-x: auto;
+}

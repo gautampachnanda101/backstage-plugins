@@ -126,25 +126,25 @@ How people take part in decisions: for each record, its repository and pull requ
 
 ### Rules
 
-- **MET-ENG-1** MUST read `decisionRecords.privacy.showLogins` (boolean, default `false`), and MUST report it as `showLogins` in `GET /about`, so that the UI can say that names are hidden.
+- **MET-ENG-1** MUST read `decisionRecords.privacy.showLogins` (boolean, default `true`), and MUST report it as `showLogins` in `GET /about`, so that the UI can say that names are hidden.
 - **MET-ENG-2** MUST serve `GET /metrics/engagement?unit=&repo=&sort=&limit=&cursor=`: one row per record with `ref`, `kind`, `title`, `repo` (`owner/name`), `pullRequests` (`number`, `url`, `state`), `comments`, `commenters`, `reviewers`, `approvals`, `participants`, `hoursToFirstReview` and `unresolvedThreads`. `sort` is one of `comments`, `participants`, `hoursToFirstReview` or `title`, descending by comments by default. The list is paginated (`limit` 1 to 100, default 25, an opaque `cursor`) and filtered by organisation unit (with its sub-units) and repository (ADR011).
 - **MET-ENG-3** MUST serve `GET /records/:kind/:namespace/:name/engagement`: the same figures for one record, plus each pull request with its `title`, `state`, `openedAt`, `mergedAt`, `hoursToFirstReview`, its `reviewers` (`name`, `approved`) and its `commenters` (`name`, `reviewComments`, `conversationComments`).
 - **MET-ENG-4** MUST serve `GET /metrics/contributors?unit=&role=&limit=&cursor=`: people ranked by `comments`, with `reviews`, `approvals` and `records` (how many records they took part in). `role` is `reviewer`, `commenter` or `any` (default). Paginated like MET-ENG-2.
 - **MET-ENG-5** MUST name a person (`name`) as the catalog User's display name when a User maps to them, else as the login when `showLogins` is `true`, else leave `name` out and give a `label` of "Unmapped person" plus the first 8 characters of their hash. Logins MUST NOT appear anywhere in a response when `showLogins` is `false`. People are keyed by hash, so counts do not change when the setting does.
 - **MET-ENG-6** MUST compute `hoursToFirstReview` as the hours from `openedAt` to `firstReviewAt` of a pull request, and for a record as the median over its pull requests that have one; MUST leave it out when none has.
 - **MET-ENG-7** MUST NOT return comment bodies, emails or diffs (NODE-ACT-3), and MUST answer from the stored activity without calling the source control system (ADR011).
-- **MET-ENG-8** MUST show, in the UI, a Engagement panel on each record page, an Engagement table and a Top contributors section on the Dashboard, each with a text form that carries the same figures (ADR017, CNV-A11Y-9). When names are hidden, the UI says so and shows the labels of MET-ENG-5.
+- **MET-ENG-8** MUST show, in the UI, a Engagement panel on each record page, an Engagement table and a Top contributors section on the Engagement tab, each with a text form that carries the same figures (ADR017, CNV-A11Y-9). When names are hidden, the UI says so and shows the labels of MET-ENG-5.
 
 ### Tests
 
-- [ ] **T-MET-ENG-1** `showLogins` defaults to false and is reported by `GET /about` (MET-ENG-1)
-- [ ] **T-MET-ENG-2** the engagement table of a fixture with 3 repositories and 6 records returns the hand-computed rows, honours `unit`, `repo`, `sort`, `limit` and `cursor`, and rejects `limit=101` (MET-ENG-2)
-- [ ] **T-MET-ENG-3** the record engagement lists each pull request with its reviewers and commenters, and a missing record is a 404 (MET-ENG-3)
-- [ ] **T-MET-ENG-4** contributors are ranked by comments, honour `role`, and count each person's records once (MET-ENG-4)
-- [ ] **T-MET-ENG-5** with `showLogins` false no login appears in any response; with it true logins appear; a mapped User shows the display name in both; unmapped people get the label and short hash (MET-ENG-5)
-- [ ] **T-MET-ENG-6** the median hours to first review over three pull requests (one without a review) and the omitted case (MET-ENG-6)
-- [ ] **T-MET-ENG-7** no response contains a field named `body`, `email` or `diff`, and the endpoints make no source control call (MET-ENG-7)
-- [ ] **T-MET-ENG-8** the panel, table and contributors render with a text form, show the "names hidden" notice when `showLogins` is false, and pass `jest-axe` (MET-ENG-8)
+- [x] **T-MET-ENG-1** `showLogins` defaults to true and is reported by `GET /about` (MET-ENG-1)
+- [x] **T-MET-ENG-2** the engagement table of a fixture with 3 repositories and 6 records returns the hand-computed rows, honours `unit`, `repo`, `sort`, `limit` and `cursor`, and rejects `limit=101` (MET-ENG-2)
+- [x] **T-MET-ENG-3** the record engagement lists each pull request with its reviewers and commenters, and a missing record is a 404 (MET-ENG-3)
+- [x] **T-MET-ENG-4** contributors are ranked by comments, honour `role`, and count each person's records once (MET-ENG-4)
+- [x] **T-MET-ENG-5** with `showLogins` false no login appears in any response; with it true logins appear; a mapped User shows the display name in both; unmapped people get the label and short hash (MET-ENG-5)
+- [x] **T-MET-ENG-6** the median hours to first review over three pull requests (one without a review) and the omitted case (MET-ENG-6)
+- [x] **T-MET-ENG-7** no response contains a field named `body`, `email` or `diff`, and the endpoints make no source control call (MET-ENG-7)
+- [x] **T-MET-ENG-8** the panel, table and contributors render with a text form, show the "names hidden" notice when `showLogins` is false, and pass `jest-axe` (MET-ENG-8)
 
 ## 4b. Review SLA (ADR026)
 
@@ -154,16 +154,16 @@ How long decision pull requests wait for a review, against limits that each orga
 
 - **MET-SLA-1** MUST read `decisionRecords.metrics.reviewSla`: `firstReviewHours` and `decisionDays`, with defaults of 48 and 14 for an ADR and 72 and 30 for an RFC. A value can be overridden per kind (`byKind`) and per organisation unit (`byUnit`), and the most specific one wins: unit and kind, then unit, then kind, then the default. `excludeWeekends` (default `true`) leaves Saturdays and Sundays out of every elapsed time.
 - **MET-SLA-2** MUST give each open decision pull request an SLA `status`: `ok` below 75% of the limit, `at-risk` from 75% up to the limit, `breached` beyond it. The elapsed time for a pull request that has no review is counted from `openedAt` to now against `firstReviewHours`; once it has a review, `openedAt` to `mergedAt` or now against `decisionDays`.
-- **MET-SLA-3** MUST serve `GET /metrics/sla?unit=&repo=&status=&limit=&cursor=`: a `summary` (counts per status, and `compliance`, the share of pull requests of the last 90 days that got their first review within `firstReviewHours`) and, paginated like MET-ENG-2, the pull requests awaiting review with `record`, `repo`, `number`, `url`, `title`, `openedAt`, `elapsedHours`, `limitHours` and `status`, longest wait first.
+- **MET-SLA-3** MUST serve `GET /metrics/sla?unit=&repo=&status=&limit=&cursor=`: a `summary` (counts per status, and `compliance`, the share of pull requests of the last 90 days that got their first review within `firstReviewHours`, counting those still waiting within the limit as undecided, so they are left out until they are reviewed or pass the limit; `null` when none is decided) and, paginated like MET-ENG-2, the pull requests awaiting review with `record`, `repo`, `number`, `url`, `title`, `openedAt`, `elapsedHours`, `limitHours` and `status`, longest wait first.
 - **MET-SLA-4** MUST put a call to action on every `at-risk` or `breached` pull request: a link to the pull request and the text "Ask for a review", taken from the call-to-action catalogue (MET-CMP-3).
 - **MET-SLA-5** MUST answer from stored activity without calling the source control system (ADR011).
 
 ### Tests
 
-- [ ] **T-MET-SLA-1** defaults, and the override order unit+kind, unit, kind, default (MET-SLA-1)
-- [ ] **T-MET-SLA-2** `ok`, `at-risk` and `breached` at 74%, 75% and 101% of the limit, with and without weekends excluded, and the switch from the first-review limit to the decision limit (MET-SLA-1, MET-SLA-2)
-- [ ] **T-MET-SLA-3** the summary counts and compliance of a fixture, the filters, the paging, longest wait first, and no source control call (MET-SLA-3, MET-SLA-5)
-- [ ] **T-MET-SLA-4** every at-risk and breached row has its link and action text, and an `ok` row has none (MET-SLA-4)
+- [x] **T-MET-SLA-1** defaults, and the override order unit+kind, unit, kind, default (MET-SLA-1)
+- [x] **T-MET-SLA-2** `ok`, `at-risk` and `breached` at 74%, 75% and 101% of the limit, with and without weekends excluded, and the switch from the first-review limit to the decision limit (MET-SLA-1, MET-SLA-2)
+- [x] **T-MET-SLA-3** the summary counts and compliance of a fixture, the filters, the paging, longest wait first, and no source control call (MET-SLA-3, MET-SLA-5)
+- [x] **T-MET-SLA-4** every at-risk and breached row has its link and action text, and an `ok` row has none (MET-SLA-4)
 
 ## 4c. Template compliance and calls to action (ADR026)
 
@@ -173,15 +173,15 @@ Which records do not follow their template, and exactly what to do about it.
 
 - **MET-CMP-1** MUST call a record non-compliant when its completeness against the template it was detected as (COM-PARSE-12 to COM-PARSE-16) is below `decisionRecords.metrics.compliance.minCompleteness` (default 80) or it has a finding of a code listed in `decisionRecords.metrics.compliance.blockingFindings` (default `MISSING_REQUIRED_SECTION`, `NO_STATUS`, `UNKNOWN_STATUS`, `NO_TITLE`, `NO_NUMBER`).
 - **MET-CMP-2** MUST serve `GET /metrics/compliance?unit=&repo=&template=&limit=&cursor=`: a `summary` (`compliance`, the share of compliant records, overall and per template) and, paginated like MET-ENG-2, the non-compliant records with `ref`, `title`, `repo`, `template`, `completeness`, `missingSections`, `findings` (codes), `fileUrl` and `actions`.
-- **MET-CMP-3** MUST give every non-compliant record at least one action, each with a `label`, a `detail` that names the exact missing sections or the finding, and a `link` (the file in the repository, and, when the authoring mode allows it, the pull request flow of `POST /records/pr`). The labels and details come from a call-to-action catalogue, which is data with a built-in default and a configuration override (ADR018, CNV-VOC-1): `decisionRecords.metrics.actions`, keyed by finding code or by `SLA_AT_RISK`, `SLA_BREACHED`, `ORPHAN` and `BROKEN_LINK`.
-- **MET-CMP-4** MUST show, in the UI, a Compliance section on the Dashboard: the summary, the list with its actions, and a text form that carries the same figures (ADR017, CNV-A11Y-9).
+- **MET-CMP-3** MUST give every non-compliant record at least one action, each with a `label`, a `detail` that names the exact missing sections or the finding, and a `link` (the file in the repository, and, when the authoring mode allows it, the pull request flow of `POST /records/pr`). The labels and details come from a call-to-action catalogue, which is data with a built-in default and a configuration override (ADR018, CNV-VOC-1): `decisionRecords.metrics.actions`, keyed by finding code or by `SLA_AT_RISK`, `SLA_BREACHED`, `ORPHAN`, `UNIMPLEMENTED` and `BROKEN_LINK`.
+- **MET-CMP-4** MUST show, in the UI, a Compliance section on the Quality tab: the summary, the list with its actions, and a text form that carries the same figures (ADR017, CNV-A11Y-9).
 
 ### Tests
 
-- [ ] **T-MET-CMP-1** a record at 79% and one at 80%, one with a blocking finding at 100%, and a configured threshold and blocking list (MET-CMP-1)
-- [ ] **T-MET-CMP-2** the summary per template, the filters and the paging of a fixture (MET-CMP-2)
-- [ ] **T-MET-CMP-3** each non-compliant record has actions that name its missing sections, a configured label replaces the default, and an unknown code falls back to a generic action (MET-CMP-3)
-- [ ] **T-MET-CMP-4** the Compliance section renders its list with a text form and passes `jest-axe` (MET-CMP-4)
+- [x] **T-MET-CMP-1** a record at 79% and one at 80%, one with a blocking finding at 100%, and a configured threshold and blocking list (MET-CMP-1)
+- [x] **T-MET-CMP-2** the summary per template, the filters and the paging of a fixture (MET-CMP-2)
+- [x] **T-MET-CMP-3** each non-compliant record has actions that name its missing sections, a configured label replaces the default, and an unknown code falls back to a generic action (MET-CMP-3)
+- [x] **T-MET-CMP-4** the Compliance section renders its list with a text form and passes `jest-axe` (MET-CMP-4)
 
 ## 4d. Links and dependencies (ADR026)
 
@@ -197,11 +197,11 @@ How records depend on one another and on the things they are decisions for, from
 
 ### Tests
 
-- [ ] **T-MET-LNK-1** the counts of a fixture with a supersede chain of three, an RFC with two ADRs, and a record that decides for two components (MET-LNK-1, MET-LNK-2)
-- [ ] **T-MET-LNK-2** the flags `orphan`, `unimplemented` and `broken`, and the `flag` and `kind` filters (MET-LNK-2)
-- [ ] **T-MET-LNK-3** the neighbourhood to depth 2 and a missing record as a 404 (MET-LNK-3)
-- [ ] **T-MET-LNK-4** every flagged record has an action (MET-LNK-4)
-- [ ] **T-MET-LNK-5** the graph and its list carry the same relations, and pass `jest-axe` (MET-LNK-5)
+- [x] **T-MET-LNK-1** the counts of a fixture with a supersede chain of three, an RFC with two ADRs, and a record that decides for two components (MET-LNK-1, MET-LNK-2)
+- [x] **T-MET-LNK-2** the flags `orphan`, `unimplemented` and `broken`, and the `flag` and `kind` filters (MET-LNK-2)
+- [x] **T-MET-LNK-3** the neighbourhood to depth 2 and a missing record as a 404 (MET-LNK-3)
+- [x] **T-MET-LNK-4** every flagged record has an action (MET-LNK-4)
+- [x] **T-MET-LNK-5** the graph and its list carry the same relations, and pass `jest-axe` (MET-LNK-5)
 
 ## 4e. Impact index (ADR026)
 
@@ -217,11 +217,11 @@ How useful and influential a decision has been, compared with the others. There 
 
 ### Tests
 
-- [ ] **T-MET-IMP-1** each factor at its lower bound, at its cap and past it, for a fixture record (MET-IMP-1)
-- [ ] **T-MET-IMP-2** default weights add up to 100; weights of 99 or 101 are rejected naming the key; configured weights change the score (MET-IMP-2)
-- [ ] **T-MET-IMP-3** the factors of a record add up to its score; percentile and band for 12 records of one kind, and `not-enough-data` for 9 (MET-IMP-3)
-- [ ] **T-MET-IMP-4** no source control call and no manual input is needed to score the fixture world (MET-IMP-4)
-- [ ] **T-MET-IMP-5** the impact list renders with factors, a text form and the explanatory note, and passes `jest-axe` (MET-IMP-5)
+- [x] **T-MET-IMP-1** each factor at its lower bound, at its cap and past it, for a fixture record (MET-IMP-1)
+- [x] **T-MET-IMP-2** default weights add up to 100; weights of 99 or 101 are rejected naming the key; configured weights change the score (MET-IMP-2)
+- [x] **T-MET-IMP-3** the factors of a record add up to its score; percentile and band for 12 records of one kind, and `not-enough-data` for 9 (MET-IMP-3)
+- [x] **T-MET-IMP-4** no source control call and no manual input is needed to score the fixture world (MET-IMP-4)
+- [x] **T-MET-IMP-5** the impact list renders with factors, a text form and the explanatory note, and passes `jest-axe` (MET-IMP-5)
 
 ## 5. Snapshot format and performance
 
@@ -257,39 +257,42 @@ Facts: `statusCategory`, `daysSinceLastActivity`, `daysOpen`, `daysToDecision`, 
 
 - [x] **T-TI-FACT-1**, **T-TI-FACT-2**, **T-TI-FACT-3**, **T-TI-FACT-4**, **T-TI-FACT-5** the facts of decided, stale, unreviewed, empty and future-dated records (MET-TI-2, MET-TI-3)
 - [x] **T-TI-RET-1**, **T-TI-RET-2**, **T-TI-RET-3** the retriever's description, paging, service token and default catalog access (MET-TI-1, MET-TI-4)
-- [ ] **T-TI-ENG-1** the engagement facts of a record with two reviewers and three commenters, and their omission for a record without pull requests (MET-TI-8)
+- [x] **T-TI-ENG-1** the engagement facts of a record with two reviewers and three commenters, and their omission for a record without pull requests (MET-TI-8)
 - [x] **T-TI-MOD-1**, **T-TI-MOD-2** registration and the configured stale limit (MET-TI-3, MET-TI-5)
 - [ ] **T-TI-DEF-1** `defaults.yaml` parses, schedules the retriever with a cadence, an initial delay and a time to live, and is listed in the package `files` (MET-TI-6)
 - [ ] **T-TI-DEF-2** the default checks are exactly those of MET-TI-7: each is limited to `adr` and `rfc`, uses only `decisionRecordsFactRetriever` and only facts in its schema, and has a name and a description (MET-TI-7)
 
 ## Repository insights (ADR027)
 
-The same module adds a second retriever, `repositoryFactRetriever`, for Components. It is separate from `decisionRecordsFactRetriever`, so MET-TI-1 (no source control calls) still holds for that one.
+The **catalog module** reads each repository through the source-control provider and writes one Resource entity per repository (`spec.type: repository-insights`) that carries the facts (ADR020: the entity is the contract). The Tech Insights module adds a second retriever, `repositoryFactRetriever`, that reads those entities, and the decision-records backend serves them. Neither of them calls source control, so MET-TI-1 still holds for both retrievers.
 
 ### Rules
 
-- **MET-REP-1** MUST read each Component that has `backstage.io/source-location` from the catalog, in pages of at most 200, and read the repository only through the source-control provider's API (SPEC-05), never through `UrlReader`. A repository the provider does not support is skipped, and its facts are omitted.
-- **MET-REP-2** MUST be incremental and bounded (ADR011): a repository whose default-branch head and pull request list are unchanged since the last run is not read again, every call is paged with a fixed page size, a run reads at most `techInsights.repositoryInsights.maxRepositories` repositories (default 200), and the per-host rate limit and circuit of SPEC-05 apply.
+- **MET-REP-1** MUST (in the catalog module) read each Component that has `backstage.io/source-location` from the catalog, in pages of at most 200, and read its repository only through the source-control provider's API (SPEC-05), never through `UrlReader`. When the source location is not in a repository an integration supports (the demo uses `local://`), the repository named by the `github.com/project-slug` annotation is used instead. A repository the provider does not support is skipped, and its facts are omitted. The module writes one Resource entity per repository, named after the Component, with `spec.type: repository-insights`, and `spec.owner`, and the facts in `spec.insights` (MET-REP-11).
+- **MET-REP-2** MUST be incremental and bounded (ADR011): a repository whose default-branch head and newest pull request update are unchanged since the last run is not read again until `refreshHours` (default 24) have passed, so that time-based facts stay true, every call has a fixed page size and a fixed upper bound (50 pull requests with their reviews, 30 branches, 300 commits of which the newest 50 list their files), a run reads at most `techInsights.repositoryInsights.maxRepositories` repositories (default 200), a repository that fails keeps its previous facts and never stops the others, and the per-host rate limit and circuit of SPEC-05 apply.
 - **MET-REP-3** MUST provide the pull request facts `openPullRequests`, `oldestOpenPullRequestDays`, `medianHoursToFirstReview`, `medianReviewHours`, `medianHoursToMerge`, `mergedPerWeek` and `mergedWithoutReviewPercent`, over a window of `windowDays` (default 90).
 - **MET-REP-4** MUST provide the CI facts `defaultBranchCiPassing`, `ciPassRatePercent` (over 30 days), `meanCiMinutes`, `ciRerunPercent` and `testsPassing`, from workflow runs and check runs. A repository without workflows omits them.
 - **MET-REP-5** MUST provide the branch and change facts `staleBranchCount` (no commit for `staleBranchDays`, default 30), `unmergedBranchCount`, `commitsPerWeek`, `changedFilesPerWeek` and `daysSinceLastRelease`.
 - **MET-REP-6** MUST provide the ownership facts `topAuthorSharePercent`, `activeAuthors` (over `windowDays`), `busFactor` (the fewest authors who made at least 50% of the commits) and `hasCatalogOwner`. Authors are counted by the salted hash of ADR009, and a fact never carries a login or name.
 - **MET-REP-7** MUST provide `hotspots`: up to `hotspotCount` (default 10) files with the highest churn times size over `windowDays`, each with its path, change count and size in bytes, ranked by their product. Size is a proxy for complexity, and the facts and the UI say so. Paths are repository content: they are sanitised before display (security.md).
-- **MET-REP-8** MUST read every threshold, window and count from `techInsights.repositoryInsights` with the defaults above (ADR018), validate it with a schema, and ship default checks in `defaults.yaml`: `repoCiPassingCheck`, `repoPrFlowHealthyCheck` (median hours to first review at most `reviewSlaHours`), `repoBusFactorCheck` (`busFactor` at least 2) and `repoNoStaleBranchesCheck`.
+- **MET-REP-8** MUST read every threshold, window and count from `techInsights.repositoryInsights` (`enabled` default true, `windowDays`, `staleBranchDays`, `hotspotCount`, `maxRepositories`, `refreshHours` and `concurrency`) with the defaults above (ADR018), and write no facts when `enabled` is false, validate it with a schema, and ship default checks in `defaults.yaml`: `repoCiPassingCheck`, `repoPrFlowHealthyCheck` (median hours to first review at most `reviewSlaHours`), `repoBusFactorCheck` (`busFactor` at least 2) and `repoNoStaleBranchesCheck`.
 - **MET-REP-9** MAY read coverage and the quality gate from SonarQube or Codecov (`coveragePercent`, `qualityGatePassing`) only when `techInsights.repositoryInsights.quality` has a URL and a token (ADR019). It is off by default, the token is never logged or returned, and without it the two facts are omitted and nothing fails.
-- **MET-REP-10** MUST return the repository facts through the decision-records backend as well, as `GET /metrics/repositories` (paginated, 1 to 100, default 25, sorted by name) and `GET /metrics/repositories/:name`, so the Repository insights tab (FE-VIS-9) does not depend on Tech Insights being installed. The response carries numbers and paths only.
+- **MET-REP-10** MUST return the repository facts through the decision-records backend, read from the `repository-insights` entities in the catalog (ADR020), as `GET /metrics/repositories` (paginated, 1 to 100, default 25, sorted by name) and `GET /metrics/repositories/:name`, so the Repository insights tab (FE-VIS-9) does not depend on Tech Insights being installed. The response carries numbers and paths only.
+
+- **MET-REP-11** MUST keep the facts of one repository on its `repository-insights` entity as `spec.insights`: `{ collectedAt, headSha, windowDays, pullRequests, ci, branches, ownership, hotspots, quality? }`. Each group holds only the numbers named in MET-REP-3 to MET-REP-7 and MET-REP-9, and a fact that could not be read is left out, never zero. The entity holds no login, no name and no file content.
 
 ### Tests
 
-- [ ] **T-REP-1** the pull request facts of a fixture repository, including a merged-without-review pull request (MET-REP-3)
-- [ ] **T-REP-2** the CI facts from workflow-run and check-run fixtures, and their omission without workflows (MET-REP-4)
-- [ ] **T-REP-3** stale and unmerged branches and the weekly change counts (MET-REP-5)
-- [ ] **T-REP-4** bus factor and top-author share from hashed authors, and no login in any fact (MET-REP-6)
-- [ ] **T-REP-5** hotspot ranking, the count limit and path sanitising (MET-REP-7)
-- [ ] **T-REP-6** an unchanged repository is not read again, the repository limit and paging hold, and a rate-limited host is skipped (MET-REP-1, MET-REP-2)
-- [ ] **T-REP-7** the configuration schema rejects a bad window and the defaults parse; `defaults.yaml` lists the four checks (MET-REP-8)
-- [ ] **T-REP-8** the optional quality reader is off without configuration, and a failing reader omits its facts without logging the token (MET-REP-9)
-- [ ] **T-REP-9** `GET /metrics/repositories` paginates, validates `limit`, and returns no login (MET-REP-10)
+- [x] **T-REP-1** the pull request facts of a fixture repository, including a merged-without-review pull request (MET-REP-3)
+- [x] **T-REP-2** the CI facts from workflow-run and check-run fixtures, and their omission without workflows (MET-REP-4)
+- [x] **T-REP-3** stale and unmerged branches and the weekly change counts (MET-REP-5)
+- [x] **T-REP-4** bus factor and top-author share from hashed authors, and no login in any fact (MET-REP-6)
+- [x] **T-REP-5** hotspot ranking, the count limit and path sanitising (MET-REP-7)
+- [x] **T-REP-6** an unchanged repository is not read again, the repository limit and paging hold, and a rate-limited host is skipped (MET-REP-1, MET-REP-2)
+- [x] **T-REP-7** the configuration schema rejects a bad window and the defaults parse; `defaults.yaml` lists the four checks (MET-REP-8)
+- [x] **T-REP-8** the optional quality reader is off without configuration, and a failing reader omits its facts without logging the token (MET-REP-9)
+- [x] **T-REP-10** the catalog module writes one `repository-insights` Resource per repository, with the facts under `spec.insights` and no login, and removes it when the Component goes (MET-REP-11)
+- [x] **T-REP-9** `GET /metrics/repositories` paginates, validates `limit`, and returns no login (MET-REP-10)
 
 ## Additional coverage tests
 

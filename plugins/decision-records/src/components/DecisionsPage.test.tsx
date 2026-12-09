@@ -33,7 +33,22 @@ const api = makeApi({
     lifecycleMix: {},
     matrix: [],
   }),
+  repositories: async () => ({ total: 0, items: [] }),
   healthPage: async () => ({ unit: 'x', total: 0, items: [] }),
+  engagement: async () => ({ total: 0, items: [] }),
+  contributors: async () => ({ total: 0, items: [] }),
+  compliance: async () => ({
+    total: 0,
+    items: [],
+    summary: { total: 0, compliant: 0, compliance: null, byTemplate: [] },
+  }),
+  sla: async () => ({
+    total: 0,
+    items: [],
+    summary: { counts: { ok: 0, 'at-risk': 0, breached: 0 }, compliance: null },
+  }),
+  links: async () => ({ total: 0, items: [] }),
+  impact: async () => ({ total: 0, items: [] }),
 });
 const catalog = {
   queryEntities: async () => ({ items: [], totalItems: 0, pageInfo: {} }),
@@ -68,10 +83,19 @@ describe('DecisionsPage', () => {
     ['dashboard', 'Key figures'],
     ['adoption', 'Coverage'],
     ['health', 'Records that need attention'],
+    ['engagement', 'Engagement by record'],
+    ['quality', 'Template compliance'],
   ])('shows the %s section from the URL', async (tab, heading) => {
     await page(`/?tab=${tab}`);
     expect(
       await screen.findByRole('heading', { name: heading }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the repositories section from the URL', async () => {
+    await page('/?tab=repositories');
+    expect(
+      await screen.findByText(/No repository facts yet/),
     ).toBeInTheDocument();
   });
 

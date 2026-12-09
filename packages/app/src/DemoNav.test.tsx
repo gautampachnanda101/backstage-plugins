@@ -1,3 +1,4 @@
+import { SidebarPinStateContext } from '@backstage/core-components';
 import { renderInTestApp } from '@backstage/test-utils';
 import { fireEvent, screen } from '@testing-library/react';
 import { DemoNav } from './DemoNav';
@@ -42,6 +43,9 @@ describe('DemoNav', () => {
       ['Dashboard', '/decisions/dashboard'],
       ['Health', '/decisions/health'],
       ['Adoption', '/decisions/adoption'],
+      ['Engagement', '/decisions/engagement'],
+      ['Quality', '/decisions/quality'],
+      ['Repository insights', '/decisions/repositories'],
       ['Search', '/search?types%5B0%5D=software-catalog'],
     ];
     for (const [name, href] of expected) {
@@ -62,5 +66,19 @@ describe('DemoNav', () => {
     await renderInTestApp(<DemoNav navItems={navItems(true, false)} />);
     expect(screen.getByRole('link', { name: 'Decisions' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Catalog' })).toBeNull();
+  });
+  it('T-FE-NAV-6 gives the one menu button of the phone-width navigation a name, so a screen reader can tell what it opens', async () => {
+    await renderInTestApp(
+      <SidebarPinStateContext.Provider
+        value={{
+          isPinned: false,
+          isMobile: true,
+          toggleSidebarPinState: () => {},
+        }}
+      >
+        <DemoNav navItems={navItems()} />
+      </SidebarPinStateContext.Provider>,
+    );
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
   });
 });

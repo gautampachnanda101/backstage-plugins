@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { StatusPill } from './ui';
+import { StatusPill, Table, Td } from './ui';
 
 describe('StatusPill', () => {
   it('T-FE-UI-1 shows the status text with or without a category, with no accessibility violations', async () => {
@@ -12,6 +12,22 @@ describe('StatusPill', () => {
     );
     expect(screen.getByText('Accepted')).toBeInTheDocument();
     expect(screen.getByText('none')).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('Table', () => {
+  it('T-FE-VIS-10 is a focusable region named after its caption, so a table that scrolls sideways can be scrolled by keyboard', async () => {
+    const { container } = render(
+      <Table caption="Records" columns={['Name']}>
+        <tr>
+          <Td>One</Td>
+        </tr>
+      </Table>,
+    );
+    const region = screen.getByRole('region', { name: 'Records, table' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toContainElement(screen.getByRole('table'));
     expect(await axe(container)).toHaveNoViolations();
   });
 });

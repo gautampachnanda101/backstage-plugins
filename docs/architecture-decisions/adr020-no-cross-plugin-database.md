@@ -23,7 +23,8 @@ database. The two sides would therefore see different data.
    - `spec.warnings`: `[{ code, message }]` (parse and link warnings)
    - `spec.activity`: a bounded git activity summary (≤ 20 pull requests with counts and timings, commit count,
      last commit date, unmerged branches touching the file). It carries no identities beyond hashed or
-     catalog-resolved refs, and no content (ADR009, ADR014).
+     catalog-resolved refs, and no content (ADR009, ADR014). ADR026 adds the reviewers and commenters of each pull
+     request to it, as hashes and counts, with the clear login only when `showLogins` is on.
    - `spec.statusHistory` is **not** stored; it is derived from git history when available.
 2. **Module reads org data over HTTP.** The module calls `GET /api/org-units/internal/units` and
    `GET /api/decision-records/internal/org-rules` with a plugin-to-plugin token (`auth.getPluginRequestToken`). The backend allows only

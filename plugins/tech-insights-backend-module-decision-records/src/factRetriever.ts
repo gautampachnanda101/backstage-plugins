@@ -92,6 +92,23 @@ export function createDecisionFactRetriever(
         type: 'integer',
         description: 'Findings from the last scan',
       },
+      participantCount: {
+        type: 'integer',
+        description: 'People who reviewed or commented, counted once each',
+      },
+      reviewerCount: {
+        type: 'integer',
+        description: 'People who reviewed its pull requests',
+      },
+      commenterCount: {
+        type: 'integer',
+        description: 'People who commented on its pull requests',
+      },
+      hoursToFirstReview: {
+        type: 'float',
+        description:
+          'Median hours from opening a pull request to its first review',
+      },
     },
     handler: async ctx => {
       const catalog = catalogFor(ctx);

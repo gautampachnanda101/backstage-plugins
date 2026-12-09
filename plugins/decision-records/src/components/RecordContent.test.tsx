@@ -67,6 +67,30 @@ const view = (e: unknown, a = api) =>
   );
 
 describe('RecordContent', () => {
+  it('T-MET-ENG-8 shows the Engagement panel on the record page', async () => {
+    await view(
+      entity(),
+      makeApi({
+        ...api,
+        recordEngagement: async () => ({
+          ref: 'adr:default/a1',
+          kind: 'ADR',
+          title: 'a1',
+          comments: 2,
+          commenters: 1,
+          reviewers: 1,
+          approvals: 1,
+          participants: 2,
+          unresolvedThreads: 0,
+          pullRequests: [],
+        }),
+      }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Engagement' }),
+    ).toBeInTheDocument();
+  });
+
   it('T-FE-REC-4 shows a header with title, status and tags, and a lifecycle timeline from the record', async () => {
     const e = entity({
       reviewBy: '2027-01-01',

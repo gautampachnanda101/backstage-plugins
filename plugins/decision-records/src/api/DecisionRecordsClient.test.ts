@@ -124,4 +124,45 @@ describe('DecisionRecordsClient', () => {
     await expect(client.dashboard()).rejects.toThrow(/409/);
     await expect(client.orgUnits()).rejects.toThrow(/409/);
   });
+
+  it('T-MET-ENG-8 requests the engagement, SLA, compliance, links and impact lists with their filters and paging', async () => {
+    const { client, fetch } = setup();
+    await client.engagement({
+      unit: 'fin',
+      repo: 'acme/r',
+      sort: 'title',
+      limit: 10,
+      cursor: 'c',
+    });
+    await client.engagement({});
+    await client.contributors({ role: 'reviewer', limit: 5 });
+    await client.sla({ status: 'breached', unit: 'a b' });
+    await client.compliance({ template: 'madr', repo: 'acme/r' });
+    await client.links({ kind: 'RFC', flag: 'orphan' });
+    await client.impact({ kind: 'ADR', unit: 'fin', limit: 3, cursor: 'x' });
+    await client.repositories({ limit: 5, cursor: 'r' });
+    await client.repositories({});
+    expect(fetch.mock.calls.map(c => (c as unknown[])[0])).toEqual([
+      'http://be/api/decision-records/metrics/engagement?unit=fin&repo=acme%2Fr&sort=title&limit=10&cursor=c',
+      'http://be/api/decision-records/metrics/engagement',
+      'http://be/api/decision-records/metrics/contributors?role=reviewer&limit=5',
+      'http://be/api/decision-records/metrics/sla?unit=a%20b&status=breached',
+      'http://be/api/decision-records/metrics/compliance?repo=acme%2Fr&template=madr',
+      'http://be/api/decision-records/metrics/links?kind=RFC&flag=orphan',
+      'http://be/api/decision-records/metrics/impact?unit=fin&kind=ADR&limit=3&cursor=x',
+      'http://be/api/decision-records/metrics/repositories?limit=5&cursor=r',
+      'http://be/api/decision-records/metrics/repositories',
+    ]);
+  });
+
+  it('T-MET-ENG-8 requests the engagement and links of one record', async () => {
+    const { client, fetch } = setup();
+    const ref = { kind: 'ADR', namespace: 'default', name: 'a b' };
+    await client.recordEngagement(ref);
+    await client.recordLinks(ref);
+    expect(fetch.mock.calls.map(c => (c as unknown[])[0])).toEqual([
+      'http://be/api/decision-records/records/adr/default/a%20b/engagement',
+      'http://be/api/decision-records/records/adr/default/a%20b/links',
+    ]);
+  });
 });

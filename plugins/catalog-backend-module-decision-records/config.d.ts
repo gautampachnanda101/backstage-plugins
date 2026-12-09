@@ -98,7 +98,7 @@ export interface Config {
       identitySalt?: string;
       /**
        * Keep the clear GitHub login of authors, reviewers and commenters next to its hash, so that the
-       * engagement views can show who took part (ADR026). Default false: names are then shown only for people
+       * engagement views can show who took part (ADR026). Default true; set false and names are shown only for people
        * that a catalog User maps to. Comment text and emails are never stored.
        */
       showLogins?: boolean;
@@ -126,5 +126,37 @@ export interface Config {
       value: string;
       priority?: number;
     }>;
+  };
+  /** Settings shared with Tech Insights. */
+  techInsights?: {
+    /** The repository facts of every Component with a source location (ADR027). */
+    repositoryInsights?: {
+      /** Read repositories and write their facts. @default true */
+      enabled?: boolean;
+      /** Days of history the facts cover, 7 to 365. @default 90 */
+      windowDays?: number;
+      /** Days without a commit before a branch counts as stale, 1 to 365. @default 30 */
+      staleBranchDays?: number;
+      /** How many hotspot files to keep per repository, 1 to 50. @default 10 */
+      hotspotCount?: number;
+      /** The most repositories one run reads, 1 to 1000. @default 200 */
+      maxRepositories?: number;
+      /** An unchanged repository is read again after this many hours, 1 to 168. @default 24 */
+      refreshHours?: number;
+      /** Repositories read at the same time, 1 to 16. @default 4 */
+      concurrency?: number;
+      /** Optional: read coverage and the quality gate from SonarQube or Codecov. Off unless configured. */
+      quality?: {
+        /** Which service to read. */
+        kind: 'sonarqube' | 'codecov';
+        /** Its base URL. */
+        url: string;
+        /**
+         * An access token that may only read. Never logged or returned.
+         * @visibility secret
+         */
+        token: string;
+      };
+    };
   };
 }

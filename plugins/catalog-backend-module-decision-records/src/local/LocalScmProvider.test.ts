@@ -348,4 +348,40 @@ describe('LocalScmProvider', () => {
     }),
     repo,
   }));
+
+  it('T-SCM-LOC-5 returns .insights.json as the repository snapshot and refuses a missing or invalid file', async () => {
+    const snapshot = {
+      headSha: 'a'.repeat(40),
+      defaultBranch: 'main',
+      pulls: [],
+      workflowRuns: [],
+      checkRuns: [],
+      branches: [],
+      commits: [{ author: 'ada', at: '2026-11-03T10:00:00Z' }],
+      releases: [],
+      fileSizes: {},
+    };
+    await expect(provider.getInsightsFingerprint(repo)).rejects.toThrow(
+      /insights/,
+    );
+    await expect(
+      provider.getRepositorySnapshot(repo, { windowDays: 30 }),
+    ).rejects.toThrow(/insights/);
+    writeFileSync(join(dir(), '.insights.json'), '{"headSha":1}');
+    await expect(
+      provider.getRepositorySnapshot(repo, { windowDays: 30 }),
+    ).rejects.toThrow(/insights/);
+    writeFileSync(join(dir(), '.insights.json'), JSON.stringify(snapshot));
+    const before = await provider.getInsightsFingerprint(repo);
+    expect(await provider.getInsightsFingerprint(repo)).toBe(before);
+    writeFileSync(
+      join(dir(), '.insights.json'),
+      JSON.stringify({ ...snapshot, defaultBranch: 'trunk' }),
+    );
+    expect(await provider.getInsightsFingerprint(repo)).not.toBe(before);
+    writeFileSync(join(dir(), '.insights.json'), JSON.stringify(snapshot));
+    await expect(
+      provider.getRepositorySnapshot(repo, { windowDays: 30 }),
+    ).resolves.toEqual(snapshot);
+  });
 });

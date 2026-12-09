@@ -23,7 +23,19 @@ import express from 'express';
 import { z } from 'zod';
 import Router from 'express-promise-router';
 import { HealthWeights, describeScoring } from '../metrics/computeHealth';
+import { ActionCatalogue } from '../metrics/actions';
+import { ComplianceConfig, complianceReport } from '../metrics/compliance';
 import { ALL_UNITS } from '../metrics/computeMetrics';
+import { ImpactConfig, impactRows } from '../metrics/impact';
+import { linkRows, neighbours } from '../metrics/links';
+import { SlaConfig, slaReport } from '../metrics/sla';
+import {
+  contributors,
+  engagementRows,
+  paginate,
+  recordEngagement,
+} from '../metrics/engagement';
+import { findRepository, repositoryRows } from '../metrics/repositories';
 import type { AuthoringService } from '../services/AuthoringService';
 import type { MetricsService } from '../services/MetricsService';
 import type { OrgRuleService } from '../services/OrgRuleService';
@@ -37,7 +49,7 @@ export interface RouterOptions {
   /** The org tree, read from the org-units plugin; empty when that plugin is not installed. */
   units: () => Promise<OrgUnit[]>;
   rules: Pick<OrgRuleService, 'list' | 'add' | 'remove'>;
-  metrics: Pick<MetricsService, 'get'>;
+  metrics: Pick<MetricsService, 'get' | 'input' | 'repositories'>;
   bodies: Pick<RecordBodyService, 'get'>;
   lifecycles: LifecycleRegistry;
   templates: TemplateRegistry;
@@ -49,6 +61,14 @@ export interface RouterOptions {
   usage: Pick<ScmUsageStore, 'get' | 'set'>;
   /** The health weights and stale limit in force, so the interface can explain the score. */
   scoring: { weights: HealthWeights; staleProposalDays?: number };
+  /** `decisionRecords.privacy.showLogins`: whether the engagement views may name people by their GitHub login (ADR026). */
+  showLogins: boolean;
+  /** review SLAs, template compliance and the calls to action, from `decisionRecords.metrics` (MET-SLA-1, MET-CMP-1, MET-CMP-3) */
+  sla: SlaConfig;
+  compliance: ComplianceConfig;
+  impact: ImpactConfig;
+  actions: ActionCatalogue;
+  now: () => Date;
 }
 
 const text = z.string().trim().min(1).max(300);
@@ -106,7 +126,7 @@ export function createRouter(o: RouterOptions): express.Router {
 
   router.get('/about', async (req, res) => {
     await user(req);
-    res.json({ dataSource: o.dataSource });
+    res.json({ dataSource: o.dataSource, showLogins: o.showLogins });
   });
 
   router.get('/scm-usage', async (req, res) => {
@@ -258,6 +278,146 @@ export function createRouter(o: RouterOptions): express.Router {
       matrix: metrics.adoption.matrix,
     });
   });
+  // Engagement: who took part in the decisions. Answered from the records the catalog already holds (MET-ENG-7).
+  const engagementInput = async (req: express.Request) => {
+    await authorize(req, decisionMetricsReadPermission);
+    const { records, users } = await o.metrics.input();
+    const unit = typeof req.query.unit === 'string' ? req.query.unit : '';
+    const inside = unit
+      ? new Set([unit, ...descendants(await o.units(), unit)])
+      : undefined;
+    return {
+      ctx: { showLogins: o.showLogins, users },
+      records: records.filter(
+        r =>
+          !inside ||
+          (r.spec.org !== undefined &&
+            inside.has(r.spec.org.slice(r.spec.org.lastIndexOf('/') + 1))),
+      ),
+      all: records,
+    };
+  };
+  const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  router.get('/metrics/engagement', async (req, res) => {
+    const { ctx, records } = await engagementInput(req);
+    const rows = engagementRows(records, ctx, {
+      repo: str(req.query.repo),
+      sort: str(req.query.sort),
+    });
+    res.json(
+      paginate(rows, {
+        limit: str(req.query.limit),
+        cursor: str(req.query.cursor),
+      }),
+    );
+  });
+  // Repository facts, read from the repository-insights entities the catalog module wrote (MET-REP-10).
+  router.get('/metrics/repositories', async (req, res) => {
+    await authorize(req, decisionMetricsReadPermission);
+    res.json(
+      paginate(repositoryRows(await o.metrics.repositories()), {
+        limit: str(req.query.limit),
+        cursor: str(req.query.cursor),
+      }),
+    );
+  });
+  router.get('/metrics/repositories/:name', async (req, res) => {
+    await authorize(req, decisionMetricsReadPermission);
+    const found = findRepository(
+      await o.metrics.repositories(),
+      req.params.name,
+      str(req.query.namespace),
+    );
+    if (!found) {
+      throw new NotFoundError(`No repository facts for "${req.params.name}"`);
+    }
+    res.json(found);
+  });
+  router.get('/metrics/sla', async (req, res) => {
+    const { records } = await engagementInput(req);
+    const report = slaReport(records, o.sla, o.actions, o.now(), {
+      repo: str(req.query.repo),
+      status: str(req.query.status),
+    });
+    res.json({
+      summary: report.summary,
+      ...paginate(report.items, {
+        limit: str(req.query.limit),
+        cursor: str(req.query.cursor),
+      }),
+    });
+  });
+  router.get('/metrics/compliance', async (req, res) => {
+    const { records } = await engagementInput(req);
+    const report = complianceReport(records, o.compliance, o.actions, {
+      repo: str(req.query.repo),
+      template: str(req.query.template),
+    });
+    res.json({
+      summary: report.summary,
+      ...paginate(report.items, {
+        limit: str(req.query.limit),
+        cursor: str(req.query.cursor),
+      }),
+    });
+  });
+  router.get('/metrics/impact', async (req, res) => {
+    const { records, all } = await engagementInput(req);
+    const kind = kindParam(req.query.kind);
+    const wanted = new Set(
+      records.map(r => `${r.kind.toLowerCase()}:default/${r.metadata.name}`),
+    );
+    // every record is scored and ranked against its kind; the unit and kind only narrow what is listed
+    const rows = impactRows(all, o.impact, o.sla, o.now()).filter(
+      r => wanted.has(r.ref) && (!kind || r.kind === kind),
+    );
+    res.json(
+      paginate(rows, {
+        limit: str(req.query.limit),
+        cursor: str(req.query.cursor),
+      }),
+    );
+  });
+  router.get('/metrics/links', async (req, res) => {
+    const { records } = await engagementInput(req);
+    res.json(
+      paginate(
+        linkRows(records, o.actions, {
+          kind: str(req.query.kind),
+          flag: str(req.query.flag),
+        }),
+        { limit: str(req.query.limit), cursor: str(req.query.cursor) },
+      ),
+    );
+  });
+  router.get('/records/:kind/:namespace/:name/links', async (req, res) => {
+    const { all } = await engagementInput(req);
+    const ref =
+      `${req.params.kind}:${req.params.namespace}/${req.params.name}`.toLowerCase();
+    const found = neighbours(all, ref);
+    if (!found) throw new NotFoundError(`No record ${ref}`);
+    res.json({ ref, items: found });
+  });
+  router.get('/metrics/contributors', async (req, res) => {
+    const { ctx, records } = await engagementInput(req);
+    res.json(
+      paginate(contributors(records, ctx, { role: str(req.query.role) }), {
+        limit: str(req.query.limit),
+        cursor: str(req.query.cursor),
+      }),
+    );
+  });
+  router.get('/records/:kind/:namespace/:name/engagement', async (req, res) => {
+    const { ctx, all } = await engagementInput(req);
+    const ref =
+      `${req.params.kind}:${req.params.namespace}/${req.params.name}`.toLowerCase();
+    const found = all.find(
+      r => `${r.kind}:default/${r.metadata.name}`.toLowerCase() === ref,
+    );
+    if (!found) throw new NotFoundError(`No record ${ref}`);
+    res.json(recordEngagement(found, ctx, true));
+  });
+
   router.get('/metrics/health', async (req, res) => {
     const { unit, metrics } = await metricsFor(req);
     const limit = Math.min(

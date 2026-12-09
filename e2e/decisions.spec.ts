@@ -1,0 +1,145 @@
+import { expect, test } from '@playwright/test';
+import { getJson, open, waitForRepositoryFacts } from './helpers';
+
+test.describe('decision records journeys', () => {
+  test('T-TST-E2E-1 the catalog lists the fixture ADRs and RFCs, and a record page shows its panels', async ({
+    page,
+  }) => {
+    const adrs = await getJson<{ totalItems: number }>(
+      page,
+      '/catalog/entities/by-query?filter=kind=adr&limit=1',
+    );
+    expect(adrs.totalItems).toBe(15);
+    const rfcs = await getJson<{ totalItems: number }>(
+      page,
+      '/catalog/entities/by-query?filter=kind=rfc&limit=1',
+    );
+    expect(rfcs.totalItems).toBe(3);
+
+    await open(page, '/catalog?filters[kind]=adr');
+    await page
+      .getByRole('link', { name: 'Adopt OpenTelemetry for tracing' })
+      .first()
+      .click();
+    await page.getByRole('link', { name: 'Decision', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Lifecycle' }),
+    ).toBeVisible();
+    for (const panel of [
+      'About this record',
+      'Health',
+      'Engagement',
+      'Connections',
+    ]) {
+      await expect(
+        page.getByRole('heading', { name: panel, exact: true }),
+      ).toBeVisible();
+    }
+    // the Engagement panel always has its text form: figures or a sentence saying nothing has touched the record
+    await expect(
+      page.getByText('Comments', { exact: true }).first(),
+    ).toBeVisible();
+  });
+
+  test('T-TST-E2E-4 the dashboard shows the numbers the API reports', async ({
+    page,
+  }) => {
+    const dash = await getJson<{
+      kpis: { records: number; openProposals: number };
+    }>(page, '/decision-records/metrics/dashboard');
+    expect(dash.kpis.records).toBe(18);
+    await open(page, '/decisions/dashboard');
+    await expect(
+      page.getByRole('heading', { name: 'Key figures' }),
+    ).toBeVisible();
+    const records = page
+      .locator('dt', { hasText: /^Decision records$/ })
+      .locator('xpath=following-sibling::dd[1]');
+    await expect(records).toHaveText(String(dash.kpis.records));
+  });
+
+  test('T-TST-E2E-7 the Engagement tab lists records and offers the same figures as a table', async ({
+    page,
+  }) => {
+    await open(page, '/decisions/engagement');
+    await expect(
+      page.getByRole('heading', { name: 'Engagement by record' }),
+    ).toBeVisible();
+    const table = page.getByRole('table', {
+      name: /^Showing \d+ of \d+ records$/,
+    });
+    await expect(table).toBeVisible();
+    await expect(
+      table.getByRole('columnheader', { name: 'Hours to first review' }),
+    ).toBeVisible();
+    await page.getByLabel('Sort by').selectOption('title');
+    await expect(table).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Top contributors' }),
+    ).toBeVisible();
+  });
+
+  test('T-TST-E2E-8 the Quality tab shows compliance, review waits, links and impact, each as text', async ({
+    page,
+  }) => {
+    await open(page, '/decisions/quality');
+    for (const name of [
+      'Template compliance',
+      'Review waits',
+      'Links between records',
+      'Impact',
+    ]) {
+      await expect(
+        page.getByRole('heading', { name, exact: true }),
+      ).toBeVisible();
+    }
+    await expect(
+      page.getByText(/an indicator to read together with the record/),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('table', { name: 'Records ranked by impact' }),
+    ).toBeVisible();
+  });
+
+  test('T-TST-E2E-10 the Repository insights tab compares the demo repositories and shows one in detail, each as text', async ({
+    page,
+  }) => {
+    await open(page, '/');
+    await waitForRepositoryFacts(page);
+    await open(page, '/decisions/repositories');
+    await expect(
+      page.getByRole('heading', { name: 'Compare repositories' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('table', { name: 'All repositories' }),
+    ).toBeVisible();
+    await expect(page.getByText(/not trends over time/)).toBeVisible();
+    for (const name of ['Pull request lead time', 'Bus factor', 'Hotspots']) {
+      await expect(
+        page.getByRole('heading', { name, exact: true }),
+      ).toBeVisible();
+    }
+    await page
+      .getByRole('combobox', { name: 'Repository' })
+      .selectOption('checkout-web');
+    await expect(
+      page.getByText(/The bus factor of checkout-web/).first(),
+    ).toBeVisible();
+  });
+
+  test('T-TST-E2E-9 the tabs are reachable and operable with the keyboard alone', async ({
+    page,
+  }) => {
+    await open(page, '/decisions');
+    const engagement = page.getByRole('tab', {
+      name: 'Engagement',
+      exact: true,
+    });
+    await engagement.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/decisions\/engagement/);
+    await expect(
+      page.getByRole('heading', { name: 'Engagement by record' }),
+    ).toBeVisible();
+  });
+});

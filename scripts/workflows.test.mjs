@@ -137,6 +137,21 @@ test('T-TST-REL-6 CI runs every gate of TST-CI-1 and TST-CI-3', () => {
   );
 });
 
+test('T-TST-CI-8 CI runs the Playwright end-to-end suite on every pull request, against offline fixtures, and keeps the report when it fails', () => {
+  const job = ci.jobs.e2e;
+  assert.ok(job, 'an e2e job');
+  const text = (job.steps ?? []).map(s => s.run ?? '').join('\n');
+  assert.match(text, /build-demo-fixtures/);
+  assert.match(text, /playwright install --with-deps chromium/);
+  assert.match(text, /\be2e\b/);
+  const upload = job.steps.find(s =>
+    String(s.uses).startsWith('actions/upload-artifact@'),
+  );
+  assert.ok(upload, 'uploads the report');
+  assert.equal(upload.if, 'failure()');
+  assert.equal(upload.with.path, 'playwright-report');
+});
+
 test('T-TST-REL-6 the consumer test runs for changes to plugins, the guide and the harness, weekly, and when called', () => {
   assert.deepEqual([...consumer.on.pull_request.paths].sort(), [
     '.github/workflows/consumer.yml',

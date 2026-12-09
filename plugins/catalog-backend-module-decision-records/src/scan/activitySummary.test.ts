@@ -143,4 +143,65 @@ describe('summarizeActivity', () => {
       { name: 'adr/x', lastCommitAt: '2026-11-01T00:00:00Z' },
     ]);
   });
+
+  it('T-CAT-ACT-1 carries the reviewers and commenters of a pull request, and leaves both out when there are none', () => {
+    const a = activity({
+      pullRequests: [
+        pr(1, [P], '2026-10-05T00:00:00Z', {
+          reviewers: [{ hash: 'r1', ref: 'user:default/a', approved: true }],
+          commenters: [
+            { hash: 'c1', reviewComments: 2, conversationComments: 1 },
+          ],
+        }),
+        pr(2, [P], '2026-10-04T00:00:00Z'),
+      ],
+    });
+    const [first, second] = summarizeActivity(a, P)!.prs;
+    expect(first.reviewers).toEqual([
+      { hash: 'r1', ref: 'user:default/a', approved: true },
+    ]);
+    expect(first.commenters).toEqual([
+      { hash: 'c1', reviewComments: 2, conversationComments: 1 },
+    ]);
+    expect(second).not.toHaveProperty('reviewers');
+    expect(second).not.toHaveProperty('commenters');
+  });
+
+  it('T-CAT-ACT-1 passes a login through only when the scanner set one', () => {
+    const a = activity({
+      pullRequests: [
+        pr(1, [P], '2026-10-05T00:00:00Z', {
+          reviewers: [{ hash: 'r1', login: 'ada', approved: false }],
+          commenters: [
+            { hash: 'c1', login: 'bob', reviewComments: 1, conversationComments: 0 },
+            { hash: 'c2', reviewComments: 0, conversationComments: 1 },
+          ],
+        }),
+      ],
+    });
+    const [p] = summarizeActivity(a, P)!.prs;
+    expect(p.reviewers![0].login).toBe('ada');
+    expect(p.commenters!.map(c => c.login)).toEqual(['bob', undefined]);
+    expect(p.commenters![1]).not.toHaveProperty('login');
+  });
+
+  it('T-CAT-ACT-1 keeps the 20 commenters with the most comments, and at most 20 reviewers', () => {
+    const commenters = Array.from({ length: 25 }, (_, i) => ({
+      hash: `c${i}`,
+      reviewComments: i,
+      conversationComments: 0,
+    }));
+    const reviewers = Array.from({ length: 25 }, (_, i) => ({
+      hash: `r${i}`,
+      approved: false,
+    }));
+    const a = activity({
+      pullRequests: [pr(1, [P], '2026-10-05T00:00:00Z', { commenters, reviewers })],
+    });
+    const [p] = summarizeActivity(a, P)!.prs;
+    expect(p.commenters).toHaveLength(20);
+    expect(p.commenters![0].hash).toBe('c24');
+    expect(p.commenters!.map(c => c.hash)).not.toContain('c0');
+    expect(p.reviewers).toHaveLength(20);
+  });
 });

@@ -16,6 +16,7 @@
     "test": "NODE_OPTIONS=--experimental-vm-modules backstage-cli repo test",
     "test:all": "NODE_OPTIONS=--experimental-vm-modules backstage-cli repo test --coverage",
     "test:live": "NODE_OPTIONS=--experimental-vm-modules backstage-cli repo test --no-watch live.test",
+    "e2e": "playwright test",
     "test:consumer": "node scripts/consumer/run.mjs",
     "test:released": "node scripts/consumer/released.mjs",
     "fix": "backstage-cli repo fix",
@@ -50,12 +51,14 @@
     "url": "https://github.com/gautampachnanda101/backstage-plugins"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@backstage/cli": "^0.36.8",
     "@backstage/cli-defaults": "^0.1.7",
     "@backstage/e2e-test-utils": "^0.1.2",
     "@backstage/repo-tools": "^0.19.3",
     "@changesets/cli": "^2.27.4",
     "@jest/environment-jsdom-abstract": "^30.0.0",
+    "@playwright/test": "^1.65.2",
     "@techdocs/cli": "1.15.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",

@@ -8,6 +8,7 @@ export { decisionRecordsApiRef } from './api/DecisionRecordsClient';
 export type {
   DecisionRecordsApi,
   RecordRef,
+  PagedQuery,
 } from './api/DecisionRecordsClient';
 export type {
   StatusCategory,
@@ -26,4 +27,21 @@ export type {
   About,
   ScmUsage,
   RecordBody,
+  Page,
+  Named,
+  EngagementRow,
+  PullRequestDetail,
+  RecordEngagement,
+  Contributor,
+  Action,
+  SlaStatus,
+  SlaItem,
+  SlaPage,
+  NonCompliantRecord,
+  CompliancePage,
+  Relation,
+  LinkRow,
+  Neighbour,
+  ImpactRow,
+  RepositoryRow,
 } from './api/types';

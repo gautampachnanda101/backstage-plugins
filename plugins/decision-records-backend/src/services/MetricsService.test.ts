@@ -26,11 +26,46 @@ const component = (name: string, owner?: string): Entity => ({
   spec: { owner },
 });
 
+const user = (name: string, over: Partial<Entity> = {}): Entity => ({
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'User',
+  metadata: { name },
+  spec: {},
+  ...over,
+});
+
 function catalog() {
   return {
     queryEntities: jest.fn(async (req: any) => {
       if (req.cursor === 'next')
         return { items: [adr('a2', 'group:default/fin')], pageInfo: {} };
+      if (req.filter.kind === 'Resource')
+        return {
+          items: [
+            {
+              apiVersion: 'backstage.io/v1alpha1',
+              kind: 'Resource',
+              metadata: { name: 'r1' },
+              spec: { type: 'repository-insights', owner: 'x', insights: {} },
+            },
+            {
+              apiVersion: 'backstage.io/v1alpha1',
+              kind: 'Resource',
+              metadata: { name: 'other' },
+              spec: {},
+            },
+          ],
+          pageInfo: {},
+        };
+      if (req.filter.kind === 'User')
+        return {
+          items: [
+            user('ada', { spec: { profile: { displayName: 'Ada Lovelace' } } }),
+            user('bob', { metadata: { name: 'bob', title: 'Bob B' } }),
+            user('cy'),
+          ],
+          pageInfo: {},
+        };
       if (req.filter.kind === 'Component')
         return {
           items: [component('c1', 'group:default/fin'), component('c2')],
@@ -74,6 +109,58 @@ describe('MetricsService', () => {
     );
   });
 
+  it('T-REP-9 reads the repository-insights resources only, with service credentials, and caches them for the TTL', async () => {
+    const c = catalog();
+    let t = 0;
+    const svc = new MetricsService({
+      catalog: c,
+      credentials: async () => 'svc',
+      units,
+      now: () => new Date(t),
+      ttlMs: 1000,
+    });
+    const first = await svc.repositories();
+    expect(first.map(e => e.metadata.name)).toEqual(['r1']);
+    expect(c.queryEntities).toHaveBeenCalledWith(
+      {
+        filter: { kind: 'Resource', 'spec.type': 'repository-insights' },
+        limit: 500,
+      },
+      { credentials: 'svc' },
+    );
+    const calls = c.queryEntities.mock.calls.length;
+    t = 500;
+    await svc.repositories();
+    expect(c.queryEntities.mock.calls.length).toBe(calls);
+    t = 1500;
+    await svc.repositories();
+    expect(c.queryEntities.mock.calls.length).toBe(calls + 1);
+  });
+
+  it('T-REP-9 does not keep a failed read', async () => {
+    const c = catalog();
+    c.queryEntities.mockRejectedValueOnce(new Error('down'));
+    const svc = new MetricsService({
+      catalog: c,
+      credentials: async () => 'svc',
+      units,
+    });
+    await expect(svc.repositories()).rejects.toThrow('down');
+    await expect(svc.repositories()).resolves.toHaveLength(1);
+  });
+
+  it('T-REP-9 does not keep an empty answer, so facts written a moment later show at once', async () => {
+    const c = catalog();
+    c.queryEntities.mockResolvedValueOnce({ items: [], pageInfo: {} });
+    const svc = new MetricsService({
+      catalog: c,
+      credentials: async () => 'svc',
+      units,
+    });
+    await expect(svc.repositories()).resolves.toEqual([]);
+    await expect(svc.repositories()).resolves.toHaveLength(1);
+  });
+
   it('serves the cached result inside the TTL and recomputes after it', async () => {
     const c = catalog();
     let t = 0;
@@ -108,5 +195,22 @@ describe('MetricsService', () => {
     });
     await expect(svc.get()).rejects.toThrow('boom');
     await expect(svc.get()).resolves.toBeDefined();
+  });
+
+  it('T-MET-ENG-5 gives the records and the display names of the catalog users, from the same cached read', async () => {
+    const c = catalog();
+    const svc = new MetricsService({
+      catalog: c,
+      credentials: async () => 'svc',
+      units,
+    });
+    const { records, users } = await svc.input();
+    expect(records.map(r => r.metadata.name)).toEqual(['a1', 'a2']);
+    expect(users.get('user:default/ada')).toBe('Ada Lovelace');
+    expect(users.get('user:default/bob')).toBe('Bob B');
+    expect(users.get('user:default/cy')).toBe('cy');
+    const calls = c.queryEntities.mock.calls.length;
+    await svc.get();
+    expect(c.queryEntities.mock.calls.length).toBe(calls);
   });
 });

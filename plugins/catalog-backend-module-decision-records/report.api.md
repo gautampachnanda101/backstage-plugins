@@ -36,6 +36,7 @@ import { RepoActivity } from '@gpachnanda/plugin-decision-records-node';
 import { RepoConfig } from '@gpachnanda/plugin-decision-records-common';
 import { RepoEvent } from '@gpachnanda/plugin-decision-records-node';
 import { RepoRef } from '@gpachnanda/plugin-decision-records-node';
+import { RepositorySnapshot } from '@gpachnanda/plugin-decision-records-node';
 import { ResolvedSettings } from '@gpachnanda/plugin-decision-records-node';
 import { RulesConfig } from '@gpachnanda/plugin-decision-records-common';
 import type { SchedulerServiceTaskRunner } from '@backstage/backend-plugin-api';
@@ -118,6 +119,18 @@ export interface CatalogRepoSource {
 // @public
 export class CircuitOpenError extends Error {
   constructor(host?: string);
+}
+
+// @public
+export interface ComponentRef {
+  // (undocumented)
+  name: string;
+  // (undocumented)
+  namespace: string;
+  owner?: string;
+  projectKey?: string;
+  // (undocumented)
+  repo: RepoRef;
 }
 
 // @public
@@ -250,6 +263,7 @@ export interface DecisionRecordsCatalog {
   entityProvider: DecisionRecordEntityProvider;
   // (undocumented)
   exists(entityRef: string): Promise<boolean>;
+  insightsProvider?: RepositoryInsightsProvider;
   // (undocumented)
   orgProvider: OrgEntityProvider;
   // (undocumented)
@@ -321,10 +335,19 @@ export class GithubScmProvider implements ScmProvider {
   // (undocumented)
   getHeadSha(repo: RepoRef): Promise<string>;
   // (undocumented)
+  getInsightsFingerprint(repo: RepoRef): Promise<string>;
+  // (undocumented)
   getRepoMetadata(repo: RepoRef): Promise<{
     topics: string[];
     archived: boolean;
   }>;
+  // (undocumented)
+  getRepositorySnapshot(
+    repo: RepoRef,
+    opts: {
+      windowDays: number;
+    },
+  ): Promise<RepositorySnapshot>;
   // (undocumented)
   getVisibility(repo: RepoRef): Promise<'public' | 'internal' | 'private'>;
   // (undocumented)
@@ -429,6 +452,21 @@ export class HttpOrgDirectory implements OrgDirectory {
 }
 
 // @public
+export interface InsightsSettings {
+  // (undocumented)
+  concurrency: number;
+  // (undocumented)
+  hotspotCount: number;
+  // (undocumented)
+  maxRepositories: number;
+  refreshHours: number;
+  // (undocumented)
+  staleBranchDays: number;
+  // (undocumented)
+  windowDays: number;
+}
+
+// @public
 export interface JwtSigner {
   sign(signingInput: string): Promise<string>;
 }
@@ -458,6 +496,7 @@ export class LocalScmProvider implements ScmProvider {
   ): Promise<RepoActivity>;
   // (undocumented)
   getHeadSha(repo: RepoRef): Promise<string>;
+  getInsightsFingerprint(repo: RepoRef): Promise<string>;
   // (undocumented)
   getRepoMetadata(repo: RepoRef): Promise<{
     archived: boolean;
@@ -465,6 +504,12 @@ export class LocalScmProvider implements ScmProvider {
     project?: string | undefined;
     groupPath?: string | undefined;
   }>;
+  getRepositorySnapshot(
+    repo: RepoRef,
+    _opts: {
+      windowDays: number;
+    },
+  ): Promise<RepositorySnapshot>;
   // (undocumented)
   getVisibility(_repo?: RepoRef): Promise<'public'>;
   // (undocumented)
@@ -557,6 +602,20 @@ export interface ModuleConfig {
   concurrency: number;
   // (undocumented)
   exclude: string[];
+  insights: {
+    enabled: boolean;
+    windowDays: number;
+    staleBranchDays: number;
+    hotspotCount: number;
+    maxRepositories: number;
+    refreshHours: number;
+    concurrency: number;
+    quality?: {
+      kind: 'sonarqube' | 'codecov';
+      url: string;
+      token: string;
+    };
+  };
   // (undocumented)
   lifecycles: z.infer<typeof lifecycleSchema>[];
   // (undocumented)
@@ -634,6 +693,20 @@ export interface ParseCache<T = ParsedRecord> {
 export function privateKeySigner(pem: string): JwtSigner;
 
 // @public
+export interface Quality {
+  // (undocumented)
+  coveragePercent?: number;
+  // (undocumented)
+  qualityGatePassing?: boolean;
+}
+
+// @public
+export type QualityReader = (c: {
+  repo: RepoRef;
+  projectKey?: string;
+}) => Promise<Quality>;
+
+// @public
 export function readAuthoringApp(
   config: Config,
   readFile?: (path: string, encoding: 'utf8') => string,
@@ -659,6 +732,38 @@ export interface RepoMetadata {
   project?: string;
   // (undocumented)
   topics: string[];
+}
+
+// @public
+export class RepositoryInsightsProvider implements EntityProvider {
+  constructor(o: RepositoryInsightsProviderOptions);
+  // (undocumented)
+  connect(connection: EntityProviderConnection): Promise<void>;
+  // (undocumented)
+  getProviderName(): string;
+  // (undocumented)
+  refresh(): Promise<void>;
+}
+
+// @public
+export interface RepositoryInsightsProviderOptions {
+  listComponents(): Promise<ComponentRef[]>;
+  // (undocumented)
+  logger: {
+    warn(message: string): void;
+    info(message: string): void;
+  };
+  // (undocumented)
+  now?: () => Date;
+  // (undocumented)
+  providerFor(host: string): ScmProvider | undefined;
+  quality?: QualityReader;
+  // (undocumented)
+  settings: InsightsSettings;
+  // (undocumented)
+  taskRunner: {
+    run(task: { id: string; fn: () => Promise<void> }): Promise<void>;
+  };
 }
 
 // @public

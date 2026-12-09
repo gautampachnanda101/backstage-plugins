@@ -8,6 +8,7 @@ import type { CatalogApi } from '@backstage/catalog-client';
 import type { Entity } from '@backstage/catalog-model';
 import type { FactRetriever } from '@backstage-community/plugin-tech-insights-node';
 import type { FactRetrieverContext } from '@backstage-community/plugin-tech-insights-node';
+import type { RepositoryInsights } from '@gpachnanda/plugin-decision-records-common';
 
 // @public
 export function computeDecisionFacts(
@@ -22,6 +23,11 @@ export function createDecisionFactRetriever(
 ): FactRetriever;
 
 // @public
+export function createRepositoryFactRetriever(
+  o: RepositoryFactRetrieverOptions,
+): FactRetriever;
+
+// @public
 export interface DecisionFactRetrieverOptions {
   catalogFor?: (ctx: FactRetrieverContext) => CatalogApi;
   // (undocumented)
@@ -31,6 +37,8 @@ export interface DecisionFactRetrieverOptions {
 
 // @public
 export interface DecisionFacts {
+  // (undocumented)
+  commenterCount?: number;
   // (undocumented)
   commitCount: number;
   completenessPercent: number;
@@ -42,18 +50,33 @@ export interface DecisionFacts {
   // (undocumented)
   hasOwner: boolean;
   hasRequiredLinks: boolean;
+  hoursToFirstReview?: number;
   isStaleOpen: boolean;
   // (undocumented)
   openPullRequests: number;
+  participantCount?: number;
   // (undocumented)
   reviewComments: number;
   reviewedBeforeMerge: boolean;
+  // (undocumented)
+  reviewerCount?: number;
   reviewNotOverdue: boolean;
   // (undocumented)
   statusCategory: string;
   // (undocumented)
   unresolvedThreads: number;
 }
+
+// @public
+export interface RepositoryFactRetrieverOptions {
+  catalogFor?: (ctx: FactRetrieverContext) => CatalogApi;
+}
+
+// @public
+export type RepositoryFacts = Record<string, number | boolean | string[]>;
+
+// @public
+export function repositoryFacts(i: RepositoryInsights): RepositoryFacts;
 
 // @public
 const techInsightsModuleDecisionRecords: BackendFeature;

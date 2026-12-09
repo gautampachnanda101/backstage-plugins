@@ -198,10 +198,12 @@ This provider lets the dev app and the end-to-end tests run against `fixtures/re
 - **SCM-LOC-4** MUST read activity from an optional `fixtures/repos/<owner>/<name>/.activity.json`, validated against `RepoActivity`.
 - **SCM-LOC-5** MUST make `openPullRequest` write the files to `fixtures/out/<owner>/<name>/<branch>/` and return a fake URL.
 - **SCM-LOC-6** MAY read some repositories live while the rest come from folders: `decisionRecords.dev.localRepos.live` lists `owner/name` repositories that are read from the real provider (with the credentials of `integrations`), even though `enabled` is true. The choice is made per repository and is the same for its files, its scan and its git activity; every other repository on the alias host is read from its folder. It does nothing when `enabled` is false.
+- **SCM-LOC-7** MUST read the repository facts (ADR027) of a folder from an optional `.insights.json` shaped like `RepositorySnapshot`, so the demo's Repository insights tab has data without source control access; `getInsightsFingerprint` is a hash of that file. Without the file, or when it is not valid, `getRepositorySnapshot` MUST fail so the repository is skipped like any repository that cannot be read.
 
 ### Tests
 
 - [ ] **T-SCM-LOC-4** a repository listed under `live` is scanned through the GitHub provider and its files are read through the UrlReader, while an unlisted one on the same host still comes from its folder (SCM-LOC-6)
+- [ ] **T-SCM-LOC-5** `.insights.json` is returned as the repository snapshot; a missing or invalid file is refused (SCM-LOC-7)
 - [ ] **T-SCM-LOC-1** refused in production (SCM-LOC-1)
 - [ ] **T-SCM-LOC-2** traversal outside the root is rejected (SCM-LOC-3)
 - [ ] **T-SCM-LOC-3** the contract suite passes (SCM-ALL-1)

@@ -206,6 +206,53 @@ export interface RepoRef {
   visibility?: 'public' | 'internal' | 'private';
 }
 
+// @public
+export interface RepositorySnapshot {
+  // (undocumented)
+  branches: Array<{
+    name: string;
+    lastCommitAt: string;
+    aheadBy: number;
+  }>;
+  // (undocumented)
+  checkRuns: Array<{
+    name: string;
+    conclusion: string;
+  }>;
+  // (undocumented)
+  commits: Array<{
+    author: string;
+    at: string;
+    files?: string[];
+  }>;
+  // (undocumented)
+  defaultBranch: string;
+  fileSizes: Record<string, number>;
+  // (undocumented)
+  headSha: string;
+  // (undocumented)
+  pulls: Array<{
+    number: number;
+    state: 'open' | 'merged' | 'closed';
+    openedAt: string;
+    firstReviewAt?: string;
+    approvedAt?: string;
+    mergedAt?: string;
+  }>;
+  // (undocumented)
+  releases: Array<{
+    publishedAt: string;
+  }>;
+  // (undocumented)
+  workflowRuns: Array<{
+    branch: string;
+    conclusion: string;
+    attempt: number;
+    startedAt: string;
+    completedAt?: string;
+  }>;
+}
+
 // @public (undocumented)
 export function repoSlug(
   r: RepoRef,
@@ -222,6 +269,7 @@ export interface ScmProvider {
   ): Promise<RepoActivity>;
   // (undocumented)
   getHeadSha(repo: RepoRef): Promise<string>;
+  getInsightsFingerprint?(repo: RepoRef): Promise<string>;
   // (undocumented)
   getRepoMetadata(repo: RepoRef): Promise<{
     topics: string[];
@@ -229,6 +277,12 @@ export interface ScmProvider {
     groupPath?: string;
     project?: string;
   }>;
+  getRepositorySnapshot?(
+    repo: RepoRef,
+    opts: {
+      windowDays: number;
+    },
+  ): Promise<RepositorySnapshot>;
   // (undocumented)
   getVisibility(repo: RepoRef): Promise<'public' | 'internal' | 'private'>;
   // (undocumented)

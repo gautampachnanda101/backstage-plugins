@@ -16,7 +16,7 @@ describe('readModuleConfig', () => {
       exclude: [],
       targets: [],
       salt: 'a-long-enough-salt',
-      showLogins: false,
+      showLogins: true,
       taxonomy: undefined,
       lifecycles: [],
       templates: [],
@@ -183,15 +183,15 @@ describe('readModuleConfig', () => {
     );
   });
 
-  it('T-MET-ENG-1 reads privacy.showLogins, off by default, and rejects a non-boolean', () => {
-    expect(readModuleConfig(reader(minimal)).showLogins).toBe(false);
+  it('T-MET-ENG-1 reads privacy.showLogins, on by default, and rejects a non-boolean', () => {
+    expect(readModuleConfig(reader(minimal)).showLogins).toBe(true);
     expect(
       readModuleConfig(
         reader({
-          privacy: { identitySalt: 'a-long-enough-salt', showLogins: true },
+          privacy: { identitySalt: 'a-long-enough-salt', showLogins: false },
         }),
       ).showLogins,
-    ).toBe(true);
+    ).toBe(false);
     expect(() =>
       readModuleConfig(
         reader({
@@ -265,5 +265,67 @@ describe('readModuleConfig', () => {
         }),
       ),
     ).toThrow(/rules/);
+  });
+
+  it('T-REP-7 reads techInsights.repositoryInsights with the documented defaults', () => {
+    expect(readModuleConfig(reader(minimal)).insights).toEqual({
+      enabled: true,
+      windowDays: 90,
+      staleBranchDays: 30,
+      hotspotCount: 10,
+      maxRepositories: 200,
+      refreshHours: 24,
+      concurrency: 4,
+    });
+  });
+
+  it('T-REP-8 has no quality reader unless a kind, a URL and a token are given, and rejects a bad one', () => {
+    const withQuality = (quality: unknown) =>
+      new ConfigReader({
+        decisionRecords: minimal,
+        techInsights: { repositoryInsights: { quality } },
+      } as any);
+    expect(readModuleConfig(reader(minimal)).insights.quality).toBeUndefined();
+    expect(
+      readModuleConfig(
+        withQuality({
+          kind: 'codecov',
+          url: 'https://c.example.com',
+          token: 't',
+        }),
+      ).insights.quality,
+    ).toEqual({ kind: 'codecov', url: 'https://c.example.com', token: 't' });
+    expect(() =>
+      readModuleConfig(
+        withQuality({ kind: 'sonarqube', url: 'nope', token: 't' }),
+      ),
+    ).toThrow(/quality\.url/);
+    expect(() =>
+      readModuleConfig(
+        withQuality({ kind: 'sonarqube', url: 'https://s.example.com' }),
+      ),
+    ).toThrow(/quality\.token/);
+  });
+
+  it('T-REP-7 takes overrides, and rejects a bad window or count with the offending path', () => {
+    const withInsights = (repositoryInsights: unknown) =>
+      new ConfigReader({
+        decisionRecords: minimal,
+        techInsights: { repositoryInsights },
+      } as any);
+    expect(
+      readModuleConfig(
+        withInsights({ enabled: false, windowDays: 30, hotspotCount: 3 }),
+      ).insights,
+    ).toMatchObject({ enabled: false, windowDays: 30, hotspotCount: 3 });
+    expect(() => readModuleConfig(withInsights({ windowDays: 3 }))).toThrow(
+      /techInsights\.repositoryInsights\.windowDays/,
+    );
+    expect(() =>
+      readModuleConfig(withInsights({ maxRepositories: 5000 })),
+    ).toThrow(/maxRepositories/);
+    expect(() => readModuleConfig(withInsights({ enabled: 'yes' }))).toThrow(
+      /enabled/,
+    );
   });
 });

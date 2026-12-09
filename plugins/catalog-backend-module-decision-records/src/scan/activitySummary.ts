@@ -8,6 +8,7 @@ import type {
 } from '@gpachnanda/plugin-decision-records-node';
 
 const MAX_PRS = 20;
+const MAX_PEOPLE = 20;
 
 function prSummary(p: PullRequestActivity): PullRequestSummary {
   return {
@@ -24,6 +25,21 @@ function prSummary(p: PullRequestActivity): PullRequestSummary {
     reviewThreads: p.reviewThreads,
     resolvedThreads: p.resolvedThreads,
     participants: p.participants,
+    ...(p.reviewers.length
+      ? { reviewers: p.reviewers.slice(0, MAX_PEOPLE) }
+      : {}),
+    ...(p.commenters?.length
+      ? {
+          commenters: [...p.commenters]
+            .sort(
+              (x, y) =>
+                y.reviewComments +
+                y.conversationComments -
+                (x.reviewComments + x.conversationComments),
+            )
+            .slice(0, MAX_PEOPLE),
+        }
+      : {}),
   };
 }
 

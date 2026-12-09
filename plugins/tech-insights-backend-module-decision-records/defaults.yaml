@@ -8,8 +8,57 @@ techInsights:
       # The catalog is still loading just after a start; wait, or the first run stores no facts.
       initialDelay: { minutes: 2 }
       lifecycle: { timeToLive: { weeks: 2 } }
+    # Pull request flow, builds, branches, ownership and hotspots of every Component's repository (MET-REP-8)
+    repositoryFactRetriever:
+      cadence: '17 * * * *'
+      initialDelay: { minutes: 3 }
+      lifecycle: { timeToLive: { weeks: 2 } }
   factChecker:
     checks:
+      repoCiPassingCheck:
+        type: json-rules-engine
+        name: Builds pass
+        description: The latest finished workflow run on the default branch passed.
+        factIds: [repositoryFactRetriever]
+        filter: { kind: [component] }
+        rule:
+          conditions:
+            all:
+              - { fact: defaultBranchCiPassing, operator: equal, value: true }
+      repoPrFlowHealthyCheck:
+        type: json-rules-engine
+        name: Pull requests get a first review in time
+        description: The median time to a first review is at most 24 hours. Change the value to your review SLA.
+        factIds: [repositoryFactRetriever]
+        filter: { kind: [component] }
+        rule:
+          conditions:
+            all:
+              - {
+                  fact: medianHoursToFirstReview,
+                  operator: lessThanInclusive,
+                  value: 24,
+                }
+      repoBusFactorCheck:
+        type: json-rules-engine
+        name: More than one person commits
+        description: At least two authors made half of the commits.
+        factIds: [repositoryFactRetriever]
+        filter: { kind: [component] }
+        rule:
+          conditions:
+            all:
+              - { fact: busFactor, operator: greaterThanInclusive, value: 2 }
+      repoNoStaleBranchesCheck:
+        type: json-rules-engine
+        name: No stale branches
+        description: No branch has gone without a commit for longer than the stale limit.
+        factIds: [repositoryFactRetriever]
+        filter: { kind: [component] }
+        rule:
+          conditions:
+            all:
+              - { fact: staleBranchCount, operator: equal, value: 0 }
       decisionNotStaleCheck:
         type: json-rules-engine
         name: Not a stale proposal

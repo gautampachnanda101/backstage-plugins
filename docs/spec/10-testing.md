@@ -63,12 +63,18 @@ req_prefix: TST
 
 ### Tests
 
-- [ ] **T-TST-E2E-1** the catalog lists the fixture ADRs and RFCs, and the record page shows the body, diagrams, relations graph and list
+- [x] **T-TST-E2E-1** the catalog lists the fixture ADRs and RFCs, and the record page shows the body, diagrams, relations graph and list
 - [ ] **T-TST-E2E-2** creating an org unit in the UI produces a Group entity within 1 provider cycle (trigger a refresh in the test)
 - [ ] **T-TST-E2E-3** search "kafka" returns records, including a diagram-label match, and the facets narrow the results
-- [ ] **T-TST-E2E-4** dashboard numbers equal the fixture world's expected values
+- [x] **T-TST-E2E-4** dashboard numbers equal the fixture world's expected values
 - [ ] **T-TST-E2E-5** the wizard with the local provider writes files under `fixtures/out/…` and shows the PR link
 - [ ] **T-TST-E2E-6** manual publish against the Confluence mock server (msw in the backend under `NODE_ENV=test`) shows "Published"
+- [x] **T-TST-E2E-7** the Engagement tab lists the fixture records and offers the same figures as a table (MET-ENG-8)
+- [x] **T-TST-E2E-8** the Quality tab shows compliance, review waits, links and impact, each as text (MET-CMP-4, MET-SLA-5, MET-LNK-5, MET-IMP-5)
+- [x] **T-TST-E2E-10** the Repository insights tab compares the demo repositories and shows one in detail, each as text (MET-REP-10, FE-VIS-9)
+- [x] **T-TST-E2E-9** the decisions tabs are reachable and operable with the keyboard alone (TST-A11Y-3)
+- [x] **T-TST-A11Y-2** axe finds no violation on any decisions page in light, dark and forced-colors mode at 320 and 1440 px, nothing makes a page wider than 320 px, and a selected Tech Radar entry is readable in dark mode (TST-A11Y-2, FE-VIS-11)
+- [x] **T-TST-CI-8** the CI workflow has the end-to-end job with fixtures, the browser install and the failure report (TST-CI-8)
 
 ## 5. CI gates
 
@@ -80,6 +86,7 @@ req_prefix: TST
 - **TST-CI-4** MUST fail when any `*.bench.test.ts` exceeds its budget.
 - **TST-CI-5** MUST run `yarn check:deps` (CNV-DEP-7) and publish an SBOM (CycloneDX) as a build artifact.
 - **TST-CI-7** MUST run the consumer test (TST-REL-1) on every PR that changes `plugins/`, `docs/user-guide/` or `scripts/consumer/`, and again in the release workflow before publishing.
+- **TST-CI-8** MUST run the Playwright suite as its own job on every pull request (`yarn e2e`), against the demo app configured by `config/e2e.yaml` and the offline fictional repositories built by `scripts/build-demo-fixtures.mjs`, so the run needs no access to source control providers and gives the same answer every time. The job keeps the HTML report as an artifact when it fails.
 - **TST-CI-6** MUST run the end-to-end suite a second time with **all non-localhost network blocked** (Playwright `route('**', abort-unless-localhost)`, plus backend `HTTP(S)_PROXY` pointing at a refusing proxy). The run fails on any attempted external request: no CDN, no fonts, no telemetry, no public renderer (ADR019 §1).
 
 ## 6. Release verification and the end-user guide (ADR025)
