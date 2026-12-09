@@ -1,5 +1,21 @@
 # @gpachnanda/plugin-tech-insights-backend-module-decision-records
 
+## 0.2.0
+
+### Minor Changes
+
+- dd87cf7: Show engagement, review waits, template compliance, links and impact in the UI, each with a text form: an Engagement panel and a Connections panel on every record, and Engagement and Quality as sub-pages of Decisions. Tech Insights gains the facts `participantCount`, `reviewerCount`, `commenterCount` and `hoursToFirstReview`.
+
+  Accessibility fixes found by the new end-to-end tests: tables, chart tables and diagram sources that scroll sideways can now be reached and scrolled by keyboard, and the Explore page stacks its filters and results on a narrow screen instead of cutting the results off.
+
+- dd87cf7: Add the `repositoryFactRetriever`, which gives each Component the facts of its repository (pull request flow, builds, branches, ownership by hash, hotspot paths) from the `repository-insights` resources, and four ready-made checks: `repoCiPassingCheck`, `repoPrFlowHealthyCheck`, `repoBusFactorCheck` and `repoNoStaleBranchesCheck`.
+
+### Patch Changes
+
+- Updated dependencies [dd87cf7]
+- Updated dependencies [dd87cf7]
+  - @gpachnanda/plugin-decision-records-common@0.1.0
+
 ## 0.1.0
 
 ### Minor Changes

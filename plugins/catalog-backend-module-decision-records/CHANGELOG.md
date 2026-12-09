@@ -1,5 +1,29 @@
 # @gpachnanda/plugin-catalog-backend-module-decision-records
 
+## 0.2.0
+
+### Minor Changes
+
+- dd87cf7: Engagement endpoints: `GET /metrics/engagement` (one row per record: pull requests, comments, who reviewed and commented, hours to first review), `GET /records/:kind/:namespace/:name/engagement`, and `GET /metrics/contributors`, all paginated (limit 1 to 100) and filterable by organisation unit. `GET /about` now reports `showLogins`. People appear by their catalog display name, or by login only when `decisionRecords.privacy.showLogins` is on; otherwise as "Unmapped person" with a short hash. To make this possible the catalog module now writes the reviewers and commenters of each pull request onto the record's `spec.activity.prs` (hashes and counts, at most 20 each).
+
+  Review SLAs and template compliance: `GET /metrics/sla` lists the open decision pull requests with how long each has waited against its limit (ok, at risk, breached), with a call to action; `GET /metrics/compliance` lists the records that do not follow their template, naming the missing sections, with an action for each. Limits and thresholds are configured under `decisionRecords.metrics.reviewSla`, `.compliance` and `.actions`.
+
+  Links between records: `GET /metrics/links` gives, per record, the links in and out by relation (supersedes, implements, relates to, decides for), the length of its supersede chain, and flags for records with no links, accepted RFCs that no ADR carries out, and broken links, each with an action. `GET /records/:kind/:namespace/:name/links` returns the records and things within two links.
+
+  Impact index: `GET /metrics/impact` ranks every ADR and RFC by an explained score from 0 to 100, built from seven factors that each show their points: reach, adoption, implementation, durability, engagement, timeliness and review before merge. The weights (which must add up to 100) and the caps are configured under `decisionRecords.metrics.impact`. Each record also gets a percentile and a band among records of its kind. It is an indicator to read with the record, not a verdict.
+
+- dd87cf7: The catalog module reads each repository that a Component points to and writes its facts (pull request flow, builds, branches, ownership by hash, the files that change most) on a `repository-insights` Resource. It reads an unchanged repository again only after 24 hours, never more than 200 repositories per run, and keeps the previous facts when one fails. Settings are under `techInsights.repositoryInsights`; `enabled: false` turns it off. An optional `quality` reader adds coverage and the quality gate from SonarQube or Codecov when a URL and a token are set. `ScmProvider` gains the optional `getInsightsFingerprint` and `getRepositorySnapshot`.
+- dd87cf7: `decisionRecords.privacy.showLogins` now defaults to `true`, so the engagement views name people by their GitHub login instead of "Unmapped person". Set it to `false` to keep only hashes. Activity stored while it was off stays unnamed until the next full scan.
+
+### Patch Changes
+
+- dd87cf7: Repository insights now reach the catalog: each `repository-insights` Resource carries the location annotations the catalog requires, and the module logs how many repositories it wrote. A component whose source location is not a supported repository (for example the demo's `local://`) falls back to its `github.com/project-slug`. The local demo provider reads facts from an optional `.insights.json`. The backend no longer keeps an empty answer for `/metrics/repositories`, so facts written a moment after start show at once.
+- Updated dependencies [dd87cf7]
+- Updated dependencies [dd87cf7]
+- Updated dependencies [dd87cf7]
+  - @gpachnanda/plugin-decision-records-common@0.1.0
+  - @gpachnanda/plugin-decision-records-node@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
