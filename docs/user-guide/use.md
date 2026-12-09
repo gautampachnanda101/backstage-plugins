@@ -97,13 +97,16 @@ records:
 
 ## Read them in Backstage
 
-**Decisions** in the sidebar has four pages.
+**Decisions** in the sidebar has seven pages.
 
 - **Explore** lists every record, with ways to filter and search the list.
 - **Dashboard** shows the totals: how many records there are, and how many are still proposals or already
   decided.
 - **Health** gives each record a score out of 100 and says why it lost points.
 - **Adoption** shows how much each unit of your organisation uses records.
+- **Engagement** shows who reviewed and commented on records, and how long the first review took.
+- **Quality** shows whether records follow their template, how long reviews wait, and which records link to or affect others.
+- **Repository insights** shows how pull requests, builds and ownership look in the repositories of your components.
 
 Click a record to open it. The record page shows:
 
@@ -135,6 +138,25 @@ Every record starts at 100. Each problem takes points off. For example:
 | A diagram has no text description          | 2 each, up to 6      |
 
 You can change every weight, and the number of idle days. See `decisionRecords.metrics` in the
+[settings reference](configure.md).
+
+### Repository insights
+
+The page has two parts, and every chart has a table that says the same thing.
+
+- **Compare repositories** puts the CI pass rate and the commits per week of every repository side by side, with a table of open pull
+  requests, pull requests merged per week, stale and unmerged branches, and the bus factor. These are the latest figures of each
+  repository. They are not trends over time.
+- **One repository**: pick a repository to see its pull request lead time split into waiting for a first review, review and
+  waiting to merge, its **bus factor** (the fewest people who wrote half of the commits), and its **hotspots**: the files that
+  changed most in the newest commits. File size stands in for complexity.
+
+A figure that cannot be worked out, for example the CI pass rate of a repository with no builds, says "not enough data" instead of a
+number. The page names no people: authors are counted, never listed.
+
+The facts come from the catalog. The catalog module reads each repository of your components through your source control
+integration and writes one `repository-insights` Resource per component. Until it has done that, the page says no facts exist yet.
+How often it reads, how many repositories, and the thresholds are in the `techInsights.repositoryInsights` section of the
 [settings reference](configure.md).
 
 ### Home page widgets
@@ -171,4 +193,5 @@ The tree is optional. Without the organisation plugins, every record counts for 
 
 If you use Tech Insights, add `@gpachnanda/plugin-tech-insights-backend-module-decision-records`.
 It gives Tech Insights facts about each record, such as how long it has waited, so you can build scorecards
-and checks with them. Its own README shows the two lines to add.
+and checks with them. It also gives each repository facts such as its bus factor and its pull request lead time, with four default
+checks. Its own README shows the two lines to add.
