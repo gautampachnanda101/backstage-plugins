@@ -186,6 +186,7 @@ function toEntity(
   c: ComponentRef,
   insights: RepositoryInsights,
 ): RepositoryInsightsEntity {
+  const location = `decision-records:repository-insights/${c.name}`;
   return {
     apiVersion: 'backstage.io/v1alpha1',
     kind: 'Resource',
@@ -195,6 +196,8 @@ function toEntity(
       title: `Repository insights: ${c.name}`,
       annotations: {
         'decisions.backstage.io/component': `component:${c.namespace}/${c.name}`,
+        'backstage.io/managed-by-location': location,
+        'backstage.io/managed-by-origin-location': location,
       },
     },
     spec: {

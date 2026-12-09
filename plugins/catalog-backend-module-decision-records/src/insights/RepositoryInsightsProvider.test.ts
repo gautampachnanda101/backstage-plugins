@@ -137,6 +137,11 @@ describe('RepositoryInsightsProvider', () => {
         title: 'Repository insights: svc',
         annotations: {
           'decisions.backstage.io/component': 'component:default/svc',
+          // the catalog refuses a provider's entity without both location annotations
+          'backstage.io/managed-by-location':
+            'decision-records:repository-insights/svc',
+          'backstage.io/managed-by-origin-location':
+            'decision-records:repository-insights/svc',
         },
       },
       spec: {

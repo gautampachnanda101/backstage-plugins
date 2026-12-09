@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { open } from './helpers';
+import { open, waitForRepositoryFacts } from './helpers';
 
 /**
  * TST-A11Y-2: axe on every page of the decision records plugin, in light, dark and forced-colors mode, at 320 and
@@ -32,6 +32,7 @@ for (const [path, name, heading] of PAGES) {
         await page.emulateMedia({ ...emulate, reducedMotion: 'reduce' });
         // sign in on a wide screen, where the sidebar is visible, then narrow it
         await open(page, '/');
+        if (path === 'repositories') await waitForRepositoryFacts(page);
         await page.setViewportSize({ width, height: 900 });
         await page.goto(`/decisions/${path}`);
         await expect(

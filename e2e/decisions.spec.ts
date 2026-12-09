@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getJson, open } from './helpers';
+import { getJson, open, waitForRepositoryFacts } from './helpers';
 
 test.describe('decision records journeys', () => {
   test('T-TST-E2E-1 the catalog lists the fixture ADRs and RFCs, and a record page shows its panels', async ({
@@ -104,6 +104,8 @@ test.describe('decision records journeys', () => {
   test('T-TST-E2E-10 the Repository insights tab compares the demo repositories and shows one in detail, each as text', async ({
     page,
   }) => {
+    await open(page, '/');
+    await waitForRepositoryFacts(page);
     await open(page, '/decisions/repositories');
     await expect(
       page.getByRole('heading', { name: 'Compare repositories' }),
@@ -117,9 +119,11 @@ test.describe('decision records journeys', () => {
         page.getByRole('heading', { name, exact: true }),
       ).toBeVisible();
     }
-    await page.getByLabel('Repository').selectOption('checkout-web');
+    await page
+      .getByRole('combobox', { name: 'Repository' })
+      .selectOption('checkout-web');
     await expect(
-      page.getByText(/The bus factor of checkout-web/),
+      page.getByText(/The bus factor of checkout-web/).first(),
     ).toBeVisible();
   });
 

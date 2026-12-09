@@ -89,9 +89,15 @@ export class MetricsService {
         )
         .then(all => all.filter(isRepositoryInsightsEntity));
       this.cachedRepos = { at: now.getTime(), value };
-      value.catch(() => {
-        this.cachedRepos = undefined;
-      });
+      // an empty answer is not kept: the catalog module writes the facts a little after start (ADR011: the read is bounded)
+      value.then(
+        all => {
+          if (!all.length) this.cachedRepos = undefined;
+        },
+        () => {
+          this.cachedRepos = undefined;
+        },
+      );
     }
     return this.cachedRepos.value;
   }

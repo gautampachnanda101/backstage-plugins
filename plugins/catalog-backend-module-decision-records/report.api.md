@@ -496,6 +496,7 @@ export class LocalScmProvider implements ScmProvider {
   ): Promise<RepoActivity>;
   // (undocumented)
   getHeadSha(repo: RepoRef): Promise<string>;
+  getInsightsFingerprint(repo: RepoRef): Promise<string>;
   // (undocumented)
   getRepoMetadata(repo: RepoRef): Promise<{
     archived: boolean;
@@ -503,6 +504,12 @@ export class LocalScmProvider implements ScmProvider {
     project?: string | undefined;
     groupPath?: string | undefined;
   }>;
+  getRepositorySnapshot(
+    repo: RepoRef,
+    _opts: {
+      windowDays: number;
+    },
+  ): Promise<RepositorySnapshot>;
   // (undocumented)
   getVisibility(_repo?: RepoRef): Promise<'public'>;
   // (undocumented)
@@ -744,6 +751,7 @@ export interface RepositoryInsightsProviderOptions {
   // (undocumented)
   logger: {
     warn(message: string): void;
+    info(message: string): void;
   };
   // (undocumented)
   now?: () => Date;

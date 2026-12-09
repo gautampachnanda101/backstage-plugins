@@ -149,6 +149,18 @@ describe('MetricsService', () => {
     await expect(svc.repositories()).resolves.toHaveLength(1);
   });
 
+  it('T-REP-9 does not keep an empty answer, so facts written a moment later show at once', async () => {
+    const c = catalog();
+    c.queryEntities.mockResolvedValueOnce({ items: [], pageInfo: {} });
+    const svc = new MetricsService({
+      catalog: c,
+      credentials: async () => 'svc',
+      units,
+    });
+    await expect(svc.repositories()).resolves.toEqual([]);
+    await expect(svc.repositories()).resolves.toHaveLength(1);
+  });
+
   it('serves the cached result inside the TTL and recomputes after it', async () => {
     const c = catalog();
     let t = 0;
