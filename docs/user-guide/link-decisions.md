@@ -23,6 +23,22 @@ catalog and records to suit it.
 A record with no `decision-for` is not wrong, and nothing about repository health is implied by its absence. Repository
 health belongs to Tech Insights; see [Tech Insights](tech-insights.md).
 
+## Reading the example records
+
+The catalog file also holds the records themselves, written out the way the catalog module emits them, so you can see
+every field. In plain words:
+
+- `decisions.backstage.io/status` is the word the record uses, such as `proposed` or `accepted`.
+- `decisions.backstage.io/status-category` is the fixed group that word belongs to: open, accepted, rejected, retired
+  or superseded. See [statuses and categories](use.md#statuses-and-categories). They match for `accepted` only
+  because the names happen to be the same.
+- `decisions.backstage.io/location` says whether the record is kept in a **central** repository or in the
+  **service** repository next to the code.
+- `decisions.backstage.io/repo` is the repository the record file is kept in. It is not the repository the decision
+  is about. That comes from `decisionFor`.
+- `spec.decisionFor` is what the decision is about. It is empty for a record that names nothing.
+- `lifecycle` and `template` say which set of statuses and which section layout the record follows.
+
 ## The combinations
 
 ### 1. One component, its own repository

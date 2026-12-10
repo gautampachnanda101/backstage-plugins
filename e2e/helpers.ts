@@ -25,22 +25,3 @@ export async function getJson<T>(page: Page, path: string): Promise<T> {
   expect(r.ok(), `${path} answered ${r.status()}`).toBe(true);
   return r.json();
 }
-
-/**
- * Waits until the catalog module has written the repository facts. They appear a little after the app starts (the module
- * reads the repositories on its own schedule), so a page that needs them must not be opened before.
- */
-export async function waitForRepositoryFacts(page: Page) {
-  await expect
-    .poll(
-      async () =>
-        (
-          await getJson<{ total: number }>(
-            page,
-            '/decision-records/metrics/repositories?limit=1',
-          )
-        ).total,
-      { timeout: 120_000, intervals: [1_000, 2_000, 5_000] },
-    )
-    .toBeGreaterThan(0);
-}

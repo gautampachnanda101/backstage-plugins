@@ -17,7 +17,6 @@ const DECISION_SUBPAGES = [
   ['Adoption', 'adoption'],
   ['Engagement', 'engagement'],
   ['Quality', 'quality'],
-  ['Repository insights', 'repositories'],
 ] as const;
 
 // The icon of the one button the phone-width navigation shows; the group needs a label so that button has a name.

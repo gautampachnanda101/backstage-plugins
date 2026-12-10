@@ -51,3 +51,23 @@ test('T-TST-EX-3 sample records cover a component, several components, a system,
     'no record is for several components',
   );
 });
+
+test('T-TST-EX-4 the catalog file holds an ADR or RFC for every sample record in the guide, and each names entities that exist', () => {
+  const records = entities.filter(e => e.kind === 'ADR' || e.kind === 'RFC');
+  const inFile = records.map(r =>
+    [...(r.spec.decisionFor ?? [])].sort().join(','),
+  );
+  assert.ok(records.some(r => r.kind === 'RFC'));
+  assert.ok(records.some(r => !r.spec.decisionFor?.length));
+  for (const r of records)
+    for (const u of r.spec.decisionFor ?? [])
+      assert.ok(
+        refs.has(u),
+        `${r.metadata.name} names ${u}, which is not in the file`,
+      );
+  for (const l of lists)
+    assert.ok(
+      inFile.includes([...l].sort().join(',')),
+      `no record in the file is for ${l}`,
+    );
+});

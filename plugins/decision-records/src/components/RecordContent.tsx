@@ -10,6 +10,7 @@ import { EngagementPanel } from './EngagementPanel';
 import { LinksPanel } from './LinksPanel';
 import { LifecycleTimeline } from './LifecycleTimeline';
 import { Markdown } from './Markdown';
+import { SubjectsPanel } from './SubjectsPanel';
 import { statusLabel } from './statusLabel';
 import { Notice, Panel, StatusPill, Table, Td } from './ui';
 
@@ -158,6 +159,10 @@ export function RecordContent() {
     ([type]) => type !== 'ownedBy' && type !== 'partOfOrg',
   );
 
+  const subjects = Array.isArray(spec.decisionFor)
+    ? (spec.decisionFor as string[])
+    : [];
+
   const steps = [
     ...(decided ? [{ label: 'Decided', when: decided.when }] : []),
     ...(spec.activity?.lastCommitAt
@@ -303,6 +308,8 @@ export function RecordContent() {
           </Table>
         </Panel>
       )}
+
+      {subjects.length > 0 && <SubjectsPanel subjects={subjects} />}
 
       {relations.length > 0 && (
         <Panel

@@ -165,3 +165,218 @@ spec:
     owner: group:default/finance-org,
     system: billing,
   }
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Decision records. Normally the catalog module reads these from markdown files in git and emits them; they are written
+# out here so you can see what it emits, and which entities each record is for (`spec.decisionFor`). Each one matches a
+# case in docs/user-guide/link-decisions.md. Do not register these by hand in a real catalog.
+# ---------------------------------------------------------------------------------------------------------------------
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: order-service-adr-7
+  title: Use the outbox pattern
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: service
+  annotations:
+    decisions.backstage.io/repo: acme/order-service
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: service
+  decisionFor:
+    - component:default/order-service
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: arch-adr-21
+  title: Shared event envelope
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central
+  decisionFor:
+    - component:default/picking-api
+    - component:default/shipping-api
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: arch-adr-30
+  title: Ledger and invoicing share a money type
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central
+  decisionFor:
+    - component:default/ledger
+    - component:default/invoicing
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: RFC
+metadata:
+  name: arch-rfc-4
+  title: Fulfilment event bus
+  labels:
+    decisions.backstage.io/status: draft
+    decisions.backstage.io/status-category: open
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: draft
+  statusCategory: open
+  lifecycle: rfc-default
+  template: rfc-rust
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central
+  decisionFor:
+    - system:default/fulfilment
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: RFC
+metadata:
+  name: arch-rfc-9
+  title: Retail observability
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: rfc-default
+  template: rfc-rust
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central
+  decisionFor:
+    - domain:default/retail
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: order-service-adr-12
+  title: Version the orders API
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: service
+  annotations:
+    decisions.backstage.io/repo: acme/order-service
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: service
+  decisionFor:
+    - api:default/orders-api
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: order-service-adr-15
+  title: Orders database sharding
+  labels:
+    decisions.backstage.io/status: proposed
+    decisions.backstage.io/status-category: open
+    decisions.backstage.io/location: service
+  annotations:
+    decisions.backstage.io/repo: acme/order-service
+spec:
+  status: proposed
+  statusCategory: open
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: service
+  decisionFor:
+    - resource:default/orders-db
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: arch-adr-40
+  title: Retire the legacy ERP
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central
+  decisionFor:
+    - component:default/legacy-erp
+    - component:default/ledger
+    - system:default/ordering
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: arch-adr-2
+  title: Use Markdown for records
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central

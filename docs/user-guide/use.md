@@ -56,17 +56,39 @@ and says so on the page.
 If a file does not read well, the record page lists what is wrong with it and how to fix it. It does not
 disappear. Those messages can be reworded in your [settings](configure.md).
 
-### Statuses
+### Statuses and categories
 
-Each kind has a set of statuses it moves through.
+A record has two labels that sound alike. They do different jobs.
+
+- **Status** is the word the record uses for where it is: `proposed`, `accepted`, `deprecated`, `draft`, `in review`.
+  You write it in the record. Your team can add words of its own.
+- **Category** is a small fixed group that every status belongs to. Backstage works it out for you. There are five:
+  **open** (still being decided), **accepted**, **rejected**, **retired** and **superseded** (replaced by a newer record).
+
+Backstage uses the category for counting, colours and health checks, so the pages still make sense when two teams
+use different words. A team that says "in review" and a team that says "draft" both end up in **open**.
+
+| What the record says | Category   | Why                                   |
+| -------------------- | ---------- | ------------------------------------- |
+| `proposed`           | open       | Nobody has decided yet.               |
+| `draft` (an RFC)     | open       | Still being written.                  |
+| `in review`          | open       | Under discussion.                     |
+| `accepted`           | accepted   | The decision stands.                  |
+| `rejected`           | rejected   | The answer was no.                    |
+| `deprecated`         | retired    | It once stood, and no longer applies. |
+| `superseded`         | superseded | A newer record replaced it.           |
+
+Sometimes the two match, as with `accepted`. That is a coincidence of the names, not a rule. Each kind has its
+own list of statuses:
 
 | Kind | Statuses                                                                        |
 | ---- | ------------------------------------------------------------------------------- |
 | ADR  | proposed, accepted, rejected, deprecated, superseded                            |
 | RFC  | draft, review, final comment period, accepted, rejected, withdrawn, implemented |
 
-Some everyday words are understood as well. "In review" or "open" counts as a proposal. You can use
-different statuses of your own: see `decisionRecords.lifecycles` in the [settings reference](configure.md).
+Some everyday words are understood as well. "In review" or "open" counts as a proposal. To add statuses of your
+own, or to say which category a word belongs to, see `decisionRecords.lifecycles` in the
+[settings reference](configure.md).
 
 ### Tell Backstage who owns the records
 
@@ -97,7 +119,7 @@ records:
 
 ## Read them in Backstage
 
-**Decisions** in the sidebar has seven pages.
+**Decisions** in the sidebar has six pages.
 
 - **Explore** lists every record, with ways to filter and search the list.
 - **Dashboard** shows the totals: how many records there are, and how many are still proposals or already
@@ -106,7 +128,6 @@ records:
 - **Adoption** shows how much each unit of your organisation uses records.
 - **Engagement** shows who reviewed and commented on records, and how long the first review took.
 - **Quality** shows whether records follow their template, how long reviews wait, and which records link to or affect others.
-- **Repository insights** shows how pull requests, builds and ownership look in the repositories of your components.
 
 Click a record to open it. The record page shows:
 
@@ -140,24 +161,15 @@ Every record starts at 100. Each problem takes points off. For example:
 You can change every weight, and the number of idle days. See `decisionRecords.metrics` in the
 [settings reference](configure.md).
 
-### Repository insights
+### What a record is about
 
-The page has two parts, and every chart has a table that says the same thing.
+A record can name the services, systems, domains, APIs or resources it concerns, with `decision-for`. The record page
+then shows **What this decision is about**: the names you gave, and the repositories behind them, so a reader can
+go from the decision to the code. It is a map, not a score. Repository health, such as build results and
+pull request times, lives in Tech Insights, and a record with no `decision-for` is not marked down for it.
 
-- **Compare repositories** puts the CI pass rate and the commits per week of every repository side by side, with a table of open pull
-  requests, pull requests merged per week, stale and unmerged branches, and the bus factor. These are the latest figures of each
-  repository. They are not trends over time.
-- **One repository**: pick a repository to see its pull request lead time split into waiting for a first review, review and
-  waiting to merge, its **bus factor** (the fewest people who wrote half of the commits), and its **hotspots**: the files that
-  changed most in the newest commits. File size stands in for complexity.
-
-A figure that cannot be worked out, for example the CI pass rate of a repository with no builds, says "not enough data" instead of a
-number. The page names no people: authors are counted, never listed.
-
-The facts come from the catalog. The catalog module reads each repository of your components through your source control
-integration and writes one `repository-insights` Resource per component. Until it has done that, the page says no facts exist yet.
-How often it reads, how many repositories, and the thresholds are in the `techInsights.repositoryInsights` section of the
-[settings reference](configure.md).
+[Link decisions to services and repositories](link-decisions.md) has an example for each case: one service,
+several, a monorepo, a system, a domain, and records kept in a central repository.
 
 ### Home page widgets
 

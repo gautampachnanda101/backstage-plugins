@@ -37,7 +37,7 @@ src/
                 ProposeChangeDialog.tsx
     diagrams/   DiagramBlock.tsx, MermaidDiagram.tsx, ServerDiagram.tsx, diagramAlt.ts
     dashboard/  DashboardPage.tsx, HealthPage.tsx, AdoptionPage.tsx, KpiTiles.tsx
-    charts/     BarChart.tsx, StackedBar.tsx, DataTableToggle.tsx   (in-house SVG, accessible)
+    charts/     BarChart.tsx, TrendLine, DataTableToggle.tsx   (in-house SVG, accessible)
     wizard/     NewRecordWizard.tsx, steps/*.tsx, Preview.tsx
     orgs/       OrgsPage.tsx, OrgTree.tsx, OrgUnitForm.tsx, MappingRules.tsx, MoveToMenu.tsx
     integrations/ IntegrationsPage.tsx, TemplatesSection.tsx, LifecyclesSection.tsx, ScmSection.tsx, ConfluenceSection.tsx
@@ -214,7 +214,7 @@ export interface DecisionRecordsApi {
 ### Rules: dashboard, health, adoption [`Dashboard.dc.html`]
 
 - **FE-DASH-1** MUST provide an org selector (the org tree, plus "Whole company") and a period selector (3, 6 or 12 months), stored in the URL.
-- **FE-DASH-2** MUST show the six KPI tiles from SPEC-09 §3, a records-per-month `BarChart`, a status-category `StackedBar`, and a git activity grid.
+- **FE-DASH-2** MUST show the six KPI tiles from SPEC-09 §3, a records-per-month `BarChart`, and a git activity grid.
 - **FE-DASH-3** MUST show a Health tab with an expandable "Needs attention" list, using `Accordion`. Each issue opens a paginated list of record links.
 - **FE-DASH-4** MUST show per-unit tables whose columns are sortable through buttons in the headers, with `aria-sort` set. Clicking a row drills into that unit.
 
@@ -311,7 +311,7 @@ export interface DecisionRecordsApi {
 
 ### Rules
 
-- **FE-CHART-1** MUST implement `BarChart` and `StackedBar` as plain SVG with `role="img"` and an `aria-label` summary, with no chart library.
+- **FE-CHART-1** MUST implement `BarChart` and `TrendLine` as plain SVG with `role="img"` and an `aria-label` summary, with no chart library.
 - **FE-CHART-2** MUST give every chart a "Show data table" toggle that renders an equivalent `<table>` with `<th scope>`.
 - **FE-CHART-3** MUST make bars focusable buttons when they are interactive (month drill-down), each with an `aria-label` that states its values.
 - **FE-CHART-4** MUST distinguish series by lightness as well as hue, and label them in a legend with text.
@@ -325,7 +325,7 @@ export interface DecisionRecordsApi {
 
 These visuals are plain SVG too (FE-CHART-1). Each one is built from one data model that also feeds its text form, so the two cannot differ (CNV-A11Y-9). They meet WCAG 2.2 AA as the floor and AAA as the target (ADR017).
 
-- **FE-VIS-1** MUST provide these components, each with a text form that carries the same facts: `TrendLine` (a value over time; text form is a table of the same points), `StackedBar` for lead-time breakdown and status mix (table with the shares), `Gauge` for compliance, SLA met and bus factor (the number as text, with a one-line meaning), `Heatmap` for hotspots and weekly engagement (sorted table), and `LinkGraph` for dependencies between RFCs, ADRs and kinds (linked list of "A depends on B").
+- **FE-VIS-1** MUST provide these components, each with a text form that carries the same facts: `TrendLine` (a value over time; text form is a table of the same points), `LinkGraph` for dependencies between RFCs, ADRs and kinds (linked list of "A depends on B").
 - **FE-VIS-2** MUST show the text form with the visual as a figure with a caption, a one-sentence summary that states the main finding (for example "Median lead time rose from 3 to 5 days over 6 months"), and a "Show data table" or "View as list" button (`aria-pressed`). The text form is never hidden from assistive technology, and the SVG is `role="img"` with the same summary as its label (FE-CHART-1).
 - **FE-VIS-3** MUST carry meaning in more than colour: every series and status has a text label, and marks differ by shape, pattern or line style as well as hue (CNV-A11Y-3). Text contrast is at least 7:1 and chart marks at least 3:1. Text and outlines take the theme's text colour. Series colours come from a fixed palette of six hues (blue, orange, green, purple, pink, teal), each at least 3:1 against both a white and a black page, so light and dark themes work; in forced-colors mode marks use system colours and keep their patterns. Charts are drawn at their natural size (no stretching to the page width), with rounded marks and no heavy outlines. Patterns are pale hairlines on the colour, and a stacked bar writes each segment's value and share above it and its name below it when they fit, so the cue does not rely on the legend.
 - **FE-VIS-4** MUST let a keyboard user reach every data point of an interactive visual in a logical order (one tab stop for the chart, arrow keys between points), with a focus ring of at least 3 px, and a tooltip that is also shown on focus, stays until dismissed with Esc, and never hides the point it describes (WCAG 1.4.13). Targets are at least 44×44 CSS px (CNV-A11Y-4).
@@ -333,7 +333,8 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 - **FE-VIS-6** MUST reflow to one column at 320 CSS px and at 200% text zoom without horizontal scrolling of the page, scale text with the user's settings, and keep the visual and the table readable under the text-spacing overrides (1.4.10, 1.4.12). A chart wider than the screen is replaced by its table, not clipped.
 - **FE-VIS-7** MUST announce a change of period, unit or filter, and the new result count, in the `aria-live="polite"` region (CNV-A11Y-6). Missing values read "not enough data" in text, never as zero or an empty bar.
 - **FE-VIS-8** MUST give each visual a heading in the page outline, give the SVG a `title` and `desc`, mark purely decorative parts `aria-hidden`, and never rely on `title` tooltips alone.
-- **FE-VIS-9** MUST show, in the places the metrics specs name, these views (each with its table or list form): the engagement table and top contributors (MET-ENG), a review-SLA gauge with the breaching pull requests listed (MET-SLA), a compliance gauge with a to-do list of actions (MET-CMP), the link graph and list (MET-LNK), the ranked impact index with its factors (MET-IMP), and a "Repository insights" tab (ADR027) with the lead-time breakdown of one repository, the CI pass rate and the commits per week of every repository side by side, a bus-factor gauge and a hotspot heatmap. A repository has only its latest facts, so the CI and change views compare repositories and are not trends; a real trend needs stored history, which is a later change.
+- **FE-SUB-1** MUST show on the record page, when the record's `spec.decisionFor` is not empty, a panel "What this decision is about" with the names the record gives and a table of the repositories behind them, from MET-SUB-1 to MET-SUB-5. It MUST show nothing when `decisionFor` is empty, MUST NOT score or grade a repository, MUST list at most 10 repositories and 10 components and say how many more there are, and MUST give the table's content as text.
+- **FE-VIS-9** MUST show, in the places the metrics specs name, these views (each with its table or list form): the engagement table and top contributors (MET-ENG), the review-SLA figures with the breaching pull requests listed (MET-SLA), the compliance figures with a to-do list of actions (MET-CMP), the link graph and list (MET-LNK), the ranked impact index with its factors (MET-IMP). Generic repository metrics are not shown under Decisions: they belong to Tech Insights (ADR027, amended). A repository appears under Decisions only through a record that names it (FE-SUB-1).
 - **FE-VIS-10** MUST make every area that scrolls sideways (a table wider than its panel, a chart table, a diagram source) reachable by keyboard: it is a labelled `region` with `tabindex="0"`, so a person who cannot use a pointer can scroll it (WCAG 2.1.1, 2.1.2).
 - **FE-VIS-11** MUST reflow: at a width of 320 CSS pixels a page needs no sideways scrolling, except inside a table, chart table or diagram, which scroll in their own region (WCAG 1.4.10). Side-by-side columns stack when they do not fit.
 
@@ -347,7 +348,12 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 - [ ] **T-FE-VIS-6** at 320 px width a wide chart is replaced by its table, and no content is lost at 200% zoom (FE-VIS-6; the Playwright run in SPEC-10)
 - [ ] **T-FE-VIS-7** a period change is announced in the live region, and a missing value reads "not enough data" (FE-VIS-7)
 - [x] **T-FE-VIS-8** every visual has a heading, an SVG `title` and `desc`, and an accessible name (FE-VIS-8)
-- [x] **T-FE-VIS-12** `Gauge`, `StackedBar` and `Heatmap` each render a heading, an `img` named by its summary, a data table with the same values, "not enough data" for a missing value, shapes or patterns besides colour, and pass `jest-axe` in both states (FE-VIS-1, FE-VIS-2, FE-VIS-3, FE-VIS-7)
+- [x] **T-FE-SUB-1** nothing is shown for a record with no subject (FE-SUB-1)
+- [x] **T-FE-SUB-2** the subjects are named, and each repository is listed once with its components and whether it is shared (FE-SUB-1)
+- [x] **T-FE-SUB-3** a component with no repository, and a subject that holds no component, are said in words (FE-SUB-1)
+- [x] **T-FE-SUB-4** at most ten are listed and the rest are counted (FE-SUB-1)
+- [x] **T-FE-SUB-5** a failing lookup and a domain too large to look up in full are reported (FE-SUB-1)
+- [x] **T-FE-SUB-6** the record page shows the panel when the record names subjects (FE-SUB-1)
 - [ ] **T-FE-VIS-9** each view named in FE-VIS-9 appears on its page with a table or list form (FE-VIS-9)
 - [x] **T-FE-VIS-10** a table, a chart table and a diagram source are each a focusable region named after what they hold (FE-VIS-10)
 - [x] **T-FE-VIS-11** the Explore layout wraps its columns, and at 320 px no decision-records page is wider than the screen (FE-VIS-11)
