@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-decision-records",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Frontend for the decision-records plugin: browse ADRs and RFCs, health and adoption dashboards",
   "keywords": [
     "backstage",
