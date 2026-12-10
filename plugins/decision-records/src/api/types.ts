@@ -132,6 +132,11 @@ export interface About {
   /** whether people are named by their GitHub login (`decisionRecords.privacy.showLogins`); when false, by display name or as unmapped people */
   showLogins: boolean;
   /** the paragraphs of the Quality page, as configured or the built-in wording (MET-TXT-3) */
+  /** how tables start, by table id (FE-TBL-2) */
+  tables?: Record<
+    string,
+    { defaultSort?: { column: string; descending?: boolean }; hide?: string[] }
+  >;
   pageNotes?: Partial<
     Record<'compliance' | 'sla' | 'links' | 'impact', string>
   >;

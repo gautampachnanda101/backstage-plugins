@@ -126,6 +126,7 @@ export function QualityTab() {
         )}
         {cs && cs.byTemplate.length > 0 && (
           <DataTable
+            id="compliance-by-template"
             caption="Compliance by template"
             rows={cs.byTemplate}
             rowKey={t => t.template}
@@ -155,6 +156,7 @@ export function QualityTab() {
         )}
         {compliance.items.length > 0 && (
           <DataTable
+            id="non-compliant"
             caption="Records that do not follow their template"
             rows={compliance.items}
             rowKey={r => r.ref}
@@ -222,6 +224,7 @@ export function QualityTab() {
         )}
         {sla.items.length > 0 && (
           <DataTable
+            id="review-waits"
             caption="Open decision pull requests and how long they have waited"
             rows={sla.items}
             rowKey={i => `${i.record}-${i.number}`}
@@ -275,6 +278,7 @@ export function QualityTab() {
         )}
         {links.items.length > 0 && (
           <DataTable
+            id="links"
             caption="Links between records"
             rows={links.items}
             rowKey={r => r.ref}
@@ -334,6 +338,7 @@ export function QualityTab() {
         )}
         {impact.items.length > 0 && (
           <DataTable
+            id="impact"
             caption="Records ranked by impact"
             rows={impact.items}
             rowKey={r => r.ref}

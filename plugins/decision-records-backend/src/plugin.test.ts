@@ -307,6 +307,21 @@ describe('decisionRecordsPlugin', () => {
     ).rejects.toThrow();
   });
 
+  it('T-MET-TBL-2 serves the table settings in /about, and refuses bad ones at startup', async () => {
+    const { server } = await boot({
+      tables: {
+        impact: { defaultSort: { column: 'score', descending: true } },
+      },
+    });
+    const about = await request(server)
+      .get('/api/decision-records/about')
+      .set('Authorization', mockCredentials.user.header());
+    expect(about.body.tables).toEqual({
+      impact: { defaultSort: { column: 'score', descending: true } },
+    });
+    await expect(boot({ tables: { 'Bad Id': {} } })).rejects.toThrow();
+  });
+
   it('refuses to start when the findings configuration is invalid', async () => {
     await expect(
       boot({ findings: { lower_case: { label: 'x' } } }),

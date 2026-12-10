@@ -190,6 +190,9 @@ decisionRecords:
 | `decisionRecords.metrics.impact.engagementCap`                  | People taking part for full engagement points                                                                                                                                                                              | `5`                                                     |
 | `decisionRecords.metrics.impact.factors`                        | Your own name (`label`) and sentence (`detail`) for each impact factor, by factor name. See [your own wording](#your-own-wording-for-scores-and-notes)                                                                     | built in                                                |
 | `decisionRecords.metrics.checks`                                | Your own name and sentence for each health check, by check name. See [your own wording](#your-own-wording-for-scores-and-notes)                                                                                            | built in                                                |
+| `decisionRecords.tables`                                        | How a table starts, by table id. See [how tables start](#how-tables-start)                                                                                                                                                 | none                                                    |
+| `decisionRecords.tables.<table>.defaultSort`                    | The column a table is sorted by until the reader sorts it, as `column: <column id>` and `descending: true` or `false`                                                                                                      | none                                                    |
+| `decisionRecords.tables.<table>.hide`                           | A list of column ids to leave out of a table. The first column is always shown                                                                                                                                             | none                                                    |
 | `decisionRecords.metrics.pages`                                 | Your own wording for the four paragraphs on the Quality page, set one by one below                                                                                                                                         | built in                                                |
 | `decisionRecords.metrics.pages.compliance`                      | Your own paragraph under the heading "Template compliance" on the Quality page                                                                                                                                             | built in                                                |
 | `decisionRecords.metrics.pages.sla`                             | Your own paragraph under the heading "Review waits" on the Quality page                                                                                                                                                    | built in                                                |
@@ -340,6 +343,38 @@ For trying only. Backstage **ignores** these settings when it runs in production
 | `decisionRecords.dev.localRepos.outDir`    | Where a "proposed" pull request is written as files, instead of going to GitHub                                       | `./fixtures/out`   |
 | `decisionRecords.dev.localRepos.hostAlias` | The host name the folders pretend to be on, such as `github.com`                                                      | `github.com`       |
 | `decisionRecords.dev.localRepos.live`      | `owner/name` repositories that are read from GitHub even though `enabled` is true. The others still come from folders | none               |
+
+### How tables start
+
+Every table on the Decisions pages can be sorted and searched by the reader. You can also choose how a table
+starts: which column it is sorted by, and which columns it leaves out. A table that you do not mention looks as it
+always did. A table or column name that does not exist is ignored, so a typo does nothing.
+
+```yaml
+decisionRecords:
+  tables:
+    impact:
+      defaultSort: { column: score, descending: true }
+      hide: [band]
+    review-waits:
+      defaultSort: { column: waited, descending: true }
+```
+
+| Table id                 | Where      | Column ids, first to last                                                          |
+| ------------------------ | ---------- | ---------------------------------------------------------------------------------- |
+| `compliance-by-template` | Quality    | `template`, `total`, `ok`, `pct`                                                   |
+| `non-compliant`          | Quality    | `record`, `template`, `complete`, `missing`, `todo`                                |
+| `review-waits`           | Quality    | `pr`, `status`, `waited`, `todo`                                                   |
+| `links`                  | Quality    | `record`, `kind`, `out`, `in`, `chain`, `problems`, `todo`                         |
+| `impact`                 | Quality    | `record`, `score`, `band`, `why`                                                   |
+| `engagement-records`     | Engagement | `record`, `comments`, `reviewers`, `approvals`, `participants`, `first`, `threads` |
+| `top-contributors`       | Engagement | `person`, `comments`, `reviews`, `approvals`, `records`                            |
+| `health-records`         | Health     | `record`, `kind`, `health`, `wrong`                                                |
+| `health-checks`          | Health     | `check`, `looks`, `max`                                                            |
+| `scm-usage`              | Health     | `host`, `calls`, `failed`, `retries`, `limited`, `circuit`, `left`                 |
+| `adoption`               | Adoption   | `org`, `records`, `coverage`, `median`, `cpr`, `mwr`, `health`                     |
+| `cross-org-links`        | Adoption   | `from`, `to`, `links`                                                              |
+| `dashboard-orgs`         | Dashboard  | `org`, `records`, `coverage`, `health`                                             |
 
 ## The organisation tree (`orgUnits`)
 

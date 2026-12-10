@@ -204,6 +204,7 @@ export function DashboardTab() {
           {data.value.children.length > 0 && (
             <Panel id="children" title="Sub-organisations">
               <DataTable
+                id="dashboard-orgs"
                 caption="Records and coverage per sub-organisation"
                 rows={data.value.children}
                 rowKey={c => c.unit}

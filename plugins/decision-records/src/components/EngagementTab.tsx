@@ -93,6 +93,7 @@ export function EngagementTab() {
         )}
         {rows.length > 0 && (
           <DataTable
+            id="engagement-records"
             caption={`Showing ${rows.length} of ${total} records`}
             rows={rows}
             rowKey={r => r.ref}
@@ -190,6 +191,7 @@ export function EngagementTab() {
               </Notice>
             )}
             <DataTable
+              id="top-contributors"
               caption="Top contributors"
               rows={top}
               rowKey={p => p.id}

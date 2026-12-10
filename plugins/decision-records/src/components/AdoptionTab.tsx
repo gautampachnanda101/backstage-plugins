@@ -83,6 +83,7 @@ export function AdoptionTab() {
           <Panel id="rows" title="By organisation">
             {data.value.rows.length ? (
               <DataTable
+                id="adoption"
                 caption="Adoption by sub-organisation"
                 rows={data.value.rows}
                 rowKey={r => r.unit}
@@ -163,6 +164,7 @@ export function AdoptionTab() {
           >
             {data.value.matrix.length ? (
               <DataTable
+                id="cross-org-links"
                 caption="Cross-organisation links"
                 rows={data.value.matrix}
                 rowKey={m => `${m.from}-${m.to}`}

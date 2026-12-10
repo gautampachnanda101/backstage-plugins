@@ -14,3 +14,37 @@ test('T-CNV-APP-1 the dev app does not load the Random Joke widget, which calls 
   assert.ok(entry, 'the widget is listed');
   assert.equal(entry['home-page-widget:home/random-joke'], false);
 });
+
+test('T-CNV-APP-2 the dev app loads every example catalog file, so `yarn dev` shows the examples', () => {
+  const targets = config.catalog.locations.map(l => l.target);
+  for (const file of [
+    'examples/examples.yaml',
+    'examples/catalog/decision-scopes.yaml',
+  ]) {
+    assert.ok(
+      targets.some(t => t.endsWith(file)),
+      `${file} is listed under catalog.locations`,
+    );
+  }
+});
+
+test("T-CNV-APP-3 this project's own ADRs are read as an example repository", () => {
+  const repo = config.decisionRecords.discovery.repos.find(
+    r =>
+      typeof r === 'object' &&
+      r.url === 'https://github.com/gautampachnanda101/backstage-plugins',
+  );
+  assert.ok(repo, 'listed under discovery.repos');
+  assert.equal(repo.config.records[0].path, 'docs/architecture-decisions');
+  const fetched = JSON.parse(
+    readFileSync(
+      new URL('../examples/example-repos.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  assert.ok(
+    fetched.repos.some(
+      r => r.owner === 'gautampachnanda101' && r.name === 'backstage-plugins',
+    ),
+  );
+});

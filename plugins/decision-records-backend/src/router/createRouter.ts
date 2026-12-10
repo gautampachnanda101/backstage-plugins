@@ -1,4 +1,5 @@
 import { pageNotes, type PageNotes } from '../metrics/texts';
+import type { TableSettings } from '../tables';
 import type {
   BackstageCredentials,
   HttpAuthService,
@@ -64,6 +65,8 @@ export interface RouterOptions {
   scoring: { weights: HealthWeights; staleProposalDays?: number };
   /** configured wording of the Quality page paragraphs (MET-TXT-3) */
   pageNotes?: PageNotes;
+  /** `decisionRecords.tables` (MET-TBL-1) */
+  tables?: TableSettings;
   /** `decisionRecords.privacy.showLogins`: whether the engagement views may name people by their GitHub login (ADR026). */
   showLogins: boolean;
   /** review SLAs, template compliance and the calls to action, from `decisionRecords.metrics` (MET-SLA-1, MET-CMP-1, MET-CMP-3) */
@@ -132,6 +135,7 @@ export function createRouter(o: RouterOptions): express.Router {
     res.json({
       dataSource: o.dataSource,
       showLogins: o.showLogins,
+      tables: o.tables ?? {},
       pageNotes: pageNotes(o.pageNotes ?? {}, {
         minCompleteness: o.compliance.minCompleteness,
       }),

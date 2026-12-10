@@ -29,10 +29,21 @@ import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 export interface About {
   // (undocumented)
   dataSource: 'demo' | 'scm' | 'mixed';
+  // (undocumented)
   pageNotes?: Partial<
     Record<'compliance' | 'sla' | 'links' | 'impact', string>
   >;
   showLogins: boolean;
+  tables?: Record<
+    string,
+    {
+      defaultSort?: {
+        column: string;
+        descending?: boolean;
+      };
+      hide?: string[];
+    }
+  >;
 }
 
 // @public

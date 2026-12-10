@@ -17,6 +17,27 @@ const has = name => {
   return probe.status === 0;
 };
 
+// The demo reads its repositories from .demo/repos, which `demo:prepare` creates. Run it when it is missing, so
+// `./yarnw dev` shows the examples on a fresh checkout. Offline, carry on: the catalog still has its entities.
+if (!existsSync('.demo/repos/acme')) {
+  console.log('Preparing the demo repositories (once)…');
+  const prepared = spawnSync(
+    process.execPath,
+    ['scripts/fetch-example-repos.mjs'],
+    { stdio: 'inherit' },
+  );
+  const fixtures = spawnSync(
+    process.execPath,
+    ['scripts/build-demo-fixtures.mjs'],
+    { stdio: 'inherit' },
+  );
+  if (prepared.status !== 0 || fixtures.status !== 0) {
+    console.warn(
+      'Could not prepare the demo repositories (no network?). Run ./yarnw demo:prepare when you are online.',
+    );
+  }
+}
+
 const argv = process.argv.slice(2);
 const mode = chooseMode({ requested: requestedMode(argv, process.env), has });
 if (mode === 'prebuilt' && !existsSync('examples/techdocs-site')) {

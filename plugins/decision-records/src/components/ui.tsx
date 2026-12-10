@@ -1,4 +1,11 @@
-import { CSSProperties, ReactNode, useMemo, useState } from 'react';
+import {
+  CSSProperties,
+  ReactNode,
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+} from 'react';
 
 /** Shared, dependency-free building blocks. Semantic HTML first (WCAG 2.2 AA floor, AAA target: ADR017). */
 
@@ -126,6 +133,21 @@ const arrow = (sort: SortState, id: string) => {
   return sort.descending ? ' ▼' : ' ▲';
 };
 
+/** How tables start, by table id: sorted by a column, and without some columns (FE-TBL-2). */
+export type TableSettings = Record<
+  string,
+  { defaultSort?: { column: string; descending?: boolean }; hide?: string[] }
+>;
+const TableSettingsContext = createContext<TableSettings>({});
+export const TableSettingsProvider = (props: {
+  settings: TableSettings;
+  children: ReactNode;
+}) => (
+  <TableSettingsContext.Provider value={props.settings}>
+    {props.children}
+  </TableSettingsContext.Provider>
+);
+
 export interface DataColumn<T> {
   id: string;
   label: string;
@@ -148,6 +170,8 @@ const control: CSSProperties = {
  * search box is labelled; both announce their result in one polite live region.
  */
 export function DataTable<T>(props: {
+  /** names the table in the settings (`decisionRecords.tables.<id>`, FE-TBL-2) */
+  id?: string;
   caption: string;
   columns: DataColumn<T>[];
   rows: T[];
@@ -156,17 +180,30 @@ export function DataTable<T>(props: {
   /** more rows can still be loaded, so sorting and searching see only part of the list */
   more?: boolean;
 }) {
-  const [sort, setSort] = useState(props.defaultSort);
+  const setting = useContext(TableSettingsContext)[props.id ?? ''];
+  const hidden = setting?.hide ?? [];
+  const columns = props.columns.filter(
+    (c, i) => i === 0 || !hidden.includes(c.id),
+  );
+  const configured = setting?.defaultSort
+    ? {
+        id: setting.defaultSort.column,
+        descending: setting.defaultSort.descending,
+      }
+    : props.defaultSort;
+  const [chosen, setChosen] = useState<SortState>();
+  const first = columns.some(c => c.id === configured?.id)
+    ? configured
+    : undefined;
+  const sort = chosen ?? first;
   const [query, setQuery] = useState('');
   const [note, setNote] = useState('');
-  const by = props.columns.find(c => c.id === sort?.id);
+  const by = columns.find(c => c.id === sort?.id);
   const needle = query.trim().toLowerCase();
   const shown = useMemo(() => {
     const found = needle
       ? props.rows.filter(r =>
-          props.columns.some(c =>
-            String(c.value(r)).toLowerCase().includes(needle),
-          ),
+          columns.some(c => String(c.value(r)).toLowerCase().includes(needle)),
         )
       : props.rows;
     if (!by) return found;
@@ -179,11 +216,11 @@ export function DataTable<T>(props: {
           String(a.k).localeCompare(String(b.k), undefined, { numeric: true }),
     );
     return keyed.map(x => x.r);
-  }, [props.rows, props.columns, needle, by, sort?.descending]);
+  }, [props.rows, columns, needle, by, sort?.descending]);
 
   const sortBy = (c: DataColumn<T>) => {
     const descending = sort?.id === c.id && !sort.descending;
-    setSort({ id: c.id, descending });
+    setChosen({ id: c.id, descending });
     setNote(
       `Sorted by ${c.label}, ${descending ? 'descending' : 'ascending'}.`,
     );
@@ -247,7 +284,7 @@ export function DataTable<T>(props: {
             </caption>
             <thead>
               <tr>
-                {props.columns.map(c => (
+                {columns.map(c => (
                   <th
                     key={c.id}
                     scope="col"
@@ -276,7 +313,7 @@ export function DataTable<T>(props: {
             <tbody>
               {shown.map(r => (
                 <tr key={props.rowKey(r)}>
-                  {props.columns.map(c => (
+                  {columns.map(c => (
                     <Td key={c.id} numeric={c.numeric}>
                       {c.render ? c.render(r) : c.value(r)}
                     </Td>
