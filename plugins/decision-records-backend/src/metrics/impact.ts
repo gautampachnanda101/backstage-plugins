@@ -181,14 +181,14 @@ export function impactRows(
           things === 1 ? '' : 's'
         } and ${referrers} record${
           referrers === 1 ? ' refers' : 's refer'
-        } to it; full marks at ${cfg.reachCap}.`,
+        } to it; the most points at ${cfg.reachCap}.`,
       },
       adoption: {
         value: scale(referrers, cfg.adoptionCap),
         label: 'Adoption',
         detail: `${referrers} other record${
           referrers === 1 ? ' links' : 's link'
-        } to it; full marks at ${cfg.adoptionCap}.`,
+        } to it; the most points at ${cfg.adoptionCap}.`,
       },
       implementation: {
         value: implementation ? 1 : 0,
@@ -202,14 +202,14 @@ export function impactRows(
         label: 'Durability',
         detail: `Accepted and not superseded for ${Math.floor(
           standing,
-        )} days; full marks at ${cfg.durabilityDays}.`,
+        )} days; the most points at ${cfg.durabilityDays} days.`,
       },
       engagement: {
         value: scale(participants, cfg.engagementCap),
         label: 'Engagement',
         detail: `${participants} ${
           participants === 1 ? 'person' : 'people'
-        } took part; full marks at ${cfg.engagementCap}.`,
+        } took part; the most points at ${cfg.engagementCap}.`,
       },
       timeliness: {
         value: days !== undefined && days <= decisionDays ? 1 : 0,
