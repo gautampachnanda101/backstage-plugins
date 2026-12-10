@@ -1,5 +1,29 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.2.0
+
+### Minor Changes
+
+- d1c3e32: The record page shows **What this decision is about**: the services, systems, domains, APIs or resources the record names in `decision-for`, and the repositories behind them. A repository is listed once, even when it holds several of the record's components (a monorepo), and it is taken from the component, so records kept in a central repository point at the right place. A record with no `decision-for` shows nothing.
+
+  The **Repository insights** page under Decisions is removed. Repository health (CI pass rate, commits per week, bus factor, hotspots) is in Tech Insights, where it does not depend on a decision record. `GET /metrics/repositories` is unchanged.
+
+  The Dashboard's "Decision records" figure has a small line of the running total and says in words what the latest month added.
+
+  Names and sentences of the health checks and impact factors, and the four paragraphs on the Quality page, can be changed in settings (`decisionRecords.metrics.checks`, `.impact.factors` and `.pages`), with placeholders for the figures. The built-in wording is unchanged unless you set it.
+
+  Components get a **Decisions** tab listing every decision about them from any repository. The stock ADRs tab, which lists only the component's own folder, is switched off in the demo app.
+
+  The tables on the Quality, Health, Engagement, Adoption and Dashboard tabs can now be sorted by any column and searched, with the result announced to screen readers (FE-TBL-1).
+
+### Patch Changes
+
+- d1c3e32: Fix the template completeness on the Quality page, which showed 60% as 6000%. Waits read as days or years ("5.8 years of 14 days") instead of thousands of hours, in the table and in the action text. The Dashboard says the first read may still be running when there are no records yet.
+
+  The charts use colour: a six-hue palette for bars, lines, gauge, stacked bars and heatmap, each at least 3:1 against both white and black. Patterns, markers, dashes and text still carry the meaning, so nothing depends on colour alone.
+
+  Charts are drawn at their natural size with rounded marks, thin pale patterns and no black outlines. Stacked bars write each segment's value and share above it and its name below it.
+
 ## 0.1.0
 
 ### Minor Changes
