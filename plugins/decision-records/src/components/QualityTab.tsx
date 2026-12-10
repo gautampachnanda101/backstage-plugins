@@ -12,14 +12,15 @@ import {
   Notice,
   Page,
   Panel,
-  Table,
-  Td,
+  DataTable,
   UnitSelect,
   pct,
   readable,
 } from './ui';
 
 const PAGE = 25;
+const sum = (n: Record<string, number>) =>
+  Object.values(n).reduce((a, b) => a + b, 0);
 
 const STATUS: Record<SlaStatus, string> = {
   ok: '✓ On time',
@@ -124,45 +125,69 @@ export function QualityTab() {
           </p>
         )}
         {cs && cs.byTemplate.length > 0 && (
-          <Table
+          <DataTable
             caption="Compliance by template"
-            columns={['Template', 'Records', 'Compliant', 'Compliance']}
-          >
-            {cs.byTemplate.map(t => (
-              <tr key={t.template}>
-                <Td>{t.template}</Td>
-                <Td numeric>{t.total}</Td>
-                <Td numeric>{t.compliant}</Td>
-                <Td numeric>{pct(t.compliance)}</Td>
-              </tr>
-            ))}
-          </Table>
+            rows={cs.byTemplate}
+            rowKey={t => t.template}
+            columns={[
+              { id: 'template', label: 'Template', value: t => t.template },
+              {
+                id: 'total',
+                label: 'Records',
+                numeric: true,
+                value: t => t.total,
+              },
+              {
+                id: 'ok',
+                label: 'Compliant',
+                numeric: true,
+                value: t => t.compliant,
+              },
+              {
+                id: 'pct',
+                label: 'Compliance',
+                numeric: true,
+                value: t => t.compliant / Math.max(t.total, 1),
+                render: t => pct(t.compliance),
+              },
+            ]}
+          />
         )}
         {compliance.items.length > 0 && (
-          <Table
+          <DataTable
             caption="Records that do not follow their template"
+            rows={compliance.items}
+            rowKey={r => r.ref}
+            more={!!compliance.more}
             columns={[
-              'Record',
-              'Template',
-              'Complete',
-              'Missing',
-              'What to do',
+              {
+                id: 'record',
+                label: 'Record',
+                value: r => r.title,
+                render: r => <Link to={entityPath(r.ref)}>{r.title}</Link>,
+              },
+              { id: 'template', label: 'Template', value: r => r.template },
+              {
+                id: 'complete',
+                label: 'Complete',
+                numeric: true,
+                value: r => r.completeness,
+                render: r => `${r.completeness}%`,
+              },
+              {
+                id: 'missing',
+                label: 'Missing',
+                value: r => r.missingSections.join(', ') || 'Nothing',
+              },
+              {
+                id: 'todo',
+                label: 'What to do',
+                value: r =>
+                  r.actions.map(a => `${a.label} ${a.detail}`).join(' '),
+                render: r => <Actions actions={r.actions} />,
+              },
             ]}
-          >
-            {compliance.items.map(r => (
-              <tr key={r.ref}>
-                <Td>
-                  <Link to={entityPath(r.ref)}>{r.title}</Link>
-                </Td>
-                <Td>{r.template}</Td>
-                <Td numeric>{r.completeness}%</Td>
-                <Td>{r.missingSections.join(', ') || 'Nothing'}</Td>
-                <Td>
-                  <Actions actions={r.actions} />
-                </Td>
-              </tr>
-            ))}
-          </Table>
+          />
         )}
         {cs && !compliance.loading && compliance.items.length === 0 && (
           <p>Every record follows its template.</p>
@@ -196,27 +221,41 @@ export function QualityTab() {
           />
         )}
         {sla.items.length > 0 && (
-          <Table
+          <DataTable
             caption="Open decision pull requests and how long they have waited"
-            columns={['Pull request', 'Status', 'Waited', 'What to do']}
-          >
-            {sla.items.map(i => (
-              <tr key={`${i.record}-${i.number}`}>
-                <Td>
+            rows={sla.items}
+            rowKey={i => `${i.record}-${i.number}`}
+            more={!!sla.more}
+            columns={[
+              {
+                id: 'pr',
+                label: 'Pull request',
+                value: i => `#${i.number} ${i.title}`,
+                render: i => (
                   <a href={i.url} rel="noopener noreferrer">
                     #{i.number} {i.title}
                   </a>
-                </Td>
-                <Td>{STATUS[i.status]}</Td>
-                <Td numeric>
-                  {readable(i.elapsedHours)} of {readable(i.limitHours)}
-                </Td>
-                <Td>
-                  {i.action ? <Actions actions={[i.action]} /> : 'Nothing'}
-                </Td>
-              </tr>
-            ))}
-          </Table>
+                ),
+              },
+              { id: 'status', label: 'Status', value: i => STATUS[i.status] },
+              {
+                id: 'waited',
+                label: 'Waited',
+                numeric: true,
+                value: i => i.elapsedHours,
+                render: i =>
+                  `${readable(i.elapsedHours)} of ${readable(i.limitHours)}`,
+              },
+              {
+                id: 'todo',
+                label: 'What to do',
+                value: i =>
+                  i.action ? `${i.action.label} ${i.action.detail}` : 'Nothing',
+                render: i =>
+                  i.action ? <Actions actions={[i.action]} /> : 'Nothing',
+              },
+            ]}
+          />
         )}
         {ss && !sla.loading && sla.items.length === 0 && (
           <p>No open decision pull request.</p>
@@ -235,38 +274,51 @@ export function QualityTab() {
           </Notice>
         )}
         {links.items.length > 0 && (
-          <Table
+          <DataTable
             caption="Links between records"
+            rows={links.items}
+            rowKey={r => r.ref}
+            more={!!links.more}
             columns={[
-              'Record',
-              'Kind',
-              'Links out',
-              'Links in',
-              'Supersede chain',
-              'Problems',
-              'What to do',
+              {
+                id: 'record',
+                label: 'Record',
+                value: r => r.title,
+                render: r => <Link to={entityPath(r.ref)}>{r.title}</Link>,
+              },
+              { id: 'kind', label: 'Kind', value: r => r.kind },
+              {
+                id: 'out',
+                label: 'Links out',
+                numeric: true,
+                value: r => sum(r.outbound),
+              },
+              {
+                id: 'in',
+                label: 'Links in',
+                numeric: true,
+                value: r => sum(r.inbound),
+              },
+              {
+                id: 'chain',
+                label: 'Supersede chain',
+                numeric: true,
+                value: r => r.supersedeChain,
+              },
+              {
+                id: 'problems',
+                label: 'Problems',
+                value: r => r.flags.map(f => FLAG[f]).join(', ') || 'None',
+              },
+              {
+                id: 'todo',
+                label: 'What to do',
+                value: r =>
+                  r.actions.map(a => `${a.label} ${a.detail}`).join(' '),
+                render: r => <Actions actions={r.actions} />,
+              },
             ]}
-          >
-            {links.items.map(r => (
-              <tr key={r.ref}>
-                <Td>
-                  <Link to={entityPath(r.ref)}>{r.title}</Link>
-                </Td>
-                <Td>{r.kind}</Td>
-                <Td numeric>
-                  {Object.values(r.outbound).reduce((a, b) => a + b, 0)}
-                </Td>
-                <Td numeric>
-                  {Object.values(r.inbound).reduce((a, b) => a + b, 0)}
-                </Td>
-                <Td numeric>{r.supersedeChain}</Td>
-                <Td>{r.flags.map(f => FLAG[f]).join(', ') || 'None'}</Td>
-                <Td>
-                  <Actions actions={r.actions} />
-                </Td>
-              </tr>
-            ))}
-          </Table>
+          />
         )}
         {!links.loading && !links.error && links.items.length === 0 && (
           <p>There are no records yet.</p>
@@ -281,18 +333,35 @@ export function QualityTab() {
           </Notice>
         )}
         {impact.items.length > 0 && (
-          <Table
+          <DataTable
             caption="Records ranked by impact"
-            columns={['Record', 'Score', 'Compared with others', 'Why']}
-          >
-            {impact.items.map(r => (
-              <tr key={r.ref}>
-                <Td>
-                  <Link to={entityPath(r.ref)}>{r.title}</Link>
-                </Td>
-                <Td numeric>{r.score}</Td>
-                <Td>{BAND[r.band]}</Td>
-                <Td>
+            rows={impact.items}
+            rowKey={r => r.ref}
+            more={!!impact.more}
+            columns={[
+              {
+                id: 'record',
+                label: 'Record',
+                value: r => r.title,
+                render: r => <Link to={entityPath(r.ref)}>{r.title}</Link>,
+              },
+              {
+                id: 'score',
+                label: 'Score',
+                numeric: true,
+                value: r => r.score,
+              },
+              {
+                id: 'band',
+                label: 'Compared with others',
+                value: r => BAND[r.band],
+              },
+              {
+                id: 'why',
+                label: 'Why',
+                value: r =>
+                  r.factors.map(f => `${f.label} ${f.detail}`).join(' '),
+                render: r => (
                   <ul style={{ margin: 0, paddingLeft: 18 }}>
                     {r.factors.map(f => (
                       <li key={f.id}>
@@ -301,10 +370,10 @@ export function QualityTab() {
                       </li>
                     ))}
                   </ul>
-                </Td>
-              </tr>
-            ))}
-          </Table>
+                ),
+              },
+            ]}
+          />
         )}
         <More onMore={impact.more} />
       </Panel>

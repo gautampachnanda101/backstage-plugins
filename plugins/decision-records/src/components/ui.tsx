@@ -1,4 +1,4 @@
-import { CSSProperties, ReactNode } from 'react';
+import { CSSProperties, ReactNode, useMemo, useState } from 'react';
 
 /** Shared, dependency-free building blocks. Semantic HTML first (WCAG 2.2 AA floor, AAA target: ADR017). */
 
@@ -115,6 +115,181 @@ export const Td = (props: { children?: ReactNode; numeric?: boolean }) => (
     {props.children}
   </td>
 );
+
+type SortState = { id: string; descending?: boolean } | undefined;
+const ariaSort = (sort: SortState, id: string) => {
+  if (sort?.id !== id) return 'none';
+  return sort.descending ? 'descending' : 'ascending';
+};
+const arrow = (sort: SortState, id: string) => {
+  if (sort?.id !== id) return ' ↕';
+  return sort.descending ? ' ▼' : ' ▲';
+};
+
+export interface DataColumn<T> {
+  id: string;
+  label: string;
+  numeric?: boolean;
+  /** what the column sorts and searches by: a number sorts as a number */
+  value: (row: T) => string | number;
+  /** what to show in the cell; the value itself when left out */
+  render?: (row: T) => ReactNode;
+}
+
+const control: CSSProperties = {
+  minHeight: 44,
+  minWidth: 44,
+  font: 'inherit',
+  color: 'inherit',
+};
+
+/**
+ * A table the reader can sort and search (FE-TBL-1). Sorting is a real button in each heading with `aria-sort`; the
+ * search box is labelled; both announce their result in one polite live region.
+ */
+export function DataTable<T>(props: {
+  caption: string;
+  columns: DataColumn<T>[];
+  rows: T[];
+  rowKey: (row: T) => string;
+  defaultSort?: { id: string; descending?: boolean };
+  /** more rows can still be loaded, so sorting and searching see only part of the list */
+  more?: boolean;
+}) {
+  const [sort, setSort] = useState(props.defaultSort);
+  const [query, setQuery] = useState('');
+  const [note, setNote] = useState('');
+  const by = props.columns.find(c => c.id === sort?.id);
+  const needle = query.trim().toLowerCase();
+  const shown = useMemo(() => {
+    const found = needle
+      ? props.rows.filter(r =>
+          props.columns.some(c =>
+            String(c.value(r)).toLowerCase().includes(needle),
+          ),
+        )
+      : props.rows;
+    if (!by) return found;
+    const dir = sort?.descending ? -1 : 1;
+    const keyed = found.map(r => ({ r, k: by.value(r) }));
+    keyed.sort((a, b) =>
+      typeof a.k === 'number' && typeof b.k === 'number'
+        ? dir * (a.k - b.k)
+        : dir *
+          String(a.k).localeCompare(String(b.k), undefined, { numeric: true }),
+    );
+    return keyed.map(x => x.r);
+  }, [props.rows, props.columns, needle, by, sort?.descending]);
+
+  const sortBy = (c: DataColumn<T>) => {
+    const descending = sort?.id === c.id && !sort.descending;
+    setSort({ id: c.id, descending });
+    setNote(
+      `Sorted by ${c.label}, ${descending ? 'descending' : 'ascending'}.`,
+    );
+  };
+  const counts = needle
+    ? `${shown.length} of ${props.rows.length} rows shown.`
+    : '';
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <input
+          type="search"
+          aria-label={`Search ${props.caption}`}
+          placeholder="Search"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          style={{ ...control, padding: '0 10px', minWidth: 220 }}
+        />
+        {query && (
+          <button
+            type="button"
+            style={control}
+            onClick={() => {
+              setQuery('');
+              setNote('');
+            }}
+          >
+            Clear search
+          </button>
+        )}
+      </div>
+      <p role="status" style={{ margin: '6px 0', color: colors.muted }}>
+        {[note, counts].filter(Boolean).join(' ')}
+      </p>
+      {props.more && (
+        <p style={{ margin: '0 0 6px', color: colors.muted }}>
+          Sorting and searching cover only the {props.rows.length} rows loaded
+          so far. Choose Show more to load the rest.
+        </p>
+      )}
+      {shown.length === 0 ? (
+        <p>No row matches “{query.trim()}”.</p>
+      ) : (
+        <div
+          role="region"
+          aria-label={`${props.caption}, table`}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          style={{ overflowX: 'auto' }}
+        >
+          <table style={table}>
+            <caption
+              style={{
+                textAlign: 'left',
+                color: colors.muted,
+                paddingBottom: 4,
+              }}
+            >
+              {props.caption}
+            </caption>
+            <thead>
+              <tr>
+                {props.columns.map(c => (
+                  <th
+                    key={c.id}
+                    scope="col"
+                    style={headCell}
+                    aria-sort={ariaSort(sort, c.id)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => sortBy(c)}
+                      style={{
+                        ...control,
+                        ...headCell,
+                        border: 0,
+                        background: 'none',
+                        cursor: 'pointer',
+                        padding: 0,
+                      }}
+                    >
+                      {c.label}
+                      <span aria-hidden="true">{arrow(sort, c.id)}</span>
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map(r => (
+                <tr key={props.rowKey(r)}>
+                  {props.columns.map(c => (
+                    <Td key={c.id} numeric={c.numeric}>
+                      {c.render ? c.render(r) : c.value(r)}
+                    </Td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** A small line of the last few values: a shape to glance at, with the change written out beside it (the text is the equivalent). */
 function Sparkline(props: { values: number[] }) {

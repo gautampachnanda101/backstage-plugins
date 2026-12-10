@@ -11,3 +11,5 @@ The Dashboard's "Decision records" figure has a small line of the running total 
 Names and sentences of the health checks and impact factors, and the four paragraphs on the Quality page, can be changed in settings (`decisionRecords.metrics.checks`, `.impact.factors` and `.pages`), with placeholders for the figures. The built-in wording is unchanged unless you set it.
 
 Components get a **Decisions** tab listing every decision about them from any repository. The stock ADRs tab, which lists only the component's own folder, is switched off in the demo app.
+
+The tables on the Quality tab can now be sorted by any column and searched, with the result announced to screen readers (FE-TBL-1).

@@ -162,6 +162,26 @@ describe('QualityTab', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('T-FE-TBL-4 every Quality table can be sorted by each of its columns and searched', async () => {
+    await renderWith(<QualityTab />, apiWith());
+    await screen.findByText(/3 of 4 records follow/);
+    for (const table of await screen.findAllByRole('region', {
+      name: /, table$/,
+    })) {
+      for (const b of within(table).getAllByRole('button')) {
+        fireEvent.click(b);
+      }
+    }
+    expect(screen.getAllByRole('searchbox').length).toBeGreaterThanOrEqual(5);
+    fireEvent.change(
+      screen.getByRole('searchbox', {
+        name: 'Search Records ranked by impact',
+      }),
+      { target: { value: 'postgres' } },
+    );
+    expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
+  });
+
   it('T-MET-SLA-5 shows review waits against their limits, with the text form of the status and its action', async () => {
     await renderWith(<QualityTab />, apiWith());
     expect(

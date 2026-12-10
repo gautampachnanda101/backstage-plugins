@@ -291,3 +291,7 @@ such as how long it has waited, so you can build scorecards with them.
 It also gives each repository facts such as its **bus factor** (the fewest people who wrote half of the commits: a low number
 means knowledge sits with very few people) and its **pull request lead time** (how long a pull request takes from
 opening to merging), with four default checks. Its own README shows the two lines to add.
+
+## Sorting and searching tables
+
+Every table on the Quality tab has a search box above it and a button in each column heading. Press a heading to sort by that column, and press it again to reverse the order. Type in the search box to keep only the rows that contain your words in any column. A line under the box says how many rows are shown, for example "2 of 9 rows shown", and screen readers announce it. If a table has a "Show more" button, sorting and searching cover only the rows already loaded.
