@@ -7,7 +7,7 @@ import { BarChart, countSummary } from './charts';
 import { DemoDataNotice } from './DemoDataNotice';
 import { entityPath } from './entityLink';
 import { useAsync } from './useAsync';
-import { Notice, Page, Panel, Table, Td, UnitSelect, num } from './ui';
+import { Notice, Page, Panel, DataTable, UnitSelect, num } from './ui';
 
 const PAGE = 25;
 const SORTS: Array<[string, string]> = [
@@ -92,32 +92,56 @@ export function EngagementTab() {
           </Notice>
         )}
         {rows.length > 0 && (
-          <Table
+          <DataTable
             caption={`Showing ${rows.length} of ${total} records`}
+            rows={rows}
+            rowKey={r => r.ref}
             columns={[
-              'Record',
-              'Comments',
-              'Reviewers',
-              'Approvals',
-              'Participants',
-              'Hours to first review',
-              'Unresolved threads',
+              {
+                id: 'record',
+                label: 'Record',
+                value: r => r.title,
+                render: r => <Link to={entityPath(r.ref)}>{r.title}</Link>,
+              },
+              {
+                id: 'comments',
+                label: 'Comments',
+                numeric: true,
+                value: r => r.comments,
+              },
+              {
+                id: 'reviewers',
+                label: 'Reviewers',
+                numeric: true,
+                value: r => r.reviewers,
+              },
+              {
+                id: 'approvals',
+                label: 'Approvals',
+                numeric: true,
+                value: r => r.approvals,
+              },
+              {
+                id: 'participants',
+                label: 'Participants',
+                numeric: true,
+                value: r => r.participants,
+              },
+              {
+                id: 'first',
+                label: 'Hours to first review',
+                numeric: true,
+                value: r => r.hoursToFirstReview ?? Number.MAX_SAFE_INTEGER,
+                render: r => num(r.hoursToFirstReview ?? null),
+              },
+              {
+                id: 'threads',
+                label: 'Unresolved threads',
+                numeric: true,
+                value: r => r.unresolvedThreads,
+              },
             ]}
-          >
-            {rows.map(r => (
-              <tr key={r.ref}>
-                <Td>
-                  <Link to={entityPath(r.ref)}>{r.title}</Link>
-                </Td>
-                <Td numeric>{r.comments}</Td>
-                <Td numeric>{r.reviewers}</Td>
-                <Td numeric>{r.approvals}</Td>
-                <Td numeric>{r.participants}</Td>
-                <Td numeric>{num(r.hoursToFirstReview ?? null)}</Td>
-                <Td numeric>{r.unresolvedThreads}</Td>
-              </tr>
-            ))}
-          </Table>
+          />
         )}
         {!loading && !error && rows.length === 0 && (
           <Notice kind="info">No records match.</Notice>
@@ -165,26 +189,38 @@ export function EngagementTab() {
                 to show GitHub logins for people who are not in the catalog.
               </Notice>
             )}
-            <Table
+            <DataTable
               caption="Top contributors"
+              rows={top}
+              rowKey={p => p.id}
               columns={[
-                'Person',
-                'Comments',
-                'Reviews',
-                'Approvals',
-                'Records',
+                { id: 'person', label: 'Person', value: nameOf },
+                {
+                  id: 'comments',
+                  label: 'Comments',
+                  numeric: true,
+                  value: p => p.comments,
+                },
+                {
+                  id: 'reviews',
+                  label: 'Reviews',
+                  numeric: true,
+                  value: p => p.reviews,
+                },
+                {
+                  id: 'approvals',
+                  label: 'Approvals',
+                  numeric: true,
+                  value: p => p.approvals,
+                },
+                {
+                  id: 'records',
+                  label: 'Records',
+                  numeric: true,
+                  value: p => p.records,
+                },
               ]}
-            >
-              {top.map(p => (
-                <tr key={p.id}>
-                  <Td>{nameOf(p)}</Td>
-                  <Td numeric>{p.comments}</Td>
-                  <Td numeric>{p.reviews}</Td>
-                  <Td numeric>{p.approvals}</Td>
-                  <Td numeric>{p.records}</Td>
-                </tr>
-              ))}
-            </Table>
+            />
           </>
         )}
       </Panel>

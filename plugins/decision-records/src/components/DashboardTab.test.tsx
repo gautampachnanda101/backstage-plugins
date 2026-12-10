@@ -1,6 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { DashboardTab } from './DashboardTab';
-import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
+import {
+  exerciseTables,
+  expectNoA11yViolations,
+  makeApi,
+  renderWith,
+} from '../testUtils';
 
 const kpis = {
   records: 15,
@@ -58,6 +63,7 @@ describe('DashboardTab', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText('Other problem')).toHaveLength(3); // drawing label, table row and glossary entry, merged from two unknown codes
     expect(screen.queryByText('FUTURE_CODE')).toBeNull();
+    exerciseTables();
     await expectNoA11yViolations(container);
   });
 

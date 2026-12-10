@@ -2,6 +2,12 @@ import { expect, test } from '@playwright/test';
 import { getJson, open, waitForDecisions } from './helpers';
 
 test.describe('decision records journeys', () => {
+  // A fresh server fills its catalog in the background, so every journey starts once the example records are there.
+  test.beforeEach(async ({ page }) => {
+    await open(page, '/');
+    await waitForDecisions(page);
+  });
+
   test('T-TST-E2E-1 the catalog lists the fixture ADRs and RFCs, and a record page shows its panels', async ({
     page,
   }) => {
@@ -134,6 +140,7 @@ test.describe('decision records journeys', () => {
     const card = page
       .getByRole('region', { name: 'Decisions' })
       .or(page.locator('section[aria-labelledby="decisions-h"]'));
+    await expect(card.getByRole('link').first()).toBeVisible();
     const onOverview = await card.getByRole('link').count();
     expect(onOverview).toBeGreaterThanOrEqual(3);
     await open(page, '/catalog/default/component/checkout-web/decisions');

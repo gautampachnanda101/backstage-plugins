@@ -1,5 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { DataTable } from './ui';
 
@@ -35,7 +34,7 @@ describe('DataTable', () => {
   it('T-FE-TBL-1 sorts by a column, flips on a second press, sorts numbers as numbers and announces it', async () => {
     const { container } = render(table());
     expect(names()).toEqual(['Beta', 'Alpha', 'Gamma']);
-    await userEvent.click(screen.getByRole('button', { name: /Score/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Score/ }));
     expect(names()).toEqual(['Gamma', 'Beta', 'Alpha']);
     expect(screen.getByRole('columnheader', { name: /Score/ })).toHaveAttribute(
       'aria-sort',
@@ -44,13 +43,13 @@ describe('DataTable', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Sorted by Score, ascending',
     );
-    await userEvent.click(screen.getByRole('button', { name: /Score/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Score/ }));
     expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
     expect(screen.getByRole('columnheader', { name: /Score/ })).toHaveAttribute(
       'aria-sort',
       'descending',
     );
-    await userEvent.click(screen.getByRole('button', { name: /Name/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Name/ }));
     expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
     expect(screen.getByRole('columnheader', { name: /Score/ })).toHaveAttribute(
       'aria-sort',
@@ -71,14 +70,13 @@ describe('DataTable', () => {
   it('T-FE-TBL-2 filters by search, says N of M, clears, and says when nothing matches', async () => {
     const { container } = render(table());
     const box = screen.getByRole('searchbox', { name: 'Search Things' });
-    await userEvent.type(box, 'ALP');
+    fireEvent.change(box, { target: { value: 'ALP' } });
     expect(names()).toEqual(['Alpha']);
     expect(screen.getByRole('status')).toHaveTextContent('1 of 3 rows shown');
-    await userEvent.clear(box);
-    await userEvent.type(box, 'zzz');
+    fireEvent.change(box, { target: { value: 'zzz' } });
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByText('No row matches “zzz”.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(box).toHaveValue('');
     expect(names()).toHaveLength(3);
     expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull();

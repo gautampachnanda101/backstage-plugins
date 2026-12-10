@@ -7,7 +7,7 @@ import type { HostUsage } from '@gpachnanda/plugin-decision-records-common';
 import type { HealthPage } from '../api/types';
 import { entityPath } from './entityLink';
 import { DemoDataNotice } from './DemoDataNotice';
-import { Notice, Panel, Table, Td, UnitSelect, Page } from './ui';
+import { Notice, Panel, DataTable, UnitSelect, Page } from './ui';
 
 const PAGE = 25;
 
@@ -74,26 +74,35 @@ export function HealthTab() {
         description="Lowest health first. Open a record to see exactly which checks failed."
       >
         {items.length > 0 && (
-          <Table
+          <DataTable
             caption={`Showing ${items.length} of ${last.total} records`}
-            columns={['Record', 'Kind', 'Health', 'What is wrong']}
-          >
-            {items.map(i => (
-              <tr key={i.ref}>
-                <Td>
-                  <Link to={entityPath(i.ref)}>{i.title}</Link>
-                </Td>
-                <Td>{i.kind}</Td>
-                <Td numeric>{i.health.score}</Td>
-                <Td>
-                  {i.health.checks
+            rows={items}
+            rowKey={i => i.ref}
+            columns={[
+              {
+                id: 'record',
+                label: 'Record',
+                value: i => i.title,
+                render: i => <Link to={entityPath(i.ref)}>{i.title}</Link>,
+              },
+              { id: 'kind', label: 'Kind', value: i => i.kind },
+              {
+                id: 'health',
+                label: 'Health',
+                numeric: true,
+                value: i => i.health.score,
+              },
+              {
+                id: 'wrong',
+                label: 'What is wrong',
+                value: i =>
+                  i.health.checks
                     .filter(c => !c.passed)
                     .map(c => c.label)
-                    .join('; ') || 'Nothing'}
-                </Td>
-              </tr>
-            ))}
-          </Table>
+                    .join('; ') || 'Nothing',
+              },
+            ]}
+          />
         )}
         {!loading && !error && items.length === 0 && (
           <Notice kind="info">No records match.</Notice>
@@ -122,18 +131,25 @@ export function HealthTab() {
           </Notice>
         )}
         {scoring.value && scoring.value.items.length > 0 && (
-          <Table
+          <DataTable
             caption="Health checks and the most points each can take off"
-            columns={['Check', 'What it looks at', 'Most points lost']}
-          >
-            {scoring.value.items.map(i => (
-              <tr key={i.id}>
-                <Td>{i.label}</Td>
-                <Td>{i.description}</Td>
-                <Td numeric>{i.maxPoints}</Td>
-              </tr>
-            ))}
-          </Table>
+            rows={scoring.value.items}
+            rowKey={i => i.id}
+            columns={[
+              { id: 'check', label: 'Check', value: i => i.label },
+              {
+                id: 'looks',
+                label: 'What it looks at',
+                value: i => i.description,
+              },
+              {
+                id: 'max',
+                label: 'Most points lost',
+                numeric: true,
+                value: i => i.maxPoints,
+              },
+            ]}
+          />
         )}
       </Panel>
       <Panel
@@ -157,30 +173,49 @@ export function HealthTab() {
           </Notice>
         )}
         {usage.value && usage.value.hosts.length > 0 && (
-          <Table
+          <DataTable
             caption="Source control API usage by host"
+            rows={usage.value.hosts}
+            rowKey={h => h.host}
             columns={[
-              'Host',
-              'Calls',
-              'Failed',
-              'Retries',
-              'Rate limited',
-              'Circuit',
-              'Limit left',
+              { id: 'host', label: 'Host', value: h => h.host },
+              {
+                id: 'calls',
+                label: 'Calls',
+                numeric: true,
+                value: h => h.requests,
+              },
+              {
+                id: 'failed',
+                label: 'Failed',
+                numeric: true,
+                value: h => h.failures,
+              },
+              {
+                id: 'retries',
+                label: 'Retries',
+                numeric: true,
+                value: h => h.retries,
+              },
+              {
+                id: 'limited',
+                label: 'Rate limited',
+                numeric: true,
+                value: h => h.rateLimited,
+              },
+              {
+                id: 'circuit',
+                label: 'Circuit',
+                value: h =>
+                  h.circuitOpen ? 'Paused (circuit open)' : 'Closed',
+              },
+              {
+                id: 'left',
+                label: 'Limit left',
+                value: h => limitText(h.rateLimit),
+              },
             ]}
-          >
-            {usage.value.hosts.map(h => (
-              <tr key={h.host}>
-                <Td>{h.host}</Td>
-                <Td numeric>{h.requests}</Td>
-                <Td numeric>{h.failures}</Td>
-                <Td numeric>{h.retries}</Td>
-                <Td numeric>{h.rateLimited}</Td>
-                <Td>{h.circuitOpen ? 'Paused (circuit open)' : 'Closed'}</Td>
-                <Td>{limitText(h.rateLimit)}</Td>
-              </tr>
-            ))}
-          </Table>
+          />
         )}
       </Panel>
     </Page>

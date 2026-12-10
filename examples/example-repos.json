@@ -28,6 +28,13 @@
       "branch": "main",
       "paths": ["text"],
       "note": "React RFCs"
+    },
+    {
+      "owner": "rust-lang",
+      "name": "rfcs",
+      "branch": "main",
+      "paths": ["text"],
+      "note": "The Rust RFCs: hundreds of RFCs, to show a large repository"
     }
   ],
   "depth": 200

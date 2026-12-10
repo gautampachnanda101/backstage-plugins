@@ -1,5 +1,5 @@
 import { TestApiProvider } from '@backstage/test-utils';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -68,4 +68,20 @@ export async function renderWith(
 export async function expectNoA11yViolations(container: HTMLElement) {
   const results = await axe(container);
   expect(results).toHaveNoViolations();
+}
+
+/** Presses every sort button and types into every search box in the page, so that each column's sort and search value is used (FE-TBL-1). */
+export function exerciseTables() {
+  for (const b of document.querySelectorAll<HTMLButtonElement>(
+    'th[aria-sort] button',
+  )) {
+    fireEvent.click(b);
+    fireEvent.click(b);
+  }
+  for (const box of document.querySelectorAll<HTMLInputElement>(
+    'input[type="search"]',
+  )) {
+    fireEvent.change(box, { target: { value: 'a' } });
+    fireEvent.change(box, { target: { value: '' } });
+  }
 }

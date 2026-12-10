@@ -10,8 +10,7 @@ import {
   Kpis,
   Notice,
   Panel,
-  Table,
-  Td,
+  DataTable,
   UnitSelect,
   num,
   pct,
@@ -204,18 +203,16 @@ export function DashboardTab() {
           </Panel>
           {data.value.children.length > 0 && (
             <Panel id="children" title="Sub-organisations">
-              <Table
+              <DataTable
                 caption="Records and coverage per sub-organisation"
+                rows={data.value.children}
+                rowKey={c => c.unit}
                 columns={[
-                  'Organisation',
-                  'Records',
-                  'Coverage',
-                  'Average health',
-                ]}
-              >
-                {data.value.children.map(c => (
-                  <tr key={c.unit}>
-                    <Td>
+                  {
+                    id: 'org',
+                    label: 'Organisation',
+                    value: c => c.unit,
+                    render: c => (
                       <button
                         type="button"
                         onClick={() => setUnit(c.unit)}
@@ -223,13 +220,30 @@ export function DashboardTab() {
                       >
                         {c.unit}
                       </button>
-                    </Td>
-                    <Td numeric>{c.records}</Td>
-                    <Td numeric>{pct(c.coverage)}</Td>
-                    <Td numeric>{num(c.averageHealth)}</Td>
-                  </tr>
-                ))}
-              </Table>
+                    ),
+                  },
+                  {
+                    id: 'records',
+                    label: 'Records',
+                    numeric: true,
+                    value: c => c.records,
+                  },
+                  {
+                    id: 'coverage',
+                    label: 'Coverage',
+                    numeric: true,
+                    value: c => Number(c.coverage),
+                    render: c => pct(c.coverage),
+                  },
+                  {
+                    id: 'health',
+                    label: 'Average health',
+                    numeric: true,
+                    value: c => Number(c.averageHealth),
+                    render: c => num(c.averageHealth),
+                  },
+                ]}
+              />
             </Panel>
           )}
           {Object.keys(data.value.issues).length > 0 && (

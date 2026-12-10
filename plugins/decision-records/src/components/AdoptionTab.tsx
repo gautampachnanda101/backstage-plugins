@@ -8,8 +8,7 @@ import {
   Kpis,
   Notice,
   Panel,
-  Table,
-  Td,
+  DataTable,
   UnitSelect,
   num,
   pct,
@@ -83,30 +82,58 @@ export function AdoptionTab() {
           </Panel>
           <Panel id="rows" title="By organisation">
             {data.value.rows.length ? (
-              <Table
+              <DataTable
                 caption="Adoption by sub-organisation"
+                rows={data.value.rows}
+                rowKey={r => r.unit}
                 columns={[
-                  'Organisation',
-                  'Records',
-                  'Coverage',
-                  'Median days to decision',
-                  'Comments per record',
-                  'Merged without review',
-                  'Average health',
+                  {
+                    id: 'org',
+                    label: 'Organisation',
+                    value: r => nameOf(r.unit),
+                  },
+                  {
+                    id: 'records',
+                    label: 'Records',
+                    numeric: true,
+                    value: r => r.records,
+                  },
+                  {
+                    id: 'coverage',
+                    label: 'Coverage',
+                    numeric: true,
+                    value: r => Number(r.coverage),
+                    render: r => pct(r.coverage),
+                  },
+                  {
+                    id: 'median',
+                    label: 'Median days to decision',
+                    numeric: true,
+                    value: r => Number(r.medianDaysToDecision),
+                    render: r => num(r.medianDaysToDecision),
+                  },
+                  {
+                    id: 'cpr',
+                    label: 'Comments per record',
+                    numeric: true,
+                    value: r => Number(r.commentsPerRecord),
+                    render: r => num(r.commentsPerRecord),
+                  },
+                  {
+                    id: 'mwr',
+                    label: 'Merged without review',
+                    numeric: true,
+                    value: r => r.mergedWithoutReview,
+                  },
+                  {
+                    id: 'health',
+                    label: 'Average health',
+                    numeric: true,
+                    value: r => Number(r.averageHealth),
+                    render: r => num(r.averageHealth),
+                  },
                 ]}
-              >
-                {data.value.rows.map(r => (
-                  <tr key={r.unit}>
-                    <Td>{nameOf(r.unit)}</Td>
-                    <Td numeric>{r.records}</Td>
-                    <Td numeric>{pct(r.coverage)}</Td>
-                    <Td numeric>{num(r.medianDaysToDecision)}</Td>
-                    <Td numeric>{num(r.commentsPerRecord)}</Td>
-                    <Td numeric>{r.mergedWithoutReview}</Td>
-                    <Td numeric>{num(r.averageHealth)}</Td>
-                  </tr>
-                ))}
-              </Table>
+              />
             ) : (
               <Notice kind="info">
                 This organisation has no sub-organisations.
@@ -135,18 +162,21 @@ export function AdoptionTab() {
             description="Records that point at a record owned by another organisation."
           >
             {data.value.matrix.length ? (
-              <Table
+              <DataTable
                 caption="Cross-organisation links"
-                columns={['From', 'To', 'Links']}
-              >
-                {data.value.matrix.map(m => (
-                  <tr key={`${m.from}-${m.to}`}>
-                    <Td>{nameOf(m.from)}</Td>
-                    <Td>{nameOf(m.to)}</Td>
-                    <Td numeric>{m.count}</Td>
-                  </tr>
-                ))}
-              </Table>
+                rows={data.value.matrix}
+                rowKey={m => `${m.from}-${m.to}`}
+                columns={[
+                  { id: 'from', label: 'From', value: m => nameOf(m.from) },
+                  { id: 'to', label: 'To', value: m => nameOf(m.to) },
+                  {
+                    id: 'links',
+                    label: 'Links',
+                    numeric: true,
+                    value: m => m.count,
+                  },
+                ]}
+              />
             ) : (
               <Notice kind="info">
                 No links cross organisation boundaries yet.

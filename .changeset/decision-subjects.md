@@ -12,4 +12,4 @@ Names and sentences of the health checks and impact factors, and the four paragr
 
 Components get a **Decisions** tab listing every decision about them from any repository. The stock ADRs tab, which lists only the component's own folder, is switched off in the demo app.
 
-The tables on the Quality tab can now be sorted by any column and searched, with the result announced to screen readers (FE-TBL-1).
+The tables on the Quality, Health, Engagement, Adoption and Dashboard tabs can now be sorted by any column and searched, with the result announced to screen readers (FE-TBL-1).

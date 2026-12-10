@@ -430,3 +430,10 @@ decisionRecords:
           owner: group:default/oss
           records:
             - { id: react, kind: RFC, path: text }
+      - url: https://github.com/rust-lang/rfcs
+        ref: main
+        config:
+          org: group:default/oss
+          owner: group:default/oss
+          records:
+            - { id: rust, kind: RFC, path: text }
