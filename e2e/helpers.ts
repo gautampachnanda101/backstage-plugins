@@ -26,21 +26,18 @@ export async function getJson<T>(page: Page, path: string): Promise<T> {
   return r.json();
 }
 
-/**
- * Waits until the catalog module has written the repository facts. They appear a little after the app starts (the module
- * reads the repositories on its own schedule), so a page that needs them must not be opened before.
- */
-export async function waitForRepositoryFacts(page: Page) {
+/** Waits until the catalog has read the demo decision records, which it does a little after the app starts. */
+export async function waitForDecisions(page: Page) {
   await expect
     .poll(
       async () =>
         (
-          await getJson<{ total: number }>(
+          await getJson<{ items: unknown[] }>(
             page,
-            '/decision-records/metrics/repositories?limit=1',
+            '/catalog/entities/by-query?filter=kind=adr,relations.decisionFor=component:default/checkout-web&limit=3',
           )
-        ).total,
+        ).items.length,
       { timeout: 120_000, intervals: [1_000, 2_000, 5_000] },
     )
-    .toBeGreaterThan(0);
+    .toBeGreaterThanOrEqual(3);
 }

@@ -63,6 +63,41 @@ export interface Config {
         durabilityDays?: number;
         /** People who took part, for full marks. Default 5. */
         engagementCap?: number;
+        /**
+         * Replaces the name or the sentence of an impact factor, by factor name. `detail` may use {things}, {referrers},
+         * {people}, {days}, {limit} and {cap}. The factors that are met or not (`implementation`, `timeliness`, `reviewed`) also
+         * take `detailNotMet`. The built-in wording is used for anything not set (MET-TXT-1).
+         */
+        factors?: {
+          [factor in
+            | 'reach'
+            | 'adoption'
+            | 'implementation'
+            | 'durability'
+            | 'engagement'
+            | 'timeliness'
+            | 'reviewed']?: {
+            label?: string;
+            detail?: string;
+            detailNotMet?: string;
+          };
+        };
+      };
+      /**
+       * Replaces the name or the sentence of a health check, by check name (`completeness`, `stale-open`, `review-overdue`,
+       * `missing-owner`, `broken-links`, `superseded-without-successor`, `numbering`, `parse-error`, `no-decision-for`,
+       * `merged-without-review`, `publish-failed`, `diagram-alt`, `unknown-status`). `detail` may use {percent}, {days}, {date}, {count} and
+       * {number}, as the check offers (MET-TXT-1).
+       */
+      checks?: {
+        [check: string]: { label?: string; detail?: string };
+      };
+      /** Replaces a paragraph of the Quality page: `compliance` (may use {minCompleteness}), `sla`, `links` or `impact` (MET-TXT-3). */
+      pages?: {
+        compliance?: string;
+        sla?: string;
+        links?: string;
+        impact?: string;
       };
       /** Replaces the label or detail of a call to action, by finding code or SLA_AT_RISK, SLA_BREACHED, ORPHAN, UNIMPLEMENTED, BROKEN_LINK (MET-CMP-3). `{what}` in a detail is replaced by the specifics. */
       actions?: { [code: string]: { label?: string; detail?: string } };

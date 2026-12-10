@@ -1,3 +1,4 @@
+import { pageNotes, type PageNotes } from '../metrics/texts';
 import type {
   BackstageCredentials,
   HttpAuthService,
@@ -61,6 +62,8 @@ export interface RouterOptions {
   usage: Pick<ScmUsageStore, 'get' | 'set'>;
   /** The health weights and stale limit in force, so the interface can explain the score. */
   scoring: { weights: HealthWeights; staleProposalDays?: number };
+  /** configured wording of the Quality page paragraphs (MET-TXT-3) */
+  pageNotes?: PageNotes;
   /** `decisionRecords.privacy.showLogins`: whether the engagement views may name people by their GitHub login (ADR026). */
   showLogins: boolean;
   /** review SLAs, template compliance and the calls to action, from `decisionRecords.metrics` (MET-SLA-1, MET-CMP-1, MET-CMP-3) */
@@ -126,7 +129,13 @@ export function createRouter(o: RouterOptions): express.Router {
 
   router.get('/about', async (req, res) => {
     await user(req);
-    res.json({ dataSource: o.dataSource, showLogins: o.showLogins });
+    res.json({
+      dataSource: o.dataSource,
+      showLogins: o.showLogins,
+      pageNotes: pageNotes(o.pageNotes ?? {}, {
+        minCompleteness: o.compliance.minCompleteness,
+      }),
+    });
   });
 
   router.get('/scm-usage', async (req, res) => {

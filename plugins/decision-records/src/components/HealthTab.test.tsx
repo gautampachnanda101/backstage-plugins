@@ -1,6 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { HealthTab } from './HealthTab';
-import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
+import {
+  exerciseTables,
+  expectNoA11yViolations,
+  makeApi,
+  renderWith,
+} from '../testUtils';
 
 const item = (n: number, passed = false) => ({
   ref: `adr:default/a${n}`,
@@ -41,6 +46,7 @@ describe('HealthTab', () => {
       await screen.findByRole('link', { name: 'Record 1' }),
     ).toHaveAttribute('href', '/catalog/default/adr/a1');
     expect(screen.getAllByText('Links resolve')).toHaveLength(2);
+    exerciseTables();
     await expectNoA11yViolations(container);
     fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
     expect(

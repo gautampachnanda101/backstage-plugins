@@ -1,5 +1,5 @@
 import { TestApiProvider } from '@backstage/test-utils';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -25,7 +25,18 @@ export function makeApi(
       return { items: c.all(), fallback: c.fallback() };
     },
     scoring: async () => ({ total: 100, items: [] }),
-    about: async () => ({ dataSource: 'scm' as const, showLogins: false }),
+    about: async () => ({
+      dataSource: 'scm' as const,
+      showLogins: false,
+      pageNotes: {
+        compliance:
+          'Records that are less than 80% complete do not follow their template.',
+        sla: 'Open decision pull requests against the review limits.',
+        links: 'How each record links to others.',
+        impact:
+          'How useful each decision has been. The score is an indicator to read together with the record, not a verdict.',
+      },
+    }),
     scmUsage: async () => ({ hosts: [] }),
     engagement: never,
     contributors: never,
@@ -33,7 +44,6 @@ export function makeApi(
     compliance: never,
     links: never,
     impact: never,
-    repositories: never,
     recordEngagement: never,
     recordLinks: never,
     ...over,
@@ -58,4 +68,20 @@ export async function renderWith(
 export async function expectNoA11yViolations(container: HTMLElement) {
   const results = await axe(container);
   expect(results).toHaveNoViolations();
+}
+
+/** Presses every sort button and types into every search box in the page, so that each column's sort and search value is used (FE-TBL-1). */
+export function exerciseTables() {
+  for (const b of document.querySelectorAll<HTMLButtonElement>(
+    'th[aria-sort] button',
+  )) {
+    fireEvent.click(b);
+    fireEvent.click(b);
+  }
+  for (const box of document.querySelectorAll<HTMLInputElement>(
+    'input[type="search"]',
+  )) {
+    fireEvent.change(box, { target: { value: 'a' } });
+    fireEvent.change(box, { target: { value: '' } });
+  }
 }

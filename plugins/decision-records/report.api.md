@@ -22,7 +22,6 @@ import { JSXElementConstructor } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { ReactElement } from 'react';
-import type { RepositoryInsights } from '@gpachnanda/plugin-decision-records-common';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
@@ -30,6 +29,9 @@ import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 export interface About {
   // (undocumented)
   dataSource: 'demo' | 'scm' | 'mixed';
+  pageNotes?: Partial<
+    Record<'compliance' | 'sla' | 'links' | 'impact', string>
+  >;
   showLogins: boolean;
 }
 
@@ -204,8 +206,6 @@ export interface DecisionRecordsApi {
     items: Neighbour[];
   }>;
   // (undocumented)
-  repositories(o: Omit<PagedQuery, 'unit'>): Promise<Page<RepositoryRow>>;
-  // (undocumented)
   scmUsage(): Promise<ScmUsage>;
   // (undocumented)
   scoring(): Promise<Scoring>;
@@ -338,6 +338,92 @@ const decisionRecordsPlugin: OverridableFrontendPlugin<
     'entity-content:decision-records': OverridableExtensionDefinition<{
       kind: 'entity-content';
       name: undefined;
+      config: {
+        path: string | undefined;
+        title: string | undefined;
+        filter: string | FilterPredicate | undefined;
+        group: string | false | undefined;
+        icon: string | undefined;
+      };
+      configInput: {
+        path?: string | undefined;
+        title?: string | undefined;
+        filter?: string | FilterPredicate | undefined;
+        group?: string | false | undefined;
+        icon?: string | undefined;
+      };
+      output:
+        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+        | ExtensionDataRef<string, 'core.routing.path', {}>
+        | ExtensionDataRef<
+            RouteRef<AnyRouteRefParams>,
+            'core.routing.ref',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            TranslationRefTuple<undefined>,
+            'core.titleTranslation',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            (entity: Entity) => boolean,
+            'catalog.entity-filter-function',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            string,
+            'catalog.entity-filter-expression',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<string, 'catalog.entity-content-title', {}>
+        | ExtensionDataRef<
+            string,
+            'catalog.entity-content-group',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            string | ReactElement<any, string | JSXElementConstructor<any>>,
+            'catalog.entity-content-icon',
+            {
+              optional: true;
+            }
+          >;
+      inputs: {};
+      params: {
+        defaultPath?: [Error: `Use the 'path' param instead`];
+        path: string;
+        defaultTitle?: [Error: `Use the 'title' param instead`];
+        title: string | TranslationRefTuple<undefined>;
+        defaultGroup?: [Error: `Use the 'group' param instead`];
+        group?:
+          | (
+              | 'development'
+              | 'deployment'
+              | 'observability'
+              | 'operation'
+              | 'overview'
+              | 'documentation'
+            )
+          | (string & {});
+        icon?: string | ReactElement;
+        loader: () => Promise<JSX.Element>;
+        routeRef?: RouteRef;
+        filter?: string | FilterPredicate | ((entity: Entity) => boolean);
+      };
+    }>;
+    'entity-content:decision-records/decisions': OverridableExtensionDefinition<{
+      kind: 'entity-content';
+      name: 'decisions';
       config: {
         path: string | undefined;
         title: string | undefined;
@@ -733,7 +819,6 @@ export interface Neighbour {
 export interface NonCompliantRecord {
   // (undocumented)
   actions: Action[];
-  // (undocumented)
   completeness: number;
   // (undocumented)
   fileUrl?: string;
@@ -847,19 +932,6 @@ export type Relation =
   | 'implements'
   | 'relatesTo'
   | 'decisionFor';
-
-// @public
-export interface RepositoryRow {
-  component: string;
-  // (undocumented)
-  insights: RepositoryInsights;
-  // (undocumented)
-  name: string;
-  // (undocumented)
-  namespace: string;
-  // (undocumented)
-  owner: string;
-}
 
 // @public
 export interface ScmUsage {

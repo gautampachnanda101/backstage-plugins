@@ -4,7 +4,9 @@ import type { DecisionRecordEntity } from '@gpachnanda/plugin-decision-records-c
 import { recordEngagement } from './engagement';
 import { edgesOf } from './links';
 import { SlaConfig, limitsFor } from './sla';
+import { fill, overridesFromConfig, type TextOverrides } from './texts';
 
+/** The names of the factors, which are also the names in the wording settings (MET-TXT-1). */
 const FACTORS = [
   'reach',
   'adoption',
@@ -23,6 +25,8 @@ export interface ImpactConfig {
   adoptionCap: number;
   durabilityDays: number;
   engagementCap: number;
+  /** replacement wording for the factors (MET-TXT-1) */
+  texts?: TextOverrides;
 }
 
 export const DEFAULT_IMPACT: ImpactConfig = {
@@ -64,6 +68,7 @@ export function impactFromConfig(raw: unknown): ImpactConfig {
       adoptionCap: cap,
       durabilityDays: cap,
       engagementCap: cap,
+      factors: z.unknown().optional(),
     })
     .strict()
     .safeParse(raw);
@@ -79,7 +84,18 @@ export function impactFromConfig(raw: unknown): ImpactConfig {
       `decisionRecords.metrics.impact.weights must add up to 100, and add up to ${sum}`,
     );
   }
-  return { ...DEFAULT_IMPACT, ...parsed.data, weights } as ImpactConfig;
+  const { factors, ...numbers } = parsed.data;
+  return {
+    ...DEFAULT_IMPACT,
+    ...numbers,
+    weights,
+    texts: overridesFromConfig(
+      factors,
+      'decisionRecords.metrics.impact.factors',
+      FACTORS,
+      true,
+    ),
+  } as ImpactConfig;
 }
 
 export interface ImpactFactor {
@@ -170,73 +186,90 @@ export function impactRows(
         DAY_MS
       : undefined;
 
+    // Each factor: its score from 0 to 1, its built-in name, and a sentence with {placeholders}. When the factor is
+    // met or not, there are two sentences. The wording can be replaced in settings (MET-TXT-1).
+    const noPr = 'no merged pull request yet';
+    const approved = merged.length > 0 && merged[0].approvals > 0;
     const raw: Record<
       FactorId,
-      { value: number; label: string; detail: string }
+      {
+        value: number;
+        label: string;
+        detail: string;
+        notMet?: string;
+        vars: Record<string, string | number>;
+        met?: boolean;
+      }
     > = {
       reach: {
         value: scale(things + referrers, cfg.reachCap),
         label: 'Reach',
-        detail: `Decides for ${things} thing${
-          things === 1 ? '' : 's'
-        } and ${referrers} record${
-          referrers === 1 ? ' refers' : 's refer'
-        } to it; full marks at ${cfg.reachCap}.`,
+        detail:
+          'Things it decides for: {things}. Records that refer to it: {referrers}. The most points at {cap}.',
+        vars: { things, referrers, cap: cfg.reachCap },
       },
       adoption: {
         value: scale(referrers, cfg.adoptionCap),
         label: 'Adoption',
-        detail: `${referrers} other record${
-          referrers === 1 ? ' links' : 's link'
-        } to it; full marks at ${cfg.adoptionCap}.`,
+        detail:
+          'Records that link to it: {referrers}. The most points at {cap}.',
+        vars: { referrers, cap: cfg.adoptionCap },
       },
       implementation: {
         value: implementation ? 1 : 0,
         label: 'Implementation',
-        detail: implementation
-          ? 'It has been carried out.'
-          : 'No ADR carries it out, or no pull request has been merged for it.',
+        detail: 'It has been carried out.',
+        notMet:
+          'No ADR carries it out, or no pull request has been merged for it.',
+        vars: {},
+        met: implementation,
       },
       durability: {
         value: scale(standing, cfg.durabilityDays),
         label: 'Durability',
-        detail: `Accepted and not superseded for ${Math.floor(
-          standing,
-        )} days; full marks at ${cfg.durabilityDays}.`,
+        detail:
+          'Days accepted and not superseded: {days}. The most points at {cap} days.',
+        vars: { days: Math.floor(standing), cap: cfg.durabilityDays },
       },
       engagement: {
         value: scale(participants, cfg.engagementCap),
         label: 'Engagement',
-        detail: `${participants} ${
-          participants === 1 ? 'person' : 'people'
-        } took part; full marks at ${cfg.engagementCap}.`,
+        detail: 'People who took part: {people}. The most points at {cap}.',
+        vars: { people: participants, cap: cfg.engagementCap },
       },
       timeliness: {
         value: days !== undefined && days <= decisionDays ? 1 : 0,
         label: 'Timeliness',
-        detail:
-          days === undefined
-            ? 'No merged pull request yet.'
-            : `Decided in ${Math.round(
-                days,
-              )} days; the limit is ${decisionDays}.`,
+        detail: 'Decided in {days}, within the limit of {limit} days.',
+        notMet: 'Not decided within {limit} days. Time taken: {days}.',
+        vars: {
+          days: days === undefined ? noPr : `${Math.round(days)} days`,
+          limit: decisionDays,
+        },
+        met: days !== undefined && days <= decisionDays,
       },
       reviewed: {
-        value: merged.length && merged[0].approvals > 0 ? 1 : 0,
+        value: approved ? 1 : 0,
         label: 'Reviewed before merge',
-        detail:
-          merged.length && merged[0].approvals > 0
-            ? 'The latest merged pull request was approved.'
-            : 'The latest merged pull request had no approval, or none was merged.',
+        detail: 'The latest merged pull request was approved.',
+        notMet:
+          'The latest merged pull request had no approval, or none was merged.',
+        vars: {},
+        met: approved,
       },
     };
     const factors: ImpactFactor[] = FACTORS.map(id => ({
       id,
-      label: raw[id].label,
+      label: cfg.texts?.[id]?.label ?? raw[id].label,
       value: round(raw[id].value, 2),
       points: round(raw[id].value * cfg.weights[id], 1),
       maxPoints: cfg.weights[id],
-      detail: raw[id].detail,
+      detail: fill(
+        raw[id].met === false
+          ? cfg.texts?.[id]?.detailNotMet ?? raw[id].notMet!
+          : cfg.texts?.[id]?.detail ?? raw[id].detail,
+        raw[id].vars,
+      ),
     }));
     return {
       ref,

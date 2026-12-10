@@ -283,6 +283,30 @@ describe('decisionRecordsPlugin', () => {
     ).rejects.toThrow();
   });
 
+  it('T-MET-TXT-1 T-MET-TXT-3 reads the wording settings for checks, impact factors and page paragraphs, and refuses bad ones at startup', async () => {
+    const { server } = await boot({
+      metrics: {
+        checks: { 'missing-owner': { label: 'Nobody answers for it' } },
+        impact: { factors: { reach: { label: 'Spread' } } },
+        pages: { impact: 'Our words.' },
+      },
+    });
+    const about = await request(server)
+      .get('/api/decision-records/about')
+      .set('Authorization', mockCredentials.user.header());
+    expect(about.status).toBe(200);
+    expect(about.body.pageNotes.impact).toBe('Our words.');
+    await expect(
+      boot({ metrics: { checks: { luck: { label: 'x' } } } }),
+    ).rejects.toThrow();
+    await expect(
+      boot({ metrics: { pages: { other: 'x' } } }),
+    ).rejects.toThrow();
+    await expect(
+      boot({ metrics: { impact: { factors: { luck: { label: 'x' } } } } }),
+    ).rejects.toThrow();
+  });
+
   it('refuses to start when the findings configuration is invalid', async () => {
     await expect(
       boot({ findings: { lower_case: { label: 'x' } } }),

@@ -1,21 +1,41 @@
 # Use it
 
-> **In short:** write a record as a Markdown file in a git repository, merge it, and it appears in Backstage
-> within half an hour. Backstage shows each record, how healthy the set of records is, and which teams use
-> them.
+> **In short:** write down a decision as a short document in the same git repository as your code, merge it, and it
+> shows up in Backstage within half an hour. Backstage then shows each decision, how well your decisions are
+> kept, and which teams write them.
+
+## The words used here
+
+You do not need to know these before you start. Each one is explained again where it first matters.
+
+| Word                  | What it means                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Record**            | One written decision. It is a text file.                                                                                                                           |
+| **ADR**               | Architecture Decision Record. A record of a decision that has been made, or is about to be: "we will use PostgreSQL".                                              |
+| **RFC**               | Request for Comments. A record of a proposal that people discuss before deciding: "should we move to Rust?".                                                       |
+| **Git, repository**   | The place your team keeps its code and its history. A repository (or "repo") is one project in git.                                                                |
+| **Pull request (PR)** | A proposed change that teammates review before it is merged into the main code. A new record usually arrives as a pull request, so the discussion is kept with it. |
+| **Component**         | A thing your team builds and runs, listed in the Backstage catalog: a service, a website, a library.                                                               |
+| **System, domain**    | Groups of components. A system is a set that work together (payments). A domain is a set of systems (commerce).                                                    |
+| **Owner**             | The team that answers for a record or a component.                                                                                                                 |
+| **Superseded**        | Replaced by a newer record. The old record stays, so you can see how thinking changed.                                                                             |
+| **Template**          | The agreed layout of a record: which headings it has, in which order. For example the MADR template has "Context", "Considered Options" and "Decision Outcome".    |
+| **Front matter**      | The few lines at the very top of a record file, between two lines of `---`. They hold facts about the record, such as its status and date.                         |
+| **Backstage catalog** | The list of everything your company builds, kept by Backstage. Records are added to it.                                                                            |
+| **Tech Insights**     | An optional Backstage add-on that shows scorecards: pass or fail checks about your components.                                                                     |
 
 ## Write a record
 
-A record is a Markdown file in a folder that Backstage looks in. It looks in these folders by default, in
-every repository it reads:
+A record is a Markdown file (a text file with simple formatting) in a folder that Backstage looks in. By default it
+looks in these folders of every repository it reads:
 
 | Kind | Folders                                                                                    |
 | ---- | ------------------------------------------------------------------------------------------ |
 | ADR  | `docs/adr`, `doc/adr`, `docs/decisions`, `docs/architecture/decisions`, `adr`, `decisions` |
 | RFC  | `rfcs`, `docs/rfcs`, `rfc`                                                                 |
 
-Name the file with its number and a short title, such as `0007-use-postgresql.md`. Start it with a small
-block of facts between two lines of three dashes, then write the record:
+Name the file with its number and a short title, such as `0007-use-postgresql.md`. Put the facts about the
+record at the top, between two lines of three dashes (this is the front matter), then write the record:
 
 ```md
 ---
@@ -43,30 +63,54 @@ What we chose, and why.
 
 The facts you can give:
 
-| Fact              | What it means                                                                           |
-| ----------------- | --------------------------------------------------------------------------------------- |
-| `status`          | Where the record is in its life. See [statuses](#statuses).                             |
-| `date`            | The day it was decided                                                                  |
-| `decision-makers` | Who decided                                                                             |
-| `decision-for`    | What the decision is about: a Backstage entity such as `component:default/payments-api` |
+| Fact              | What it means                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `status`          | Where the record is in its life, such as `proposed` or `accepted`. See [statuses](#statuses-and-categories).       |
+| `date`            | The day it was decided. If you leave it out, Backstage uses the date from git and says so on the page.             |
+| `decision-makers` | Who decided.                                                                                                       |
+| `decision-for`    | What the decision is about: one or more things in the Backstage catalog, such as `component:default/payments-api`. |
 
-The component's page then gets a card that shows the record. If you leave `date` out, Backstage uses the date from git
-and says so on the page.
+The component's page in Backstage then gets a card that lists the record.
 
-If a file does not read well, the record page lists what is wrong with it and how to fix it. It does not
-disappear. Those messages can be reworded in your [settings](configure.md).
+### If a record has a mistake
 
-### Statuses
+A record never disappears because of a mistake. Backstage still shows it, and its page lists what is wrong and how to
+fix it. You can reword those messages in your [settings](configure.md).
 
-Each kind has a set of statuses it moves through.
+### Statuses and categories
+
+A record has two labels that sound alike. They do different jobs.
+
+- **Status** is the word the record uses for where it is: `proposed`, `accepted`, `deprecated`, `draft`, `in review`.
+  You write it in the record. Your team can add words of its own.
+- **Category** is a small fixed group that every status belongs to. Backstage works it out for you. There are five:
+  **open** (still being decided), **accepted**, **rejected**, **retired** (no longer applies) and **superseded**
+  (replaced by a newer record).
+
+Backstage uses the category for counting, colours and health checks, so the pages still make sense when two teams
+use different words. A team that says "in review" and a team that says "draft" both end up in **open**.
+
+| What the record says | Category   | Why                                   |
+| -------------------- | ---------- | ------------------------------------- |
+| `proposed`           | open       | Nobody has decided yet.               |
+| `draft` (an RFC)     | open       | Still being written.                  |
+| `in review`          | open       | Under discussion.                     |
+| `accepted`           | accepted   | The decision stands.                  |
+| `rejected`           | rejected   | The answer was no.                    |
+| `deprecated`         | retired    | It once stood, and no longer applies. |
+| `superseded`         | superseded | A newer record replaced it.           |
+
+Sometimes the two match, as with `accepted`. That is only because the names are the same. Each kind has its own
+list of statuses:
 
 | Kind | Statuses                                                                        |
 | ---- | ------------------------------------------------------------------------------- |
 | ADR  | proposed, accepted, rejected, deprecated, superseded                            |
 | RFC  | draft, review, final comment period, accepted, rejected, withdrawn, implemented |
 
-Some everyday words are understood as well. "In review" or "open" counts as a proposal. You can use
-different statuses of your own: see `decisionRecords.lifecycles` in the [settings reference](configure.md).
+Some everyday words are understood as well. "In review" or "open" counts as a proposal. To add statuses of your
+own, or to say which category a word belongs to, see `decisionRecords.lifecycles` in the
+[settings reference](configure.md).
 
 ### Tell Backstage who owns the records
 
@@ -76,7 +120,7 @@ Add a file called `.backstage/decisions.yaml` to the repository:
 owner: group:default/payments
 ```
 
-`owner` is the team that answers for the records. Records with no owner count against the health score.
+`owner` is the team that answers for the records. Records with no owner lose points in the health score.
 
 If you keep all records in one central architecture repository, the same file can say which folder belongs to
 which team:
@@ -97,22 +141,24 @@ records:
 
 ## Read them in Backstage
 
-**Decisions** in the sidebar has seven pages.
+**Decisions** in the sidebar has six pages.
 
 - **Explore** lists every record, with ways to filter and search the list.
 - **Dashboard** shows the totals: how many records there are, and how many are still proposals or already
   decided.
-- **Health** gives each record a score out of 100 and says why it lost points.
-- **Adoption** shows how much each unit of your organisation uses records.
+- **Health** gives each record a score out of 100 and says why it lost points. See
+  [what the health score means](#what-the-health-score-means).
+- **Adoption** shows how much each team or department uses records.
 - **Engagement** shows who reviewed and commented on records, and how long the first review took.
-- **Quality** shows whether records follow their template, how long reviews wait, and which records link to or affect others.
-- **Repository insights** shows how pull requests, builds and ownership look in the repositories of your components.
+- **Quality** shows whether records follow their template, how long reviews wait, and which records link to or
+  affect others. See [the Quality page](#the-quality-page).
 
 Click a record to open it. The record page shows:
 
 - the facts: status, owner, date, and what it is about. "Decided on" says whether the date came from the record
   or from git;
 - its **health**, with the reasons;
+- what the decision is about, and the repositories behind it;
 - the document itself, with diagrams;
 - its **activity** in git: commits, pull requests, review comments and open discussions;
 - how it **relates** to other records and to components, as a picture and as a list.
@@ -122,53 +168,100 @@ keyboard.
 
 ### What the health score means
 
-Every record starts at 100. Each problem takes points off. For example:
+The health score says how well looked after a record is. It is not a judgement of whether the decision was
+right. Every record starts at 100. Each problem takes points off, and the record page names the problems it found.
 
-| Problem                                    | Points off (default) |
-| ------------------------------------------ | -------------------- |
-| The file cannot be read properly           | 20                   |
-| Sections are missing                       | up to 25             |
-| A proposal has had no activity for 30 days | 15                   |
-| An accepted record is past its review date | 10                   |
-| The record has no owner                    | 10                   |
-| Merged without a review                    | 10                   |
-| Superseded, but no successor named         | 10                   |
-| A broken link                              | 5 each, up to 15     |
-| The number is used twice, or is missing    | 5                    |
-| A diagram has no text description          | 2 each, up to 6      |
+| Problem                                       | What it means, and how to fix it                                                                                                                            | Points off (default) |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| The record cannot be read                     | Backstage found the file but could not use it. See [when a record cannot be read](#when-a-record-cannot-be-read).                                           | 20                   |
+| Sections are missing                          | The record skips headings its template asks for. Add them, even if only a line each.                                                                        | up to 25             |
+| A proposal has gone quiet                     | A record that is still open has had no commit, comment or pull request activity for 30 days. Decide it, update it, or mark it rejected or withdrawn.        | 15                   |
+| An accepted record is past its review date    | The record says when it should be looked at again (`review-by`) and that day has passed. Check it still holds, then set a new date.                         | 10                   |
+| The record has no owner                       | Nobody is named as answerable for it. Add an `owner` (see above).                                                                                           | 10                   |
+| It was merged without a review                | The pull request that added the record was merged without anyone approving it.                                                                              | 10                   |
+| Superseded, but no successor named            | The record says it was replaced, but not by which record. Add the link to the new one.                                                                      | 10                   |
+| A link is broken                              | The record links to a file or record that cannot be found.                                                                                                  | 5 each, up to 15     |
+| The number is used twice, or is missing       | Two records in the same place share a number, or a numbered record has none.                                                                                | 5                    |
+| An ADR is not about anything                  | It has no `decision-for`, so nobody can find it from a component's page.                                                                                    | 5                    |
+| A status or lifecycle Backstage does not know | The record uses a status word that is not in the list for its kind. Use a listed one, or [add yours](configure.md).                                         | 5                    |
+| Publishing the record failed                  | An attempt to save or publish it from Backstage did not complete, or the published file no longer matches what Backstage holds. The record page says which. | 5                    |
+| A diagram has no text description             | A diagram without words is invisible to a screen reader. Add a short description.                                                                           | 2 each, up to 6      |
 
 You can change every weight, and the number of idle days. See `decisionRecords.metrics` in the
 [settings reference](configure.md).
 
-### Repository insights
+#### When a record cannot be read
 
-The page has two parts, and every chart has a table that says the same thing.
+Backstage found a file that looks like a record but could not use it. There are three causes, and the record page
+says which.
 
-- **Compare repositories** puts the CI pass rate and the commits per week of every repository side by side, with a table of open pull
-  requests, pull requests merged per week, stale and unmerged branches, and the bus factor. These are the latest figures of each
-  repository. They are not trends over time.
-- **One repository**: pick a repository to see its pull request lead time split into waiting for a first review, review and
-  waiting to merge, its **bus factor** (the fewest people who wrote half of the commits), and its **hotspots**: the files that
-  changed most in the newest commits. File size stands in for complexity.
+- **Broken front matter.** The facts at the top, between the two `---` lines, are not written in a form Backstage can
+  read. The usual mistakes are a missing colon, a wrong indent, or a quote that is never closed. Fix the line it points to.
+- **The file is too large.** It is bigger than the size Backstage will read. Split it, or move long material into
+  a separate file and link to it.
+- **An unknown template.** The record asks for a layout by name (`template: something`) that Backstage does not
+  have. Use one it knows, or [add yours](configure.md).
 
-A figure that cannot be worked out, for example the CI pass rate of a repository with no builds, says "not enough data" instead of a
-number. The page names no people: authors are counted, never listed.
+### The Quality page
 
-The facts come from the catalog. The catalog module reads each repository of your components through your source control
-integration and writes one `repository-insights` Resource per component. Until it has done that, the page says no facts exist yet.
-How often it reads, how many repositories, and the thresholds are in the `techInsights.repositoryInsights` section of the
-[settings reference](configure.md).
+The Quality page has four parts.
+
+- **Template compliance.** How much of its template each record fills in. "Complete 60%" means that 60% of what the template
+  asks for is filled in. A record under the minimum is listed with what to add.
+- **Review waits.** How long a record's pull request has waited for a first review, or for a decision, against the
+  limits your teams set (by default 48 hours for an ADR's first review and 14 days to decide). The table says how long
+  it has waited, and how long it was allowed.
+- **Links.** Which records link to others, and which stand alone. A record that nothing links to, and that links to
+  nothing, is flagged as an orphan. An accepted RFC that no ADR has carried out is flagged too.
+- **Impact.** A rough ranking of how much each record matters. See below.
+
+### What the impact index means
+
+The impact index gives each record a score from 0 to 100, so you can see which records have shaped the most. It is
+a signpost, not a verdict: a low score does not mean a bad decision, and a high one does not mean a right one. Read
+it together with the record.
+
+The score is made of seven parts. Every part is worked out from what is already in git and the catalog, with nobody
+filling anything in. Several parts have a ceiling: past it, more of the thing earns no more points. The page prints
+that ceiling as "the most points at 365", meaning the part is at its maximum once it reaches that number.
+
+| Part               | Points | What it asks                                                                                                                                  | Earns the most points when                 |
+| ------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| **Reach**          | 25     | How many things does it decide for, and how many other records refer to it?                                                                   | the two add up to 5 or more                |
+| **Adoption**       | 20     | How many other records link to it?                                                                                                            | 5 or more link to it                       |
+| **Implementation** | 15     | Was it carried out? An RFC counts when an ADR implements it. An ADR counts when it names the RFC it implements and a pull request was merged. | it was carried out                         |
+| **Durability**     | 15     | How long has it stood, accepted and not replaced?                                                                                             | it has stood for 365 days or more (a year) |
+| **Engagement**     | 10     | How many different people reviewed or commented?                                                                                              | 5 or more people took part                 |
+| **Timeliness**     | 10     | Was it decided within the time your team allows (14 days for an ADR, 30 for an RFC)?                                                          | it was decided within the limit            |
+| **Reviewed**       | 5      | Did someone approve it before it was merged?                                                                                                  | it was approved                            |
+
+For example, a record that has stood for 93 days gets about a quarter of the 15 durability points. Every one of the
+numbers (the points and the ceilings) can be changed in `decisionRecords.metrics.impact`; see the
+[settings reference](configure.md). The points must add up to 100.
+
+With fewer than ten records of one kind, the page says "not enough data" instead of calling a record high or low,
+because a ranking of a few records says little.
+
+### What a record is about
+
+A record can name the services, systems, domains, APIs or resources it concerns, with `decision-for`. The record page
+then shows **What this decision is about**: the names you gave, and the repositories where the code for those things
+lives, so a reader can go from the decision to the code. It is a map, not a score. Repository health, such as build
+results and pull request times, lives in Tech Insights, and a record with no `decision-for` is not marked down for it.
+
+[Link decisions to services and repositories](link-decisions.md) has an example for each case: one service,
+several, a monorepo (one repository that holds many services), a system, a domain, and records kept in a central repository.
 
 ### Home page widgets
 
-The plugin adds two widgets you can put on the home page: **DecisionHealth** (the overall picture) and
+The plugin adds two widgets you can put on the Backstage home page: **DecisionHealth** (the overall picture) and
 **OpenProposals** (what is waiting for a decision). Use the home page's customise option to add them.
 
 ## The organisation tree
 
-Open **Organisations** in the sidebar. The tree has three levels: an **org**, **sub-orgs** inside it, and
-**teams** inside those. Records are rolled up along the tree, so you can ask "how are the decisions in Fintech?"
-and not only "in Payments?".
+Open **Organisations** in the sidebar. The tree has three levels: an **org** (a whole company or division),
+**sub-orgs** inside it, and **teams** inside those. Records are rolled up along the tree, so you can ask "how are
+the decisions in Fintech?" and not only "in Payments?".
 
 There are two ways to build it:
 
@@ -191,7 +284,14 @@ The tree is optional. Without the organisation plugins, every record counts for 
 
 ## Tech Insights (optional)
 
-If you use Tech Insights, add `@gpachnanda/plugin-tech-insights-backend-module-decision-records`.
-It gives Tech Insights facts about each record, such as how long it has waited, so you can build scorecards
-and checks with them. It also gives each repository facts such as its bus factor and its pull request lead time, with four default
-checks. Its own README shows the two lines to add.
+Tech Insights is a Backstage add-on that shows scorecards: pass or fail checks about your components. If you use it,
+add `@gpachnanda/plugin-tech-insights-backend-module-decision-records`. It gives Tech Insights facts about each record,
+such as how long it has waited, so you can build scorecards with them.
+
+It also gives each repository facts such as its **bus factor** (the fewest people who wrote half of the commits: a low number
+means knowledge sits with very few people) and its **pull request lead time** (how long a pull request takes from
+opening to merging), with four default checks. Its own README shows the two lines to add.
+
+## Sorting and searching tables
+
+Every table on the Quality tab has a search box above it and a button in each column heading. Press a heading to sort by that column, and press it again to reverse the order. Type in the search box to keep only the rows that contain your words in any column. A line under the box says how many rows are shown, for example "2 of 9 rows shown", and screen readers announce it. If a table has a "Show more" button, sorting and searching cover only the rows already loaded.

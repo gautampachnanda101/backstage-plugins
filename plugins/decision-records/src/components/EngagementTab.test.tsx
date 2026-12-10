@@ -1,6 +1,11 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { EngagementTab } from './EngagementTab';
-import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
+import {
+  exerciseTables,
+  expectNoA11yViolations,
+  makeApi,
+  renderWith,
+} from '../testUtils';
 import type { Contributor, EngagementRow } from '../api/types';
 
 const row = (n: number, over: Partial<EngagementRow> = {}): EngagementRow => ({
@@ -61,6 +66,7 @@ describe('EngagementTab', () => {
       await screen.findByRole('table', { name: 'Showing 3 of 3 records' }),
     ).toHaveTextContent('n/a');
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+    exerciseTables();
     await expectNoA11yViolations(container);
   });
 

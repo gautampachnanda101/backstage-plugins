@@ -9,6 +9,9 @@ app:
           filter:
             kind: component
             metadata.annotations.backstage.io/source-location: { $exists: true }
+    # The stock ADRs tab reads only the folder named by backstage.io/adr-location in the component's own repository, so it
+    # shows fewer decisions than the Overview card. The Decisions tab of the decision-records plugin lists all of them.
+    - entity-content:adr: false
     # Decisions have their own Health panel on the record page, so the stock Tech Insights tab shows on every other kind.
     - entity-content:tech-insights/scorecards-content:
         config:
@@ -427,3 +430,10 @@ decisionRecords:
           owner: group:default/oss
           records:
             - { id: react, kind: RFC, path: text }
+      - url: https://github.com/rust-lang/rfcs
+        ref: main
+        config:
+          org: group:default/oss
+          owner: group:default/oss
+          records:
+            - { id: rust, kind: RFC, path: text }

@@ -35,7 +35,8 @@ import { impactFromConfig } from './metrics/impact';
 import { slaFromConfig } from './metrics/sla';
 import { createRouter } from './router/createRouter';
 import { AuthoringService } from './services/AuthoringService';
-import { weightsFromConfig } from './metrics/computeHealth';
+import { HEALTH_CHECK_IDS, weightsFromConfig } from './metrics/computeHealth';
+import { overridesFromConfig, pageNotesFromConfig } from './metrics/texts';
 import { MetricsService } from './services/MetricsService';
 import { OrgRuleService } from './services/OrgRuleService';
 import { OrgUnitsClient } from './services/OrgUnitsClient';
@@ -134,12 +135,21 @@ export const decisionRecordsPlugin = createBackendPlugin({
             ? config.get('decisionRecords.metrics.weights')
             : undefined,
         );
+        const healthTexts = overridesFromConfig(
+          config.has('decisionRecords.metrics.checks')
+            ? config.get('decisionRecords.metrics.checks')
+            : undefined,
+          'decisionRecords.metrics.checks',
+          HEALTH_CHECK_IDS,
+          false,
+        );
         const metrics = new MetricsService({
           catalog: catalog as never,
           credentials: () => auth.getOwnServiceCredentials(),
           units: () => orgUnits.list(),
           staleProposalDays,
           weights,
+          healthTexts,
           ttlMs:
             (config.getOptionalNumber('decisionRecords.metrics.cacheSeconds') ??
               60) * 1000,
@@ -191,6 +201,11 @@ export const decisionRecordsPlugin = createBackendPlugin({
             usage: new ScmUsageStore(),
             dataSource: dataSourceOf(local),
             scoring: { weights, staleProposalDays },
+            pageNotes: pageNotesFromConfig(
+              config.has('decisionRecords.metrics.pages')
+                ? config.get('decisionRecords.metrics.pages')
+                : undefined,
+            ),
             now: () => new Date(),
             impact: impactFromConfig(
               config.has('decisionRecords.metrics.impact')

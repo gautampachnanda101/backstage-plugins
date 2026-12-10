@@ -1,4 +1,5 @@
 import type { Entity } from '@backstage/catalog-model';
+import type { TextOverrides } from '../metrics/texts';
 import {
   DecisionRecordEntity,
   RepositoryInsightsEntity,
@@ -40,6 +41,7 @@ export interface MetricsServiceOptions {
   ttlMs?: number;
   weights?: HealthWeights;
   staleProposalDays?: number;
+  healthTexts?: TextOverrides;
 }
 
 const PAGE = 500;
@@ -145,6 +147,7 @@ export class MetricsService {
       now,
       weights: this.opts.weights,
       staleProposalDays: this.opts.staleProposalDays,
+      healthTexts: this.opts.healthTexts,
     });
     return { metrics, records, users };
   }

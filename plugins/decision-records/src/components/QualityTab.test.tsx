@@ -16,7 +16,7 @@ const compliance0 = {
       ref: 'adr:default/a1',
       title: 'Use Postgres',
       template: 'madr-4-full',
-      completeness: 0.6,
+      completeness: 60,
       missingSections: ['Consequences'],
       findings: [],
       actions: [action],
@@ -114,6 +114,31 @@ const apiWith = (over = {}) =>
   });
 
 describe('QualityTab', () => {
+  it('T-MET-TXT-6 shows the paragraphs the backend sends, and none when it sends none', async () => {
+    const first = await renderWith(
+      <QualityTab />,
+      apiWith({
+        about: async () => ({
+          dataSource: 'scm' as const,
+          showLogins: false,
+          pageNotes: { impact: 'Our own words about impact.' },
+        }),
+      }),
+    );
+    expect(
+      await screen.findByText('Our own words about impact.'),
+    ).toBeInTheDocument();
+    first.unmount();
+    await renderWith(
+      <QualityTab />,
+      apiWith({
+        about: async () => ({ dataSource: 'scm' as const, showLogins: false }),
+      }),
+    );
+    await screen.findByRole('heading', { name: 'Impact' });
+    expect(screen.queryByText(/indicator to read together/)).toBeNull();
+  });
+
   it('T-MET-CMP-4 shows the compliance summary and the list with its actions, and passes axe', async () => {
     const { container } = await renderWith(<QualityTab />, apiWith());
     expect(
@@ -125,7 +150,8 @@ describe('QualityTab', () => {
     expect(
       within(table).getByRole('link', { name: 'Use Postgres' }),
     ).toHaveAttribute('href', '/catalog/default/adr/a1');
-    expect(table).toHaveTextContent('60%');
+    expect(table).toHaveTextContent(/^.*60%/);
+    expect(table).not.toHaveTextContent('6000%');
     expect(table).toHaveTextContent('Consequences');
     expect(
       within(table).getByRole('link', { name: 'Complete the record' }),
@@ -134,6 +160,26 @@ describe('QualityTab', () => {
       screen.getByRole('table', { name: 'Compliance by template' }),
     ).toHaveTextContent('madr-4-full');
     await expectNoA11yViolations(container);
+  });
+
+  it('T-FE-TBL-4 every Quality table can be sorted by each of its columns and searched', async () => {
+    await renderWith(<QualityTab />, apiWith());
+    await screen.findByText(/3 of 4 records follow/);
+    for (const table of await screen.findAllByRole('region', {
+      name: /, table$/,
+    })) {
+      for (const b of within(table).getAllByRole('button')) {
+        fireEvent.click(b);
+      }
+    }
+    expect(screen.getAllByRole('searchbox').length).toBeGreaterThanOrEqual(5);
+    fireEvent.change(
+      screen.getByRole('searchbox', {
+        name: 'Search Records ranked by impact',
+      }),
+      { target: { value: 'postgres' } },
+    );
+    expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
   });
 
   it('T-MET-SLA-5 shows review waits against their limits, with the text form of the status and its action', async () => {
@@ -145,7 +191,7 @@ describe('QualityTab', () => {
       name: 'Open decision pull requests and how long they have waited',
     });
     expect(table).toHaveTextContent('Breached');
-    expect(table).toHaveTextContent('100 h of 48 h');
+    expect(table).toHaveTextContent('4.2 days of 2 days');
     expect(table).toHaveTextContent('On time');
     expect(
       within(table).getByRole('link', { name: 'Review this now' }),

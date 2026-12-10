@@ -1,7 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { getJson, open, waitForRepositoryFacts } from './helpers';
+import { getJson, open, waitForDecisions } from './helpers';
 
 test.describe('decision records journeys', () => {
+  // A fresh server fills its catalog in the background, so every journey starts once the example records are there.
+  test.beforeEach(async ({ page }) => {
+    await open(page, '/');
+    await waitForDecisions(page);
+  });
+
   test('T-TST-E2E-1 the catalog lists the fixture ADRs and RFCs, and a record page shows its panels', async ({
     page,
   }) => {
@@ -101,30 +107,50 @@ test.describe('decision records journeys', () => {
     ).toBeVisible();
   });
 
-  test('T-TST-E2E-10 the Repository insights tab compares the demo repositories and shows one in detail, each as text', async ({
+  test('T-TST-E2E-10 a record that names a component shows the repository behind it, as text', async ({
     page,
   }) => {
     await open(page, '/');
-    await waitForRepositoryFacts(page);
-    await open(page, '/decisions/repositories');
+    await waitForDecisions(page);
+    const found = await getJson<{
+      items: Array<{ metadata: { name: string } }>;
+    }>(
+      page,
+      '/catalog/entities/by-query?filter=kind=adr,relations.decisionFor=component:default/payments-api&fields=metadata.name&limit=1',
+    );
+    await open(
+      page,
+      `/catalog/default/adr/${found.items[0].metadata.name}/decision`,
+    );
     await expect(
-      page.getByRole('heading', { name: 'Compare repositories' }),
+      page.getByRole('heading', { name: 'What this decision is about' }),
     ).toBeVisible();
     await expect(
-      page.getByRole('table', { name: 'All repositories' }),
+      page.getByRole('table', { name: 'Repositories behind this decision' }),
     ).toBeVisible();
-    await expect(page.getByText(/not trends over time/)).toBeVisible();
-    for (const name of ['Pull request lead time', 'Bus factor', 'Hotspots']) {
-      await expect(
-        page.getByRole('heading', { name, exact: true }),
-      ).toBeVisible();
-    }
-    await page
-      .getByRole('combobox', { name: 'Repository' })
-      .selectOption('checkout-web');
+    await expect(page.getByText('acme/payments-api').first()).toBeVisible();
+  });
+
+  test('T-TST-E2E-11 the Decisions tab of a component lists every decision about it, as many as the Overview card', async ({
+    page,
+  }) => {
+    await open(page, '/');
+    await waitForDecisions(page);
+    await open(page, '/catalog/default/component/checkout-web');
+    const card = page
+      .getByRole('region', { name: 'Decisions' })
+      .or(page.locator('section[aria-labelledby="decisions-h"]'));
+    await expect(card.getByRole('link').first()).toBeVisible();
+    const onOverview = await card.getByRole('link').count();
+    expect(onOverview).toBeGreaterThanOrEqual(3);
+    await open(page, '/catalog/default/component/checkout-web/decisions');
     await expect(
-      page.getByText(/The bus factor of checkout-web/).first(),
+      page.getByRole('heading', { name: 'Decisions', exact: true }).first(),
     ).toBeVisible();
+    await expect(
+      page.locator('section[aria-labelledby="decisions-h"]').getByRole('link'),
+    ).toHaveCount(onOverview);
+    await expect(page.getByRole('tab', { name: 'ADRs' })).toHaveCount(0);
   });
 
   test('T-TST-E2E-9 the tabs are reachable and operable with the keyboard alone', async ({

@@ -188,8 +188,53 @@ decisionRecords:
 | `decisionRecords.metrics.impact.adoptionCap`                    | Records that link to it, for full adoption points                                                                                                                                                                          | `5`                                                     |
 | `decisionRecords.metrics.impact.durabilityDays`                 | Days a decision stands for full durability points                                                                                                                                                                          | `365`                                                   |
 | `decisionRecords.metrics.impact.engagementCap`                  | People taking part for full engagement points                                                                                                                                                                              | `5`                                                     |
+| `decisionRecords.metrics.impact.factors`                        | Your own name (`label`) and sentence (`detail`) for each impact factor, by factor name. See [your own wording](#your-own-wording-for-scores-and-notes)                                                                     | built in                                                |
+| `decisionRecords.metrics.checks`                                | Your own name and sentence for each health check, by check name. See [your own wording](#your-own-wording-for-scores-and-notes)                                                                                            | built in                                                |
+| `decisionRecords.metrics.pages`                                 | Your own wording for the four paragraphs on the Quality page, set one by one below                                                                                                                                         | built in                                                |
+| `decisionRecords.metrics.pages.compliance`                      | Your own paragraph under the heading "Template compliance" on the Quality page                                                                                                                                             | built in                                                |
+| `decisionRecords.metrics.pages.sla`                             | Your own paragraph under the heading "Review waits" on the Quality page                                                                                                                                                    | built in                                                |
+| `decisionRecords.metrics.pages.links`                           | Your own paragraph under the heading "Links between records" on the Quality page                                                                                                                                           | built in                                                |
+| `decisionRecords.metrics.pages.impact`                          | Your own paragraph under the heading "Impact" on the Quality page                                                                                                                                                          | built in                                                |
 | `decisionRecords.metrics.actions`                               | The label or detail of a call to action, by finding code (`NO_STATUS`, `MISSING_REQUIRED_SECTION`, ...), `SLA_AT_RISK`, `SLA_BREACHED`, `ORPHAN`, `UNIMPLEMENTED` or `BROKEN_LINK`                                         | built in                                                |
 | `decisionRecords.metrics.weights`                               | Groups the points taken off a record's 100 for each problem                                                                                                                                                                |                                                         |
+
+#### Your own wording for scores and notes
+
+Every name and sentence the score pages show can be replaced, so a company can use its own words, or another language. Anything
+you leave out keeps the built-in wording.
+
+```yaml
+decisionRecords:
+  metrics:
+    impact:
+      factors:
+        durability:
+          label: Staying power
+          detail: 'Standing for {days} days. The top score is at {cap} days.'
+        reviewed:
+          detail: 'Approved before it was merged.'
+          detailNotMet: 'Merged without an approval.'
+    checks:
+      missing-owner:
+        label: Nobody answers for it
+        detail: 'Add an owner so someone can be asked.'
+    pages:
+      impact: 'A rough guide to which decisions have mattered most.'
+```
+
+- A sentence can use **placeholders** in curly brackets. The plugin fills them in. A placeholder it does not know is left as
+  you wrote it, so a typo shows on the page.
+- **Impact factors** (`reach`, `adoption`, `implementation`, `durability`, `engagement`, `timeliness`, `reviewed`):
+  `detail` can use `{things}`, `{referrers}`, `{people}`, `{days}`, `{limit}` and `{cap}`, as the factor offers.
+  `implementation`, `timeliness` and `reviewed` are met or not, so they also take `detailNotMet`, the sentence used when
+  they are not met.
+- **Health checks** (`completeness`, `stale-open`, `review-overdue`, `missing-owner`, `broken-links`,
+  `superseded-without-successor`, `numbering`, `parse-error`, `no-decision-for`, `merged-without-review`,
+  `publish-failed`, `diagram-alt`, `unknown-status`): `detail` can use `{percent}`, `{days}`, `{date}`, `{count}` and
+  `{number}`, as the check offers. A check that passed always says "OK".
+- **Quality page paragraphs**: `compliance` can use `{minCompleteness}`.
+- A name that does not exist, a label longer than 80 characters, a sentence longer than 300 (600 for a page paragraph), or a
+  sentence left empty stops Backstage at startup with a message naming the setting. The text is shown as plain text.
 
 Each weight is a number from 0 to 100. Leave one out to use its default.
 

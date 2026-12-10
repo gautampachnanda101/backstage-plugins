@@ -1,0 +1,382 @@
+# Example catalog showing the ways a decision can be linked to what it is about, and how that reaches repositories.
+# Not loaded by the demo. Copy the parts you need into your own catalog. The matching records are in
+# docs/user-guide/link-decisions.md. A record names its subjects with `decision-for`; each subject is any entity below.
+#
+#   Domain retail
+#   ├─ System fulfilment ── picking-api (own repo) · shipping-api (own repo) · label-printer (monorepo, path)
+#   └─ System ordering ──── order-service (own repo, provides orders-api) · orders-db (resource)
+#   Domain finance (separate)
+#   └─ System billing ───── ledger · invoicing · reporting (all in ONE monorepo, one path each)
+#   Component legacy-erp has no source location: no repository can be found for it.
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata: { name: retail, description: Selling and shipping goods }
+spec: { owner: group:default/retail-org }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata: { name: finance, description: Money in, money out }
+spec: { owner: group:default/finance-org }
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata: { name: fulfilment }
+spec: { owner: group:default/retail-org, domain: retail }
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata: { name: ordering }
+spec: { owner: group:default/retail-org, domain: retail }
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata: { name: billing }
+spec: { owner: group:default/finance-org, domain: finance }
+---
+# One repository per service: the whole repository is the component.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: picking-api
+  annotations:
+    backstage.io/source-location: url:https://github.com/acme/picking-api/tree/main/
+    github.com/project-slug: acme/picking-api
+spec:
+  {
+    type: service,
+    lifecycle: production,
+    owner: group:default/retail-org,
+    system: fulfilment,
+  }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: shipping-api
+  annotations:
+    backstage.io/source-location: url:https://github.com/acme/shipping-api/tree/main/
+    github.com/project-slug: acme/shipping-api
+spec:
+  {
+    type: service,
+    lifecycle: production,
+    owner: group:default/retail-org,
+    system: fulfilment,
+  }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: order-service
+  annotations:
+    backstage.io/source-location: url:https://github.com/acme/order-service/tree/main/
+    github.com/project-slug: acme/order-service
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/retail-org
+  system: ordering
+  providesApis: [orders-api]
+  dependsOn: [resource:default/orders-db]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata: { name: orders-api }
+spec:
+  {
+    type: openapi,
+    lifecycle: production,
+    owner: group:default/retail-org,
+    system: ordering,
+    definition: 'openapi: 3.0.0',
+  }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata: { name: orders-db }
+spec: { type: database, owner: group:default/retail-org, system: ordering }
+---
+# One monorepo, several components: each component points at its own folder. Repository metrics cover the whole
+# monorepo, so they are "repo-wide" for any of these components, not specific to one.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: label-printer
+  annotations:
+    backstage.io/source-location: url:https://github.com/acme/warehouse-monorepo/tree/main/apps/label-printer
+spec:
+  {
+    type: service,
+    lifecycle: production,
+    owner: group:default/retail-org,
+    system: fulfilment,
+  }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ledger
+  annotations:
+    backstage.io/source-location: url:https://github.com/acme/finance-monorepo/tree/main/services/ledger
+spec:
+  {
+    type: service,
+    lifecycle: production,
+    owner: group:default/finance-org,
+    system: billing,
+  }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: invoicing
+  annotations:
+    backstage.io/source-location: url:https://github.com/acme/finance-monorepo/tree/main/services/invoicing
+spec:
+  {
+    type: service,
+    lifecycle: production,
+    owner: group:default/finance-org,
+    system: billing,
+  }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: reporting
+  annotations:
+    backstage.io/source-location: url:https://github.com/acme/finance-monorepo/tree/main/services/reporting
+spec:
+  {
+    type: website,
+    lifecycle: production,
+    owner: group:default/finance-org,
+    system: billing,
+  }
+---
+# No source location (vendor system, or not yet annotated): a decision about it shows "no repository found".
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: { name: legacy-erp }
+spec:
+  {
+    type: service,
+    lifecycle: deprecated,
+    owner: group:default/finance-org,
+    system: billing,
+  }
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Decision records. Normally the catalog module reads these from markdown files in git and emits them; they are written
+# out here so you can see what it emits, and which entities each record is for (`spec.decisionFor`). Each one matches a
+# case in docs/user-guide/link-decisions.md. Do not register these by hand in a real catalog.
+# ---------------------------------------------------------------------------------------------------------------------
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: order-service-adr-7
+  title: Use the outbox pattern
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: service
+  annotations:
+    decisions.backstage.io/repo: acme/order-service
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: service
+  decisionFor:
+    - component:default/order-service
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: arch-adr-21
+  title: Shared event envelope
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central
+  decisionFor:
+    - component:default/picking-api
+    - component:default/shipping-api
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: arch-adr-30
+  title: Ledger and invoicing share a money type
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central
+  decisionFor:
+    - component:default/ledger
+    - component:default/invoicing
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: RFC
+metadata:
+  name: arch-rfc-4
+  title: Fulfilment event bus
+  labels:
+    decisions.backstage.io/status: draft
+    decisions.backstage.io/status-category: open
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: draft
+  statusCategory: open
+  lifecycle: rfc-default
+  template: rfc-rust
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central
+  decisionFor:
+    - system:default/fulfilment
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: RFC
+metadata:
+  name: arch-rfc-9
+  title: Retail observability
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: rfc-default
+  template: rfc-rust
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central
+  decisionFor:
+    - domain:default/retail
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: order-service-adr-12
+  title: Version the orders API
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: service
+  annotations:
+    decisions.backstage.io/repo: acme/order-service
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: service
+  decisionFor:
+    - api:default/orders-api
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: order-service-adr-15
+  title: Orders database sharding
+  labels:
+    decisions.backstage.io/status: proposed
+    decisions.backstage.io/status-category: open
+    decisions.backstage.io/location: service
+  annotations:
+    decisions.backstage.io/repo: acme/order-service
+spec:
+  status: proposed
+  statusCategory: open
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: service
+  decisionFor:
+    - resource:default/orders-db
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: arch-adr-40
+  title: Retire the legacy ERP
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central
+  decisionFor:
+    - component:default/legacy-erp
+    - component:default/ledger
+    - system:default/ordering
+---
+apiVersion: decisions.backstage.io/v1alpha1
+kind: ADR
+metadata:
+  name: arch-adr-2
+  title: Use Markdown for records
+  labels:
+    decisions.backstage.io/status: accepted
+    decisions.backstage.io/status-category: accepted
+    decisions.backstage.io/location: central
+  annotations:
+    decisions.backstage.io/repo: acme/architecture
+spec:
+  status: accepted
+  statusCategory: accepted
+  lifecycle: adr-default
+  template: madr
+  completeness: 1
+  diagrams: []
+  scope: default
+  location: central

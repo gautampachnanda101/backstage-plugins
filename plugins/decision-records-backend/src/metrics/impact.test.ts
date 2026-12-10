@@ -271,7 +271,7 @@ describe('impactRows', () => {
 });
 
 describe('impactRows details', () => {
-  it('T-MET-IMP-1 uses the latest merged pull request, says "person" for one participant, and falls back to the name for a missing title', () => {
+  it('T-MET-IMP-1 uses the latest merged pull request, counts the participants, and falls back to the name for a missing title', () => {
     const first = pr({
       number: 1,
       mergedAt: '2026-05-01T00:00:00Z',
@@ -291,7 +291,62 @@ describe('impactRows details', () => {
     expect(row.title).toBe('two');
     expect(row.factors.find(f => f.id === 'reviewed')!.value).toBe(1);
     expect(row.factors.find(f => f.id === 'engagement')!.detail).toMatch(
-      /^1 person took part/,
+      /^People who took part: 1\./,
+    );
+  });
+});
+
+describe('impact wording (MET-TXT-1)', () => {
+  const withTexts = (factors: unknown) => impactFromConfig({ factors });
+  const first = (cfg: ImpactConfig) => score(world, cfg)[0];
+
+  it('T-MET-TXT-4 uses the configured name and sentence, filling the placeholders', () => {
+    const cfg = withTexts({
+      durability: {
+        label: 'Staying power',
+        detail: 'Standing for {days} days (top at {cap}).',
+      },
+    });
+    const f = first(cfg).factors.find(x => x.id === 'durability')!;
+    expect(f.label).toBe('Staying power');
+    expect(f.detail).toMatch(/^Standing for \d+ days \(top at 365\)\.$/);
+  });
+
+  it('T-MET-TXT-4 uses the not-met sentence only when the factor is not met, and falls back to the built-in wording', () => {
+    const rows = score(
+      world,
+      withTexts({
+        reviewed: { detail: 'Approved.', detailNotMet: 'Not approved.' },
+        implementation: { detailNotMet: 'Nobody built it.' },
+      }),
+    );
+    const details = rows.flatMap(r =>
+      r.factors.filter(f => f.id === 'reviewed').map(f => [f.value, f.detail]),
+    );
+    expect(details).toContainEqual([1, 'Approved.']);
+    expect(details).toContainEqual([0, 'Not approved.']);
+    expect(
+      rows.some(r =>
+        r.factors.some(
+          f => f.id === 'implementation' && f.detail === 'Nobody built it.',
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      rows.some(r =>
+        r.factors.some(
+          f =>
+            f.id === 'timeliness' &&
+            f.value === 0 &&
+            /Time taken/.test(f.detail),
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it('T-MET-TXT-4 rejects a factor name that does not exist', () => {
+    expect(() => withTexts({ luck: { label: 'x' } })).toThrow(
+      /impact\.factors is not valid/,
     );
   });
 });

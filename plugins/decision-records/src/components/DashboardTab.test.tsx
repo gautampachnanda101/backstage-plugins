@@ -1,6 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { DashboardTab } from './DashboardTab';
-import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
+import {
+  exerciseTables,
+  expectNoA11yViolations,
+  makeApi,
+  renderWith,
+} from '../testUtils';
 
 const kpis = {
   records: 15,
@@ -58,6 +63,7 @@ describe('DashboardTab', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText('Other problem')).toHaveLength(3); // drawing label, table row and glossary entry, merged from two unknown codes
     expect(screen.queryByText('FUTURE_CODE')).toBeNull();
+    exerciseTables();
     await expectNoA11yViolations(container);
   });
 
@@ -89,6 +95,21 @@ describe('DashboardTab', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('boom');
   });
 
+  it('says the first read may still be running when there are no records', async () => {
+    await renderWith(
+      <DashboardTab />,
+      makeApi({
+        dashboard: async () => ({
+          ...dash('x'),
+          kpis: { ...kpis, records: 0 },
+        }),
+      }),
+    );
+    expect(
+      await screen.findByText(/No decision records yet.*first read/),
+    ).toBeInTheDocument();
+  });
+
   it('copes with no months, no sub-organisations and no findings', async () => {
     const empty = {
       ...dash('x'),
@@ -112,6 +133,62 @@ describe('DashboardTab', () => {
       }),
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('T-FE-DASH-5 draws a line under the records figure and says in words what the latest month added', async () => {
+    const months = (rows: Array<[number, number]>) =>
+      rows.map(([adr, rfc], i) => ({ month: `2026-0${i + 1}`, adr, rfc }));
+    const cases: Array<[Array<[number, number]>, RegExp]> = [
+      [
+        [
+          [1, 0],
+          [2, 1],
+        ],
+        /3 new in 2026-02, more than the month before/,
+      ],
+      [
+        [
+          [3, 1],
+          [1, 0],
+        ],
+        /1 new in 2026-02, fewer than the month before/,
+      ],
+      [
+        [
+          [2, 0],
+          [1, 1],
+        ],
+        /2 new in 2026-02, the same as the month before/,
+      ],
+      [
+        [
+          [0, 0],
+          [0, 0],
+        ],
+        /0 new in 2026-02, the same as the month before/,
+      ],
+    ];
+    for (const [rows, text] of cases) {
+      const { container, unmount } = await renderWith(
+        <DashboardTab />,
+        makeApi({
+          dashboard: async () => ({ ...dash('x'), monthly: months(rows) }),
+        }),
+      );
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(container.querySelector('svg polyline')).not.toBeNull();
+      await expectNoA11yViolations(container);
+      unmount();
+    }
+  });
+
+  it('shows no line when there is only one month', async () => {
+    const { container } = await renderWith(
+      <DashboardTab />,
+      makeApi({ dashboard: async () => dash('x') }),
+    );
+    await screen.findByText('Key figures');
+    expect(container.querySelector('dl svg')).toBeNull();
   });
 
   it('shows a loading message while waiting', async () => {

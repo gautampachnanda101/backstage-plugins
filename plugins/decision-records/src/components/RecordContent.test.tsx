@@ -1,4 +1,4 @@
-import { EntityProvider } from '@backstage/plugin-catalog-react';
+import { catalogApiRef, EntityProvider } from '@backstage/plugin-catalog-react';
 import { screen } from '@testing-library/react';
 import { RecordContent } from './RecordContent';
 import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
@@ -310,5 +310,44 @@ describe('RecordContent', () => {
     fourth.unmount();
     await view(entity({ date: undefined, statusCategory: 'open' }));
     expect(await screen.findByText('not decided yet')).toBeInTheDocument();
+  });
+
+  it('T-FE-SUB-6 shows what the decision is about when the record names subjects, and not otherwise', async () => {
+    const catalog = {
+      getEntitiesByRefs: async () => ({
+        items: [
+          {
+            kind: 'Component',
+            metadata: {
+              name: 'payments-api',
+              annotations: {
+                'backstage.io/source-location':
+                  'url:https://github.com/acme/payments-api/tree/main/',
+              },
+            },
+            relations: [],
+          },
+        ],
+      }),
+    };
+    await renderWith(
+      <EntityProvider
+        entity={
+          entity({ decisionFor: ['component:default/payments-api'] }) as never
+        }
+      >
+        <RecordContent />
+      </EntityProvider>,
+      api,
+      [[catalogApiRef, catalog]],
+    );
+    expect(
+      await screen.findByRole('heading', {
+        name: 'What this decision is about',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('github.com/acme/payments-api'),
+    ).toBeInTheDocument();
   });
 });

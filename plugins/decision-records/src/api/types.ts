@@ -1,7 +1,4 @@
-import type {
-  HostUsage,
-  RepositoryInsights,
-} from '@gpachnanda/plugin-decision-records-common';
+import type { HostUsage } from '@gpachnanda/plugin-decision-records-common';
 
 /** API response shape: StatusCategory. @public */
 export type StatusCategory =
@@ -134,22 +131,16 @@ export interface About {
   dataSource: 'demo' | 'scm' | 'mixed';
   /** whether people are named by their GitHub login (`decisionRecords.privacy.showLogins`); when false, by display name or as unmapped people */
   showLogins: boolean;
+  /** the paragraphs of the Quality page, as configured or the built-in wording (MET-TXT-3) */
+  pageNotes?: Partial<
+    Record<'compliance' | 'sla' | 'links' | 'impact', string>
+  >;
 }
 
 /** What the source control hosts were asked since Backstage started, as the catalog module last reported it. @public */
 export interface ScmUsage {
   hosts: HostUsage[];
   updatedAt?: string;
-}
-
-/** One repository and its facts: numbers and paths only (MET-REP-10). @public */
-export interface RepositoryRow {
-  name: string;
-  namespace: string;
-  owner: string;
-  /** the ref of the Component whose source location this is */
-  component: string;
-  insights: RepositoryInsights;
 }
 
 /** A page of a list; `nextCursor` is absent on the last page. @public */
@@ -251,6 +242,7 @@ export interface NonCompliantRecord {
   title: string;
   repo?: string;
   template: string;
+  /** how much of the template the record fills in, as a whole percent from 0 to 100 (MET-CMP-2) */
   completeness: number;
   missingSections: string[];
   findings: string[];

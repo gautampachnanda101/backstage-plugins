@@ -10,8 +10,7 @@ import {
   Kpis,
   Notice,
   Panel,
-  Table,
-  Td,
+  DataTable,
   UnitSelect,
   num,
   pct,
@@ -70,6 +69,25 @@ function MonthlyChart(props: {
   );
 }
 
+/** The records line for the headline card: the running total by month, and what the latest month added, in words. Needs two months. */
+function recordsTrend(
+  monthly: Array<{ month: string; adr: number; rfc: number }>,
+) {
+  let total = 0;
+  const values = monthly.map(m => (total += m.adr + m.rfc));
+  const added = monthly.map(m => m.adr + m.rfc);
+  const last = monthly.length - 1;
+  let change = 'the same as';
+  if (added[last] > added[last - 1]) change = 'more than';
+  if (added[last] < added[last - 1]) change = 'fewer than';
+  return {
+    trend: {
+      values,
+      text: `${added[last]} new in ${monthly[last].month}, ${change} the month before`,
+    },
+  };
+}
+
 function FindingsChart(props: {
   findings: Array<{ label: string; value: number }>;
 }) {
@@ -116,6 +134,12 @@ export function DashboardTab() {
         </Notice>
       )}
       {data.loading && <Notice kind="info">Loading dashboard…</Notice>}
+      {data.value && data.value.kpis.records === 0 && (
+        <Notice kind="info">
+          No decision records yet. The first read of your repositories can take
+          a few minutes; this page fills in as it goes.
+        </Notice>
+      )}
       {data.value && (
         <>
           <Panel
@@ -128,6 +152,9 @@ export function DashboardTab() {
                 {
                   label: 'Decision records',
                   value: String(data.value.kpis.records),
+                  ...(data.value.monthly.length > 1
+                    ? recordsTrend(data.value.monthly)
+                    : {}),
                 },
                 {
                   label: 'Average health',
@@ -176,18 +203,16 @@ export function DashboardTab() {
           </Panel>
           {data.value.children.length > 0 && (
             <Panel id="children" title="Sub-organisations">
-              <Table
+              <DataTable
                 caption="Records and coverage per sub-organisation"
+                rows={data.value.children}
+                rowKey={c => c.unit}
                 columns={[
-                  'Organisation',
-                  'Records',
-                  'Coverage',
-                  'Average health',
-                ]}
-              >
-                {data.value.children.map(c => (
-                  <tr key={c.unit}>
-                    <Td>
+                  {
+                    id: 'org',
+                    label: 'Organisation',
+                    value: c => c.unit,
+                    render: c => (
                       <button
                         type="button"
                         onClick={() => setUnit(c.unit)}
@@ -195,13 +220,30 @@ export function DashboardTab() {
                       >
                         {c.unit}
                       </button>
-                    </Td>
-                    <Td numeric>{c.records}</Td>
-                    <Td numeric>{pct(c.coverage)}</Td>
-                    <Td numeric>{num(c.averageHealth)}</Td>
-                  </tr>
-                ))}
-              </Table>
+                    ),
+                  },
+                  {
+                    id: 'records',
+                    label: 'Records',
+                    numeric: true,
+                    value: c => c.records,
+                  },
+                  {
+                    id: 'coverage',
+                    label: 'Coverage',
+                    numeric: true,
+                    value: c => Number(c.coverage),
+                    render: c => pct(c.coverage),
+                  },
+                  {
+                    id: 'health',
+                    label: 'Average health',
+                    numeric: true,
+                    value: c => Number(c.averageHealth),
+                    render: c => num(c.averageHealth),
+                  },
+                ]}
+              />
             </Panel>
           )}
           {Object.keys(data.value.issues).length > 0 && (

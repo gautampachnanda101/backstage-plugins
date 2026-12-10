@@ -87,6 +87,14 @@ export function limitsFor(
 }
 
 /** Hours between two instants, optionally leaving out Saturdays and Sundays (UTC) (MET-SLA-1). */
+/** A wait a person can read: hours up to two days, then days, then years with one decimal. */
+export function readableHours(hours: number): string {
+  if (hours < 48) return `${hours} hours`;
+  const days = hours / 24;
+  if (days < 365) return `${Math.round(days * 10) / 10} days`;
+  return `${(days / 365).toFixed(1)} years`;
+}
+
 export function elapsedHours(
   from: string,
   to: Date,
@@ -202,7 +210,7 @@ export function slaReport(
           : {
               action: actions.action(
                 status === 'breached' ? 'SLA_BREACHED' : 'SLA_AT_RISK',
-                `${elapsed} hours`,
+                readableHours(elapsed),
                 p.url,
               ),
             }),

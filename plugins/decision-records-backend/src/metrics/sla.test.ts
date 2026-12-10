@@ -10,6 +10,7 @@ import {
   slaFromConfig,
   slaReport,
   slaStatus,
+  readableHours,
 } from './sla';
 
 // Friday 4 December 2026, 12:00 UTC
@@ -91,6 +92,17 @@ describe('elapsedHours', () => {
       ),
     ).toBe(0);
     expect(elapsedHours(FRI.toISOString(), FRI, true)).toBe(0);
+  });
+});
+
+describe('readableHours', () => {
+  it('says hours up to two days, then days, then years with one decimal', () => {
+    expect(readableHours(60 - 20)).toBe('40 hours');
+    expect(readableHours(47.9)).toBe('47.9 hours');
+    expect(readableHours(48)).toBe('2 days');
+    expect(readableHours(336)).toBe('14 days');
+    expect(readableHours(24 * 364)).toBe('364 days');
+    expect(readableHours(50553.2)).toBe('5.8 years');
   });
 });
 
@@ -257,7 +269,7 @@ describe('slaReport', () => {
       code: 'SLA_BREACHED',
       label: 'Ask for a review',
       detail:
-        'This pull request has waited 60 hours, past its limit. Ask a reviewer now.',
+        'This pull request has waited 2.5 days, past its limit. Ask a reviewer now.',
       link: 'https://github.com/acme/repo/pull/3',
     });
     expect(byNumber(2).action).toMatchObject({

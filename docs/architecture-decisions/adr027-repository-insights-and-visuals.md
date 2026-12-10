@@ -9,8 +9,8 @@ date: 2026-12-05
 > **Decision:** The Tech Insights module also publishes **repository-level facts** for every Component that has a
 > source location: pull request flow and lead time, CI and test status, branches and changes, and ownership, bus
 > factor and hotspots. They come from the GitHub API through the existing source-control provider, never from
-> `UrlReader`, which cannot read git history. The stock Tech Insights frontend shows them as scorecards. Our own
-> **Repository insights** tab shows them as charts, each with an equivalent table or list. Code quality and coverage
+> `UrlReader`, which cannot read git history. The stock Tech Insights frontend shows them as scorecards. _(Amended 2026-12-10: the
+> Decisions pages no longer have a Repository insights tab; see the amendment below.)_ Code quality and coverage
 > come from an **optional**, off-by-default reader for SonarQube or Codecov, so nothing external is required (ADR019).
 
 ## Context
@@ -64,3 +64,20 @@ Option 3.
 - Hotspots by file size are a proxy. The UI says so in text.
 - A large visual surface must stay accessible. Tests for every visual run `jest-axe`, keyboard, contrast and reflow
   checks (T-FE-VIS).
+
+## Amendment, 2026-12-10: repository health stays in Tech Insights
+
+The Repository insights tab under Decisions is removed. Generic repository metrics (CI pass rate, commits per week, bus
+factor, hotspots) say nothing about a decision, and having no record says nothing about a repository's health, so they
+belong in Tech Insights, which already holds the facts, the checks and the scorecards. What stays: the catalog module
+still writes the `repository-insights` Resource entities, the Tech Insights module still reads them, and
+`GET /metrics/repositories` still serves them to API consumers.
+
+Under Decisions, a repository appears only through an explicit link. A record names what it is about in
+`spec.decisionFor`; the record page follows that to components and then to repositories (MET-SUB-1 to MET-SUB-5,
+FE-SUB-1). A record can be about many entities, a repository can hold many components (a monorepo), and records can
+live in a central repository, so the repository is always taken from the component, never from where the record is
+stored, and is listed once. Nothing is scored. A before-and-after view of a repository around a decision needs dated
+history, which is not stored, and is left for later.
+
+The `Gauge`, `StackedBar` and `Heatmap` charts that only this tab used are removed with it.
