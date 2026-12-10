@@ -214,6 +214,7 @@ export interface DecisionRecordsApi {
 ### Rules: dashboard, health, adoption [`Dashboard.dc.html`]
 
 - **FE-DASH-1** MUST provide an org selector (the org tree, plus "Whole company") and a period selector (3, 6 or 12 months), stored in the URL.
+- **FE-DASH-1a** MUST draw, on the "Decision records" figure, a small line of the running total by month and write the change in words beside it ("3 new in 2026-02, more than the month before"), only when there are at least two months. The line is decoration (`aria-hidden`); the sentence is its text form (CNV-A11Y-9).
 - **FE-DASH-2** MUST show the six KPI tiles from SPEC-09 §3, a records-per-month `BarChart`, and a git activity grid.
 - **FE-DASH-3** MUST show a Health tab with an expandable "Needs attention" list, using `Accordion`. Each issue opens a paginated list of record links.
 - **FE-DASH-4** MUST show per-unit tables whose columns are sortable through buttons in the headers, with `aria-sort` set. Clicking a row drills into that unit.
@@ -354,6 +355,7 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 - [x] **T-FE-SUB-4** at most ten are listed and the rest are counted (FE-SUB-1)
 - [x] **T-FE-SUB-5** a failing lookup and a domain too large to look up in full are reported (FE-SUB-1)
 - [x] **T-FE-SUB-6** the record page shows the panel when the record names subjects (FE-SUB-1)
+- [x] **T-FE-DASH-5** the records figure shows a line and a sentence for a rising, falling, equal and flat month, and no line for a single month (FE-DASH-1a)
 - [ ] **T-FE-VIS-9** each view named in FE-VIS-9 appears on its page with a table or list form (FE-VIS-9)
 - [x] **T-FE-VIS-10** a table, a chart table and a diagram source are each a focusable region named after what they hold (FE-VIS-10)
 - [x] **T-FE-VIS-11** the Explore layout wraps its columns, and at 320 px no decision-records page is wider than the screen (FE-VIS-11)

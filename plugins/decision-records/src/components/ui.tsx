@@ -116,8 +116,52 @@ export const Td = (props: { children?: ReactNode; numeric?: boolean }) => (
   </td>
 );
 
+/** A small line of the last few values: a shape to glance at, with the change written out beside it (the text is the equivalent). */
+function Sparkline(props: { values: number[] }) {
+  const w = 120;
+  const h = 28;
+  const max = Math.max(...props.values);
+  const min = Math.min(...props.values);
+  const span = max - min || 1;
+  const step = w / (props.values.length - 1);
+  const pts = props.values.map(
+    (v, i) =>
+      `${(i * step).toFixed(1)},${(
+        h -
+        4 -
+        ((v - min) / span) * (h - 8)
+      ).toFixed(1)}`,
+  );
+  const last = pts[pts.length - 1].split(',');
+  return (
+    <svg
+      aria-hidden="true"
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      style={{ display: 'block' }}
+    >
+      <polyline
+        points={pts.join(' ')}
+        fill="none"
+        stroke={colors.bar}
+        strokeWidth={2}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <circle cx={last[0]} cy={last[1]} r={3.5} fill={colors.bar} />
+    </svg>
+  );
+}
+
 export function Kpis(props: {
-  items: Array<{ label: string; value: string; hint?: string }>;
+  items: Array<{
+    label: string;
+    value: string;
+    hint?: string;
+    /** the last values, oldest first (at least two), and the change in words: the text form of the line */
+    trend?: { values: number[]; text: string };
+  }>;
 }) {
   return (
     <dl
@@ -154,6 +198,14 @@ export function Kpis(props: {
           {i.hint && (
             <dd style={{ margin: 0, color: colors.muted, fontSize: 13 }}>
               {i.hint}
+            </dd>
+          )}
+          {i.trend && (
+            <dd style={{ margin: '4px 0 0' }}>
+              <Sparkline values={i.trend.values} />
+              <span style={{ color: colors.muted, fontSize: 13 }}>
+                {i.trend.text}
+              </span>
             </dd>
           )}
         </div>

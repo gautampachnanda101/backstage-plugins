@@ -70,6 +70,25 @@ function MonthlyChart(props: {
   );
 }
 
+/** The records line for the headline card: the running total by month, and what the latest month added, in words. Needs two months. */
+function recordsTrend(
+  monthly: Array<{ month: string; adr: number; rfc: number }>,
+) {
+  let total = 0;
+  const values = monthly.map(m => (total += m.adr + m.rfc));
+  const added = monthly.map(m => m.adr + m.rfc);
+  const last = monthly.length - 1;
+  let change = 'the same as';
+  if (added[last] > added[last - 1]) change = 'more than';
+  if (added[last] < added[last - 1]) change = 'fewer than';
+  return {
+    trend: {
+      values,
+      text: `${added[last]} new in ${monthly[last].month}, ${change} the month before`,
+    },
+  };
+}
+
 function FindingsChart(props: {
   findings: Array<{ label: string; value: number }>;
 }) {
@@ -134,6 +153,9 @@ export function DashboardTab() {
                 {
                   label: 'Decision records',
                   value: String(data.value.kpis.records),
+                  ...(data.value.monthly.length > 1
+                    ? recordsTrend(data.value.monthly)
+                    : {}),
                 },
                 {
                   label: 'Average health',

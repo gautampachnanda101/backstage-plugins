@@ -129,6 +129,62 @@ describe('DashboardTab', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('T-FE-DASH-5 draws a line under the records figure and says in words what the latest month added', async () => {
+    const months = (rows: Array<[number, number]>) =>
+      rows.map(([adr, rfc], i) => ({ month: `2026-0${i + 1}`, adr, rfc }));
+    const cases: Array<[Array<[number, number]>, RegExp]> = [
+      [
+        [
+          [1, 0],
+          [2, 1],
+        ],
+        /3 new in 2026-02, more than the month before/,
+      ],
+      [
+        [
+          [3, 1],
+          [1, 0],
+        ],
+        /1 new in 2026-02, fewer than the month before/,
+      ],
+      [
+        [
+          [2, 0],
+          [1, 1],
+        ],
+        /2 new in 2026-02, the same as the month before/,
+      ],
+      [
+        [
+          [0, 0],
+          [0, 0],
+        ],
+        /0 new in 2026-02, the same as the month before/,
+      ],
+    ];
+    for (const [rows, text] of cases) {
+      const { container, unmount } = await renderWith(
+        <DashboardTab />,
+        makeApi({
+          dashboard: async () => ({ ...dash('x'), monthly: months(rows) }),
+        }),
+      );
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(container.querySelector('svg polyline')).not.toBeNull();
+      await expectNoA11yViolations(container);
+      unmount();
+    }
+  });
+
+  it('shows no line when there is only one month', async () => {
+    const { container } = await renderWith(
+      <DashboardTab />,
+      makeApi({ dashboard: async () => dash('x') }),
+    );
+    await screen.findByText('Key figures');
+    expect(container.querySelector('dl svg')).toBeNull();
+  });
+
   it('shows a loading message while waiting', async () => {
     let release: (v: unknown) => void = () => {};
     const api = makeApi({
