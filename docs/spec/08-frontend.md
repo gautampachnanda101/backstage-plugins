@@ -349,6 +349,7 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 - [ ] **T-FE-VIS-6** at 320 px width a wide chart is replaced by its table, and no content is lost at 200% zoom (FE-VIS-6; the Playwright run in SPEC-10)
 - [ ] **T-FE-VIS-7** a period change is announced in the live region, and a missing value reads "not enough data" (FE-VIS-7)
 - [x] **T-FE-VIS-8** every visual has a heading, an SVG `title` and `desc`, and an accessible name (FE-VIS-8)
+- [x] **T-FE-REL-3** the plugin adds the Decisions tab (FE-REL-3)
 - [x] **T-FE-SUB-1** nothing is shown for a record with no subject (FE-SUB-1)
 - [x] **T-FE-SUB-2** the subjects are named, and each repository is listed once with its components and whether it is shared (FE-SUB-1)
 - [x] **T-FE-SUB-3** a component with no repository, and a subject that holds no component, are said in words (FE-SUB-1)
@@ -364,6 +365,7 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 
 ### Rules
 
+- **FE-REL-3** MUST offer, for every entity a decision can be about, a **Decisions** tab that lists every decision about it from any repository, the same list as the card (FE-CARD-1). The stock ADR tab reads only the folder named by `backstage.io/adr-location` in the entity's own repository and so shows fewer; the demo app switches that tab off.
 - **FE-CARD-1** MUST make `EntityDecisionsCard` list the records related by `hasDecision`, grouped by status category, with a link to "New decision for this component", which pre-fills `decisionFor` in the wizard.
 - **FE-CARD-2** MUST make `GroupDecisionsOverviewCard` show the unit's KPI subset (records, coverage, median days to decision, health) from `/metrics/dashboard?unit=<group>`.
 

@@ -498,7 +498,14 @@ describe('decision-records router', () => {
   it('says where git data comes from', async () => {
     const { app } = build();
     const r = await request(app).get('/about').set('Authorization', asUser);
-    expect(r.body).toEqual({ dataSource: 'demo', showLogins: false });
+    expect(r.body).toMatchObject({ dataSource: 'demo', showLogins: false });
+    expect(r.body.pageNotes.compliance).toMatch(/less than 80% complete/);
+    expect(Object.keys(r.body.pageNotes)).toEqual([
+      'compliance',
+      'sla',
+      'links',
+      'impact',
+    ]);
     const on = await request(build({ showLogins: true }).app)
       .get('/about')
       .set('Authorization', asUser);

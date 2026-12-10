@@ -25,3 +25,19 @@ export async function getJson<T>(page: Page, path: string): Promise<T> {
   expect(r.ok(), `${path} answered ${r.status()}`).toBe(true);
   return r.json();
 }
+
+/** Waits until the catalog has read the demo decision records, which it does a little after the app starts. */
+export async function waitForDecisions(page: Page) {
+  await expect
+    .poll(
+      async () =>
+        (
+          await getJson<{ items: unknown[] }>(
+            page,
+            '/catalog/entities/by-query?filter=kind=adr,relations.decisionFor=component:default/checkout-web&limit=3',
+          )
+        ).items.length,
+      { timeout: 120_000, intervals: [1_000, 2_000, 5_000] },
+    )
+    .toBeGreaterThanOrEqual(3);
+}

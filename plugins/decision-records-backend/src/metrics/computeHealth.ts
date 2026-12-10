@@ -1,4 +1,5 @@
 import { InputError } from '@backstage/errors';
+import { fill, type TextOverrides } from './texts';
 import { z } from 'zod';
 import type { DecisionRecordEntity } from '@gpachnanda/plugin-decision-records-common';
 
@@ -202,32 +203,58 @@ function lastActivityMs(r: DecisionRecordEntity): number | undefined {
   ]);
 }
 
+/** The names of the checks, for the wording settings (MET-TXT-1). */
+export const HEALTH_CHECK_IDS = [
+  'completeness',
+  'stale-open',
+  'review-overdue',
+  'missing-owner',
+  'broken-links',
+  'superseded-without-successor',
+  'numbering',
+  'parse-error',
+  'no-decision-for',
+  'merged-without-review',
+  'publish-failed',
+  'diagram-alt',
+  'unknown-status',
+] as const;
+
 /** Per-record health score with an explainable check list (SPEC-09 §2). Rules use categories, never status ids. */
 export function computeHealth(
   r: DecisionRecordEntity,
   now: Date,
   weights: HealthWeights = DEFAULT_WEIGHTS,
   staleProposalDays = STALE_PROPOSAL_DAYS,
+  texts: TextOverrides = {},
 ): Health {
   const s = r.spec;
   const codes = (s.warnings ?? []).map(w => w.code);
   const count = (...c: string[]) => codes.filter(x => c.includes(x)).length;
   const has = (...c: string[]) => count(...c) > 0;
   const checks: HealthCheck[] = [];
-  const add = (id: string, label: string, deduction: number, detail: string) =>
+  // `detail` is a sentence with {placeholders}, filled from `vars`; the wording can be replaced in settings (MET-TXT-1)
+  const add = (
+    id: string,
+    label: string,
+    deduction: number,
+    detail: string,
+    vars: Record<string, string | number> = {},
+  ) =>
     checks.push({
       id,
-      label,
+      label: texts[id]?.label ?? label,
       passed: deduction === 0,
       deduction,
-      detail: deduction === 0 ? 'OK' : detail,
+      detail: deduction === 0 ? 'OK' : fill(texts[id]?.detail ?? detail, vars),
     });
 
   add(
     'completeness',
     'Required sections are filled in',
     weights.incompleteSections * (1 - s.completeness),
-    `${Math.round(s.completeness * 100)}% complete`,
+    '{percent}% complete',
+    { percent: Math.round(s.completeness * 100) },
   );
 
   const last = lastActivityMs(r);
@@ -239,7 +266,8 @@ export function computeHealth(
     s.statusCategory === 'open' && idleDays > staleProposalDays
       ? weights.staleOpen
       : 0,
-    `No activity for ${idleDays} days`,
+    'No activity for {days} days',
+    { days: idleDays },
   );
 
   const overdue =
@@ -250,7 +278,8 @@ export function computeHealth(
     'review-overdue',
     'Review date has not passed',
     overdue ? weights.reviewOverdue : 0,
-    `Review was due ${s.reviewBy}`,
+    'Review was due {date}',
+    { date: s.reviewBy ?? '' },
   );
 
   const noOwner = !s.owner || s.owner === 'group:default/unknown';
@@ -265,7 +294,8 @@ export function computeHealth(
     'broken-links',
     'Links resolve',
     Math.min(15, weights.brokenLink * count('BROKEN_LINK')),
-    `${count('BROKEN_LINK')} broken link(s)`,
+    '{count} broken link(s)',
+    { count: count('BROKEN_LINK') },
   );
 
   const orphaned =
@@ -309,7 +339,8 @@ export function computeHealth(
     merged.length && merged[0].approvals === 0
       ? weights.mergedWithoutReview
       : 0,
-    `PR #${merged[0]?.number} merged with no approvals`,
+    'PR #{number} merged with no approvals',
+    { number: merged[0]?.number ?? '' },
   );
 
   add(
@@ -324,7 +355,8 @@ export function computeHealth(
     'diagram-alt',
     'Diagrams have alt text',
     Math.min(6, weights.diagramNoAlt * count('DIAGRAM_NO_ALT')),
-    `${count('DIAGRAM_NO_ALT')} diagram(s) without alt text`,
+    '{count} diagram(s) without alt text',
+    { count: count('DIAGRAM_NO_ALT') },
   );
   add(
     'unknown-status',

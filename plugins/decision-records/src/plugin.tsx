@@ -98,6 +98,18 @@ const decisionsCard = EntityCardBlueprint.make({
   },
 });
 
+// A tab with every decision about the entity, from any repository. The stock ADR tab reads only the folder named by
+// `backstage.io/adr-location` in the entity's own repository, so it misses records kept elsewhere (FE-REL-3).
+const decisionsContent = EntityContentBlueprint.make({
+  name: 'decisions',
+  params: {
+    path: '/decisions',
+    title: 'Decisions',
+    filter: isDecidable,
+    loader: loadDecisionsCard,
+  },
+});
+
 const openProposalsWidget = HomePageWidgetBlueprint.make({
   name: 'open-proposals',
   params: {
@@ -131,6 +143,7 @@ export const decisionRecordsPlugin = createFrontendPlugin({
     recordContent,
     decisionCard,
     decisionsCard,
+    decisionsContent,
     openProposalsWidget,
     decisionHealthWidget,
   ],

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getJson, open } from './helpers';
+import { getJson, open, waitForDecisions } from './helpers';
 
 test.describe('decision records journeys', () => {
   test('T-TST-E2E-1 the catalog lists the fixture ADRs and RFCs, and a record page shows its panels', async ({
@@ -105,6 +105,7 @@ test.describe('decision records journeys', () => {
     page,
   }) => {
     await open(page, '/');
+    await waitForDecisions(page);
     const found = await getJson<{
       items: Array<{ metadata: { name: string } }>;
     }>(
@@ -122,6 +123,27 @@ test.describe('decision records journeys', () => {
       page.getByRole('table', { name: 'Repositories behind this decision' }),
     ).toBeVisible();
     await expect(page.getByText('acme/payments-api').first()).toBeVisible();
+  });
+
+  test('T-TST-E2E-11 the Decisions tab of a component lists every decision about it, as many as the Overview card', async ({
+    page,
+  }) => {
+    await open(page, '/');
+    await waitForDecisions(page);
+    await open(page, '/catalog/default/component/checkout-web');
+    const card = page
+      .getByRole('region', { name: 'Decisions' })
+      .or(page.locator('section[aria-labelledby="decisions-h"]'));
+    const onOverview = await card.getByRole('link').count();
+    expect(onOverview).toBeGreaterThanOrEqual(3);
+    await open(page, '/catalog/default/component/checkout-web/decisions');
+    await expect(
+      page.getByRole('heading', { name: 'Decisions', exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      page.locator('section[aria-labelledby="decisions-h"]').getByRole('link'),
+    ).toHaveCount(onOverview);
+    await expect(page.getByRole('tab', { name: 'ADRs' })).toHaveCount(0);
   });
 
   test('T-TST-E2E-9 the tabs are reachable and operable with the keyboard alone', async ({

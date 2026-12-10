@@ -25,7 +25,18 @@ export function makeApi(
       return { items: c.all(), fallback: c.fallback() };
     },
     scoring: async () => ({ total: 100, items: [] }),
-    about: async () => ({ dataSource: 'scm' as const, showLogins: false }),
+    about: async () => ({
+      dataSource: 'scm' as const,
+      showLogins: false,
+      pageNotes: {
+        compliance:
+          'Records that are less than 80% complete do not follow their template.',
+        sla: 'Open decision pull requests against the review limits.',
+        links: 'How each record links to others.',
+        impact:
+          'How useful each decision has been. The score is an indicator to read together with the record, not a verdict.',
+      },
+    }),
     scmUsage: async () => ({ hosts: [] }),
     engagement: never,
     contributors: never,

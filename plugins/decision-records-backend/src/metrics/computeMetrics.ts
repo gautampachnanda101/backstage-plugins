@@ -1,3 +1,4 @@
+import type { TextOverrides } from './texts';
 import type {
   DecisionRecordEntity,
   StatusCategory,
@@ -25,6 +26,8 @@ export interface MetricsInput {
   now: Date;
   weights?: HealthWeights;
   staleProposalDays?: number;
+  /** replacement wording for the health checks (MET-TXT-1) */
+  healthTexts?: TextOverrides;
 }
 
 export interface Kpis {
@@ -215,7 +218,13 @@ export function computeMetrics(input: MetricsInput): Metrics {
     return {
       r,
       unit: org && parent.has(org) ? org : undefined,
-      health: computeHealth(r, now, weights, input.staleProposalDays),
+      health: computeHealth(
+        r,
+        now,
+        weights,
+        input.staleProposalDays,
+        input.healthTexts,
+      ),
     };
   });
   const stale = new Set(

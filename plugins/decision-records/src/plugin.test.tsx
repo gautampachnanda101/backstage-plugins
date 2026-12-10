@@ -41,6 +41,15 @@ describe('decisionRecordsPlugin', () => {
     );
   });
 
+  it('T-FE-REL-3 adds a Decisions tab to what can be decided about', () => {
+    const tab = createExtensionTester(
+      decisionRecordsPlugin.getExtension(
+        'entity-content:decision-records/decisions' as never,
+      ),
+    );
+    expect(tab).toBeTruthy();
+  });
+
   it('T-FE-NAV-3 offers Explore, Dashboard, Health, Adoption, Engagement and Quality as sub-pages, in that order', () => {
     const ids = [
       'explore',

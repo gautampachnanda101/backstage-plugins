@@ -213,6 +213,9 @@ How useful and influential a decision has been, compared with the others. There 
 - **MET-IMP-2** MUST read the weights from `decisionRecords.metrics.impact.weights` with the defaults `reach` 25, `adoption` 20, `implementation` 15, `durability` 15, `engagement` 10, `timeliness` 10 and `reviewed` 5, and MUST reject weights that do not add up to 100 at startup, like MET-CFG-1.
 - **MET-IMP-3** MUST serve `GET /metrics/impact?unit=&kind=&limit=&cursor=`: per record its `score`, a `factors` list (`id`, `label`, `value`, `points`, `maxPoints`, `detail`) that adds up to the score, its `percentile` among records of the same kind, and a `band`: `high` for the top 10%, `low` for the bottom 10%, else `typical`, or `not-enough-data` when fewer than 10 records of that kind exist. Paginated like MET-ENG-2, highest score first.
 - **MET-IMP-4** MUST derive every factor from git activity, the links in the source or the stored metrics, with no manual input, and MUST NOT call the source control system (ADR011).
+- **MET-TXT-1** MUST read the name and the sentence of every health check (`decisionRecords.metrics.checks.<id>.label|detail`) and of every impact factor (`decisionRecords.metrics.impact.factors.<id>.label|detail`, and `detailNotMet` for `implementation`, `timeliness` and `reviewed`) from configuration, with the built-in wording as the default (ADR018, CNV-VOC-1). A sentence is a template: `{name}` is replaced by the figure the check or factor offers, and an unknown name is left as written. A passed check always reads "OK".
+- **MET-TXT-2** MUST reject at startup, naming the setting, a check or factor name that does not exist, a key that does not belong, a label over 80 characters, an empty sentence, or a sentence over 300 characters.
+- **MET-TXT-3** MUST read the four Quality page paragraphs (`compliance`, `sla`, `links`, `impact`) from `decisionRecords.metrics.pages` (at most 600 characters each) and serve the wording in force, with `{minCompleteness}` filled in, as `pageNotes` in `GET /about`. The page shows what the backend sends.
 - **MET-IMP-5** MUST show the impact in the UI as a ranked list with each record's factors, and a text form that carries the same figures (ADR017, CNV-A11Y-9). The page MUST say how the score is made and that it is an indicator to read together with the record, not a verdict.
 
 ### Tests
@@ -221,6 +224,12 @@ How useful and influential a decision has been, compared with the others. There 
 - [x] **T-MET-IMP-2** default weights add up to 100; weights of 99 or 101 are rejected naming the key; configured weights change the score (MET-IMP-2)
 - [x] **T-MET-IMP-3** the factors of a record add up to its score; percentile and band for 12 records of one kind, and `not-enough-data` for 9 (MET-IMP-3)
 - [x] **T-MET-IMP-4** no source control call and no manual input is needed to score the fixture world (MET-IMP-4)
+- [x] **T-MET-TXT-1** placeholders are filled and unknown ones left as written (MET-TXT-1)
+- [x] **T-MET-TXT-2** configured names and sentences are accepted; an unknown name, an unknown key, a long label and an empty sentence are rejected naming the setting (MET-TXT-2)
+- [x] **T-MET-TXT-3** the four page paragraphs, their defaults and the completeness limit filled in; anything else is rejected (MET-TXT-3)
+- [x] **T-MET-TXT-4** impact factors use the configured name, sentence and not-met sentence, and reject an unknown factor (MET-TXT-1)
+- [x] **T-MET-TXT-5** health checks use the configured wording, and a passed check still reads OK (MET-TXT-1)
+- [x] **T-MET-TXT-6** the Quality page shows the paragraphs the backend sends, and none when it sends none (MET-TXT-3)
 - [x] **T-MET-IMP-5** the impact list renders with factors, a text form and the explanatory note, and passes `jest-axe` (MET-IMP-5)
 
 ## 5. Snapshot format and performance

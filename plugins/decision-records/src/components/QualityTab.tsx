@@ -75,6 +75,7 @@ export function QualityTab() {
   const [unit, setUnit] = useState('');
   const u = unit || undefined;
   const units = useAsync(() => api.orgUnits(), [api]);
+  const notes = useAsync(() => api.about(), [api]).value?.pageNotes;
   const compliance = usePaged(
     c => api.compliance({ unit: u, cursor: c, limit: PAGE }),
     [api, u],
@@ -108,7 +109,7 @@ export function QualityTab() {
       <Panel
         id="compliance"
         title="Template compliance"
-        description="Records that are less than 80% complete, or have a blocking finding, do not follow their template."
+        description={notes?.compliance}
       >
         {compliance.error && (
           <Notice kind="error">
@@ -169,11 +170,7 @@ export function QualityTab() {
         <More onMore={compliance.more} />
       </Panel>
 
-      <Panel
-        id="sla"
-        title="Review waits"
-        description="Open decision pull requests against the review limits set for each organisation. Weekends do not count."
-      >
+      <Panel id="sla" title="Review waits" description={notes?.sla}>
         {sla.error && (
           <Notice kind="error">
             Could not load review waits: {sla.error.message}
@@ -230,7 +227,7 @@ export function QualityTab() {
       <Panel
         id="links"
         title="Links between records"
-        description="How each record links to others and to the things it decides for. Problems are named: no links, not implemented, or a link that does not resolve."
+        description={notes?.links}
       >
         {links.error && (
           <Notice kind="error">
@@ -277,11 +274,7 @@ export function QualityTab() {
         <More onMore={links.more} />
       </Panel>
 
-      <Panel
-        id="impact"
-        title="Impact"
-        description="How useful and influential each decision has been, compared with others of the same kind. The score is an indicator to read together with the record, not a verdict. It adds up the points of the factors shown."
-      >
+      <Panel id="impact" title="Impact" description={notes?.impact}>
         {impact.error && (
           <Notice kind="error">
             Could not load impact: {impact.error.message}

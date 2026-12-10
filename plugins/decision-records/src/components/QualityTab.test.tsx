@@ -114,6 +114,31 @@ const apiWith = (over = {}) =>
   });
 
 describe('QualityTab', () => {
+  it('T-MET-TXT-6 shows the paragraphs the backend sends, and none when it sends none', async () => {
+    const first = await renderWith(
+      <QualityTab />,
+      apiWith({
+        about: async () => ({
+          dataSource: 'scm' as const,
+          showLogins: false,
+          pageNotes: { impact: 'Our own words about impact.' },
+        }),
+      }),
+    );
+    expect(
+      await screen.findByText('Our own words about impact.'),
+    ).toBeInTheDocument();
+    first.unmount();
+    await renderWith(
+      <QualityTab />,
+      apiWith({
+        about: async () => ({ dataSource: 'scm' as const, showLogins: false }),
+      }),
+    );
+    await screen.findByRole('heading', { name: 'Impact' });
+    expect(screen.queryByText(/indicator to read together/)).toBeNull();
+  });
+
   it('T-MET-CMP-4 shows the compliance summary and the list with its actions, and passes axe', async () => {
     const { container } = await renderWith(<QualityTab />, apiWith());
     expect(

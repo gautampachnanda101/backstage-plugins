@@ -268,6 +268,40 @@ describe('computeHealth', () => {
   });
 });
 
+describe('health wording (MET-TXT-1)', () => {
+  it('T-MET-TXT-5 uses the configured name and sentence for a check, filling the placeholders, and keeps the others', () => {
+    const h = computeHealth(
+      rec({ owner: 'group:default/unknown', completeness: 0.5 }),
+      NOW,
+      undefined,
+      undefined,
+      {
+        'missing-owner': {
+          label: 'Nobody answers for it',
+          detail: 'No owner. {nothing}',
+        },
+        completeness: { detail: 'Only {percent}% filled in' },
+      },
+    );
+    const by = (id: string) => h.checks.find(c => c.id === id)!;
+    expect(by('missing-owner').label).toBe('Nobody answers for it');
+    expect(by('missing-owner').detail).toBe('No owner. {nothing}');
+    expect(by('completeness').detail).toBe('Only 50% filled in');
+    expect(by('numbering').label).toBe('Numbering is unique');
+  });
+
+  it('T-MET-TXT-5 shows OK for a check that passed, whatever its wording', () => {
+    const h = computeHealth(
+      rec({ decisionFor: ['component:default/x'] }, 'ADR'),
+      NOW,
+      undefined,
+      undefined,
+      { numbering: { detail: 'Problem' } },
+    );
+    expect(h.checks.find(c => c.id === 'numbering')!.detail).toBe('OK');
+  });
+});
+
 describe('configurable weights and the scoring description', () => {
   it('T-MET-COV-1 fills missing weights with defaults and rejects out-of-range or unknown ones', () => {
     expect(weightsFromConfig(undefined)).toEqual(DEFAULT_WEIGHTS);

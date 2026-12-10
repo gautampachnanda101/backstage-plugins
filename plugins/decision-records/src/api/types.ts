@@ -131,6 +131,10 @@ export interface About {
   dataSource: 'demo' | 'scm' | 'mixed';
   /** whether people are named by their GitHub login (`decisionRecords.privacy.showLogins`); when false, by display name or as unmapped people */
   showLogins: boolean;
+  /** the paragraphs of the Quality page, as configured or the built-in wording (MET-TXT-3) */
+  pageNotes?: Partial<
+    Record<'compliance' | 'sla' | 'links' | 'impact', string>
+  >;
 }
 
 /** What the source control hosts were asked since Backstage started, as the catalog module last reported it. @public */
