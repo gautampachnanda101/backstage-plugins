@@ -733,7 +733,6 @@ export interface Neighbour {
 export interface NonCompliantRecord {
   // (undocumented)
   actions: Action[];
-  // (undocumented)
   completeness: number;
   // (undocumented)
   fileUrl?: string;

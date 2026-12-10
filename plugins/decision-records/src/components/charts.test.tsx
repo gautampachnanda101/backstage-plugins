@@ -348,6 +348,35 @@ describe('StackedBar', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('T-FE-VIS-12 writes the value and share above a wide segment, and the name below only when it fits', () => {
+    const { container } = render(
+      <StackedBar
+        {...stacked}
+        segments={[
+          { label: 'Wide', value: 90 },
+          { label: 'A much longer name than fits', value: 6 },
+          { label: 'Tiny', value: 1 },
+        ]}
+      />,
+    );
+    const labels = [...container.querySelectorAll('[data-segment-label]')];
+    expect(labels.map(l => l.textContent)).toEqual(['90 · 93%Wide']);
+    const narrow = render(
+      <StackedBar
+        {...stacked}
+        segments={[
+          { label: 'Wide', value: 8 },
+          { label: 'A much longer name than fits here', value: 2 },
+        ]}
+      />,
+    );
+    expect(
+      [...narrow.container.querySelectorAll('[data-segment-label]')].map(
+        l => l.textContent,
+      ),
+    ).toEqual(['8 · 80%Wide', '2 · 20%']);
+  });
+
   it('T-FE-VIS-12 draws nothing and says so when no segment has a value', () => {
     const { container } = render(
       <StackedBar

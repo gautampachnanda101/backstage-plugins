@@ -16,10 +16,10 @@ const muted = 'color-mix(in srgb, currentColor 80%, transparent)';
  * say the same thing, and forced-colors mode replaces the colours with system ones.
  */
 const PALETTE = [
-  '#2563EB',
-  '#EA580C',
-  '#16A34A',
-  '#9333EA',
+  '#4F7CF0',
+  '#D9702A',
+  '#2FA36B',
+  '#8B5CF6',
   '#DB2777',
   '#0891B2',
 ];
@@ -154,7 +154,12 @@ function Drawing(props: {
       role="img"
       aria-label={props.summary}
       viewBox={`0 0 ${props.width} ${props.height}`}
-      style={{ width: '100%', height: 'auto', display: 'block' }}
+      style={{
+        width: '100%',
+        maxWidth: props.width,
+        height: 'auto',
+        display: 'block',
+      }}
     >
       <title>{props.title}</title>
       <desc>{props.summary}</desc>
@@ -206,15 +211,23 @@ export function BarChart(props: {
             >
               {r.label}
             </text>
-            <rect x={labelW} y={4} width={barW} height={20} fill={soft} />
+            <rect
+              x={labelW}
+              y={7}
+              width={barW}
+              height={14}
+              rx={4}
+              fill={soft}
+            />
             {r.value !== null && (
               <>
                 <rect
                   data-bar
                   x={labelW}
-                  y={4}
+                  y={7}
                   width={(r.value / max) * barW}
-                  height={20}
+                  height={14}
+                  rx={4}
                   fill={hue(0)}
                 />
                 <text x={labelW + barW + 6} y={19} fontSize={13} fill={ink}>
@@ -449,19 +462,20 @@ export function Gauge(props: {
         <rect
           data-track
           x={8}
-          y={10}
+          y={12}
           width={barW}
-          height={24}
+          height={12}
+          rx={6}
           fill={soft}
-          stroke={ink}
         />
         {props.value !== null && share > 0 && (
           <rect
             data-fill
             x={8}
-            y={10}
+            y={12}
             width={share * barW}
-            height={24}
+            height={12}
+            rx={6}
             fill={hue(5)}
           />
         )}
@@ -470,9 +484,9 @@ export function Gauge(props: {
             key={p}
             x1={8 + p * barW}
             x2={8 + p * barW}
-            y1={34}
-            y2={40}
-            stroke={ink}
+            y1={28}
+            y2={34}
+            stroke={muted}
           />
         ))}
         <text x={8 + barW + 6} y={28} fontSize={13} fill={ink}>
@@ -483,6 +497,9 @@ export function Gauge(props: {
   );
 }
 
+/** Pattern marks on a coloured segment: a pale hairline, so it adds a cue without the weight of a black pattern. */
+const HAIR = '#FFFFFF';
+const LABEL_MIN = 64;
 const PATTERNS = ['solid', 'stripes', 'dots', 'cross'] as const;
 
 /** One bar split into labelled parts, each with its own pattern, with the values and shares listed (FE-VIS-1, FE-VIS-3). */
@@ -531,7 +548,7 @@ export function StackedBar(props: {
                 aria-hidden="true"
                 style={{ marginRight: 6, verticalAlign: '-1px' }}
               >
-                <rect width={12} height={12} fill={hue(i)} stroke={ink} />
+                <rect width={12} height={12} rx={3} fill={hue(i)} />
               </svg>
               {s.value === null
                 ? `${s.label}: ${MISSING}`
@@ -545,7 +562,7 @@ export function StackedBar(props: {
         title={props.title}
         summary={props.summary}
         width={barW + 16}
-        height={44}
+        height={64}
       >
         <defs>
           <pattern
@@ -555,7 +572,15 @@ export function StackedBar(props: {
             patternUnits="userSpaceOnUse"
             patternTransform="rotate(45)"
           >
-            <line x1={0} y1={0} x2={0} y2={8} stroke={ink} strokeWidth={3} />
+            <line
+              x1={0}
+              y1={0}
+              x2={0}
+              y2={8}
+              stroke={HAIR}
+              strokeOpacity={0.45}
+              strokeWidth={2}
+            />
           </pattern>
           <pattern
             id={`${props.id}-dots`}
@@ -563,7 +588,7 @@ export function StackedBar(props: {
             height={8}
             patternUnits="userSpaceOnUse"
           >
-            <circle cx={4} cy={4} r={2} fill={ink} />
+            <circle cx={4} cy={4} r={1.5} fill={HAIR} fillOpacity={0.55} />
           </pattern>
           <pattern
             id={`${props.id}-cross`}
@@ -571,36 +596,67 @@ export function StackedBar(props: {
             height={8}
             patternUnits="userSpaceOnUse"
           >
-            <path d="M0 0 L8 8 M8 0 L0 8" stroke={ink} strokeWidth={1.5} />
+            <path
+              d="M0 0 L8 8 M8 0 L0 8"
+              stroke={HAIR}
+              strokeOpacity={0.45}
+              strokeWidth={1}
+            />
           </pattern>
         </defs>
-        {drawn.map(d => {
-          const pattern = PATTERNS[d.i % 4];
-          return (
-            <g key={d.s.label}>
-              <rect
-                data-segment-colour
-                x={d.x}
-                y={8}
-                width={d.w}
-                height={28}
-                fill={hue(d.i)}
-              />
-              <rect
-                data-segment
-                data-pattern={pattern}
-                x={d.x}
-                y={8}
-                width={d.w}
-                height={28}
-                fill={
-                  pattern === 'solid' ? 'none' : `url(#${props.id}-${pattern})`
-                }
-                stroke={ink}
-              />
+        <clipPath id={`${props.id}-clip`}>
+          <rect x={8} y={22} width={barW} height={20} rx={10} />
+        </clipPath>
+        <g clipPath={`url(#${props.id}-clip)`}>
+          {drawn.map(d => {
+            const pattern = PATTERNS[d.i % 4];
+            return (
+              <g key={d.s.label}>
+                <rect
+                  data-segment-colour
+                  x={d.x + 1}
+                  y={22}
+                  width={Math.max(d.w - 2, 0)}
+                  height={20}
+                  fill={hue(d.i)}
+                />
+                <rect
+                  data-segment
+                  data-pattern={pattern}
+                  x={d.x + 1}
+                  y={22}
+                  width={Math.max(d.w - 2, 0)}
+                  height={20}
+                  fill={
+                    pattern === 'solid'
+                      ? 'none'
+                      : `url(#${props.id}-${pattern})`
+                  }
+                />
+              </g>
+            );
+          })}
+        </g>
+        {drawn
+          .filter(d => d.w >= LABEL_MIN)
+          .map(d => (
+            <g key={d.s.label} data-segment-label>
+              <text
+                x={d.x + 4}
+                y={14}
+                fontSize={13}
+                fontWeight={700}
+                fill={ink}
+              >
+                {`${d.s.value} · ${share(d.s.value)}%`}
+              </text>
+              {d.w >= d.s.label.length * 6.5 && (
+                <text x={d.x + 4} y={58} fontSize={12} fill={muted}>
+                  {d.s.label}
+                </text>
+              )}
             </g>
-          );
-        })}
+          ))}
       </Drawing>
     </ChartFrame>
   );
@@ -661,8 +717,8 @@ export function Heatmap(props: {
               y={3}
               width={cellW}
               height={22}
-              fill="none"
-              stroke={ink}
+              rx={4}
+              fill={soft}
             />
             <rect
               data-cell-fill
@@ -670,6 +726,7 @@ export function Heatmap(props: {
               y={3}
               width={cellW}
               height={22}
+              rx={4}
               fill={hue(1)}
               fillOpacity={0.15 + 0.7 * (r.value / max)}
             />
