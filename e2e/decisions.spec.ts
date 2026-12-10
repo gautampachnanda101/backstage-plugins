@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getJson, open, waitForDecisions } from './helpers';
+import { API, getJson, open, token, waitForDecisions } from './helpers';
 
 test.describe('decision records journeys', () => {
   // A fresh server fills its catalog in the background, so every journey starts once the example records are there.
@@ -151,6 +151,40 @@ test.describe('decision records journeys', () => {
       page.locator('section[aria-labelledby="decisions-h"]').getByRole('link'),
     ).toHaveCount(onOverview);
     await expect(page.getByRole('tab', { name: 'ADRs' })).toHaveCount(0);
+  });
+
+  test('T-TST-E2E-2 an organisation unit created in the UI becomes a Group entity in the catalog, and goes when it is deleted', async ({
+    page,
+  }) => {
+    await open(page, '/organisations');
+    await page.getByLabel('Identifier').fill('e2e-unit');
+    await page.getByLabel('Name', { exact: true }).fill('E2E unit');
+    await page.getByRole('combobox', { name: 'Type' }).selectOption('team');
+    await page.getByRole('button', { name: 'Add unit' }).click();
+    await expect(page.getByText('E2E unit').first()).toBeVisible();
+    const headers = { Authorization: `Bearer ${await token(page)}` };
+    // one provider cycle, on demand: the scheduler's own trigger for the organisation refresh
+    const cycle = () =>
+      page.request.post(
+        `${API}/catalog/.backstage/scheduler/v1/tasks/decision-records-org-refresh/trigger`,
+        { headers },
+      );
+    const group = async () => {
+      await cycle();
+      return (
+        await page.request.get(
+          `${API}/catalog/entities/by-name/group/default/e2e-unit`,
+          { headers },
+        )
+      ).status();
+    };
+    await expect
+      .poll(group, { timeout: 90_000, intervals: [1_000, 2_000, 5_000] })
+      .toBe(200);
+    await page.getByRole('button', { name: 'Delete E2E unit' }).click();
+    await expect
+      .poll(group, { timeout: 90_000, intervals: [1_000, 2_000, 5_000] })
+      .toBe(404);
   });
 
   test('T-TST-E2E-9 the tabs are reachable and operable with the keyboard alone', async ({
