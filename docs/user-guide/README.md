@@ -45,9 +45,10 @@ You do not need every package. The first three are the core.
 2. [Connect your real repositories](connect-github.md). Reading from GitHub, for an organisation or for your
    own account.
 3. [Use it](use.md). Writing records, reading the pages, and what the numbers mean.
-4. [Settings reference](configure.md). Every setting, what it does, and its default.
-5. [Run it in Docker](docker.md). A ready-to-run Backstage with these plugins, a database and a Vault, in one command.
-6. [Upgrade](upgrade.md) and [troubleshooting](troubleshooting.md), when you need them.
+4. [Link decisions to services and repositories](link-decisions.md). Examples for one service, many, a monorepo, a system or a domain.
+5. [Settings reference](configure.md). Every setting, what it does, and its default.
+6. [Run it in Docker](docker.md). A ready-to-run Backstage with these plugins, a database and a Vault, in one command.
+7. [Upgrade](upgrade.md) and [troubleshooting](troubleshooting.md), when you need them.
 
 ## What version 0.0.1 can and cannot do
 
