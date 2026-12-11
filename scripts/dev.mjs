@@ -6,6 +6,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { ensurePort, realDeps } from './port.mjs';
 import { seedWhenReady } from './seed-demo-data.mjs';
 import { chooseMode, requestedMode } from './techdocs-mode.mjs';
 
@@ -46,6 +47,14 @@ if (mode === 'prebuilt' && !existsSync('examples/techdocs-site')) {
   );
 }
 console.log(`TechDocs mode: ${mode}`);
+
+// Run again safely: say what holds the app's ports and ask, rather than fail half way (CNV-APP-3).
+for (const [port, what] of [
+  [3000, 'the app'],
+  [7007, 'the backend'],
+]) {
+  if (!(await ensurePort(port, what, realDeps()))) process.exit(2);
+}
 
 const configs = ['app-config.yaml', `config/techdocs-${mode}.yaml`];
 if (existsSync('app-config.local.yaml')) configs.push('app-config.local.yaml');
