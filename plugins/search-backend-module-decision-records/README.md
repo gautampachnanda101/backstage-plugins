@@ -12,7 +12,9 @@ yarn --cwd packages/backend add @gpachnanda/plugin-search-backend-module-decisio
 
 ```ts title="packages/backend/src/index.ts"
 backend.add(import('@backstage/plugin-search-backend'));
-backend.add(import('@gpachnanda/plugin-search-backend-module-decision-records'));
+backend.add(
+  import('@gpachnanda/plugin-search-backend-module-decision-records'),
+);
 ```
 
 ## What it does

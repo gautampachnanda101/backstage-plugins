@@ -89,6 +89,21 @@ decisionRecords:
     initialDelay: { seconds: 30 }
 ```
 
+### How often to index for search (`decisionRecords.search.schedule`)
+
+| Setting                           | What it does                                                                                                            | Default                                           |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `decisionRecords.search`          | Groups the search settings                                                                                              |                                                   |
+| `decisionRecords.search.schedule` | How often the records are added to the search index. Uses Backstage's standard schedule format. Needs the search module | every 30 minutes, first run 3 seconds after start |
+
+```yaml
+decisionRecords:
+  search:
+    schedule:
+      frequency: { minutes: 10 }
+      timeout: { minutes: 15 }
+```
+
 ### The catalog (`decisionRecords.catalog`)
 
 | Setting                             | What it does                                  | Default   |

@@ -47,7 +47,7 @@ const entity = (extra: any = {}, meta: any = {}) =>
       },
       ...extra,
     },
-  }) as any;
+  } as any);
 
 describe('toDocument', () => {
   it('T-SRCH-COL-3 / COV-1 maps a record to a document with authorization, diagram text and the page route', () => {
@@ -142,7 +142,8 @@ describe('toDocument', () => {
     expect(at('dev.azure.com/a/b').scm).toBe('azure');
     expect(at('github.com/a/b').text).toHaveLength(100_000);
     expect(
-      toDocument(entity({}, { annotations: {} }), { lifecycles, now: NOW }).repo,
+      toDocument(entity({}, { annotations: {} }), { lifecycles, now: NOW })
+        .repo,
     ).toBe('');
   });
 

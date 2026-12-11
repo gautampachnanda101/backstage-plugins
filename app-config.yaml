@@ -355,6 +355,12 @@ orgUnits:
     - { id: oss, name: Open source examples, type: org }
 
 decisionRecords:
+  # The search index is rebuilt every two minutes in the demo, so a new record can be found soon.
+  search:
+    schedule:
+      frequency: { minutes: 2 }
+      timeout: { minutes: 3 }
+      initialDelay: { seconds: 20 }
   privacy:
     identitySalt: demo-identity-salt
   # Text for parser findings. Any built-in code can be reworded, and codes of your own can be added.

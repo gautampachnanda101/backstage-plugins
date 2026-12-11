@@ -93,9 +93,7 @@ export function toDocument(
     owner: s.owner,
     tags: e.metadata.tags ?? [],
     template: s.template,
-    linkedKinds: [
-      ...new Set((s.decisionFor ?? []).map(r => r.split(':')[0])),
-    ],
+    linkedKinds: [...new Set((s.decisionFor ?? []).map(r => r.split(':')[0]))],
     placement: s.location,
     scm: scmOf(repo),
     repo,

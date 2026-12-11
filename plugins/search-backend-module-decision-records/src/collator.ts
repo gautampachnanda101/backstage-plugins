@@ -77,7 +77,9 @@ export class DecisionRecordCollatorFactory implements DocumentCollatorFactory {
     } while (cursor);
   }
 
-  private async *convert(items: Entity[]): AsyncGenerator<DecisionRecordDocument> {
+  private async *convert(
+    items: Entity[],
+  ): AsyncGenerator<DecisionRecordDocument> {
     const refOf = (e: Entity) =>
       `${e.kind.toLowerCase()}:${e.metadata.namespace}/${e.metadata.name}`;
     const hashOf = (e: Entity) =>
@@ -90,9 +92,9 @@ export class DecisionRecordCollatorFactory implements DocumentCollatorFactory {
       });
       const token = await this.o.token('decision-records');
       const answers = new Map(
-        (
-          await this.o.metadata(batch.map(refOf), stale.map(refOf), token)
-        ).map(m => [m.ref, m]),
+        (await this.o.metadata(batch.map(refOf), stale.map(refOf), token)).map(
+          m => [m.ref, m],
+        ),
       );
       for (const e of batch) {
         const answer = answers.get(refOf(e));

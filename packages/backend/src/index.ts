@@ -17,6 +17,9 @@ backend.add(
 backend.add(import('@backstage/plugin-search-backend'));
 backend.add(import('@backstage/plugin-search-backend-module-catalog'));
 backend.add(import('@backstage/plugin-search-backend-module-techdocs'));
+backend.add(
+  import('@gpachnanda/plugin-search-backend-module-decision-records'),
+);
 backend.add(import('@backstage/plugin-techdocs-backend'));
 
 // DevTools: the Backstage version, and the installed versions of the plugins (devTools in app-config.yaml)

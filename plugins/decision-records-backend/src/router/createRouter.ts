@@ -248,14 +248,13 @@ export function createRouter(o: RouterOptions): express.Router {
         const entity = entities.get(r.ref);
         if (!withText.has(r.ref) || !entity)
           return { ref: r.ref, health: r.health.score };
-        const { markdown } = await o.bodies.get(
-          credentials,
-          entity.kind,
-          'default',
-          entity.metadata.name,
-        );
+        // a record whose file cannot be read now is indexed without its text, and asked for again next run
+        const body = await o.bodies
+          .get(credentials, entity.kind, 'default', entity.metadata.name)
+          .catch(() => undefined);
+        if (!body) return { ref: r.ref, health: r.health.score };
         const parsed = parseRecord({
-          content: markdown,
+          content: body.markdown,
           path: `${entity.metadata.name}.md`,
           kind: entity.kind,
           lifecycle:

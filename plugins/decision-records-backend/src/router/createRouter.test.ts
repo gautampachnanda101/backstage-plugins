@@ -164,12 +164,15 @@ function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
         repositories: async () => repoEntities,
       },
       bodies: {
-        get: async (_c: unknown, kind: string, _ns: string, name: string) => ({
+        get: async (_c: unknown, kind: string, _ns: string, name: string) => {
+          if (name === 'a3') throw new Error('no source location');
+          return {
           markdown:
             name === 'a2'
               ? '# Use Kafka\n\nEvents.\n\n```js\nsecret()\n```\n'
               : `body of ${kind}`,
-        }),
+          };
+        },
       } as any,
       lifecycles: new LifecycleRegistry(),
       templates: new TemplateRegistry(),
@@ -577,6 +580,15 @@ describe('decision-records router', () => {
     expect(withText.body.items[0].bodyText).toBeUndefined();
     expect(withText.body.items[1].bodyText).toContain('Use Kafka');
     expect(withText.body.items[1].bodyText).not.toContain('secret');
+    const unreadable = await request(app)
+      .get(
+        '/records/metadata?refs=adr:default/a2,adr:default/a3&text=adr:default/a2,adr:default/a3',
+      )
+      .set('Authorization', asUser);
+    expect(unreadable.status).toBe(200);
+    expect(unreadable.body.items[0].bodyText).toContain('Use Kafka');
+    expect(unreadable.body.items[1].bodyText).toBeUndefined();
+    expect(unreadable.body.items[1].health).toBeGreaterThan(0);
     const many = Array.from({ length: 101 }, (_, i) => `adr:default/x${i}`);
     expect(
       (

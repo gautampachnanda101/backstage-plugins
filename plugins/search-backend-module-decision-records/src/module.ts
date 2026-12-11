@@ -7,10 +7,7 @@ import {
 import { CatalogClient } from '@backstage/catalog-client';
 import { searchIndexRegistryExtensionPoint } from '@backstage/plugin-search-backend-node/alpha';
 import { registriesFromConfig } from '@gpachnanda/plugin-decision-records-common';
-import {
-  DecisionRecordCollatorFactory,
-  type RecordMetadata,
-} from './collator';
+import { DecisionRecordCollatorFactory, type RecordMetadata } from './collator';
 
 /** Every 30 minutes (SRCH-COL-1), unless `decisionRecords.search.schedule` says otherwise. */
 const DEFAULT_SCHEDULE: SchedulerServiceTaskScheduleDefinition = {
