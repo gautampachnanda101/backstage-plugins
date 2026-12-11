@@ -7,12 +7,12 @@
  * Needs Docker and internet access. DECISIONS_PORT (default 7007) is where you open it.
  */
 import { spawnSync } from 'node:child_process';
-import { createServer } from 'node:net';
 import { existsSync, readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { join, resolve } from 'node:path';
 import { REGISTRY, publishToRegistry } from '../consumer/registry.mjs';
 import { smoke } from '../consumer/smoke.mjs';
+import { ensurePort, realDeps } from '../port.mjs';
 import { liveRepos, writeDemoConfig } from './demo-config.mjs';
 import { builderArgs, liveEnv, stockBuildArgs } from './plan.mjs';
 
@@ -33,14 +33,6 @@ const run = (cmd, args, env = {}) => {
       `${cmd} ${args.slice(0, 4).join(' ')} failed with ${r.status}`,
     );
 };
-
-const portIsFree = p =>
-  new Promise(done => {
-    const s = createServer()
-      .once('error', () => done(false))
-      .once('listening', () => s.close(() => done(true)))
-      .listen(p, '0.0.0.0');
-  });
 
 /** The repository demo's checkouts: the fictional acme repositories and public ADR/RFC repositories. */
 function ensureDemoRepos() {
@@ -97,9 +89,12 @@ try {
   } else {
     // a demo that is still running from last time would hold the port: clear it first, so the command can be repeated
     if (command === 'demo') run('docker', [...stock, 'down', '-v']);
-    if (command === 'demo' && !(await portIsFree(port))) {
+    if (
+      command === 'demo' &&
+      !(await ensurePort(port, 'the demo', realDeps()))
+    ) {
       console.error(
-        `Port ${port} is already in use. Stop what is using it, or pick another: DECISIONS_PORT=7100 yarn docker:demo`,
+        `Or pick another port: DECISIONS_PORT=7100 yarn docker:demo`,
       );
       process.exit(2);
     }
