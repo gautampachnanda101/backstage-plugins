@@ -1,4 +1,7 @@
-import type { HostUsage } from '@gpachnanda/plugin-decision-records-common';
+import type {
+  HostUsage,
+  RepositoryInsights,
+} from '@gpachnanda/plugin-decision-records-common';
 
 /** API response shape: StatusCategory. @public */
 export type StatusCategory =
@@ -138,7 +141,7 @@ export interface About {
     { defaultSort?: { column: string; descending?: boolean }; hide?: string[] }
   >;
   pageNotes?: Partial<
-    Record<'compliance' | 'sla' | 'links' | 'impact', string>
+    Record<'compliance' | 'sla' | 'links' | 'impact' | 'beforeAfter', string>
   >;
 }
 
@@ -318,4 +321,10 @@ export interface ImpactRow {
   }>;
   percentile: number;
   band: 'high' | 'typical' | 'low' | 'not-enough-data';
+}
+
+/** The facts of one repository, as `GET /metrics/repositories/<name>` returns them (MET-REP-10). @public */
+export interface RepositoryFacts {
+  name: string;
+  insights: RepositoryInsights;
 }

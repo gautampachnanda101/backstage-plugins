@@ -350,4 +350,61 @@ describe('RecordContent', () => {
       await screen.findByText('github.com/acme/payments-api'),
     ).toBeInTheDocument();
   });
+
+  it('T-FE-BA-1 shows before and after for an accepted record with a repository, and not for a proposal', async () => {
+    const catalog = {
+      getEntitiesByRefs: async () => ({
+        items: [
+          {
+            kind: 'Component',
+            metadata: {
+              name: 'payments-api',
+              annotations: {
+                'backstage.io/source-location':
+                  'url:https://github.com/acme/payments-api/tree/main/',
+              },
+            },
+            relations: [],
+          },
+        ],
+      }),
+    };
+    const asked: string[] = [];
+    const withRepo = {
+      ...api,
+      repository: async (name: string) => {
+        asked.push(name);
+        return Promise.reject(new Error('404'));
+      },
+    };
+    const show = (over: object) =>
+      renderWith(
+        <EntityProvider
+          entity={
+            entity({
+              decisionFor: ['component:default/payments-api'],
+              ...over,
+            }) as never
+          }
+        >
+          <RecordContent />
+        </EntityProvider>,
+        withRepo,
+        [[catalogApiRef, catalog]],
+      );
+    const proposal = await show({ date: '2026-01-10', statusCategory: 'open' });
+    expect(
+      await screen.findByText('github.com/acme/payments-api'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Before and after' }),
+    ).not.toBeInTheDocument();
+    expect(asked).toEqual([]);
+    proposal.unmount();
+    await show({ date: '2026-01-10', statusCategory: 'accepted' });
+    expect(
+      await screen.findByRole('heading', { name: 'Before and after' }),
+    ).toBeInTheDocument();
+    expect(asked).toEqual(['payments-api']);
+  });
 });

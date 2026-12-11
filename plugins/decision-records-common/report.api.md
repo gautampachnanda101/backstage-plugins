@@ -910,6 +910,7 @@ export type RepositoryInsights = {
     medianHoursToMerge?: number;
     mergedPerWeek: number;
     mergedWithoutReviewPercent?: number;
+    weekly?: WeeklyPullRequests[];
   };
   ci?: {
     defaultBranchCiPassing?: boolean;
@@ -1324,4 +1325,11 @@ export interface TemplateSection {
 
 // @public
 export function validateFilePattern(pattern: string): string | undefined;
+
+// @public
+export type WeeklyPullRequests = {
+  week: string;
+  merged: number;
+  medianHoursToMerge?: number;
+};
 ```

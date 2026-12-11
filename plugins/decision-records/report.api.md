@@ -22,6 +22,7 @@ import { JSXElementConstructor } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { ReactElement } from 'react';
+import type { RepositoryInsights } from '@gpachnanda/plugin-decision-records-common';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
@@ -31,7 +32,7 @@ export interface About {
   dataSource: 'demo' | 'scm' | 'mixed';
   // (undocumented)
   pageNotes?: Partial<
-    Record<'compliance' | 'sla' | 'links' | 'impact', string>
+    Record<'compliance' | 'sla' | 'links' | 'impact' | 'beforeAfter', string>
   >;
   showLogins: boolean;
   tables?: Record<
@@ -216,6 +217,8 @@ export interface DecisionRecordsApi {
     ref: string;
     items: Neighbour[];
   }>;
+  // (undocumented)
+  repository(name: string): Promise<RepositoryFacts>;
   // (undocumented)
   scmUsage(): Promise<ScmUsage>;
   // (undocumented)
@@ -943,6 +946,14 @@ export type Relation =
   | 'implements'
   | 'relatesTo'
   | 'decisionFor';
+
+// @public
+export interface RepositoryFacts {
+  // (undocumented)
+  insights: RepositoryInsights;
+  // (undocumented)
+  name: string;
+}
 
 // @public
 export interface ScmUsage {

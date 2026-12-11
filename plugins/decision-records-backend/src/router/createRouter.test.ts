@@ -506,6 +506,7 @@ describe('decision-records router', () => {
       'sla',
       'links',
       'impact',
+      'beforeAfter',
     ]);
     const on = await request(build({ showLogins: true }).app)
       .get('/about')

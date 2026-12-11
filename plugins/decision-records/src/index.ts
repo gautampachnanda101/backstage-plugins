@@ -25,6 +25,7 @@ export type {
   Scoring,
   ScoringItem,
   About,
+  RepositoryFacts,
   ScmUsage,
   RecordBody,
   Page,

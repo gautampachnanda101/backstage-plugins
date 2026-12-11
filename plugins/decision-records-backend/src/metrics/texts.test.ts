@@ -49,12 +49,18 @@ describe('overridesFromConfig', () => {
 });
 
 describe('pageNotesFromConfig', () => {
-  it('T-MET-TXT-3 accepts the four notes and rejects anything else', () => {
+  it('T-MET-TXT-3 accepts the five notes and rejects anything else', () => {
     expect(pageNotesFromConfig(undefined)).toEqual({});
     expect(pageNotesFromConfig({ impact: 'Our own words.' })).toEqual({
       impact: 'Our own words.',
     });
-    expect([...PAGE_NOTES]).toEqual(['compliance', 'sla', 'links', 'impact']);
+    expect([...PAGE_NOTES]).toEqual([
+      'compliance',
+      'sla',
+      'links',
+      'impact',
+      'beforeAfter',
+    ]);
     expect(() => pageNotesFromConfig({ other: 'x' })).toThrow(
       /decisionRecords\.metrics\.pages is not valid/,
     );
@@ -76,8 +82,14 @@ describe('pageNotes', () => {
       'sla',
       'links',
       'impact',
+      'beforeAfter',
     ]);
     expect(notes.sla).toMatch(/Weekends do not count/);
     expect(notes.links).toMatch(/no links, not implemented/);
+    // T-MET-BA-4: a built-in paragraph for the comparison, which settings can replace
+    expect(notes.beforeAfter).toMatch(/does not show that the decision caused/);
+    expect(
+      pageNotes({ beforeAfter: 'Ours.' }, { minCompleteness: 70 }).beforeAfter,
+    ).toBe('Ours.');
   });
 });

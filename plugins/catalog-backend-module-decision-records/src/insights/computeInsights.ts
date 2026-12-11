@@ -1,4 +1,7 @@
-import type { RepositoryInsights } from '@gpachnanda/plugin-decision-records-common';
+import type {
+  RepositoryInsights,
+  WeeklyPullRequests,
+} from '@gpachnanda/plugin-decision-records-common';
 import type { RepositorySnapshot } from '@gpachnanda/plugin-decision-records-node';
 
 /** What the provider read, plus the clock and whether the catalog names an owner. */
@@ -42,8 +45,49 @@ function defined<T extends Record<string, unknown>>(o: T): T {
 const UNSAFE = /[\u0000-\u001f\u007f<>]/g;
 const cleanPath = (p: string) => p.replace(UNSAFE, '').slice(0, MAX_PATH);
 
+const WEEK = 7 * DAY;
+/** Midnight UTC on the Monday of the week that holds the moment. */
+const mondayOf = (ms: number) => {
+  const d = new Date(ms);
+  return (
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) -
+    ((d.getUTCDay() + 6) % 7) * DAY
+  );
+};
+
 const hoursBetween = (from: string, to: string) =>
   (Date.parse(to) - Date.parse(from)) / HOUR;
+
+/** Pull requests merged in each week of the window, oldest first (MET-REP-12). */
+function weeklySeries(
+  pulls: RepoSnapshot['pulls'],
+  now: number,
+  windowDays: number,
+): WeeklyPullRequests[] {
+  const out: WeeklyPullRequests[] = [];
+  for (
+    let from = mondayOf(now - windowDays * DAY);
+    from <= mondayOf(now);
+    from += WEEK
+  ) {
+    const merged = pulls.filter(
+      p =>
+        p.mergedAt &&
+        Date.parse(p.mergedAt) >= from &&
+        Date.parse(p.mergedAt) < from + WEEK,
+    );
+    out.push(
+      defined({
+        week: new Date(from).toISOString().slice(0, 10),
+        merged: merged.length,
+        medianHoursToMerge: median(
+          merged.map(p => hoursBetween(p.openedAt, p.mergedAt!)),
+        ),
+      }),
+    );
+  }
+  return out;
+}
 
 /** The repository facts of MET-REP-3 to MET-REP-7, as numbers and paths only (MET-REP-11). */
 export function computeInsights(
@@ -82,6 +126,7 @@ export function computeInsights(
       merged.map(p => hoursBetween(p.openedAt, p.mergedAt!)),
     ),
     mergedPerWeek: round1(merged.length / weeks),
+    weekly: weeklySeries(s.pulls, now, o.windowDays),
     mergedWithoutReviewPercent: merged.length
       ? Math.round(
           (merged.filter(p => !p.firstReviewAt).length / merged.length) * 100,

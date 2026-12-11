@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { entityPath } from './entityLink';
 import { resolveSubjects } from './subjects';
 import { useAsync } from './useAsync';
+import { BeforeAfter } from './BeforeAfter';
 import { Notice, Panel, Table, Td } from './ui';
 
 /** How many repositories and components are listed before "and N more" (ADR011). */
@@ -16,7 +17,11 @@ const label = (ref: string) => ref.slice(ref.lastIndexOf('/') + 1);
  * What this record is about and the repositories behind it, from `decisionFor` (MET-SUB-1 to MET-SUB-6). Nothing is
  * scored: repository health belongs to Tech Insights, and a record with no subject shows nothing here.
  */
-export function SubjectsPanel(props: { subjects: string[] }) {
+export function SubjectsPanel(props: {
+  subjects: string[];
+  /** the date of the decision, when the record is accepted: shows the before and after comparison (FE-BA-1) */
+  decidedOn?: string;
+}) {
   const catalog = useApi(catalogApiRef);
   const key = props.subjects.join('|');
   const found = useAsync(
@@ -84,6 +89,15 @@ export function SubjectsPanel(props: { subjects: string[] }) {
             );
           })}
         </Table>
+      )}
+      {s && props.decidedOn && repos.length > 0 && (
+        <BeforeAfter
+          decidedOn={props.decidedOn}
+          subjects={repos.map(r => ({
+            name: r.components[0].name,
+            key: r.key,
+          }))}
+        />
       )}
       {s && repos.length > SHOWN && (
         <p>{`and ${repos.length - SHOWN} more repositories`}</p>
