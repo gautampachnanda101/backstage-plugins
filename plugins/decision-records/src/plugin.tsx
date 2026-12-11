@@ -30,7 +30,12 @@ import {
   loadHealth,
   loadQuality,
   loadRecordContent,
+  loadSearchResult,
 } from './loaders';
+import {
+  SearchFilterResultTypeBlueprint,
+  SearchResultListItemBlueprint,
+} from '@backstage/plugin-search-react/alpha';
 import { DecisionsIcon } from './components/DecisionsIcon';
 
 const rootRouteRef = createRouteRef();
@@ -132,6 +137,25 @@ const decisionHealthWidget = HomePageWidgetBlueprint.make({
   },
 });
 
+// ADRs and RFCs in search results (SRCH-FE-1, SRCH-FE-2, SRCH-FE-5). The collator names the two types `adr` and `rfc`.
+const searchResult = SearchResultListItemBlueprint.make({
+  params: {
+    predicate: result => result.type === 'adr' || result.type === 'rfc',
+    icon: <DecisionsIcon />,
+    component: async () => loadSearchResult(),
+  },
+});
+
+const searchTypes = [
+  ['adr', 'ADRs'],
+  ['rfc', 'RFCs'],
+].map(([value, name]) =>
+  SearchFilterResultTypeBlueprint.make({
+    name: value,
+    params: { value, name, icon: <DecisionsIcon /> },
+  }),
+);
+
 /** The decision-records frontend plugin (new frontend system). @public */
 export const decisionRecordsPlugin = createFrontendPlugin({
   pluginId: 'decision-records',
@@ -146,5 +170,7 @@ export const decisionRecordsPlugin = createFrontendPlugin({
     decisionsContent,
     openProposalsWidget,
     decisionHealthWidget,
+    searchResult,
+    ...searchTypes,
   ],
 });

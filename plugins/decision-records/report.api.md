@@ -24,6 +24,9 @@ import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { ReactElement } from 'react';
 import type { RepositoryInsights } from '@gpachnanda/plugin-decision-records-common';
 import { RouteRef } from '@backstage/frontend-plugin-api';
+import { SearchResultItemExtensionComponent } from '@backstage/plugin-search-react/alpha';
+import { SearchResultItemExtensionPredicate } from '@backstage/plugin-search-react/alpha';
+import { SearchResultListItemBlueprintParams } from '@backstage/plugin-search-react/alpha';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
 // @public
@@ -628,6 +631,27 @@ const decisionRecordsPlugin: OverridableFrontendPlugin<
         routeRef?: RouteRef;
         noHeader?: boolean;
       };
+    }>;
+    'search-result-list-item:decision-records': OverridableExtensionDefinition<{
+      kind: 'search-result-list-item';
+      name: undefined;
+      config: {
+        noTrack: boolean;
+      };
+      configInput: {
+        noTrack?: boolean | undefined;
+      };
+      output: ExtensionDataRef<
+        {
+          predicate?: SearchResultItemExtensionPredicate;
+          component: SearchResultItemExtensionComponent;
+          icon?: JSX_2.Element;
+        },
+        'search.search-result-list-item.item',
+        {}
+      >;
+      inputs: {};
+      params: SearchResultListItemBlueprintParams;
     }>;
   }
 >;

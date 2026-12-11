@@ -5,8 +5,13 @@ import {
   renderTestApp,
 } from '@backstage/frontend-test-utils';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
+import {
+  SearchFilterResultTypeBlueprint,
+  SearchResultListItemBlueprint,
+} from '@backstage/plugin-search-react/alpha';
 import { screen } from '@testing-library/react';
 import { decisionRecordsPlugin } from './plugin';
+import { makeApi, renderWith } from './testUtils';
 
 describe('decisionRecordsPlugin', () => {
   it('serves the decisions page at /decisions and builds its client from the discovery and fetch APIs', async () => {
@@ -90,5 +95,43 @@ describe('decisionRecordsPlugin', () => {
     expect(page.get(coreExtensionData.routeRef)).toBe(
       decisionRecordsPlugin.routes.root,
     );
+  });
+
+  it('T-SRCH-COV-4 offers ADR and RFC as result types', () => {
+    const type = (id: string) =>
+      createExtensionTester(
+        decisionRecordsPlugin.getExtension(
+          `search-filter-result-type:decision-records/${id}` as never,
+        ) as never,
+      ).get(SearchFilterResultTypeBlueprint.dataRefs.resultType as never) as {
+        value: string;
+        name: string;
+      };
+    expect(type('adr')).toMatchObject({ value: 'adr', name: 'ADRs' });
+    expect(type('rfc')).toMatchObject({ value: 'rfc', name: 'RFCs' });
+  });
+
+  it('T-SRCH-COV-5 shows a decision hit through its own result item, and leaves other hits to other items', async () => {
+    const item = createExtensionTester(
+      decisionRecordsPlugin.getExtension(
+        'search-result-list-item:decision-records' as never,
+      ) as never,
+    ).get(SearchResultListItemBlueprint.dataRefs.item as never) as {
+      predicate: (r: { type: string }) => boolean;
+      component: (p: { result: object }) => JSX.Element | null;
+    };
+    expect(item.predicate({ type: 'adr' })).toBe(true);
+    expect(item.predicate({ type: 'rfc' })).toBe(true);
+    expect(item.predicate({ type: 'software-catalog' })).toBe(false);
+    const Item = item.component;
+    await renderWith(
+      <Item
+        result={{ title: 'Use Kafka', text: '', location: '/x', kind: 'ADR' }}
+      />,
+      makeApi({}),
+    );
+    expect(
+      await screen.findByRole('link', { name: 'Use Kafka' }),
+    ).toBeInTheDocument();
   });
 });

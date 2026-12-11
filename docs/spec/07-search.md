@@ -110,7 +110,7 @@ export interface DecisionRecordDocument extends IndexableDocument {
 
 ### Tests
 
-- [ ] **T-SRCH-FE-1** the result item renders a highlight and a diagram-match badge, and passes axe (SRCH-FE-1, SRCH-FE-6)
+- [x] **T-SRCH-FE-1** the result item renders a highlight and a diagram-match badge, and passes axe (SRCH-FE-1, SRCH-FE-6)
 - [ ] **T-SRCH-FE-2** facet toggles update the query filters, and chips remove them (SRCH-FE-3, SRCH-FE-4)
 - [ ] **T-SRCH-FE-3** saving a search calls the API (SRCH-FE-4)
 
@@ -121,8 +121,8 @@ These tests cover MUST rules that the area test lists above do not.
 - [x] **T-SRCH-COV-1** document `location` equals the entity page route (covers SRCH-DOC-2)
 - [x] **T-SRCH-COV-2** collator registered for types `adr` and `rfc` with a 30-minute schedule (covers SRCH-COL-1)
 - [x] **T-SRCH-COV-3** backend metadata fetched in batches with a plugin request token (mock auth) (covers SRCH-COL-3)
-- [ ] **T-SRCH-COV-4** result-type filter offers ADR and RFC (covers SRCH-FE-2)
-- [ ] **T-SRCH-COV-5** a decision document renders through the result list item inside the app search modal (covers SRCH-FE-5)
+- [x] **T-SRCH-COV-4** result-type filter offers ADR and RFC (covers SRCH-FE-2)
+- [x] **T-SRCH-COV-5** a decision document renders through the result list item inside the app search modal (covers SRCH-FE-5)
 
 ## Done when
 
