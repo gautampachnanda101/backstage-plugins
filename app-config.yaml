@@ -173,6 +173,10 @@ catalog:
   locations:
     - type: file
       target: ../../examples/examples.yaml
+    # Domains, systems, components and ADR/RFC entities that show decisions about one thing, many things, a
+    # monorepo and a central repository (docs/user-guide/link-decisions.md).
+    - type: file
+      target: ../../examples/catalog/decision-scopes.yaml
 
 # ---------------------------------------------------------------------------------------------
 # Decision records. Everything below is optional; the defaults scan the repositories you list.
@@ -430,6 +434,14 @@ decisionRecords:
           owner: group:default/oss
           records:
             - { id: react, kind: RFC, path: text }
+      # This project's own decisions: 27 ADRs, kept in the repository that holds the plugins.
+      - url: https://github.com/gautampachnanda101/backstage-plugins
+        ref: main
+        config:
+          org: group:default/oss
+          owner: group:default/oss
+          records:
+            - { id: plugins, kind: ADR, path: docs/architecture-decisions }
       - url: https://github.com/rust-lang/rfcs
         ref: main
         config:

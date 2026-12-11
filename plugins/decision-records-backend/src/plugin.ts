@@ -37,6 +37,7 @@ import { createRouter } from './router/createRouter';
 import { AuthoringService } from './services/AuthoringService';
 import { HEALTH_CHECK_IDS, weightsFromConfig } from './metrics/computeHealth';
 import { overridesFromConfig, pageNotesFromConfig } from './metrics/texts';
+import { tableSettingsFromConfig } from './tables';
 import { MetricsService } from './services/MetricsService';
 import { OrgRuleService } from './services/OrgRuleService';
 import { OrgUnitsClient } from './services/OrgUnitsClient';
@@ -201,6 +202,11 @@ export const decisionRecordsPlugin = createBackendPlugin({
             usage: new ScmUsageStore(),
             dataSource: dataSourceOf(local),
             scoring: { weights, staleProposalDays },
+            tables: tableSettingsFromConfig(
+              config.has('decisionRecords.tables')
+                ? config.get('decisionRecords.tables')
+                : undefined,
+            ),
             pageNotes: pageNotesFromConfig(
               config.has('decisionRecords.metrics.pages')
                 ? config.get('decisionRecords.metrics.pages')

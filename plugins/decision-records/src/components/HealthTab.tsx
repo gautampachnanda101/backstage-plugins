@@ -75,6 +75,7 @@ export function HealthTab() {
       >
         {items.length > 0 && (
           <DataTable
+            id="health-records"
             caption={`Showing ${items.length} of ${last.total} records`}
             rows={items}
             rowKey={i => i.ref}
@@ -132,6 +133,7 @@ export function HealthTab() {
         )}
         {scoring.value && scoring.value.items.length > 0 && (
           <DataTable
+            id="health-checks"
             caption="Health checks and the most points each can take off"
             rows={scoring.value.items}
             rowKey={i => i.id}
@@ -174,6 +176,7 @@ export function HealthTab() {
         )}
         {usage.value && usage.value.hosts.length > 0 && (
           <DataTable
+            id="scm-usage"
             caption="Source control API usage by host"
             rows={usage.value.hosts}
             rowKey={h => h.host}

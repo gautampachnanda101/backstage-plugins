@@ -15,12 +15,12 @@ req_prefix: CNV
 
 ## At a glance
 
-|                          |                                                                                                             |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Applies to               | Every package, test and doc in this repo                                                                    |
-| Gate before every commit | `yarn tsc && yarn lint:all && yarn lint:docs && yarn check:deps && yarn test:all && yarn build:api-reports` |
-| Coverage                 | 100% for branches, functions, lines and statements                                                          |
-| Must not                 | Lower thresholds, add coverage-ignore comments, log secrets, hard-code vocabularies                         |
+|                        |                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| Applies to             | Every package, test and doc in this repo                                            |
+| Gate before every push | `yarn verify` (everything CI runs; a pre-push hook runs it)                         |
+| Coverage               | 100% for branches, functions, lines and statements                                  |
+| Must not               | Lower thresholds, add coverage-ignore comments, log secrets, hard-code vocabularies |
 
 ## 1. Environment
 
@@ -59,6 +59,11 @@ req_prefix: CNV
 
 ### Rules
 
+- **CNV-GATE-1** MUST have one command, `yarn verify`, that runs every check the `verify` job in `.github/workflows/ci.yml` runs, in the same order, and stops at the first failure. A test MUST fail when the two lists differ. A `pre-push` hook in `.githooks/` MUST run it, and `yarn install` MUST point git at that folder (`prepare`). It MUST run under the Node version in `.tool-versions`, starting itself again under asdf when another is running. `git push --no-verify` skips it once; CI still runs it.
+- [x] **T-GATE-1** `yarn verify` runs every check of the CI verify job, in the same order (CNV-GATE-1)
+- [x] **T-GATE-3** `yarn verify` reads the Node major version from `.tool-versions` and runs again under asdf when another version is running (CNV-GATE-1)
+- [x] **T-GATE-2** the pre-push hook runs `yarn verify`, and `prepare` points git at the hooks (CNV-GATE-1)
+
 - **CNV-TDD-1** MUST work on exactly one task from SPEC-11 at a time, in order.
 - **CNV-TDD-2** MUST write the test first, run it, and see it fail for the expected reason before you write the implementation.
 - **CNV-TDD-3** MUST name each test after its spec test ID, e.g. `it('T-COM-LIFE-3 resolves synonyms', …)`.
@@ -84,6 +89,9 @@ req_prefix: CNV
 The dev app lives in `packages/app` (new frontend system) and `packages/backend`.
 
 - **CNV-APP-1** MUST NOT depend on a third-party web service for the dev app's home page. The stock Random Joke widget (`home-page-widget:home/random-joke`) calls one from the browser, so `app-config.yaml` and the Docker demo configuration (TST-IMG-2) disable it. The consumer test (TST-REL-1) is the opposite on purpose: it uses the stock app unchanged.
+- [x] **T-CNV-APP-2** the dev app lists every example catalog file under `catalog.locations`, and `yarn dev` prepares the demo repositories when `.demo/repos` is missing (covers CNV-APP-2)
+- [x] **T-CNV-APP-3** this project's own ADRs are listed under `discovery.repos` and in `examples/example-repos.json` (covers CNV-APP-2)
+- **CNV-APP-2** MUST load every file in `examples/` that holds catalog entities, and every example repository, when the dev app starts, and `yarn dev` MUST run the demo preparation when `.demo/repos` is missing. One of the example repositories is this project, so its own ADRs and git history show real records.
 - [ ] **T-CNV-APP-1** `app-config.yaml` and the generated Docker demo configuration set `home-page-widget:home/random-joke` to `false` under `app.extensions` (covers CNV-APP-1)
 
 ### Rules

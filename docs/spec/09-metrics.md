@@ -215,6 +215,7 @@ How useful and influential a decision has been, compared with the others. There 
 - **MET-IMP-4** MUST derive every factor from git activity, the links in the source or the stored metrics, with no manual input, and MUST NOT call the source control system (ADR011).
 - **MET-TXT-1** MUST read the name and the sentence of every health check (`decisionRecords.metrics.checks.<id>.label|detail`) and of every impact factor (`decisionRecords.metrics.impact.factors.<id>.label|detail`, and `detailNotMet` for `implementation`, `timeliness` and `reviewed`) from configuration, with the built-in wording as the default (ADR018, CNV-VOC-1). A sentence is a template: `{name}` is replaced by the figure the check or factor offers, and an unknown name is left as written. A passed check always reads "OK".
 - **MET-TXT-2** MUST reject at startup, naming the setting, a check or factor name that does not exist, a key that does not belong, a label over 80 characters, an empty sentence, or a sentence over 300 characters.
+- **MET-TBL-1** MUST read `decisionRecords.tables.<table>` (a table id of lower-case letters, digits and hyphens, at most 64 characters), each with an optional `defaultSort: { column, descending }` and an optional `hide` list of at most 20 column ids, reject at startup, naming the setting, any other key or a malformed id, and serve the result in `/about` as `tables`. Table and column ids are those the frontend gives each table (FE-TBL-2); one it does not know is ignored.
 - **MET-TXT-3** MUST read the four Quality page paragraphs (`compliance`, `sla`, `links`, `impact`) from `decisionRecords.metrics.pages` (at most 600 characters each) and serve the wording in force, with `{minCompleteness}` filled in, as `pageNotes` in `GET /about`. The page shows what the backend sends.
 - **MET-IMP-5** MUST show the impact in the UI as a ranked list with each record's factors, and a text form that carries the same figures (ADR017, CNV-A11Y-9). The page MUST say how the score is made and that it is an indicator to read together with the record, not a verdict.
 
@@ -224,6 +225,8 @@ How useful and influential a decision has been, compared with the others. There 
 - [x] **T-MET-IMP-2** default weights add up to 100; weights of 99 or 101 are rejected naming the key; configured weights change the score (MET-IMP-2)
 - [x] **T-MET-IMP-3** the factors of a record add up to its score; percentile and band for 12 records of one kind, and `not-enough-data` for 9 (MET-IMP-3)
 - [x] **T-MET-IMP-4** no source control call and no manual input is needed to score the fixture world (MET-IMP-4)
+- [x] **T-MET-TBL-1** table settings are accepted, defaults to none, and a bad id, an unknown key, a long hide list and an empty column are rejected naming the setting (MET-TBL-1)
+- [x] **T-MET-TBL-2** /about serves the configured table settings, and an empty object when there are none (MET-TBL-1)
 - [x] **T-MET-TXT-1** placeholders are filled and unknown ones left as written (MET-TXT-1)
 - [x] **T-MET-TXT-2** configured names and sentences are accepted; an unknown name, an unknown key, a long label and an empty sentence are rejected naming the setting (MET-TXT-2)
 - [x] **T-MET-TXT-3** the four page paragraphs, their defaults and the completeness limit filled in; anything else is rejected (MET-TXT-3)

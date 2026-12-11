@@ -29,7 +29,7 @@ Everything you need is written down. Do not invent requirements.
 - **Git is the source of truth** (ADR004). Never write to a default branch. Writes happen only through pull requests.
 - Use the Node version from `.tool-versions` (asdf). If `node -v` does not print v24, prefix commands with `asdf exec`.
   Yarn is vendored: run `node .yarn/releases/yarn-4.19.0.cjs <args>`, or `yarn` once the asdf shims are on your PATH.
-- Before each commit, run: `yarn tsc && yarn lint:all && yarn test:all && yarn build:api-reports`. All four must pass.
+- Before each commit, run `yarn verify`. It runs every check CI runs (types, lint, docs lint, dependency and docs checks, script tests, unit tests with coverage, API reports, build, package contents). A pre-push hook runs it too, once `yarn install` has set `core.hooksPath`. CI rejects anything it would fail.
 - Add a changeset (`yarn changeset`) for every change to a published package. Sign off every commit (`git commit -s`).
 - If the spec is ambiguous, or conflicts with an installed library's typings, **ask the user directly** instead of guessing, and carry on
   with other tasks the question does not block. Record only the **decision** once it is made (in the spec and, when it changes

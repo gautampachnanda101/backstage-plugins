@@ -30,6 +30,13 @@
       "note": "React RFCs"
     },
     {
+      "owner": "gautampachnanda101",
+      "name": "backstage-plugins",
+      "branch": "main",
+      "paths": ["docs/architecture-decisions"],
+      "note": "This project's own ADRs, with its real commit history"
+    },
+    {
       "owner": "rust-lang",
       "name": "rfcs",
       "branch": "main",

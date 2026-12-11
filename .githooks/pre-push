@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs the checks CI runs, so a push that CI would reject stops here. Skip once with `git push --no-verify`.
+exec node scripts/verify.mjs

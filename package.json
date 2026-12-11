@@ -38,7 +38,9 @@
     "docker:build": "node scripts/image/run.mjs build",
     "docker:demo": "node scripts/image/run.mjs demo",
     "docker:down": "node scripts/image/run.mjs down",
-    "docker:vault-check": "node scripts/image/vault-check.mjs"
+    "docker:vault-check": "node scripts/image/vault-check.mjs",
+    "verify": "node scripts/verify.mjs",
+    "prepare": "node scripts/install-hooks.mjs"
   },
   "workspaces": {
     "packages": [

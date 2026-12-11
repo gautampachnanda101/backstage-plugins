@@ -1,5 +1,5 @@
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { DecisionsPage } from './DecisionsPage';
 import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
 
@@ -108,5 +108,54 @@ describe('DecisionsPage', () => {
     expect(screen.getByRole('link', { name: 'Explore' })).not.toHaveAttribute(
       'aria-current',
     );
+  });
+
+  it('T-FE-TBL-6 reads the table settings and applies them to the tables of the page', async () => {
+    const about = jest.fn(async () => ({
+      dataSource: 'demo' as const,
+      showLogins: false,
+      tables: {
+        impact: {
+          defaultSort: { column: 'score', descending: true },
+          hide: ['band'],
+        },
+      },
+    }));
+    const row = (ref: string, title: string, score: number) => ({
+      ref,
+      kind: 'ADR',
+      title,
+      score,
+      factors: [],
+      percentile: 50,
+      band: 'typical' as const,
+    });
+    await renderWith(
+      <DecisionsPage />,
+      {
+        ...api,
+        about,
+        impact: async () => ({
+          total: 2,
+          items: [
+            row('adr:default/a', 'Low one', 10),
+            row('adr:default/b', 'High one', 90),
+          ],
+        }),
+      } as never,
+      [[catalogApiRef, catalog]],
+      '/?tab=quality',
+    );
+    const table = await screen.findByRole('table', {
+      name: 'Records ranked by impact',
+    });
+    expect(
+      within(table).queryByRole('columnheader', {
+        name: /Compared with others/,
+      }),
+    ).toBeNull();
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows[0]).toHaveTextContent('High one');
+    expect(about).toHaveBeenCalled();
   });
 });

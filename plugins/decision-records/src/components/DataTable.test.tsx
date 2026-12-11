@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { DataTable } from './ui';
+import { DataTable, TableSettings, TableSettingsProvider } from './ui';
 
 interface Row {
   name: string;
@@ -93,5 +93,57 @@ describe('DataTable', () => {
   it('T-FE-TBL-3 says nothing of the kind when everything is loaded', () => {
     render(table());
     expect(screen.queryByText(/loaded so far/)).toBeNull();
+  });
+});
+
+describe('DataTable settings', () => {
+  const wrap = (settings: TableSettings, extra: object = {}) =>
+    render(
+      <TableSettingsProvider settings={settings}>
+        {table({ id: 'things', ...extra })}
+      </TableSettingsProvider>,
+    );
+
+  it('T-FE-TBL-5 sorts at first by the configured column, and hides the configured ones', async () => {
+    const { container } = wrap({
+      things: { defaultSort: { column: 'score', descending: true } },
+    });
+    expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
+    expect(screen.getByRole('columnheader', { name: /Score/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('T-FE-TBL-5 lets the reader sort over the configured order', () => {
+    wrap({ things: { defaultSort: { column: 'score', descending: true } } });
+    fireEvent.click(screen.getByRole('button', { name: /Name/ }));
+    expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
+    fireEvent.click(screen.getByRole('button', { name: /Name/ }));
+    expect(names()).toEqual(['Gamma', 'Beta', 'Alpha']);
+  });
+
+  it('T-FE-TBL-5 hides columns, but never the first, and ignores a sort on a hidden or unknown column', () => {
+    wrap({
+      things: { hide: ['name', 'score'], defaultSort: { column: 'score' } },
+    });
+    expect(screen.queryByRole('columnheader', { name: /Score/ })).toBeNull();
+    expect(screen.getByRole('columnheader', { name: /Name/ })).toBeVisible();
+    expect(names()).toEqual(['Beta', 'Alpha', 'Gamma']);
+  });
+
+  it('T-FE-TBL-5 ignores an unknown sort column, other tables, and a missing provider', () => {
+    wrap({
+      things: { defaultSort: { column: 'nope' } },
+      other: { hide: ['score'] },
+    });
+    expect(names()).toEqual(['Beta', 'Alpha', 'Gamma']);
+    expect(screen.getByRole('columnheader', { name: /Score/ })).toBeVisible();
+  });
+
+  it('T-FE-TBL-5 a code default sort applies when no setting names one', () => {
+    wrap({}, { defaultSort: { id: 'name' } });
+    expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
   });
 });

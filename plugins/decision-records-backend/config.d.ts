@@ -7,6 +7,17 @@ export interface Config {
     findings?: {
       [code: string]: { label?: string; explanation?: string; fix?: string };
     };
+    /**
+     * How a table on the Decisions pages starts, by table id (for example `impact`, `links`, `review-waits`). `defaultSort`
+     * sorts it by a column until the reader sorts it; `hide` leaves columns out. The first column is always shown. Ids are
+     * lower-case letters, digits and hyphens. An id or column the page does not have is ignored (MET-TBL-1).
+     */
+    tables?: {
+      [table: string]: {
+        defaultSort?: { column: string; descending?: boolean };
+        hide?: string[];
+      };
+    };
     metrics?: {
       /** Days without activity before an open proposal counts as stale. Default 30. */
       staleProposalDays?: number;

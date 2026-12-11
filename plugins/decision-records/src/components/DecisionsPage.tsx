@@ -1,4 +1,8 @@
+import { useApi } from '@backstage/core-plugin-api';
 import { Link, useSearchParams } from 'react-router-dom';
+import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
+import { useAsync } from './useAsync';
+import { TableSettingsProvider } from './ui';
 import { AdoptionTab } from './AdoptionTab';
 import { DashboardTab } from './DashboardTab';
 import { EngagementTab } from './EngagementTab';
@@ -18,6 +22,8 @@ const TABS = [
 /** The /decisions page: explore every record, then see how healthy and how widely adopted the practice is. */
 export function DecisionsPage() {
   const [params] = useSearchParams();
+  const api = useApi(decisionRecordsApiRef);
+  const settings = useAsync(() => api.about(), [api]).value?.tables;
   const current = TABS.find(t => t.id === params.get('tab')) ?? TABS[0];
   return (
     <div style={{ padding: 24 }}>
@@ -56,7 +62,9 @@ export function DecisionsPage() {
           ))}
         </ul>
       </nav>
-      {current.render()}
+      <TableSettingsProvider settings={settings ?? {}}>
+        {current.render()}
+      </TableSettingsProvider>
     </div>
   );
 }

@@ -15,12 +15,14 @@ test.describe('decision records journeys', () => {
       page,
       '/catalog/entities/by-query?filter=kind=adr&limit=1',
     );
-    expect(adrs.totalItems).toBe(15);
+    // 15 from the demo repositories, and 7 from examples/catalog/decision-scopes.yaml
+    expect(adrs.totalItems).toBe(22);
     const rfcs = await getJson<{ totalItems: number }>(
       page,
       '/catalog/entities/by-query?filter=kind=rfc&limit=1',
     );
-    expect(rfcs.totalItems).toBe(3);
+    // 3 from the demo repositories, and 2 from the scope examples
+    expect(rfcs.totalItems).toBe(5);
 
     await open(page, '/catalog?filters[kind]=adr');
     await page
@@ -53,7 +55,7 @@ test.describe('decision records journeys', () => {
     const dash = await getJson<{
       kpis: { records: number; openProposals: number };
     }>(page, '/decision-records/metrics/dashboard');
-    expect(dash.kpis.records).toBe(18);
+    expect(dash.kpis.records).toBe(27);
     await open(page, '/decisions/dashboard');
     await expect(
       page.getByRole('heading', { name: 'Key figures' }),
