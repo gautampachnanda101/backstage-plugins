@@ -48,3 +48,11 @@ test("T-CNV-APP-3 this project's own ADRs are read as an example repository", ()
     ),
   );
 });
+
+test('T-CNV-APP-4b the Rust example reads only the RFC files, not translations or parts in their folders', () => {
+  const repo = config.decisionRecords.discovery.repos.find(
+    r =>
+      typeof r === 'object' && r.url === 'https://github.com/rust-lang/rfcs',
+  );
+  assert.equal(repo.config.records[0].path, 'text/*.md');
+});
