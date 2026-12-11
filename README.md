@@ -48,6 +48,8 @@ asdf install
 ./yarnw dev
 ```
 
+`make` lists these and the other everyday commands (`make dev`, `make verify`, `make ports`, `make docker-demo`), with colour in a terminal.
+
 Open <http://localhost:3000>. The catalog lists the demo ADRs and RFCs, which the backend reads from `.demo/repos`. The first start takes about a minute while the catalog loads. Sign in as **Guest**.
 
 **`asdf install` fails with "Missing one or more of the following dependencies: tar, gpg".** The asdf nodejs plugin needs `tar` and `gpg` and stops when either is missing. Install them, then run `asdf install` again: on macOS `brew install gpg`; on Debian or Ubuntu `sudo apt install gnupg tar`. If you would rather not, skip asdf: install Node 24 or 26 any other way, and `./yarnw` will use it.

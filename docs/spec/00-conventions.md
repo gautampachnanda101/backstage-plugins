@@ -37,6 +37,7 @@ req_prefix: CNV
 
 - **CNV-ENV-1** MUST run every command with Node 24. If `node -v` is not v24, prefix the command with `asdf exec`.
 - **CNV-ENV-2** MUST invoke yarn as `node .yarn/releases/yarn-4.19.0.cjs <args>` when `yarn` is not on the PATH.
+- **CNV-ENV-4** SHOULD have a `Makefile` whose default target, `help`, lists every target with a one-line description, grouped, in colour only when the output is a terminal and `NO_COLOR` is not set. Each target MUST run a script that exists in `package.json` (through `./yarnw`), and MUST be declared `.PHONY`. A test fails when a target has no description or runs a missing script.
 - **CNV-ENV-3** MUST NOT upgrade Backstage except with `yarn backstage-cli versions:bump`, as its own task.
 
 ## 2. Commands
@@ -97,6 +98,7 @@ The dev app lives in `packages/app` (new frontend system) and `packages/backend`
 - [x] **T-CNV-APP-3** this project's own ADRs are listed under `discovery.repos` and in `examples/example-repos.json` (covers CNV-APP-2)
 - **CNV-APP-5** MUST scope an example repository to its record files only. A scope path that is a folder reads every Markdown file below it, so where a project keeps extra files beside each record (the Rust RFCs keep translations and parts in a folder per RFC), the scope is a glob of direct children, such as `text/*.md`.
 - **CNV-APP-2** MUST load every file in `examples/` that holds catalog entities, and every example repository, when the dev app starts, and `yarn dev` MUST run the demo preparation when `.demo/repos` is missing. One of the example repositories is this project, so its own ADRs and git history show real records.
+- [x] **T-CNV-ENV-4** every Makefile target is described, phony and runs an existing script; `make help` lists them all and is free of colour codes when piped or when `NO_COLOR` is set (CNV-ENV-4)
 - [ ] **T-CNV-APP-1** `app-config.yaml` and the generated Docker demo configuration set `home-page-widget:home/random-joke` to `false` under `app.extensions` (covers CNV-APP-1)
 
 ### Rules
