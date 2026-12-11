@@ -18,6 +18,7 @@ import {
   decisionOrgManagePermission,
   decisionRecordCreatePermission,
   parseHostUsages,
+  parseRecord,
   renderSkeleton,
 } from '@gpachnanda/plugin-decision-records-common';
 import type { OrgUnit } from '@gpachnanda/plugin-decision-records-node';
@@ -216,6 +217,60 @@ export function createRouter(o: RouterOptions): express.Router {
         req.params.name,
       ),
     );
+  });
+
+  // Health of many records in one call, for the search collator (SRCH-COL-3). Declared before the
+  // `:kind/...` routes so that `metadata` is never read as a kind.
+  router.get('/records/metadata', async (req, res) => {
+    const credentials = await authorize(req, decisionMetricsReadPermission);
+    const list = (v: unknown) =>
+      String(v ?? '')
+        .split(',')
+        .map(r => r.trim().toLowerCase())
+        .filter(Boolean);
+    const refs = list(req.query.refs);
+    if (!refs.length) throw new InputError('refs is required');
+    if (refs.length > MAX_PAGE)
+      throw new InputError(`refs may hold at most ${MAX_PAGE} records`);
+    const withText = new Set(list(req.query.text).slice(0, MAX_PAGE));
+    const wanted = new Set(refs);
+    const health = (await o.metrics.get()).records.filter(r =>
+      wanted.has(r.ref),
+    );
+    const entities = new Map(
+      (await o.metrics.input()).records.map(r => [
+        `${r.kind.toLowerCase()}:default/${r.metadata.name}`,
+        r,
+      ]),
+    );
+    const items = await Promise.all(
+      health.map(async r => {
+        const entity = entities.get(r.ref);
+        if (!withText.has(r.ref) || !entity)
+          return { ref: r.ref, health: r.health.score };
+        const { markdown } = await o.bodies.get(
+          credentials,
+          entity.kind,
+          'default',
+          entity.metadata.name,
+        );
+        const parsed = parseRecord({
+          content: markdown,
+          path: `${entity.metadata.name}.md`,
+          kind: entity.kind,
+          lifecycle:
+            o.lifecycles.get(entity.spec.lifecycle) ??
+            o.lifecycles.defaultFor(entity.kind),
+          registry: o.templates,
+        });
+        return {
+          ref: r.ref,
+          health: r.health.score,
+          bodyText: parsed.bodyText,
+        };
+      }),
+    );
+    res.json({ items });
   });
 
   router.get('/records/:kind/:namespace/:name/health', async (req, res) => {

@@ -164,8 +164,11 @@ function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
         repositories: async () => repoEntities,
       },
       bodies: {
-        get: async (_c: unknown, kind: string) => ({
-          markdown: `body of ${kind}`,
+        get: async (_c: unknown, kind: string, _ns: string, name: string) => ({
+          markdown:
+            name === 'a2'
+              ? '# Use Kafka\n\nEvents.\n\n```js\nsecret()\n```\n'
+              : `body of ${kind}`,
         }),
       } as any,
       lifecycles: new LifecycleRegistry(),
@@ -549,6 +552,39 @@ describe('decision-records router', () => {
           .set('Authorization', asUser)
       ).status,
     ).toBe(404);
+  });
+
+  it('T-SRCH-COV-3 serves the health score of up to 100 records in one call, leaving out the unknown ones', async () => {
+    const { app } = build();
+    const r = await request(app)
+      .get('/records/metadata?refs=adr:default/a1,adr:default/a2,adr:default/zzz')
+      .set('Authorization', asUser);
+    expect(r.status).toBe(200);
+    expect(r.body.items.map((i: any) => i.ref)).toEqual([
+      'adr:default/a1',
+      'adr:default/a2',
+    ]);
+    expect(typeof r.body.items[0].health).toBe('number');
+    expect(
+      (await request(app).get('/records/metadata').set('Authorization', asUser))
+        .status,
+    ).toBe(400);
+    const withText = await request(app)
+      .get(
+        '/records/metadata?refs=adr:default/a1,adr:default/a2&text=adr:default/a2,adr:default/zzz',
+      )
+      .set('Authorization', asUser);
+    expect(withText.body.items[0].bodyText).toBeUndefined();
+    expect(withText.body.items[1].bodyText).toContain('Use Kafka');
+    expect(withText.body.items[1].bodyText).not.toContain('secret');
+    const many = Array.from({ length: 101 }, (_, i) => `adr:default/x${i}`);
+    expect(
+      (
+        await request(app)
+          .get(`/records/metadata?refs=${many.join(',')}`)
+          .set('Authorization', asUser)
+      ).status,
+    ).toBe(400);
   });
 
   it('leaf units have no children rows and bad paging input falls back to defaults', async () => {
