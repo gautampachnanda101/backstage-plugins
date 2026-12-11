@@ -51,13 +51,14 @@ You do not need every package. The first three are the core.
 7. [Run it in Docker](docker.md). A ready-to-run Backstage with these plugins, a database and a Vault, in one command.
 8. [Upgrade](upgrade.md) and [troubleshooting](troubleshooting.md), when you need them.
 
-## What version 0.0.1 can and cannot do
+## What it can and cannot do today
 
 **It can:**
 
 - read ADRs and RFCs from GitHub (an organisation or a personal account), GitHub Enterprise Server, and from
   folders on your computer for trying things out;
-- show them in the catalog, with the Decisions pages, the record page, home widgets and Tech Insights checks;
+- show them in the catalog, with the Decisions pages, the record page (including the repositories behind a decision, and how pull request flow changed before and after it), home widgets and Tech Insights checks and facts;
+- find them in Backstage search, including words inside their diagrams;
 - let you build an organisation tree, and roll the numbers up by team.
 
 **It cannot yet:**

@@ -4,7 +4,7 @@
 > that hold your records. Backstage only ever reads. Use a **GitHub App** for an organisation, or a **token**
 > for a personal account.
 
-Version 0.0.1 reads from GitHub and GitHub Enterprise Server. Other hosts are planned.
+The plugins read from GitHub and GitHub Enterprise Server. Other hosts are planned.
 
 ## Which way should I log in?
 

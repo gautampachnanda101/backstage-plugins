@@ -4,7 +4,9 @@ Frontend for decision records (ADRs and RFCs), for the new Backstage frontend sy
 
 - **Decisions page** at `/decisions`, with sub-pages Explore, Dashboard, Health, Adoption, Engagement and Quality.
 - **Record page** (entity tab) for ADR and RFC entities: facts, health with reasons, the document from git, activity, relations. "Decided on" comes from the record, else from git, and says which.
+- On an accepted decision, the repositories it was about and a before and after view of their pull request flow.
 - Cards for entities that decisions can be about, and two home page widgets.
+- Search results for ADRs and RFCs, with the status as text and a note when a diagram matched. Needs the [search module](https://github.com/gautampachnanda101/backstage-plugins/tree/main/plugins/search-backend-module-decision-records) to index them.
 - Needs `@gpachnanda/plugin-decision-records-backend` and the catalog module. Reads the organisation tree through the backend; install `plugin-org-units` to edit it.
 
 Uses only public Backstage APIs and never changes other plugins (ADR023). Every visual has a text form, and tests run an accessibility check (ADR017).
