@@ -35,8 +35,11 @@ export function makeApi(
         links: 'How each record links to others.',
         impact:
           'How useful each decision has been. The score is an indicator to read together with the record, not a verdict.',
+        beforeAfter:
+          'This shows what changed around the decision. It does not show that the decision caused the change.',
       },
     }),
+    repository: never,
     scmUsage: async () => ({ hosts: [] }),
     engagement: never,
     contributors: never,

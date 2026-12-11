@@ -29,6 +29,18 @@ describe('repositoryFacts', () => {
     });
   });
 
+  it('T-REP-7 does not turn the weekly series into a fact', () => {
+    const f = repositoryFacts({
+      ...base,
+      pullRequests: {
+        ...base.pullRequests,
+        weekly: [{ week: '2026-11-30', merged: 2 }],
+      },
+    });
+    expect(f).not.toHaveProperty('weekly');
+    expect(f.mergedPerWeek).toBe(1.5);
+  });
+
   it('T-REP-7 carries the optional facts, the hotspot paths and the quality facts when present', () => {
     const f = repositoryFacts({
       ...base,

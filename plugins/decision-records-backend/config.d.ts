@@ -109,6 +109,8 @@ export interface Config {
         sla?: string;
         links?: string;
         impact?: string;
+        /** the caution under a before and after comparison on a record page (MET-BA-3) */
+        beforeAfter?: string;
       };
       /** Replaces the label or detail of a call to action, by finding code or SLA_AT_RISK, SLA_BREACHED, ORPHAN, UNIMPLEMENTED, BROKEN_LINK (MET-CMP-3). `{what}` in a detail is replaced by the specifics. */
       actions?: { [code: string]: { label?: string; detail?: string } };

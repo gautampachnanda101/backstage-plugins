@@ -309,7 +309,14 @@ export function RecordContent() {
         </Panel>
       )}
 
-      {subjects.length > 0 && <SubjectsPanel subjects={subjects} />}
+      {subjects.length > 0 && (
+        <SubjectsPanel
+          subjects={subjects}
+          decidedOn={
+            spec.statusCategory === 'accepted' ? decided?.when : undefined
+          }
+        />
+      )}
 
       {relations.length > 0 && (
         <Panel

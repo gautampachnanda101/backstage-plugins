@@ -22,6 +22,8 @@ export type RepositoryInsights = {
     medianHoursToMerge?: number;
     mergedPerWeek: number;
     mergedWithoutReviewPercent?: number;
+    /** one entry per week of the window, oldest first (MET-REP-12) */
+    weekly?: WeeklyPullRequests[];
   };
   ci?: {
     defaultBranchCiPassing?: boolean;
@@ -45,6 +47,14 @@ export type RepositoryInsights = {
   };
   hotspots?: Hotspot[];
   quality?: { coveragePercent?: number; qualityGatePassing?: boolean };
+};
+
+/** Pull requests merged in one calendar week (Monday to Sunday, UTC), for the before and after view (MET-REP-12). @public */
+export type WeeklyPullRequests = {
+  /** the Monday of the week, as YYYY-MM-DD */
+  week: string;
+  merged: number;
+  medianHoursToMerge?: number;
 };
 
 /** The Resource entity of one repository. @public */

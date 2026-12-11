@@ -249,6 +249,13 @@ then shows **What this decision is about**: the names you gave, and the reposito
 lives, so a reader can go from the decision to the code. It is a map, not a score. Repository health, such as build
 results and pull request times, lives in Tech Insights, and a record with no `decision-for` is not marked down for it.
 
+For an accepted record the same panel adds **Before and after**. For each repository it compares the pull requests merged
+a week, and the median hours to merge, in the complete weeks before and after the decision date. It takes the same number
+of weeks on each side, up to eight, and needs at least three on each side, otherwise it says there is not enough history.
+It shows what changed around the decision, not that the decision caused it, and a repository shared by several
+components covers all of them. You can reword that caution with `decisionRecords.metrics.pages.beforeAfter`.
+The figures come from the repository facts the catalog module collects, so a repository it has not read yet shows "not available".
+
 [Link decisions to services and repositories](link-decisions.md) has an example for each case: one service,
 several, a monorepo (one repository that holds many services), a system, a domain, and records kept in a central repository.
 

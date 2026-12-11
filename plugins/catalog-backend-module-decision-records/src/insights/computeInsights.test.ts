@@ -73,6 +73,7 @@ describe('computeInsights pull requests', () => {
       medianHoursToMerge: 10,
       mergedPerWeek: 0.2,
       mergedWithoutReviewPercent: 33,
+      weekly: expect.any(Array),
     });
   });
 
@@ -80,6 +81,7 @@ describe('computeInsights pull requests', () => {
     expect(computeInsights(base, opts).pullRequests).toEqual({
       openPullRequests: 0,
       mergedPerWeek: 0,
+      weekly: expect.any(Array),
     });
   });
 });
@@ -347,5 +349,51 @@ describe('computeInsights gaps in the data', () => {
       opts,
     );
     expect(r.hotspots?.map(h => h.path)).toEqual(['a.ts', 'b.ts']);
+  });
+});
+
+describe('computeInsights weekly series', () => {
+  it('T-REP-12 has one entry per week of the window, counts merges and leaves out the median for an empty week', () => {
+    // NOW is Tuesday 2026-12-01, so the current week starts on Monday 2026-11-30
+    const opened = '2026-11-16T00:00:00Z';
+    const r = computeInsights(
+      {
+        ...base,
+        pulls: [
+          {
+            number: 1,
+            state: 'merged',
+            openedAt: opened,
+            mergedAt: hours(opened, 10),
+          },
+          {
+            number: 2,
+            state: 'merged',
+            openedAt: opened,
+            mergedAt: hours(opened, 20),
+          },
+          {
+            number: 3,
+            state: 'merged',
+            openedAt: opened,
+            mergedAt: hours(opened, 30),
+          },
+          { number: 4, state: 'open', openedAt: opened },
+        ],
+      },
+      { ...opts, windowDays: 21 },
+    );
+    expect(r.pullRequests.weekly).toEqual([
+      { week: '2026-11-09', merged: 0 },
+      { week: '2026-11-16', merged: 3, medianHoursToMerge: 20 },
+      { week: '2026-11-23', merged: 0 },
+      { week: '2026-11-30', merged: 0 },
+    ]);
+  });
+
+  it('T-REP-12 never has more than 54 weeks, however long the window', () => {
+    const r = computeInsights(base, { ...opts, windowDays: 365 });
+    expect(r.pullRequests.weekly!.length).toBeLessThanOrEqual(54);
+    expect(r.pullRequests.weekly!.every(w => w.merged === 0)).toBe(true);
   });
 });

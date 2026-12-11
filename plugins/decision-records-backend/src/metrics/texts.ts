@@ -53,7 +53,13 @@ export function overridesFromConfig(
 }
 
 /** The explanatory paragraphs of the Quality page (MET-TXT-3). */
-export const PAGE_NOTES = ['compliance', 'sla', 'links', 'impact'] as const;
+export const PAGE_NOTES = [
+  'compliance',
+  'sla',
+  'links',
+  'impact',
+  'beforeAfter',
+] as const;
 export type PageNotes = Partial<Record<(typeof PAGE_NOTES)[number], string>>;
 
 /** Validates `decisionRecords.metrics.pages`. */
@@ -83,9 +89,11 @@ const DEFAULT_PAGE_NOTES: Record<(typeof PAGE_NOTES)[number], string> = {
     'How each record links to others and to the things it decides for. Problems are named: no links, not implemented, or a link that does not resolve.',
   impact:
     'How useful and influential each decision has been, compared with others of the same kind. The score is an indicator to read together with the record, not a verdict. It adds up the points of the factors shown.',
+  beforeAfter:
+    'This shows what changed around the decision. It does not show that the decision caused the change. A repository shared by several components or decisions covers all of them.',
 };
 
-/** The four paragraphs of the Quality page as shown: the built-in wording or the configured one, with {minCompleteness} filled in. */
+/** The paragraphs of the Quality page and of the record page as shown: the built-in wording or the configured one, with {minCompleteness} filled in. */
 export function pageNotes(
   overrides: PageNotes,
   vars: { minCompleteness: number },

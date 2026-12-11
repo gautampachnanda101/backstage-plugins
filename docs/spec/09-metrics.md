@@ -83,6 +83,11 @@ decisionRecords:
 | completeness 0.6, stale open 41 days, no reviews                    | 10 + 15     | 75     |
 | superseded with no successor, 2 broken links, 1 diagram without alt | 10 + 10 + 2 | 78     |
 
+- **MET-REP-12** MUST add to `pullRequests` a list `weekly`, oldest first, with one entry per calendar week (Monday to Sunday, UTC) from the week of `now - windowDays` to the current week: `{ week, merged, medianHoursToMerge? }`, where `week` is the Monday as `YYYY-MM-DD`, `merged` counts the pull requests merged in that week and `medianHoursToMerge` is left out for a week with none. It holds numbers and dates only, and at most 54 entries.
+- **MET-BA-1** MUST compare (in the frontend, from the figures the API already serves) a decision's repositories before and after the decision date (`spec.date`, else the first commit) from `weekly`, using only complete weeks: the week of the decision and the current week are left out. It takes the same number of weeks on each side, the ones nearest the decision, at most 8, and MUST say "not enough history" when either side has fewer than 3 complete weeks, naming how many there are on each side.
+- **MET-BA-2** MUST show for each side the pull requests merged a week (the mean) and the median hours to merge (the median of the weeks that have one), and the change between the two sides. A figure that cannot be worked out is shown as "not enough data", never zero.
+- **MET-BA-3** MUST say, next to any comparison, that it shows what changed around the decision and does not show that the decision caused it, and that a repository shared by several components or decisions covers all of them. The wording is the `beforeAfter` paragraph of `decisionRecords.metrics.pages`, with the built-in text as its default.
+
 ### Tests
 
 - [ ] **T-MET-H-1** a test per deduction, the caps, the clamp, and the Examples table (MET-H-1 … MET-H-13)
@@ -227,6 +232,11 @@ How useful and influential a decision has been, compared with the others. There 
 - [x] **T-MET-IMP-4** no source control call and no manual input is needed to score the fixture world (MET-IMP-4)
 - [x] **T-MET-TBL-1** table settings are accepted, defaults to none, and a bad id, an unknown key, a long hide list and an empty column are rejected naming the setting (MET-TBL-1)
 - [x] **T-MET-TBL-2** /about serves the configured table settings, and an empty object when there are none (MET-TBL-1)
+- [x] **T-REP-12** the weekly series has one entry per week of the window, counts merged pull requests and leaves out the median for a week with none (MET-REP-12)
+- [x] **T-MET-BA-1** a decision with enough complete weeks on both sides is compared over the same number of weeks, nearest the decision (MET-BA-1)
+- [x] **T-MET-BA-2** fewer than 3 complete weeks on a side, a missing date or no series gives "not enough history" with the counts (MET-BA-1)
+- [x] **T-MET-BA-3** the mean merged a week, the median hours, the change, and "not enough data" for a figure that cannot be worked out (MET-BA-2)
+- [x] **T-MET-BA-4** the `beforeAfter` page paragraph has a default and can be replaced (MET-BA-3)
 - [x] **T-MET-TXT-1** placeholders are filled and unknown ones left as written (MET-TXT-1)
 - [x] **T-MET-TXT-2** configured names and sentences are accepted; an unknown name, an unknown key, a long label and an empty sentence are rejected naming the setting (MET-TXT-2)
 - [x] **T-MET-TXT-3** the four page paragraphs, their defaults and the completeness limit filled in; anything else is rejected (MET-TXT-3)

@@ -104,6 +104,15 @@ describe('DecisionRecordsClient', () => {
     );
   });
 
+  it('reads the facts of one repository by name', async () => {
+    const facts = { name: 'a b', insights: {} };
+    const { client, fetch } = setup({ body: facts });
+    expect(await client.repository('a b')).toEqual(facts);
+    expect((fetch.mock.calls[0] as unknown[])[0]).toBe(
+      'http://be/api/decision-records/metrics/repositories/a%20b',
+    );
+  });
+
   it('lists org units from the decisions backend', async () => {
     const { client, fetch } = setup({ body: { items: [{ id: 'a' }] } });
     expect(await client.orgUnits()).toEqual([{ id: 'a' }]);

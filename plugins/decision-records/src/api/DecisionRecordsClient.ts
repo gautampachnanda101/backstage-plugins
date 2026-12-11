@@ -22,6 +22,7 @@ import type {
   OrgUnit,
   RecordBody,
   About,
+  RepositoryFacts,
   ScmUsage,
   Scoring,
 } from './types';
@@ -41,6 +42,7 @@ export interface DecisionRecordsApi {
   findings(): Promise<Findings>;
   scoring(): Promise<Scoring>;
   about(): Promise<About>;
+  repository(name: string): Promise<RepositoryFacts>;
   scmUsage(): Promise<ScmUsage>;
   engagement(
     o: PagedQuery & { repo?: string; sort?: string },
@@ -118,6 +120,10 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
 
   about() {
     return this.request<About>('/about');
+  }
+
+  repository(name: string) {
+    return this.request<RepositoryFacts>(`/metrics/repositories/${seg(name)}`);
   }
 
   scmUsage() {

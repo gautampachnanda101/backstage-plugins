@@ -11,6 +11,8 @@ export type RepositoryFacts = Record<string, number | boolean | string[]>;
 export function repositoryFacts(i: RepositoryInsights): RepositoryFacts {
   const all: Record<string, number | boolean | string[] | undefined> = {
     ...i.pullRequests,
+    // the weekly series is for the record page, not a flat fact
+    weekly: undefined,
     ...i.ci,
     ...i.branches,
     ...i.ownership,
