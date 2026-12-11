@@ -1,5 +1,12 @@
 # @gpachnanda/plugin-decision-records-node
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [d20f0c5]
+  - @gpachnanda/plugin-decision-records-common@0.2.0
+
 ## 0.2.0
 
 ### Minor Changes
