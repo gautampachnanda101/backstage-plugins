@@ -42,6 +42,7 @@ import { findRepository, repositoryRows } from '../metrics/repositories';
 import type { AuthoringService } from '../services/AuthoringService';
 import type { MetricsService } from '../services/MetricsService';
 import type { OrgRuleService } from '../services/OrgRuleService';
+import type { SavedSearchService } from '../services/SavedSearchService';
 import type { RecordBodyService } from '../services/RecordBodyService';
 import type { ScmUsageStore } from '../services/scmUsage';
 
@@ -52,6 +53,8 @@ export interface RouterOptions {
   /** The org tree, read from the org-units plugin; empty when that plugin is not installed. */
   units: () => Promise<OrgUnit[]>;
   rules: Pick<OrgRuleService, 'list' | 'add' | 'remove'>;
+  /** a reader's saved searches (SRCH-FE-4) */
+  savedSearches: Pick<SavedSearchService, 'list' | 'save' | 'remove'>;
   metrics: Pick<MetricsService, 'get' | 'input' | 'repositories'>;
   bodies: Pick<RecordBodyService, 'get'>;
   lifecycles: LifecycleRegistry;
@@ -298,6 +301,39 @@ export function createRouter(o: RouterOptions): express.Router {
   router.delete('/org-units/:id/rules/:ruleId', async (req, res) => {
     await authorize(req, decisionOrgManagePermission);
     await o.rules.remove(req.params.id, req.params.ruleId);
+    res.status(204).end();
+  });
+
+  // Saved searches belong to the signed-in reader; the shared ones of others can be read, not changed.
+  const savedSchema = z.object({
+    name: z.string(),
+    query: z.record(z.unknown()),
+    shared: z.boolean().default(false),
+  });
+  router.get('/saved-searches', async (req, res) => {
+    const owner = await o.userRef(await user(req));
+    const limit = Number(req.query.limit);
+    res.json({
+      items: await o.savedSearches.list(
+        owner,
+        Number.isInteger(limit) && limit >= 1 ? Math.min(limit, MAX_PAGE) : MAX_PAGE,
+      ),
+    });
+  });
+  router.post('/saved-searches', async (req, res) => {
+    const owner = await o.userRef(await user(req));
+    const parsed = savedSchema.safeParse(req.body);
+    if (!parsed.success)
+      throw new InputError(
+        parsed.error.issues
+          .map(i => `${i.path.join('.') || 'body'}: ${i.message}`)
+          .join('; '),
+      );
+    res.status(201).json(await o.savedSearches.save(owner, parsed.data));
+  });
+  router.delete('/saved-searches/:id', async (req, res) => {
+    const owner = await o.userRef(await user(req));
+    await o.savedSearches.remove(owner, req.params.id);
     res.status(204).end();
   });
 

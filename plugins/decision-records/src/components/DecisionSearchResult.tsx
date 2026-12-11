@@ -57,7 +57,11 @@ function Marked(props: { value: string; highlight?: Highlight }) {
   return (
     <>
       {segments(value, highlight.preTag, highlight.postTag).map((s, i) =>
-        s.hit ? <mark key={i}>{s.text}</mark> : <Fragment key={i}>{s.text}</Fragment>,
+        s.hit ? (
+          <mark key={i}>{s.text}</mark>
+        ) : (
+          <Fragment key={i}>{s.text}</Fragment>
+        ),
       )}
     </>
   );

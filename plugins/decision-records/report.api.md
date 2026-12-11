@@ -225,6 +225,12 @@ export interface DecisionRecordsApi {
   // (undocumented)
   repository(name: string): Promise<RepositoryFacts>;
   // (undocumented)
+  savedSearches: {
+    list(): Promise<SavedSearch[]>;
+    save(s: SavedSearchInput): Promise<SavedSearch>;
+    remove(id: string): Promise<void>;
+  };
+  // (undocumented)
   scmUsage(): Promise<ScmUsage>;
   // (undocumented)
   scoring(): Promise<Scoring>;
@@ -994,6 +1000,40 @@ export interface RepositoryFacts {
   insights: RepositoryInsights;
   // (undocumented)
   name: string;
+}
+
+// @public
+export interface SavedQuery {
+  // (undocumented)
+  filters?: Record<string, unknown>;
+  // (undocumented)
+  term?: string;
+  // (undocumented)
+  types?: string[];
+}
+
+// @public
+export interface SavedSearch {
+  // (undocumented)
+  id: string;
+  // (undocumented)
+  name: string;
+  // (undocumented)
+  ownerRef: string;
+  // (undocumented)
+  query: SavedQuery;
+  // (undocumented)
+  shared: boolean;
+}
+
+// @public
+export interface SavedSearchInput {
+  // (undocumented)
+  name: string;
+  // (undocumented)
+  query: SavedQuery;
+  // (undocumented)
+  shared: boolean;
 }
 
 // @public

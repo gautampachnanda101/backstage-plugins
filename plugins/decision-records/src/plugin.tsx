@@ -160,7 +160,9 @@ const searchTypes = [
 
 // The facets of decision search (SRCH-FE-3, SRCH-FE-4).
 const searchFacets = SearchFilterBlueprint.make({
-  params: { component: ({ className }) => <DecisionFacets className={className} /> },
+  params: {
+    component: ({ className }) => <DecisionFacets className={className} />,
+  },
 });
 
 /** The decision-records frontend plugin (new frontend system). @public */

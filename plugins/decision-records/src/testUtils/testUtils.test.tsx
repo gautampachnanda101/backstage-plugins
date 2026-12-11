@@ -9,6 +9,11 @@ describe('makeApi', () => {
     await expect(api.healthPage({})).rejects.toThrow('not stubbed');
     await expect(api.recordBody(ref)).rejects.toThrow('not stubbed');
     await expect(api.recordHealth(ref)).rejects.toThrow('not stubbed');
+    expect(await api.savedSearches.list()).toEqual([]);
+    expect(await api.savedSearches.remove('x')).toBeUndefined();
+    await expect(
+      api.savedSearches.save({ name: 'x', query: {}, shared: false }),
+    ).rejects.toThrow('not stubbed');
     expect(await api.orgUnits()).toEqual([]);
   });
 });

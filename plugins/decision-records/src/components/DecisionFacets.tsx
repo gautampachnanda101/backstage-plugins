@@ -1,5 +1,10 @@
 import { useId, useState } from 'react';
+import { identityApiRef, useApi } from '@backstage/core-plugin-api';
 import { useSearch } from '@backstage/plugin-search-react';
+import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
+import type { SavedSearch } from '../api/types';
+import { useAsync, useAsyncRetry } from './useAsync';
+import { Notice } from './ui';
 import { FACET_GROUPS, chipText, type Facet } from './searchFacets';
 
 type Filters = Record<string, unknown>;
@@ -81,7 +86,9 @@ function FacetField(props: {
   }
   if (facet.type === 'flag')
     return (
-      <label style={{ display: 'flex', gap: 8, minHeight: 44, alignItems: 'center' }}>
+      <label
+        style={{ display: 'flex', gap: 8, minHeight: 44, alignItems: 'center' }}
+      >
         <input
           type="checkbox"
           checked={filters[facet.field] === true}
@@ -97,7 +104,12 @@ function FacetField(props: {
       {facet.options.map(o => (
         <label
           key={o.value}
-          style={{ display: 'flex', gap: 8, minHeight: 44, alignItems: 'center' }}
+          style={{
+            display: 'flex',
+            gap: 8,
+            minHeight: 44,
+            alignItems: 'center',
+          }}
         >
           <input
             type="checkbox"
@@ -153,6 +165,128 @@ function Chips(props: {
   );
 }
 
+/** Saved searches: run one, delete your own, save the one on the page (SRCH-FE-4). */
+function SavedSearches() {
+  const api = useApi(decisionRecordsApiRef);
+  const identity = useApi(identityApiRef);
+  const { term, types, filters, setTerm, setTypes, setFilters } = useSearch();
+  const me = useAsync(() => identity.getBackstageIdentity(), [identity]);
+  const saved = useAsyncRetry(() => api.savedSearches.list(), [api]);
+  const [form, setForm] = useState<{ name: string; shared: boolean }>();
+  const [error, setError] = useState<string>();
+  const run = (s: SavedSearch) => {
+    setTerm(s.query.term ?? '');
+    setTypes(s.query.types ?? []);
+    setFilters((s.query.filters ?? {}) as never);
+  };
+  const save = async (f: { name: string; shared: boolean }) => {
+    const name = f.name.trim();
+    if (!name) {
+      setError('Give the search a name');
+      return;
+    }
+    try {
+      await api.savedSearches.save({
+        name,
+        query: { term, types, filters },
+        shared: f.shared,
+      });
+      setForm(undefined);
+      setError(undefined);
+      saved.retry();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  return (
+    <section>
+      <h3 style={{ margin: 0 }}>Saved searches</h3>
+      {saved.error && <Notice kind="error">{saved.error.message}</Notice>}
+      <ul style={{ listStyle: 'none', padding: 0 }}>
+        {(saved.value ?? []).map(s => (
+          <li key={s.id}>
+            <button
+              type="button"
+              style={{ minHeight: 44 }}
+              onClick={() => run(s)}
+            >
+              {s.name}
+            </button>
+            {s.shared && ' (shared)'}
+            {s.ownerRef === me.value?.userEntityRef && (
+              <button
+                type="button"
+                aria-label={`Delete saved search ${s.name}`}
+                style={{ minWidth: 44, minHeight: 44 }}
+                onClick={async () => {
+                  await api.savedSearches.remove(s.id);
+                  saved.retry();
+                }}
+              >
+                ×
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {form ? (
+        <div>
+          <label>
+            Name
+            <input
+              type="text"
+              value={form.name}
+              onChange={e => setForm({ ...form, name: e.target.value })}
+              style={{ display: 'block', minHeight: 32 }}
+            />
+          </label>
+          <label
+            style={{
+              display: 'flex',
+              gap: 8,
+              minHeight: 44,
+              alignItems: 'center',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={form.shared}
+              onChange={() => setForm({ ...form, shared: !form.shared })}
+            />
+            Share with everyone
+          </label>
+          {error && <Notice kind="error">{error}</Notice>}
+          <button
+            type="button"
+            style={{ minHeight: 44 }}
+            onClick={() => save(form)}
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            style={{ minHeight: 44 }}
+            onClick={() => {
+              setForm(undefined);
+              setError(undefined);
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          style={{ minHeight: 44 }}
+          onClick={() => setForm({ name: '', shared: false })}
+        >
+          Save search
+        </button>
+      )}
+    </section>
+  );
+}
+
 /**
  * The facets of decision search: ten groups, each an accordion with `aria-expanded`, the active filters as chips,
  * and the number of results in a live region (SRCH-FE-3, SRCH-FE-4, SRCH-FE-6).
@@ -179,6 +313,7 @@ export function DecisionFacets(props: { className?: string }) {
           Clear all
         </button>
       )}
+      <SavedSearches />
       {FACET_GROUPS.map(g => (
         <Group
           key={g.title}

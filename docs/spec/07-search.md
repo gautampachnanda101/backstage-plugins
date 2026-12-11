@@ -110,6 +110,7 @@ export interface DecisionRecordDocument extends IndexableDocument {
   9. diagrams: has diagrams, type, match diagram text
   10. publishing state
 - **SRCH-FE-4** MUST show active-filter chips with remove buttons, and "Clear all", and "Save search" (backed by `/saved-searches`). There is no sort select: the search API (`SearchQuery`) has no sort order, so a select could not change the results. Results stay in the engine's order of relevance.
+- **SRCH-FE-7** MUST keep saved searches per reader in the table `saved_searches`, behind `GET`, `POST` and `DELETE /saved-searches`: a name of 1 to 100 characters, a query of a term, result types and filters of at most 10 KB, at most 100 searches per reader, a list that shows the reader's own and the shared ones of others, and a delete that only the owner may make.
 - **SRCH-FE-5** MUST rely on the `SearchResultListItemBlueprint` from SRCH-FE-1 to render decision hits in the app's search modal. `@backstage/plugin-search-react` 1.12 exports no separate modal extension, so the modal picks up the result list item automatically.
 - **SRCH-FE-6** MUST meet SPEC-00 CNV-A11Y-\*: facets use `Accordion` with `aria-expanded`, counts sit in `aria-live`, and every target is ≥ 44 px.
 
@@ -117,7 +118,7 @@ export interface DecisionRecordDocument extends IndexableDocument {
 
 - [x] **T-SRCH-FE-1** the result item renders a highlight and a diagram-match badge, and passes axe (SRCH-FE-1, SRCH-FE-6)
 - [x] **T-SRCH-FE-2** facet toggles update the query filters, and chips remove them (SRCH-FE-3, SRCH-FE-4)
-- [ ] **T-SRCH-FE-3** saving a search calls the API (SRCH-FE-4)
+- [x] **T-SRCH-FE-3** saving a search calls the API (SRCH-FE-4)
 
 ## Additional coverage tests
 
@@ -128,6 +129,8 @@ These tests cover MUST rules that the area test lists above do not.
 - [x] **T-SRCH-COV-3** backend metadata fetched in batches with a plugin request token (mock auth) (covers SRCH-COL-3)
 - [x] **T-SRCH-COV-4** result-type filter offers ADR and RFC (covers SRCH-FE-2)
 - [x] **T-SRCH-COV-5** a decision document renders through the result list item inside the app search modal (covers SRCH-FE-5)
+
+- [x] **T-SRCH-COV-6** the saved-search service and routes: a reader sees their own and the shared searches of others, only the owner deletes, the name and query are validated, and at most 100 are kept per reader (covers SRCH-FE-7)
 
 ## Done when
 

@@ -24,8 +24,18 @@ export const FACET_GROUPS: Array<{ title: string; facets: Facet[] }> = [
   {
     title: 'Kind and status',
     facets: [
-      { field: 'kind', label: 'Kind', type: 'values', options: options(['ADR', 'RFC'], same) },
-      { field: 'statusCategory', label: 'Status', type: 'values', options: options(CATEGORIES, categoryLabel) },
+      {
+        field: 'kind',
+        label: 'Kind',
+        type: 'values',
+        options: options(['ADR', 'RFC'], same),
+      },
+      {
+        field: 'statusCategory',
+        label: 'Status',
+        type: 'values',
+        options: options(CATEGORIES, categoryLabel),
+      },
     ],
   },
   {
@@ -49,7 +59,10 @@ export const FACET_GROUPS: Array<{ title: string; facets: Facet[] }> = [
         field: 'linkedKinds',
         label: 'Kind of what it is about',
         type: 'values',
-        options: options(['component', 'system', 'api', 'resource', 'domain'], v => v.charAt(0).toUpperCase() + v.slice(1)),
+        options: options(
+          ['component', 'system', 'api', 'resource', 'domain'],
+          v => v.charAt(0).toUpperCase() + v.slice(1),
+        ),
       },
     ],
   },
@@ -137,7 +150,15 @@ export const FACET_GROUPS: Array<{ title: string; facets: Facet[] }> = [
   {
     title: 'Publishing',
     facets: [
-      { field: 'published', label: 'Published to Confluence', type: 'values', options: [{ value: 'yes', label: 'Published' }, { value: 'no', label: 'Not published' }] },
+      {
+        field: 'published',
+        label: 'Published to Confluence',
+        type: 'values',
+        options: [
+          { value: 'yes', label: 'Published' },
+          { value: 'no', label: 'Not published' },
+        ],
+      },
     ],
   },
 ];
@@ -150,7 +171,7 @@ export function chipText(field: string, value: string | boolean): string {
         if (f.type === 'flag') return f.label;
         const shown =
           f.type === 'values'
-            ? (f.options.find(o => o.value === value)?.label ?? String(value))
+            ? f.options.find(o => o.value === value)?.label ?? String(value)
             : String(value);
         return `${f.label}: ${shown}`;
       }
