@@ -90,7 +90,9 @@ The dev app lives in `packages/app` (new frontend system) and `packages/backend`
 
 - **CNV-APP-1** MUST NOT depend on a third-party web service for the dev app's home page. The stock Random Joke widget (`home-page-widget:home/random-joke`) calls one from the browser, so `app-config.yaml` and the Docker demo configuration (TST-IMG-2) disable it. The consumer test (TST-REL-1) is the opposite on purpose: it uses the stock app unchanged.
 - [x] **T-CNV-APP-2** the dev app lists every example catalog file under `catalog.locations`, and `yarn dev` prepares the demo repositories when `.demo/repos` is missing (covers CNV-APP-2)
+- [x] **T-CNV-APP-4b** the Rust example reads only the RFC files, not the translations and companion files in their folders (covers CNV-APP-5)
 - [x] **T-CNV-APP-3** this project's own ADRs are listed under `discovery.repos` and in `examples/example-repos.json` (covers CNV-APP-2)
+- **CNV-APP-5** MUST scope an example repository to its record files only. A scope path that is a folder reads every Markdown file below it, so where a project keeps extra files beside each record (the Rust RFCs keep translations and parts in a folder per RFC), the scope is a glob of direct children, such as `text/*.md`.
 - **CNV-APP-2** MUST load every file in `examples/` that holds catalog entities, and every example repository, when the dev app starts, and `yarn dev` MUST run the demo preparation when `.demo/repos` is missing. One of the example repositories is this project, so its own ADRs and git history show real records.
 - [ ] **T-CNV-APP-1** `app-config.yaml` and the generated Docker demo configuration set `home-page-widget:home/random-joke` to `false` under `app.extensions` (covers CNV-APP-1)
 

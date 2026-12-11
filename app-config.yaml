@@ -448,4 +448,4 @@ decisionRecords:
           org: group:default/oss
           owner: group:default/oss
           records:
-            - { id: rust, kind: RFC, path: text }
+            - { id: rust, kind: RFC, path: 'text/*.md' }

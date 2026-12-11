@@ -72,8 +72,11 @@ Counts change as the projects add records.
              org: group:default/oss
              owner: group:default/oss
              records:
-               - { id: rust, kind: RFC, path: text }
+               - { id: rust, kind: RFC, path: 'text/*.md' }
    ```
+
+   A folder path reads every Markdown file below it. The Rust repository keeps translations and parts of an RFC in a
+   folder of their own, so its path is the glob `text/*.md`, which reads only the RFC files themselves.
 
    The repository's own `app-config.yaml` already lists all five. If you run the project from this repository,
    step 5 is done for you. You still need the token (steps 1 to 3) and step 4.
