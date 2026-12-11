@@ -6,6 +6,7 @@ import {
 } from '@backstage/frontend-test-utils';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import {
+  SearchFilterBlueprint,
   SearchFilterResultTypeBlueprint,
   SearchResultListItemBlueprint,
 } from '@backstage/plugin-search-react/alpha';
@@ -133,5 +134,16 @@ describe('decisionRecordsPlugin', () => {
     expect(
       await screen.findByRole('link', { name: 'Use Kafka' }),
     ).toBeInTheDocument();
+  });
+
+  it('T-SRCH-FE-2 adds the decision facets to the search page filters', () => {
+    const filter = createExtensionTester(
+      decisionRecordsPlugin.getExtension(
+        'search-filter:decision-records' as never,
+      ) as never,
+    ).get(SearchFilterBlueprint.dataRefs.searchFilters as never) as {
+      component: unknown;
+    };
+    expect(filter.component).toBeInstanceOf(Function);
   });
 });

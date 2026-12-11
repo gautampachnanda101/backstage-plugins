@@ -59,6 +59,9 @@ export type DecisionRecordDocument = IndexableDocument & {
   repo: string;
   updatedAt?: string;
   health?: number;
+  healthBand?: 'low' | 'medium' | 'high';
+  discussionBand: 'none' | 'some' | 'busy';
+  updatedBand?: 'last-30-days' | 'last-90-days' | 'older';
   openPr: boolean;
   noReview: boolean;
   commentCount: number;

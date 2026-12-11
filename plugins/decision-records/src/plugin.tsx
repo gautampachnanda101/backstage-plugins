@@ -33,9 +33,11 @@ import {
   loadSearchResult,
 } from './loaders';
 import {
+  SearchFilterBlueprint,
   SearchFilterResultTypeBlueprint,
   SearchResultListItemBlueprint,
 } from '@backstage/plugin-search-react/alpha';
+import { DecisionFacets } from './components/DecisionFacets';
 import { DecisionsIcon } from './components/DecisionsIcon';
 
 const rootRouteRef = createRouteRef();
@@ -156,6 +158,11 @@ const searchTypes = [
   }),
 );
 
+// The facets of decision search (SRCH-FE-3, SRCH-FE-4).
+const searchFacets = SearchFilterBlueprint.make({
+  params: { component: ({ className }) => <DecisionFacets className={className} /> },
+});
+
 /** The decision-records frontend plugin (new frontend system). @public */
 export const decisionRecordsPlugin = createFrontendPlugin({
   pluginId: 'decision-records',
@@ -172,5 +179,6 @@ export const decisionRecordsPlugin = createFrontendPlugin({
     decisionHealthWidget,
     searchResult,
     ...searchTypes,
+    searchFacets,
   ],
 });

@@ -48,6 +48,9 @@ export interface DecisionRecordDocument extends IndexableDocument {
   repo: string;
   updatedAt?: string;
   health?: number;
+  healthBand?: 'low' | 'medium' | 'high'; // under 50, 50 to 79, 80 and over
+  discussionBand: 'none' | 'some' | 'busy'; // no comments, 1 to 5, more than 5
+  updatedBand?: 'last-30-days' | 'last-90-days' | 'older';
   openPr: boolean;
   noReview: boolean;
   commentCount: number;
@@ -64,6 +67,7 @@ export interface DecisionRecordDocument extends IndexableDocument {
 
 - **SRCH-DOC-1** MUST set `text` to the parsed `bodyText` (≤ 100 KB), and `diagramText` to the joined diagram labels.
 - **SRCH-DOC-2** MUST set `location` to the frontend route of the entity page.
+- **SRCH-DOC-4** MUST add the bands `healthBand`, `discussionBand` and `updatedBand`, because the search engines match exact values and cannot filter a number or a date by range. A band is left out when its number or date is unknown.
 - **SRCH-DOC-3** MUST set `authorization.resourceRef` to the entity ref, so the search backend's permission filter applies the catalog read rules and AccessService decisions.
 
 ## 2. Collator
@@ -80,6 +84,7 @@ export interface DecisionRecordDocument extends IndexableDocument {
 - [x] **T-SRCH-COL-1** 1,200 entities across 3 pages produce 1,200 documents (SRCH-COL-2)
 - [x] **T-SRCH-COL-2** only changed bodies are fetched (SRCH-COL-4)
 - [x] **T-SRCH-COL-3** every document carries `authorization` and `diagramText` (SRCH-DOC-1, SRCH-DOC-3)
+- [x] **T-SRCH-COL-4** health, discussion and age fall into bands, and a band is left out when its input is unknown (SRCH-DOC-4)
 
 ## 3. Frontend search extensions
 
@@ -99,19 +104,19 @@ export interface DecisionRecordDocument extends IndexableDocument {
   3. template and tags
   4. linked entity kind
   5. source: placement, SCM, repo text
-  6. dates: updated range, review overdue
-  7. git activity: open PR, merged without review, discussion bands
+  6. dates: last-updated band, review overdue
+  7. git activity: open PR, merged without review, discussion band
   8. health band
   9. diagrams: has diagrams, type, match diagram text
   10. publishing state
-- **SRCH-FE-4** MUST show active-filter chips with remove buttons, plus "Clear all", a sort select, and "Save search" (backed by `/saved-searches`).
+- **SRCH-FE-4** MUST show active-filter chips with remove buttons, and "Clear all", and "Save search" (backed by `/saved-searches`). There is no sort select: the search API (`SearchQuery`) has no sort order, so a select could not change the results. Results stay in the engine's order of relevance.
 - **SRCH-FE-5** MUST rely on the `SearchResultListItemBlueprint` from SRCH-FE-1 to render decision hits in the app's search modal. `@backstage/plugin-search-react` 1.12 exports no separate modal extension, so the modal picks up the result list item automatically.
 - **SRCH-FE-6** MUST meet SPEC-00 CNV-A11Y-\*: facets use `Accordion` with `aria-expanded`, counts sit in `aria-live`, and every target is ≥ 44 px.
 
 ### Tests
 
 - [x] **T-SRCH-FE-1** the result item renders a highlight and a diagram-match badge, and passes axe (SRCH-FE-1, SRCH-FE-6)
-- [ ] **T-SRCH-FE-2** facet toggles update the query filters, and chips remove them (SRCH-FE-3, SRCH-FE-4)
+- [x] **T-SRCH-FE-2** facet toggles update the query filters, and chips remove them (SRCH-FE-3, SRCH-FE-4)
 - [ ] **T-SRCH-FE-3** saving a search calls the API (SRCH-FE-4)
 
 ## Additional coverage tests

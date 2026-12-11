@@ -162,4 +162,41 @@ describe('toDocument', () => {
     expect(d.hasDiagrams).toBe(false);
     expect(d.reviewOverdue).toBe(false);
   });
+
+  it('T-SRCH-COL-4 puts health, discussion and age into bands that a filter can match exactly (SRCH-DOC-4)', () => {
+    const at = (health: number | undefined, comments: number, last: string) =>
+      toDocument(
+        entity({
+          activity: {
+            lastCommitAt: last,
+            prs: [{ state: 'open', approvals: 1, commentCount: comments }],
+          },
+        }),
+        { lifecycles, now: NOW, health },
+      );
+    const recent = '2026-11-20T00:00:00Z';
+    expect(at(49, 0, recent)).toMatchObject({
+      healthBand: 'low',
+      discussionBand: 'none',
+      updatedBand: 'last-30-days',
+    });
+    expect(at(50, 1, '2026-10-10T00:00:00Z')).toMatchObject({
+      healthBand: 'medium',
+      discussionBand: 'some',
+      updatedBand: 'last-90-days',
+    });
+    expect(at(80, 6, '2026-01-01T00:00:00Z')).toMatchObject({
+      healthBand: 'high',
+      discussionBand: 'busy',
+      updatedBand: 'older',
+    });
+    const none = at(undefined, 0, recent);
+    expect(none.healthBand).toBeUndefined();
+    const bare = toDocument(entity({ activity: undefined }), {
+      lifecycles,
+      now: NOW,
+    });
+    expect(bare.updatedBand).toBeUndefined();
+    expect(bare.discussionBand).toBe('none');
+  });
 });

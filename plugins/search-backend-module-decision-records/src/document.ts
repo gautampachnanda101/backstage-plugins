@@ -31,6 +31,12 @@ export type DecisionRecordDocument = IndexableDocument & {
   repo: string;
   updatedAt?: string;
   health?: number;
+  /** low under 50, medium under 80, high from 80 (SRCH-DOC-4) */
+  healthBand?: 'low' | 'medium' | 'high';
+  /** none with no comments, some up to 5, busy above */
+  discussionBand: 'none' | 'some' | 'busy';
+  /** last-30-days, last-90-days or older */
+  updatedBand?: 'last-30-days' | 'last-90-days' | 'older';
   openPr: boolean;
   noReview: boolean;
   commentCount: number;
@@ -48,6 +54,31 @@ export interface DocumentInputs {
   now: Date;
   health?: number;
   bodyText?: string;
+}
+
+const DAY_MS = 86_400_000;
+
+function healthBand(health?: number): DecisionRecordDocument['healthBand'] {
+  if (health === undefined) return undefined;
+  if (health < 50) return 'low';
+  return health < 80 ? 'medium' : 'high';
+}
+
+function discussionBand(
+  comments: number,
+): DecisionRecordDocument['discussionBand'] {
+  if (comments === 0) return 'none';
+  return comments <= 5 ? 'some' : 'busy';
+}
+
+function updatedBand(
+  updatedAt: string | undefined,
+  now: Date,
+): DecisionRecordDocument['updatedBand'] {
+  if (!updatedAt) return undefined;
+  const days = (now.getTime() - Date.parse(updatedAt)) / DAY_MS;
+  if (days <= 30) return 'last-30-days';
+  return days <= 90 ? 'last-90-days' : 'older';
 }
 
 function scmOf(repo: string): DecisionRecordDocument['scm'] {
@@ -76,6 +107,7 @@ export function toDocument(
     .get(s.lifecycle)
     ?.statuses.find(x => x.id === s.status);
   const diagrams = s.diagrams ?? [];
+  const comments = prs.reduce((n, p) => n + p.commentCount, 0);
   return {
     title: e.metadata.title ?? name,
     text: (bodyText ?? '').slice(0, MAX_TEXT),
@@ -99,9 +131,12 @@ export function toDocument(
     repo,
     updatedAt: s.activity?.lastCommitAt,
     health,
+    healthBand: healthBand(health),
+    discussionBand: discussionBand(comments),
+    updatedBand: updatedBand(s.activity?.lastCommitAt, now),
     openPr: prs.some(p => p.state === 'open'),
     noReview: prs.some(p => p.state === 'merged' && p.approvals === 0),
-    commentCount: prs.reduce((n, p) => n + p.commentCount, 0),
+    commentCount: comments,
     reviewOverdue:
       s.statusCategory === 'accepted' &&
       !!s.reviewBy &&
