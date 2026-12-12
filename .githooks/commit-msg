@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuses a commit message that breaks CNV-GIT-1 or CNV-GIT-2. Skip once with `git commit --no-verify`.
+exec node scripts/check-commits.mjs --file "$1"

@@ -47,6 +47,7 @@
     "@gpachnanda/plugin-decision-records-common": "workspace:^",
     "@gpachnanda/plugin-decision-records-node": "workspace:^",
     "@gpachnanda/plugin-org-units-backend": "workspace:^",
+    "@gpachnanda/plugin-search-backend-module-decision-records": "workspace:^",
     "@gpachnanda/plugin-tech-insights-backend-module-decision-records": "workspace:^",
     "better-sqlite3": "12.11.1"
   },

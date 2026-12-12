@@ -24,6 +24,11 @@ import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { ReactElement } from 'react';
 import type { RepositoryInsights } from '@gpachnanda/plugin-decision-records-common';
 import { RouteRef } from '@backstage/frontend-plugin-api';
+import { SearchFilterBlueprintParams } from '@backstage/plugin-search-react/alpha';
+import { SearchFilterExtensionComponent } from '@backstage/plugin-search-react/alpha';
+import { SearchResultItemExtensionComponent } from '@backstage/plugin-search-react/alpha';
+import { SearchResultItemExtensionPredicate } from '@backstage/plugin-search-react/alpha';
+import { SearchResultListItemBlueprintParams } from '@backstage/plugin-search-react/alpha';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
 // @public
@@ -219,6 +224,12 @@ export interface DecisionRecordsApi {
   }>;
   // (undocumented)
   repository(name: string): Promise<RepositoryFacts>;
+  // (undocumented)
+  savedSearches: {
+    list(): Promise<SavedSearch[]>;
+    save(s: SavedSearchInput): Promise<SavedSearch>;
+    remove(id: string): Promise<void>;
+  };
   // (undocumented)
   scmUsage(): Promise<ScmUsage>;
   // (undocumented)
@@ -629,6 +640,42 @@ const decisionRecordsPlugin: OverridableFrontendPlugin<
         noHeader?: boolean;
       };
     }>;
+    'search-filter:decision-records': OverridableExtensionDefinition<{
+      kind: 'search-filter';
+      name: undefined;
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<
+        {
+          component: SearchFilterExtensionComponent;
+        },
+        'search.filters.filter',
+        {}
+      >;
+      inputs: {};
+      params: SearchFilterBlueprintParams;
+    }>;
+    'search-result-list-item:decision-records': OverridableExtensionDefinition<{
+      kind: 'search-result-list-item';
+      name: undefined;
+      config: {
+        noTrack: boolean;
+      };
+      configInput: {
+        noTrack?: boolean | undefined;
+      };
+      output: ExtensionDataRef<
+        {
+          predicate?: SearchResultItemExtensionPredicate;
+          component: SearchResultItemExtensionComponent;
+          icon?: JSX_2.Element;
+        },
+        'search.search-result-list-item.item',
+        {}
+      >;
+      inputs: {};
+      params: SearchResultListItemBlueprintParams;
+    }>;
   }
 >;
 export default decisionRecordsPlugin;
@@ -953,6 +1000,40 @@ export interface RepositoryFacts {
   insights: RepositoryInsights;
   // (undocumented)
   name: string;
+}
+
+// @public
+export interface SavedQuery {
+  // (undocumented)
+  filters?: Record<string, unknown>;
+  // (undocumented)
+  term?: string;
+  // (undocumented)
+  types?: string[];
+}
+
+// @public
+export interface SavedSearch {
+  // (undocumented)
+  id: string;
+  // (undocumented)
+  name: string;
+  // (undocumented)
+  ownerRef: string;
+  // (undocumented)
+  query: SavedQuery;
+  // (undocumented)
+  shared: boolean;
+}
+
+// @public
+export interface SavedSearchInput {
+  // (undocumented)
+  name: string;
+  // (undocumented)
+  query: SavedQuery;
+  // (undocumented)
+  shared: boolean;
 }
 
 // @public

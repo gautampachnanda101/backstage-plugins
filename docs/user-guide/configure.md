@@ -72,8 +72,8 @@ decisionRecords:
       - github.com/your-org/archive-*
 ```
 
-Other kinds (`gitlab-group`, `bitbucket-workspace`, `azure-project`) are accepted in the settings, but 0.0.1
-does not read from those hosts yet. For a GitLab group, `includeSubgroups` defaults to `true`.
+Other kinds (`gitlab-group`, `bitbucket-workspace`, `azure-project`) are accepted in the settings, but they
+are not read yet. For a GitLab group, `includeSubgroups` defaults to `true`.
 
 ### How often to read (`decisionRecords.schedule`)
 
@@ -89,6 +89,21 @@ decisionRecords:
     initialDelay: { seconds: 30 }
 ```
 
+### How often to index for search (`decisionRecords.search.schedule`)
+
+| Setting                           | What it does                                                                                                            | Default                                           |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `decisionRecords.search`          | Groups the search settings                                                                                              |                                                   |
+| `decisionRecords.search.schedule` | How often the records are added to the search index. Uses Backstage's standard schedule format. Needs the search module | every 30 minutes, first run 3 seconds after start |
+
+```yaml
+decisionRecords:
+  search:
+    schedule:
+      frequency: { minutes: 10 }
+      timeout: { minutes: 15 }
+```
+
 ### The catalog (`decisionRecords.catalog`)
 
 | Setting                             | What it does                                  | Default   |
@@ -98,18 +113,18 @@ decisionRecords:
 
 ### Defaults for new records (`decisionRecords.defaults`)
 
-| Setting                                     | What it does                                                                                                                                         | Default  |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `decisionRecords.defaults`                  | Groups defaults                                                                                                                                      |          |
-| `decisionRecords.defaults.authoring`        | Groups settings about writing records                                                                                                                |          |
-| `decisionRecords.defaults.authoring.mode`   | `readonly` (nobody writes from Backstage), `pr` (writes open a pull request) or `db` (kept in Backstage). In 0.0.1 you write records in git yourself | `pr`     |
-| `decisionRecords.defaults.authoring.target` | Where a new record goes: `central`, `component` or `ask`                                                                                             | `ask`    |
-| `decisionRecords.defaults.templates`        | Groups the default templates                                                                                                                         |          |
-| `decisionRecords.defaults.templates.ADR`    | The template used for a new ADR                                                                                                                      | built in |
-| `decisionRecords.defaults.templates.RFC`    | The template used for a new RFC                                                                                                                      | built in |
-| `decisionRecords.defaults.lifecycles`       | Groups the default lifecycles                                                                                                                        |          |
-| `decisionRecords.defaults.lifecycles.ADR`   | The set of statuses used for ADRs                                                                                                                    | built in |
-| `decisionRecords.defaults.lifecycles.RFC`   | The set of statuses used for RFCs                                                                                                                    | built in |
+| Setting                                     | What it does                                                                                                                                        | Default  |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `decisionRecords.defaults`                  | Groups defaults                                                                                                                                     |          |
+| `decisionRecords.defaults.authoring`        | Groups settings about writing records                                                                                                               |          |
+| `decisionRecords.defaults.authoring.mode`   | `readonly` (nobody writes from Backstage), `pr` (writes open a pull request) or `db` (kept in Backstage). For now you write records in git yourself | `pr`     |
+| `decisionRecords.defaults.authoring.target` | Where a new record goes: `central`, `component` or `ask`                                                                                            | `ask`    |
+| `decisionRecords.defaults.templates`        | Groups the default templates                                                                                                                        |          |
+| `decisionRecords.defaults.templates.ADR`    | The template used for a new ADR                                                                                                                     | built in |
+| `decisionRecords.defaults.templates.RFC`    | The template used for a new RFC                                                                                                                     | built in |
+| `decisionRecords.defaults.lifecycles`       | Groups the default lifecycles                                                                                                                       |          |
+| `decisionRecords.defaults.lifecycles.ADR`   | The set of statuses used for ADRs                                                                                                                   | built in |
+| `decisionRecords.defaults.lifecycles.RFC`   | The set of statuses used for RFCs                                                                                                                   | built in |
 
 A repository can override these in its own `.backstage/decisions.yaml`. The repository wins over these defaults.
 
@@ -278,7 +293,7 @@ decisionRecords:
 
 ### Publishing to Confluence (`decisionRecords.publishers`)
 
-Not available in 0.0.1. These settings are accepted, and do nothing yet.
+Not available yet. These settings are accepted, and do nothing yet.
 
 | Setting                                               | What it does                                 | Default |
 | ----------------------------------------------------- | -------------------------------------------- | ------- |

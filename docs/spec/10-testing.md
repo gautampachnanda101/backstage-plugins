@@ -65,7 +65,7 @@ req_prefix: TST
 
 - [x] **T-TST-E2E-1** the catalog lists the fixture ADRs and RFCs, and the record page shows the body, diagrams, relations graph and list
 - [x] **T-TST-E2E-2** creating an org unit in the UI produces a Group entity within 1 provider cycle (the test triggers the refresh), and deleting it removes the Group
-- [ ] **T-TST-E2E-3** search "kafka" returns records, including a diagram-label match, and the facets narrow the results
+- [x] **T-TST-E2E-3** search "kafka" returns records, including a diagram-label match, and the facets narrow the results
 - [x] **T-TST-E2E-4** dashboard numbers equal the fixture world's expected values
 - [ ] **T-TST-E2E-5** the wizard with the local provider writes files under `fixtures/out/…` and shows the PR link
 - [ ] **T-TST-E2E-6** manual publish against the Confluence mock server (msw in the backend under `NODE_ENV=test`) shows "Published"
@@ -73,7 +73,7 @@ req_prefix: TST
 - [x] **T-TST-E2E-8** the Quality tab shows compliance, review waits, links and impact, each as text (MET-CMP-4, MET-SLA-5, MET-LNK-5, MET-IMP-5)
 - [x] **T-TST-E2E-10** a record that names a component shows "What this decision is about" with the repository behind it, as a table (FE-SUB-1, MET-SUB-1)
 - [x] **T-TST-E2E-9** the decisions tabs are reachable and operable with the keyboard alone (TST-A11Y-3)
-- [x] **T-TST-A11Y-2** axe finds no violation on any decisions page in light, dark and forced-colors mode at 320 and 1440 px, nothing makes a page wider than 320 px, and a selected Tech Radar entry is readable in dark mode (TST-A11Y-2, FE-VIS-11)
+- [x] **T-TST-A11Y-2** axe finds no violation on any decisions page in light, dark and forced-colors mode at 320 and 1440 px, nothing makes a page wider than 320 px, and a selected Tech Radar entry is readable in dark mode, and the search page with the decision facets open has no violation outside Backstage's own result rows (TST-A11Y-2, FE-VIS-11, SRCH-FE-6)
 - [x] **T-TST-CI-8** the CI workflow has the end-to-end job with fixtures, the browser install and the failure report (TST-CI-8)
 
 ## 5. CI gates

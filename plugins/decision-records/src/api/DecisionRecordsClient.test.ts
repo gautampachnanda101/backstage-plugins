@@ -170,4 +170,50 @@ describe('DecisionRecordsClient', () => {
       'http://be/api/decision-records/records/adr/default/a%20b/links',
     ]);
   });
+
+  it('T-SRCH-FE-3 lists, saves and deletes saved searches', async () => {
+    const { client, fetch } = setup({
+      body: { items: [{ id: 's1', name: 'Kafka' }] },
+    });
+    expect(await client.savedSearches.list()).toEqual([
+      { id: 's1', name: 'Kafka' },
+    ]);
+    expect(fetch).toHaveBeenLastCalledWith(
+      'http://be/api/decision-records/saved-searches',
+    );
+    await client.savedSearches.save({
+      name: 'Open',
+      query: { term: 'x' },
+      shared: true,
+    });
+    expect(fetch).toHaveBeenLastCalledWith(
+      'http://be/api/decision-records/saved-searches',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Open',
+          query: { term: 'x' },
+          shared: true,
+        }),
+      },
+    );
+    const gone = setup({ status: 204 });
+    expect(await gone.client.savedSearches.remove('a/b')).toBeUndefined();
+    expect(gone.fetch).toHaveBeenLastCalledWith(
+      'http://be/api/decision-records/saved-searches/a%2Fb',
+      { method: 'DELETE' },
+    );
+  });
+
+  it('T-SRCH-FE-3 says why a search could not be saved', async () => {
+    const { client } = setup({
+      ok: false,
+      status: 400,
+      body: { error: { message: 'bad' } },
+    });
+    await expect(
+      client.savedSearches.save({ name: '', query: {}, shared: false }),
+    ).rejects.toThrow();
+  });
 });

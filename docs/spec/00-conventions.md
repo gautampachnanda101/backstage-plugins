@@ -65,6 +65,14 @@ req_prefix: CNV
 - [x] **T-GATE-3** `yarn verify` reads the Node major version from `.tool-versions` and runs again under asdf when another version is running (CNV-GATE-1)
 - [x] **T-GATE-2** the pre-push hook runs `yarn verify`, and `prepare` points git at the hooks (CNV-GATE-1)
 
+- **CNV-GIT-1** MUST write every commit message in the Conventional Commits form `<type>[(scope)][!]: <summary>`. The type is one of `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore` or `revert`. The summary is lower case, in the imperative ("add", not "added" or "adds"), has no full stop at the end, and the whole first line is at most 72 characters. A body, if there is one, follows a blank line, explains why the change was needed, and wraps at 72 characters (a line with a link, or an indented code line, may be longer). A breaking change has `!` after the type or a `BREAKING CHANGE:` footer.
+- **CNV-GIT-2** MUST sign off every commit (`Signed-off-by:`, from `git commit -s`). Merge commits that git writes, and `Revert "..."`, are accepted as they are.
+- **CNV-GIT-3** MUST check the message at three points: the `commit-msg` hook in `.githooks/` (installed by `prepare`, skipped once with `--no-verify`), a `commits` job in CI that checks the title of a pull request and every commit in it, and the branch ruleset, which requires that job to pass. The title is checked because a squash merge writes it as the commit on the default branch. The job skips the sign-off check for commits by Dependabot.
+- **CNV-GIT-4** MUST keep the rules in one script, `scripts/check-commits.mjs`, used by all three points, and MUST NOT need a package for it (ADR019).
+- [x] **T-GIT-1** a message that follows CNV-GIT-1 is accepted, and each rule it states has a message that breaks it and is refused with a reason (CNV-GIT-1)
+- [x] **T-GIT-2** a commit without `Signed-off-by:` is refused, git's own merge messages and reverts are accepted (CNV-GIT-2)
+- [x] **T-GIT-3** the hook, the `commits` job and the script agree: the hook calls the script, CI calls it for the title and for the commit range, and Dependabot commits skip the sign-off (CNV-GIT-3, CNV-GIT-4)
+
 - **CNV-TDD-1** MUST work on exactly one task from SPEC-11 at a time, in order.
 - **CNV-TDD-2** MUST write the test first, run it, and see it fail for the expected reason before you write the implementation.
 - **CNV-TDD-3** MUST name each test after its spec test ID, e.g. `it('T-COM-LIFE-3 resolves synonyms', …)`.

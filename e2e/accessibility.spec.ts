@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { open } from './helpers';
+import { API, open, token, waitForDecisions } from './helpers';
 
 /**
  * TST-A11Y-2: axe on every page of the decision records plugin, in light, dark and forced-colors mode, at 320 and
@@ -56,6 +56,54 @@ for (const [path, name, heading] of PAGES) {
         ).toEqual([]);
       });
     }
+  }
+}
+
+// The search page with decision results and the decision facets open (SRCH-FE-6).
+for (const [mode, emulate] of MODES) {
+  for (const width of WIDTHS) {
+    test(`T-TST-A11Y-2 Search has no axe violations in ${mode} at ${width}px`, async ({
+      page,
+    }) => {
+      // the first test on a fresh server waits for the first index run
+      test.setTimeout(240_000);
+      await page.emulateMedia({ ...emulate, reducedMotion: 'reduce' });
+      await open(page, '/');
+      await waitForDecisions(page);
+      // Lunr answers 500 until its first index run
+      await expect
+        .poll(
+          async () => {
+            const r = await page.request.get(
+              `${API}/search/query?term=kafka&types%5B0%5D=adr`,
+              { headers: { Authorization: `Bearer ${await token(page)}` } },
+            );
+            return r.ok() ? (await r.json()).results.length : 0;
+          },
+          { timeout: 120_000, intervals: [2_000, 5_000] },
+        )
+        .toBeGreaterThanOrEqual(1);
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/search?query=kafka');
+      await expect(
+        page.getByRole('link', { name: 'Run Kafka as the shared event bus' }),
+      ).toBeVisible();
+      // Backstage's search page leaves out every filter on a narrow screen, so there are no facets to open at 320 px
+      if (width > 320)
+        await page.getByRole('button', { name: 'Kind and status' }).click();
+      await page.waitForLoadState('networkidle');
+      const axe = new AxeBuilder({ page })
+        .withTags(TAGS)
+        // Backstage's own result rows: an <li> outside a list, and the low-contrast secondary text of the catalog item (upstream
+        // defects). The facets, chips and saved searches are checked in full, and our result item has its own axe unit test.
+        .exclude('.MuiListItem-divider')
+        .exclude('[role="tablist"]');
+      if (mode === 'forced-colors') axe.disableRules(['color-contrast']);
+      const results = await axe.analyze();
+      expect(
+        results.violations.map(v => `${v.id}: ${v.nodes[0]?.target}`),
+      ).toEqual([]);
+    });
   }
 }
 

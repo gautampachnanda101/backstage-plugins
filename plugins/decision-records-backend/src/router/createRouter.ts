@@ -18,6 +18,7 @@ import {
   decisionOrgManagePermission,
   decisionRecordCreatePermission,
   parseHostUsages,
+  parseRecord,
   renderSkeleton,
 } from '@gpachnanda/plugin-decision-records-common';
 import type { OrgUnit } from '@gpachnanda/plugin-decision-records-node';
@@ -41,6 +42,7 @@ import { findRepository, repositoryRows } from '../metrics/repositories';
 import type { AuthoringService } from '../services/AuthoringService';
 import type { MetricsService } from '../services/MetricsService';
 import type { OrgRuleService } from '../services/OrgRuleService';
+import type { SavedSearchService } from '../services/SavedSearchService';
 import type { RecordBodyService } from '../services/RecordBodyService';
 import type { ScmUsageStore } from '../services/scmUsage';
 
@@ -51,6 +53,8 @@ export interface RouterOptions {
   /** The org tree, read from the org-units plugin; empty when that plugin is not installed. */
   units: () => Promise<OrgUnit[]>;
   rules: Pick<OrgRuleService, 'list' | 'add' | 'remove'>;
+  /** a reader's saved searches (SRCH-FE-4) */
+  savedSearches: Pick<SavedSearchService, 'list' | 'save' | 'remove'>;
   metrics: Pick<MetricsService, 'get' | 'input' | 'repositories'>;
   bodies: Pick<RecordBodyService, 'get'>;
   lifecycles: LifecycleRegistry;
@@ -218,6 +222,59 @@ export function createRouter(o: RouterOptions): express.Router {
     );
   });
 
+  // Health of many records in one call, for the search collator (SRCH-COL-3). Declared before the
+  // `:kind/...` routes so that `metadata` is never read as a kind.
+  router.get('/records/metadata', async (req, res) => {
+    const credentials = await authorize(req, decisionMetricsReadPermission);
+    const list = (v: unknown) =>
+      String(v ?? '')
+        .split(',')
+        .map(r => r.trim().toLowerCase())
+        .filter(Boolean);
+    const refs = list(req.query.refs);
+    if (!refs.length) throw new InputError('refs is required');
+    if (refs.length > MAX_PAGE)
+      throw new InputError(`refs may hold at most ${MAX_PAGE} records`);
+    const withText = new Set(list(req.query.text).slice(0, MAX_PAGE));
+    const wanted = new Set(refs);
+    const health = (await o.metrics.get()).records.filter(r =>
+      wanted.has(r.ref),
+    );
+    const entities = new Map(
+      (await o.metrics.input()).records.map(r => [
+        `${r.kind.toLowerCase()}:default/${r.metadata.name}`,
+        r,
+      ]),
+    );
+    const items = await Promise.all(
+      health.map(async r => {
+        const entity = entities.get(r.ref);
+        if (!withText.has(r.ref) || !entity)
+          return { ref: r.ref, health: r.health.score };
+        // a record whose file cannot be read now is indexed without its text, and asked for again next run
+        const body = await o.bodies
+          .get(credentials, entity.kind, 'default', entity.metadata.name)
+          .catch(() => undefined);
+        if (!body) return { ref: r.ref, health: r.health.score };
+        const parsed = parseRecord({
+          content: body.markdown,
+          path: `${entity.metadata.name}.md`,
+          kind: entity.kind,
+          lifecycle:
+            o.lifecycles.get(entity.spec.lifecycle) ??
+            o.lifecycles.defaultFor(entity.kind),
+          registry: o.templates,
+        });
+        return {
+          ref: r.ref,
+          health: r.health.score,
+          bodyText: parsed.bodyText,
+        };
+      }),
+    );
+    res.json({ items });
+  });
+
   router.get('/records/:kind/:namespace/:name/health', async (req, res) => {
     await authorize(req, decisionMetricsReadPermission);
     const ref =
@@ -244,6 +301,39 @@ export function createRouter(o: RouterOptions): express.Router {
   router.delete('/org-units/:id/rules/:ruleId', async (req, res) => {
     await authorize(req, decisionOrgManagePermission);
     await o.rules.remove(req.params.id, req.params.ruleId);
+    res.status(204).end();
+  });
+
+  // Saved searches belong to the signed-in reader; the shared ones of others can be read, not changed.
+  const savedSchema = z.object({
+    name: z.string(),
+    query: z.record(z.unknown()),
+    shared: z.boolean().default(false),
+  });
+  router.get('/saved-searches', async (req, res) => {
+    const owner = await o.userRef(await user(req));
+    const limit = Number(req.query.limit);
+    res.json({
+      items: await o.savedSearches.list(
+        owner,
+        Number.isInteger(limit) && limit >= 1 ? Math.min(limit, MAX_PAGE) : MAX_PAGE,
+      ),
+    });
+  });
+  router.post('/saved-searches', async (req, res) => {
+    const owner = await o.userRef(await user(req));
+    const parsed = savedSchema.safeParse(req.body);
+    if (!parsed.success)
+      throw new InputError(
+        parsed.error.issues
+          .map(i => `${i.path.join('.') || 'body'}: ${i.message}`)
+          .join('; '),
+      );
+    res.status(201).json(await o.savedSearches.save(owner, parsed.data));
+  });
+  router.delete('/saved-searches/:id', async (req, res) => {
+    const owner = await o.userRef(await user(req));
+    await o.savedSearches.remove(owner, req.params.id);
     res.status(204).end();
   });
 

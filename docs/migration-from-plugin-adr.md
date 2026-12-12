@@ -17,6 +17,16 @@ Your ADR files stay where they are. Nothing in your repositories has to change.
   front matter to use them.
 - Reading a repository needs a `decisionRecords.privacy.identitySalt` setting. See the
   [Settings reference](user-guide/configure.md).
+- Search: plugin-adr also shows search results of the type `adr`, and it shows ours too, without the status,
+  the repository or diagram matches. If you use the [search module](../plugins/search-backend-module-decision-records/README.md),
+  switch the plugin-adr result item off in your app configuration, and do not run plugin-adr's search collator
+  next to ours, because both index the type `adr`:
+
+  ```yaml
+  app:
+    extensions:
+      - search-result-list-item:adr: false
+  ```
 
 ## Steps
 

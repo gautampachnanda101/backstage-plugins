@@ -1,0 +1,33 @@
+name: Commits
+# CNV-GIT-3: the title of a pull request and every commit in it follow scripts/check-commits.mjs. A squash merge writes
+# the title as the commit on main, so editing the title runs this again.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+concurrency:
+  group: commits-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  commits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .tool-versions
+      - name: Check the title and every commit
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          # Dependabot cannot sign off its commits
+          SIGN_OFF: ${{ github.actor == 'dependabot[bot]' && '--no-sign-off' || '' }}
+        run: |
+          node scripts/check-commits.mjs --title "$TITLE" $SIGN_OFF
+          node scripts/check-commits.mjs --range "$BASE..$HEAD" $SIGN_OFF

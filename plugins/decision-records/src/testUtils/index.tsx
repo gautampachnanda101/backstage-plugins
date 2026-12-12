@@ -18,6 +18,11 @@ export function makeApi(
     adoption: never,
     healthPage: never,
     recordBody: never,
+    savedSearches: {
+      list: async () => [],
+      save: never,
+      remove: async () => {},
+    },
     recordHealth: never,
     orgUnits: async () => [],
     findings: async () => {

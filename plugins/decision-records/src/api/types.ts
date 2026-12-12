@@ -328,3 +328,26 @@ export interface RepositoryFacts {
   name: string;
   insights: RepositoryInsights;
 }
+
+/** What the search page holds, so a search can be saved and run again (SRCH-FE-4). @public */
+export interface SavedQuery {
+  term?: string;
+  types?: string[];
+  filters?: Record<string, unknown>;
+}
+
+/** A saved search. @public */
+export interface SavedSearch {
+  id: string;
+  ownerRef: string;
+  name: string;
+  query: SavedQuery;
+  shared: boolean;
+}
+
+/** What is sent to save a search. @public */
+export interface SavedSearchInput {
+  name: string;
+  query: SavedQuery;
+  shared: boolean;
+}

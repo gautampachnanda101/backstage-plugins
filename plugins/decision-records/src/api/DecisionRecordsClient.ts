@@ -25,6 +25,8 @@ import type {
   RepositoryFacts,
   ScmUsage,
   Scoring,
+  SavedSearch,
+  SavedSearchInput,
 } from './types';
 
 /** Client for the decision-records backend. @public */
@@ -37,6 +39,11 @@ export interface DecisionRecordsApi {
     limit?: number;
   }): Promise<HealthPage>;
   recordBody(ref: RecordRef): Promise<RecordBody>;
+  savedSearches: {
+    list(): Promise<SavedSearch[]>;
+    save(s: SavedSearchInput): Promise<SavedSearch>;
+    remove(id: string): Promise<void>;
+  };
   recordHealth(ref: RecordRef): Promise<Health>;
   orgUnits(): Promise<OrgUnit[]>;
   findings(): Promise<Findings>;
@@ -94,11 +101,14 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
     this.fetchApi = o.fetchApi;
   }
 
-  private async request<T>(path: string): Promise<T> {
+  private async request<T>(path: string, init?: RequestInit): Promise<T> {
     const base = await this.discoveryApi.getBaseUrl('decision-records');
-    const res = await this.fetchApi.fetch(`${base}${path}`);
+    const url = `${base}${path}`;
+    const res = await (init
+      ? this.fetchApi.fetch(url, init)
+      : this.fetchApi.fetch(url));
     if (!res.ok) throw await ResponseError.fromResponse(res);
-    return (await res.json()) as T;
+    return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
   }
 
   private query(params: Record<string, string | number | undefined>): string {
@@ -113,6 +123,19 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
   findings() {
     return this.request<Findings>('/findings');
   }
+
+  readonly savedSearches = {
+    list: async () =>
+      (await this.request<{ items: SavedSearch[] }>('/saved-searches')).items,
+    save: (s: SavedSearchInput) =>
+      this.request<SavedSearch>('/saved-searches', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(s),
+      }),
+    remove: (id: string) =>
+      this.request<void>(`/saved-searches/${seg(id)}`, { method: 'DELETE' }),
+  };
 
   scoring() {
     return this.request<Scoring>('/metrics/scoring');

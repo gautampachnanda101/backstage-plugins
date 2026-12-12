@@ -31,6 +31,7 @@ Everything you need is written down. Do not invent requirements.
   Yarn is vendored: run `node .yarn/releases/yarn-4.19.0.cjs <args>`, or `yarn` once the asdf shims are on your PATH.
 - Before each commit, run `yarn verify`. It runs every check CI runs (types, lint, docs lint, dependency and docs checks, script tests, unit tests with coverage, API reports, build, package contents). A pre-push hook runs it too, once `yarn install` has set `core.hooksPath`. CI rejects anything it would fail.
 - Add a changeset (`yarn changeset`) for every change to a published package. Sign off every commit (`git commit -s`).
+- **Commit messages** follow Conventional Commits: `type(scope): imperative lower-case summary`, at most 72 characters, a body that says why, wrapped at 72 (CNV-GIT-1 to CNV-GIT-4). The `commit-msg` hook, the `commits` CI job (it checks the pull request title too, because a squash merge writes it as the commit on `main`) and the branch ruleset enforce it with `scripts/check-commits.mjs`. One logical change per commit.
 - If the spec is ambiguous, or conflicts with an installed library's typings, **ask the user directly** instead of guessing, and carry on
   with other tasks the question does not block. Record only the **decision** once it is made (in the spec and, when it changes
   the architecture, an ADR). Do not write discussions or open questions to files. `docs/spec/QUESTIONS.md` is only for a question
