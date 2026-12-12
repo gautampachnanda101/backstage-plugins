@@ -137,8 +137,8 @@ Done when: observable result beyond "tests pass"
 
 ## M8 · Search (SPEC-07)
 
-- [ ] **M8-T1 · Document and collator.** Spec: SRCH-DOC-1 … SRCH-DOC-3, SRCH-COL-1 … SRCH-COL-4. Tests: T-SRCH-COL-1 … -3.
-- [ ] **M8-T2 · Frontend search extensions.** Spec: SRCH-FE-1 … SRCH-FE-6. Tests: T-SRCH-FE-1 … -3.
+- [x] **M8-T1 · Document and collator.** Spec: SRCH-DOC-1 … SRCH-DOC-3, SRCH-COL-1 … SRCH-COL-4. Tests: T-SRCH-COL-1 … -3.
+- [x] **M8-T2 · Frontend search extensions.** Spec: SRCH-FE-1 … SRCH-FE-6. Tests: T-SRCH-FE-1 … -3.
 
 ## M9 · Hardening and release
 

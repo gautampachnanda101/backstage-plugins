@@ -171,6 +171,9 @@ records:
     date: '2026-09-09',
     deciders: ['grace'],
     fm: { 'decision-for': ['system:default/edge'], 'review-by': '2026-10-01' },
+    // The only mention of Kafka in this record is in the diagram, so a search for it matches the diagram label (T-TST-E2E-3).
+    diagram:
+      'flowchart LR\n  S[service] --> C[collector]\n  C --> K[Kafka topic]',
   }),
   'decisions/platform/0004-run-kafka-as-the-event-bus.md': madr({
     title: 'Run Kafka as the shared event bus',

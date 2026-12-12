@@ -113,6 +113,18 @@ const repoEntities = ['svc-b', 'svc-a', 'svc-c'].map(name => ({
   },
 }));
 
+const savedSearches = {
+  list: jest.fn(async (_owner: string, _limit?: number) => [
+    { id: 's1', ownerRef: 'user:default/tester', name: 'Kafka', query: {}, shared: false },
+  ]),
+  save: jest.fn(async (owner: string, input: any) => ({
+    id: 's2',
+    ownerRef: owner,
+    ...input,
+  })),
+  remove: jest.fn(async (_owner: string, _id: string) => {}),
+};
+
 function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
   const usage = new ScmUsageStore(() => Date.UTC(2026, 11, 4, 12));
   const openPr = jest.fn(async () => ({
@@ -164,15 +176,22 @@ function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
         repositories: async () => repoEntities,
       },
       bodies: {
-        get: async (_c: unknown, kind: string) => ({
-          markdown: `body of ${kind}`,
-        }),
+        get: async (_c: unknown, kind: string, _ns: string, name: string) => {
+          if (name === 'a3') throw new Error('no source location');
+          return {
+          markdown:
+            name === 'a2'
+              ? '# Use Kafka\n\nEvents.\n\n```js\nsecret()\n```\n'
+              : `body of ${kind}`,
+          };
+        },
       } as any,
       lifecycles: new LifecycleRegistry(),
       templates: new TemplateRegistry(),
       authoring: { openPr },
       dataSource: 'demo',
       usage,
+      savedSearches,
       scoring: { weights: DEFAULT_WEIGHTS, staleProposalDays: 30 },
       showLogins: opts.showLogins ?? false,
       sla: DEFAULT_SLA,
@@ -549,6 +568,89 @@ describe('decision-records router', () => {
           .set('Authorization', asUser)
       ).status,
     ).toBe(404);
+  });
+
+  it('T-SRCH-COV-3 serves the health score of up to 100 records in one call, leaving out the unknown ones', async () => {
+    const { app } = build();
+    const r = await request(app)
+      .get('/records/metadata?refs=adr:default/a1,adr:default/a2,adr:default/zzz')
+      .set('Authorization', asUser);
+    expect(r.status).toBe(200);
+    expect(r.body.items.map((i: any) => i.ref)).toEqual([
+      'adr:default/a1',
+      'adr:default/a2',
+    ]);
+    expect(typeof r.body.items[0].health).toBe('number');
+    expect(
+      (await request(app).get('/records/metadata').set('Authorization', asUser))
+        .status,
+    ).toBe(400);
+    const withText = await request(app)
+      .get(
+        '/records/metadata?refs=adr:default/a1,adr:default/a2&text=adr:default/a2,adr:default/zzz',
+      )
+      .set('Authorization', asUser);
+    expect(withText.body.items[0].bodyText).toBeUndefined();
+    expect(withText.body.items[1].bodyText).toContain('Use Kafka');
+    expect(withText.body.items[1].bodyText).not.toContain('secret');
+    const unreadable = await request(app)
+      .get(
+        '/records/metadata?refs=adr:default/a2,adr:default/a3&text=adr:default/a2,adr:default/a3',
+      )
+      .set('Authorization', asUser);
+    expect(unreadable.status).toBe(200);
+    expect(unreadable.body.items[0].bodyText).toContain('Use Kafka');
+    expect(unreadable.body.items[1].bodyText).toBeUndefined();
+    expect(unreadable.body.items[1].health).toBeGreaterThan(0);
+    const many = Array.from({ length: 101 }, (_, i) => `adr:default/x${i}`);
+    expect(
+      (
+        await request(app)
+          .get(`/records/metadata?refs=${many.join(',')}`)
+          .set('Authorization', asUser)
+      ).status,
+    ).toBe(400);
+  });
+
+  it('T-SRCH-COV-6 lists, saves and deletes the reader\'s saved searches, as the signed-in reader', async () => {
+    const { app } = build();
+    const list = await request(app)
+      .get('/saved-searches?limit=5')
+      .set('Authorization', asUser);
+    expect(list.body.items[0].name).toBe('Kafka');
+    expect(savedSearches.list).toHaveBeenCalledWith('user:default/tester', 5);
+    await request(app).get('/saved-searches?limit=500').set('Authorization', asUser);
+    expect(savedSearches.list).toHaveBeenLastCalledWith('user:default/tester', 100);
+    await request(app).get('/saved-searches?limit=zz').set('Authorization', asUser);
+    expect(savedSearches.list).toHaveBeenLastCalledWith('user:default/tester', 100);
+    const made = await request(app)
+      .post('/saved-searches')
+      .set('Authorization', asUser)
+      .send({ name: 'Open', query: { term: 'x' } });
+    expect(made.status).toBe(201);
+    expect(savedSearches.save).toHaveBeenCalledWith('user:default/tester', {
+      name: 'Open',
+      query: { term: 'x' },
+      shared: false,
+    });
+    const bad = await request(app)
+      .post('/saved-searches')
+      .set('Authorization', asUser)
+      .send({ query: {} });
+    expect(bad.status).toBe(400);
+    expect(
+      (
+        await request(app)
+          .post('/saved-searches')
+          .set('Authorization', asUser)
+          .send([])
+      ).body.error.message,
+    ).toContain('body');
+    const gone = await request(app)
+      .delete('/saved-searches/s1')
+      .set('Authorization', asUser);
+    expect(gone.status).toBe(204);
+    expect(savedSearches.remove).toHaveBeenCalledWith('user:default/tester', 's1');
   });
 
   it('leaf units have no children rows and bad paging input falls back to defaults', async () => {

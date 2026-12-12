@@ -38,3 +38,8 @@ export const loadDecisionHealthWidget = () =>
   import('./components/DecisionHealthWidget').then(m => ({
     Content: m.DecisionHealthWidget,
   }));
+
+export const loadSearchResult = () =>
+  import('./components/DecisionSearchResult').then(
+    m => m.DecisionSearchResult as never,
+  );

@@ -44,4 +44,7 @@ export type {
   LinkRow,
   Neighbour,
   ImpactRow,
+  SavedQuery,
+  SavedSearch,
+  SavedSearchInput,
 } from './api/types';

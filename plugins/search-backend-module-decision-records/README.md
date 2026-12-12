@@ -1,0 +1,46 @@
+# Search module for decision records
+
+Adds a Backstage search collator for ADRs and RFCs. It indexes the title, the text, the status, the owner, the git activity and the text inside diagrams, so a search for "kafka" also finds a record whose diagram has a box labelled "Kafka".
+
+This module is optional. The other decision-records packages do not depend on search.
+
+## Install
+
+```bash
+yarn --cwd packages/backend add @gpachnanda/plugin-search-backend-module-decision-records
+```
+
+```ts title="packages/backend/src/index.ts"
+backend.add(import('@backstage/plugin-search-backend'));
+backend.add(
+  import('@gpachnanda/plugin-search-backend-module-decision-records'),
+);
+```
+
+## What it does
+
+- Reads the ADR and RFC entities from the catalog, 500 at a time.
+- Asks the decision-records backend for the health score of each record, 100 at a time, and for the text of the records that changed. A record whose content hash has not changed keeps its text from the last run, so git is not read again.
+- Indexes two document types, `adr` and `rfc`. Each document carries the entity reference, so search shows a record only to people who can read it.
+
+The run repeats every 30 minutes. Change it under `decisionRecords.search.schedule`:
+
+```yaml
+decisionRecords:
+  search:
+    schedule:
+      frequency: { minutes: 10 }
+      timeout: { minutes: 15 }
+```
+
+## Using it with plugin-adr
+
+`@backstage-community/plugin-adr` also shows results of the type `adr`, and it claims ours. In your app configuration, switch its result item off so the decision-records one shows the status, the repository and diagram matches. Do not run plugin-adr's search collator next to this one, because both index the type `adr`.
+
+```yaml
+app:
+  extensions:
+    - search-result-list-item:adr: false
+```
+
+The module holds no comment text, no login and no secret.

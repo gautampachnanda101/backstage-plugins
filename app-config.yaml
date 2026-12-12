@@ -12,6 +12,9 @@ app:
     # The stock ADRs tab reads only the folder named by backstage.io/adr-location in the component's own repository, so it
     # shows fewer decisions than the Overview card. The Decisions tab of the decision-records plugin lists all of them.
     - entity-content:adr: false
+    # The stock ADR plugin also shows search hits of type adr, and claims ours too. The decision-records result item shows the status,
+    # the repository and diagram matches.
+    - search-result-list-item:adr: false
     # Decisions have their own Health panel on the record page, so the stock Tech Insights tab shows on every other kind.
     - entity-content:tech-insights/scorecards-content:
         config:
@@ -355,6 +358,12 @@ orgUnits:
     - { id: oss, name: Open source examples, type: org }
 
 decisionRecords:
+  # The search index is rebuilt every two minutes in the demo, so a new record can be found soon.
+  search:
+    schedule:
+      frequency: { minutes: 2 }
+      timeout: { minutes: 3 }
+      initialDelay: { seconds: 20 }
   privacy:
     identitySalt: demo-identity-salt
   # Text for parser findings. Any built-in code can be reworded, and codes of your own can be added.

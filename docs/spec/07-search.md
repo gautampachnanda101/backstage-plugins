@@ -43,11 +43,14 @@ export interface DecisionRecordDocument extends IndexableDocument {
   tags: string[];
   template: string;
   linkedKinds: string[]; // kinds of decisionFor targets
-  location: 'central' | 'service';
-  scm: ScmType;
+  placement: 'central' | 'service'; // where the record lives; `location` is the page route
+  scm?: 'github' | 'gitlab' | 'bitbucketCloud' | 'azure'; // left out when the host is not recognised
   repo: string;
   updatedAt?: string;
   health?: number;
+  healthBand?: 'low' | 'medium' | 'high'; // under 50, 50 to 79, 80 and over
+  discussionBand: 'none' | 'some' | 'busy'; // no comments, 1 to 5, more than 5
+  updatedBand?: 'last-30-days' | 'last-90-days' | 'older';
   openPr: boolean;
   noReview: boolean;
   commentCount: number;
@@ -55,7 +58,7 @@ export interface DecisionRecordDocument extends IndexableDocument {
   hasDiagrams: boolean;
   diagramTypes: string[];
   diagramText: string;
-  published: 'yes' | 'no' | 'failed';
+  published: 'yes' | 'no'; // 'yes' when the record has a Confluence page
   authorization: { resourceRef: string }; // for permission filtering
 }
 ```
@@ -64,22 +67,24 @@ export interface DecisionRecordDocument extends IndexableDocument {
 
 - **SRCH-DOC-1** MUST set `text` to the parsed `bodyText` (≤ 100 KB), and `diagramText` to the joined diagram labels.
 - **SRCH-DOC-2** MUST set `location` to the frontend route of the entity page.
+- **SRCH-DOC-4** MUST add the bands `healthBand`, `discussionBand` and `updatedBand`, because the search engines match exact values and cannot filter a number or a date by range. A band is left out when its number or date is unknown.
 - **SRCH-DOC-3** MUST set `authorization.resourceRef` to the entity ref, so the search backend's permission filter applies the catalog read rules and AccessService decisions.
 
 ## 2. Collator
 
 ### Rules
 
-- **SRCH-COL-1** MUST register through `searchIndexRegistryExtensionPoint` from `@backstage/plugin-search-backend-node/alpha`, with types `adr` and `rfc` and a default schedule of every 30 min.
+- **SRCH-COL-1** MUST register through `searchIndexRegistryExtensionPoint` from `@backstage/plugin-search-backend-node/alpha`, one collator for each of the types `adr` and `rfc`, on a default schedule of every 30 min that `decisionRecords.search.schedule` overrides.
 - **SRCH-COL-2** MUST read decision entities from the catalog in pages of 500, using `fields` projections.
-- **SRCH-COL-3** MUST read the git and health metadata from the backend through `GET /api/decision-records/…`, authenticated as a service with `auth.getPluginRequestToken`, in batches.
+- **SRCH-COL-3** MUST read the health score from the backend through `GET /api/decision-records/records/metadata?refs=<ref>,<ref>…` (1 to 100 refs, answered as `{ items: [{ ref, health }] }`, unknown refs left out). A second list `text=<ref>,…` (at most 100, a subset of the refs) adds `bodyText`, the parsed text of the record (SRCH-DOC-1), to those items. The collator calls it as a service with `auth.getPluginRequestToken`, in batches of 100. The git facts (open pull request, review, comments) come from the entity's `spec.activity`.
 - **SRCH-COL-4** MUST re-fetch markdown only for entities whose `content-hash` changed since the last run. Unchanged bodies come from a cache keyed by hash.
 
 ### Tests
 
-- [ ] **T-SRCH-COL-1** 1,200 entities across 3 pages produce 1,200 documents (SRCH-COL-2)
-- [ ] **T-SRCH-COL-2** only changed bodies are fetched (SRCH-COL-4)
-- [ ] **T-SRCH-COL-3** every document carries `authorization` and `diagramText` (SRCH-DOC-1, SRCH-DOC-3)
+- [x] **T-SRCH-COL-1** 1,200 entities across 3 pages produce 1,200 documents (SRCH-COL-2)
+- [x] **T-SRCH-COL-2** only changed bodies are fetched (SRCH-COL-4)
+- [x] **T-SRCH-COL-3** every document carries `authorization` and `diagramText` (SRCH-DOC-1, SRCH-DOC-3)
+- [x] **T-SRCH-COL-4** health, discussion and age fall into bands, and a band is left out when its input is unknown (SRCH-DOC-4)
 
 ## 3. Frontend search extensions
 
@@ -98,33 +103,36 @@ export interface DecisionRecordDocument extends IndexableDocument {
   2. org and owner
   3. template and tags
   4. linked entity kind
-  5. source: location, SCM, repo text
-  6. dates: updated range, review overdue
-  7. git activity: open PR, merged without review, discussion bands
+  5. source: placement, SCM, repo text
+  6. dates: last-updated band, review overdue
+  7. git activity: open PR, merged without review, discussion band
   8. health band
   9. diagrams: has diagrams, type, match diagram text
   10. publishing state
-- **SRCH-FE-4** MUST show active-filter chips with remove buttons, plus "Clear all", a sort select, and "Save search" (backed by `/saved-searches`).
+- **SRCH-FE-4** MUST show active-filter chips with remove buttons, and "Clear all", and "Save search" (backed by `/saved-searches`). There is no sort select: the search API (`SearchQuery`) has no sort order, so a select could not change the results. Results stay in the engine's order of relevance.
+- **SRCH-FE-7** MUST keep saved searches per reader in the table `saved_searches`, behind `GET`, `POST` and `DELETE /saved-searches`: a name of 1 to 100 characters, a query of a term, result types and filters of at most 10 KB, at most 100 searches per reader, a list that shows the reader's own and the shared ones of others, and a delete that only the owner may make.
 - **SRCH-FE-5** MUST rely on the `SearchResultListItemBlueprint` from SRCH-FE-1 to render decision hits in the app's search modal. `@backstage/plugin-search-react` 1.12 exports no separate modal extension, so the modal picks up the result list item automatically.
-- **SRCH-FE-6** MUST meet SPEC-00 CNV-A11Y-\*: facets use `Accordion` with `aria-expanded`, counts sit in `aria-live`, and every target is ≥ 44 px.
+- **SRCH-FE-6** MUST meet SPEC-00 CNV-A11Y-\*: facets use `Accordion` with `aria-expanded`, counts sit in `aria-live`, and every target is ≥ 44 px. Backstage's search page leaves out every filter on a narrow screen (its `isMobile` mode), so the facets, chips and saved searches are not offered at 320 px; a plugin cannot change that.
 
 ### Tests
 
-- [ ] **T-SRCH-FE-1** the result item renders a highlight and a diagram-match badge, and passes axe (SRCH-FE-1, SRCH-FE-6)
-- [ ] **T-SRCH-FE-2** facet toggles update the query filters, and chips remove them (SRCH-FE-3, SRCH-FE-4)
-- [ ] **T-SRCH-FE-3** saving a search calls the API (SRCH-FE-4)
+- [x] **T-SRCH-FE-1** the result item renders a highlight and a diagram-match badge, and passes axe (SRCH-FE-1, SRCH-FE-6)
+- [x] **T-SRCH-FE-2** facet toggles update the query filters, and chips remove them (SRCH-FE-3, SRCH-FE-4)
+- [x] **T-SRCH-FE-3** saving a search calls the API (SRCH-FE-4)
 
 ## Additional coverage tests
 
 These tests cover MUST rules that the area test lists above do not.
 
-- [ ] **T-SRCH-COV-1** document `location` equals the entity page route (covers SRCH-DOC-2)
-- [ ] **T-SRCH-COV-2** collator registered for types `adr` and `rfc` with a 30-minute schedule (covers SRCH-COL-1)
-- [ ] **T-SRCH-COV-3** backend metadata fetched in batches with a plugin request token (mock auth) (covers SRCH-COL-3)
-- [ ] **T-SRCH-COV-4** result-type filter offers ADR and RFC (covers SRCH-FE-2)
-- [ ] **T-SRCH-COV-5** a decision document renders through the result list item inside the app search modal (covers SRCH-FE-5)
+- [x] **T-SRCH-COV-1** document `location` equals the entity page route (covers SRCH-DOC-2)
+- [x] **T-SRCH-COV-2** collator registered for types `adr` and `rfc` with a 30-minute schedule (covers SRCH-COL-1)
+- [x] **T-SRCH-COV-3** backend metadata fetched in batches with a plugin request token (mock auth) (covers SRCH-COL-3)
+- [x] **T-SRCH-COV-4** result-type filter offers ADR and RFC (covers SRCH-FE-2)
+- [x] **T-SRCH-COV-5** a decision document renders through the result list item inside the app search modal (covers SRCH-FE-5)
+
+- [x] **T-SRCH-COV-6** the saved-search service and routes: a reader sees their own and the shared searches of others, only the owner deletes, the name and query are validated, and at most 100 are kept per reader (covers SRCH-FE-7)
 
 ## Done when
 
-- [ ] Every T-SRCH test passes with 100% coverage.
-- [ ] In the dev app, searching "kafka" returns the fixture ADRs, including a diagram-label match.
+- [x] Every T-SRCH test passes with 100% coverage.
+- [x] In the dev app, searching "kafka" returns the fixture ADRs, including a diagram-label match.

@@ -205,3 +205,67 @@ test.describe('decision records journeys', () => {
     ).toBeVisible();
   });
 });
+
+test.describe('search journeys', () => {
+  test.beforeEach(async ({ page }) => {
+    await open(page, '/');
+    await waitForDecisions(page);
+  });
+
+  test('T-TST-E2E-3 a search for kafka finds records, including a diagram-label match, and the facets narrow the results', async ({
+    page,
+  }) => {
+    // Lunr answers 500 until its first index run, which comes a little after the catalog has the records
+    await expect
+      .poll(
+        async () => {
+          const r = await page.request.get(
+            `${API}/search/query?term=kafka&types%5B0%5D=adr`,
+            { headers: { Authorization: `Bearer ${await token(page)}` } },
+          );
+          return r.ok() ? (await r.json()).results.length : 0;
+        },
+        { timeout: 120_000, intervals: [2_000, 5_000] },
+      )
+      .toBeGreaterThanOrEqual(3);
+
+    await open(page, '/search?query=kafka');
+    await expect(
+      page.getByRole('link', { name: 'Run Kafka as the shared event bus' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', {
+        name: 'Kafka or Pulsar for the event backbone',
+      }),
+    ).toBeVisible();
+    // the OpenTelemetry record names Kafka only inside its diagram
+    await expect(
+      page.getByRole('link', { name: 'Adopt OpenTelemetry for tracing' }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Match in mermaid diagram').first(),
+    ).toBeVisible();
+
+    // the facets narrow: only accepted records stay, so the rejected Pulsar comparison goes
+    await page.getByRole('button', { name: 'Kind and status' }).click();
+    await page.getByRole('checkbox', { name: 'Accepted' }).check();
+    await expect(
+      page.getByRole('link', {
+        name: 'Kafka or Pulsar for the event backbone',
+      }),
+    ).toBeHidden();
+    await expect(
+      page.getByRole('link', { name: 'Run Kafka as the shared event bus' }),
+    ).toBeVisible();
+    // and the chip says so, and can be removed
+    await expect(
+      page.getByRole('list', { name: 'Active filters' }),
+    ).toContainText('Status: Accepted');
+    await page.getByRole('button', { name: 'Clear all' }).click();
+    await expect(
+      page.getByRole('link', {
+        name: 'Kafka or Pulsar for the event backbone',
+      }),
+    ).toBeVisible();
+  });
+});

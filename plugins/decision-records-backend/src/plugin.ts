@@ -41,6 +41,7 @@ import { tableSettingsFromConfig } from './tables';
 import { MetricsService } from './services/MetricsService';
 import { OrgRuleService } from './services/OrgRuleService';
 import { OrgUnitsClient } from './services/OrgUnitsClient';
+import { SavedSearchService } from './services/SavedSearchService';
 import { RecordBodyService } from './services/RecordBodyService';
 import { createBodyReader } from './services/bodyReader';
 import { ScmUsageStore } from './services/scmUsage';
@@ -193,6 +194,7 @@ export const decisionRecordsPlugin = createBackendPlugin({
                 : 'service:default/decision-records',
             units: () => orgUnits.list(),
             rules: orgRules,
+            savedSearches: new SavedSearchService(knex),
             metrics,
             bodies,
             lifecycles: registries.lifecycles,
