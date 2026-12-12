@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
   mkdirSync,
@@ -11,7 +11,9 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { releasePlan } from './release-plan.mjs';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { releasePlan, unpublished } from './release-plan.mjs';
 
 const pkg = (name, version, extra = {}) => ({
   name,
@@ -68,9 +70,36 @@ test('T-REL-2 private packages are never published', () => {
   );
 });
 
-test('T-REL-3 the command compares real commits, writes the GitHub outputs, and refuses a missing base', t => {
+test('T-REL-4 a package that npm does not know yet is reported, and a lookup that fails is not', async () => {
+  const answer = status => async () => ({ status });
+  assert.deepEqual(await unpublished(['@s/a'], answer(404)), ['@s/a']);
+  assert.deepEqual(await unpublished(['@s/a'], answer(200)), []);
+  assert.deepEqual(await unpublished(['@s/a'], answer(503)), []);
+  assert.deepEqual(
+    await unpublished(['@s/a'], async () => {
+      throw new Error('offline');
+    }),
+    [],
+  );
+  const seen = [];
+  await unpublished(['@s/a', '@s/b'], async url => {
+    seen.push(url);
+    return { status: 200 };
+  });
+  assert.deepEqual(seen, [
+    'https://registry.npmjs.org/%40s%2Fa',
+    'https://registry.npmjs.org/%40s%2Fb',
+  ]);
+});
+
+test('T-REL-3 the command compares real commits, writes the GitHub outputs, and refuses a missing base', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'release-plan-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
+  let npmStatus = 200;
+  const registry = createServer((_req, res) => res.writeHead(npmStatus).end());
+  registry.listen(0, '127.0.0.1');
+  await once(registry, 'listening');
+  t.after(() => registry.close());
   const git = (...args) => {
     const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
@@ -88,19 +117,24 @@ test('T-REL-3 the command compares real commits, writes the GitHub outputs, and 
       join(dir, 'plugins/a/package.json'),
       JSON.stringify(pkg('@s/a', v)),
     );
-  const run = base => {
+  // asynchronous: the registry above lives in this process, and a blocked process could not answer the script
+  const run = async base => {
     const out = join(dir, 'out.txt');
     writeFileSync(out, '');
-    const r = spawnSync('node', ['scripts/release-plan.mjs'], {
+    const child = spawn('node', ['scripts/release-plan.mjs'], {
       cwd: dir,
-      encoding: 'utf8',
-      env: { ...process.env, RELEASE_BASE: base, GITHUB_OUTPUT: out },
+      env: {
+        ...process.env,
+        RELEASE_BASE: base,
+        GITHUB_OUTPUT: out,
+        RELEASE_REGISTRY: `http://127.0.0.1:${registry.address().port}`,
+      },
     });
-    return {
-      status: r.status,
-      text: r.stdout + r.stderr,
-      out: readFileSync(out, 'utf8'),
-    };
+    let text = '';
+    child.stdout.on('data', d => (text += d));
+    child.stderr.on('data', d => (text += d));
+    const [status] = await once(child, 'close');
+    return { status, text, out: readFileSync(out, 'utf8') };
   };
   git('init', '-q');
   git('config', 'user.email', 't@example.com');
@@ -112,26 +146,35 @@ test('T-REL-3 the command compares real commits, writes the GitHub outputs, and 
   write('0.0.1');
   git('commit', '-q', '-am', 'two');
 
-  const up = run(first);
+  const up = await run(first);
   assert.equal(up.status, 0, up.text);
   assert.match(up.text, /Publish @s\/a@0\.0\.1/);
   assert.equal(up.out, 'publish=true\npackages=["@s/a"]\n');
 
-  const same = run(git('rev-parse', 'HEAD'));
+  // a package that is not on npm yet cannot be published by the workflow: stop at once, and say what to do
+  npmStatus = 404;
+  const fresh = await run(first);
+  assert.equal(fresh.status, 1);
+  assert.match(fresh.text, /release-plan: @s\/a is not on npmjs\.com yet/);
+  assert.match(fresh.text, /RELEASING\.md/);
+  assert.equal(fresh.out, '');
+  npmStatus = 200;
+
+  const same = await run(git('rev-parse', 'HEAD'));
   assert.equal(same.status, 0, same.text);
   assert.match(same.text, /nothing to publish/);
   assert.equal(same.out, 'publish=false\npackages=[]\n');
 
-  assert.equal(run('').status, 1);
-  assert.match(run('').text, /full previous push commit SHA/);
-  assert.equal(run('0'.repeat(40)).status, 1);
+  assert.equal((await run('')).status, 1);
+  assert.match((await run('')).text, /full previous push commit SHA/);
+  assert.equal((await run('0'.repeat(40))).status, 1);
 
   write('0.0.0');
-  const down = run(git('rev-parse', 'HEAD'));
+  const down = await run(git('rev-parse', 'HEAD'));
   assert.equal(down.status, 1);
   assert.match(down.text, /must increase/);
   write('bad');
-  const bad = run(first);
+  const bad = await run(first);
   assert.equal(bad.status, 1);
   assert.match(bad.text, /release-plan: .*stable X\.Y\.Z/);
 });
