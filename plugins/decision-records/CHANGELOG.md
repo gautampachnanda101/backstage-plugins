@@ -1,5 +1,13 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.5.0
+
+### Minor Changes
+
+- 7f817bc: Search can save a search: its term, result types and filters, under a name, privately or shared with everyone. The search page lists the saved searches, runs one on a click, and lets the owner delete it. The backend gains `GET`, `POST` and `DELETE /saved-searches` and a `saved_searches` table, at most 100 per reader.
+- ca399f9: Search gains decision facets in ten groups (kind and status, organisation and owner, template and tags, what it is linked to, source, dates, git activity, health, diagrams and publishing), chips for the active filters with a remove button each, "Clear all", and the number of results in a live region. Documents carry health, discussion and last-updated bands so they can be filtered. There is no sort select, because the search API has no sort order.
+- 294a335: ADRs and RFCs now appear in search results with their own item: the type and number, the status as text in a coloured pill, the organisation and repository, a snippet with the matched words marked, a note when the match was inside a diagram, and the owner, update date, health, open pull request and comment count. Search also offers ADRs and RFCs as result types.
+
 ## 0.4.0
 
 ### Minor Changes
