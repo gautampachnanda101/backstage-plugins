@@ -33,4 +33,14 @@ decisionRecords:
       timeout: { minutes: 15 }
 ```
 
+## Using it with plugin-adr
+
+`@backstage-community/plugin-adr` also shows results of the type `adr`, and it claims ours. In your app configuration, switch its result item off so the decision-records one shows the status, the repository and diagram matches. Do not run plugin-adr's search collator next to this one, because both index the type `adr`.
+
+```yaml
+app:
+  extensions:
+    - search-result-list-item:adr: false
+```
+
 The module holds no comment text, no login and no secret.
