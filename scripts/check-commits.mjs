@@ -7,6 +7,8 @@
  *   node scripts/check-commits.mjs --title "<title>"        a pull request title
  *   node scripts/check-commits.mjs --range <base>..<head>   every commit in a range
  *   add --no-sign-off to leave out the sign-off check (Dependabot)
+ *   add --no-title-limit to leave the length limit off a pull request title (Dependabot, whose group titles are long)
+ *   add --no-body-width to leave the 72-character limit off the body lines (Dependabot, whose package lists are long)
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -84,7 +86,7 @@ function imperative(summary) {
 const problem = (rule, message) => ({ rule, message });
 
 /** The problems with a pull request title or a commit's first line: an empty list means it is fine. */
-function checkSubject(subject) {
+function checkSubject(subject, { limit = true } = {}) {
   const m = FORM.exec(subject);
   if (!m)
     return [
@@ -95,7 +97,7 @@ function checkSubject(subject) {
     ];
   const out = [];
   const summary = m[4];
-  if (subject.length > SUBJECT_MAX) {
+  if (limit && subject.length > SUBJECT_MAX) {
     out.push(
       problem(
         'length',
@@ -121,12 +123,15 @@ function checkSubject(subject) {
 }
 
 /** A pull request title, which a squash merge writes as the commit (CNV-GIT-3). */
-export function checkTitle(title) {
-  return checkSubject(title.trim());
+export function checkTitle(title, { limit = true } = {}) {
+  return checkSubject(title.trim(), { limit });
 }
 
-/** The problems with a whole commit message. `signOff: false` leaves out the sign-off check. */
-export function checkMessage(message, { signOff = true } = {}) {
+/** The problems with a whole commit message. `signOff: false` leaves out the sign-off check, `bodyWidth: false` the body width. */
+export function checkMessage(
+  message,
+  { signOff = true, bodyWidth = true } = {},
+) {
   // git strips comment lines before it stores a message
   const lines = message.split('\n').filter(l => !l.startsWith('#'));
   while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
@@ -147,6 +152,7 @@ export function checkMessage(message, { signOff = true } = {}) {
     .slice(1)
     .filter(
       l =>
+        bodyWidth &&
         l.length > BODY_MAX &&
         !l.includes('://') &&
         !/^( {4}|\t)/.test(l) &&
@@ -180,15 +186,22 @@ function report(label, problems) {
 function main(argv) {
   const arg = name => argv[argv.indexOf(name) + 1];
   const signOff = !argv.includes('--no-sign-off');
+  const bodyWidth = !argv.includes('--no-body-width');
   let bad = 0;
   if (argv.includes('--file')) {
     bad += report(
       'commit message',
-      checkMessage(readFileSync(arg('--file'), 'utf8'), { signOff }),
+      checkMessage(readFileSync(arg('--file'), 'utf8'), {
+        signOff,
+        bodyWidth,
+      }),
     );
   }
   if (argv.includes('--title'))
-    bad += report('pull request title', checkTitle(arg('--title')));
+    bad += report(
+      'pull request title',
+      checkTitle(arg('--title'), { limit: !argv.includes('--no-title-limit') }),
+    );
   if (argv.includes('--range')) {
     const run = args => execFileSync('git', args, { encoding: 'utf8' });
     for (const sha of run(['log', '--no-merges', '--format=%H', arg('--range')])
@@ -196,6 +209,7 @@ function main(argv) {
       .filter(Boolean)) {
       const problems = checkMessage(run(['log', '-1', '--format=%B', sha]), {
         signOff,
+        bodyWidth,
       });
       if (problems.length)
         console.error(
