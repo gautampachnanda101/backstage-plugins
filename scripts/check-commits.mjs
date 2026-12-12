@@ -7,6 +7,7 @@
  *   node scripts/check-commits.mjs --title "<title>"        a pull request title
  *   node scripts/check-commits.mjs --range <base>..<head>   every commit in a range
  *   add --no-sign-off to leave out the sign-off check (Dependabot)
+ *   add --no-title-limit to leave the length limit off a pull request title (Dependabot, whose group titles are long)
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -84,7 +85,7 @@ function imperative(summary) {
 const problem = (rule, message) => ({ rule, message });
 
 /** The problems with a pull request title or a commit's first line: an empty list means it is fine. */
-function checkSubject(subject) {
+function checkSubject(subject, { limit = true } = {}) {
   const m = FORM.exec(subject);
   if (!m)
     return [
@@ -95,7 +96,7 @@ function checkSubject(subject) {
     ];
   const out = [];
   const summary = m[4];
-  if (subject.length > SUBJECT_MAX) {
+  if (limit && subject.length > SUBJECT_MAX) {
     out.push(
       problem(
         'length',
@@ -121,8 +122,8 @@ function checkSubject(subject) {
 }
 
 /** A pull request title, which a squash merge writes as the commit (CNV-GIT-3). */
-export function checkTitle(title) {
-  return checkSubject(title.trim());
+export function checkTitle(title, { limit = true } = {}) {
+  return checkSubject(title.trim(), { limit });
 }
 
 /** The problems with a whole commit message. `signOff: false` leaves out the sign-off check. */
@@ -188,7 +189,10 @@ function main(argv) {
     );
   }
   if (argv.includes('--title'))
-    bad += report('pull request title', checkTitle(arg('--title')));
+    bad += report(
+      'pull request title',
+      checkTitle(arg('--title'), { limit: !argv.includes('--no-title-limit') }),
+    );
   if (argv.includes('--range')) {
     const run = args => execFileSync('git', args, { encoding: 'utf8' });
     for (const sha of run(['log', '--no-merges', '--format=%H', arg('--range')])

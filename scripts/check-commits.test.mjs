@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkMessage, checkTitle } from './check-commits.mjs';
@@ -101,6 +102,28 @@ test('T-GIT-1 checks a pull request title by the same rules, with no sign-off', 
   );
 });
 
+test('T-GIT-4 a title may pass the length limit when the caller says so, and every other rule still applies', () => {
+  const long =
+    'build(deps): bump actions/setup-node from 7.1.0 to 7.2.0 in the actions group across 1 directory';
+  assert.deepEqual(
+    checkTitle(long).map(p => p.rule),
+    ['length'],
+  );
+  assert.deepEqual(checkTitle(long, { limit: false }), []);
+  assert.deepEqual(
+    checkTitle('Bump a thing in the actions group across 1 directory', {
+      limit: false,
+    }).map(p => p.rule),
+    ['form'],
+  );
+  const run = args =>
+    spawnSync('node', ['scripts/check-commits.mjs', ...args], {
+      encoding: 'utf8',
+    });
+  assert.equal(run(['--title', long]).status, 1);
+  assert.equal(run(['--title', long, '--no-title-limit']).status, 0);
+});
+
 test('T-GIT-3 the hook, CI and the branch ruleset use the one script', () => {
   const hook = readFileSync(
     new URL('../.githooks/commit-msg', import.meta.url),
@@ -117,6 +140,7 @@ test('T-GIT-3 the hook, CI and the branch ruleset use the one script', () => {
   assert.match(ci, /check-commits\.mjs --title/);
   assert.match(ci, /check-commits\.mjs --range/);
   assert.match(ci, /dependabot\[bot\]/);
+  assert.match(ci, /--no-title-limit/);
   const deps = readFileSync(
     new URL('../.github/dependabot.yml', import.meta.url),
     'utf8',

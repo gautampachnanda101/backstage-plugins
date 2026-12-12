@@ -26,8 +26,9 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          # Dependabot cannot sign off its commits
+          # Dependabot cannot sign off its commits, and it writes long titles for grouped updates
           SIGN_OFF: ${{ github.actor == 'dependabot[bot]' && '--no-sign-off' || '' }}
+          TITLE_LIMIT: ${{ github.actor == 'dependabot[bot]' && '--no-title-limit' || '' }}
         run: |
-          node scripts/check-commits.mjs --title "$TITLE" $SIGN_OFF
+          node scripts/check-commits.mjs --title "$TITLE" $TITLE_LIMIT
           node scripts/check-commits.mjs --range "$BASE..$HEAD" $SIGN_OFF
