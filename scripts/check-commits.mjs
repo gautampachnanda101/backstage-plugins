@@ -8,6 +8,7 @@
  *   node scripts/check-commits.mjs --range <base>..<head>   every commit in a range
  *   add --no-sign-off to leave out the sign-off check (Dependabot)
  *   add --no-title-limit to leave the length limit off a pull request title (Dependabot, whose group titles are long)
+ *   add --no-body-width to leave the 72-character limit off the body lines (Dependabot, whose package lists are long)
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -126,8 +127,11 @@ export function checkTitle(title, { limit = true } = {}) {
   return checkSubject(title.trim(), { limit });
 }
 
-/** The problems with a whole commit message. `signOff: false` leaves out the sign-off check. */
-export function checkMessage(message, { signOff = true } = {}) {
+/** The problems with a whole commit message. `signOff: false` leaves out the sign-off check, `bodyWidth: false` the body width. */
+export function checkMessage(
+  message,
+  { signOff = true, bodyWidth = true } = {},
+) {
   // git strips comment lines before it stores a message
   const lines = message.split('\n').filter(l => !l.startsWith('#'));
   while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
@@ -148,6 +152,7 @@ export function checkMessage(message, { signOff = true } = {}) {
     .slice(1)
     .filter(
       l =>
+        bodyWidth &&
         l.length > BODY_MAX &&
         !l.includes('://') &&
         !/^( {4}|\t)/.test(l) &&
@@ -181,11 +186,15 @@ function report(label, problems) {
 function main(argv) {
   const arg = name => argv[argv.indexOf(name) + 1];
   const signOff = !argv.includes('--no-sign-off');
+  const bodyWidth = !argv.includes('--no-body-width');
   let bad = 0;
   if (argv.includes('--file')) {
     bad += report(
       'commit message',
-      checkMessage(readFileSync(arg('--file'), 'utf8'), { signOff }),
+      checkMessage(readFileSync(arg('--file'), 'utf8'), {
+        signOff,
+        bodyWidth,
+      }),
     );
   }
   if (argv.includes('--title'))
@@ -200,6 +209,7 @@ function main(argv) {
       .filter(Boolean)) {
       const problems = checkMessage(run(['log', '-1', '--format=%B', sha]), {
         signOff,
+        bodyWidth,
       });
       if (problems.length)
         console.error(
