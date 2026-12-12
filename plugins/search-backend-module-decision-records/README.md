@@ -33,6 +33,31 @@ decisionRecords:
       timeout: { minutes: 15 }
 ```
 
+## Show each record once
+
+Backstage's catalog collator indexes every catalog entity, including the ADR and RFC entities, so each record would appear twice: once from the catalog and once from this module, which adds the status, the repository and the diagram text. Limit the catalog collator to the other kinds:
+
+```yaml
+search:
+  collators:
+    catalog:
+      filter:
+        kind:
+          [
+            Component,
+            API,
+            System,
+            Domain,
+            Resource,
+            Group,
+            User,
+            Location,
+            Template,
+          ]
+```
+
+Add any kinds of your own to that list.
+
 ## Using it with plugin-adr
 
 `@backstage-community/plugin-adr` also shows results of the type `adr`, and it claims ours. In your app configuration, switch its result item off so the decision-records one shows the status, the repository and diagram matches. Do not run plugin-adr's search collator next to this one, because both index the type `adr`.

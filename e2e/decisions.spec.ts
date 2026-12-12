@@ -230,9 +230,10 @@ test.describe('search journeys', () => {
       .toBeGreaterThanOrEqual(3);
 
     await open(page, '/search?query=kafka');
+    // each record once: the catalog collator leaves ADRs and RFCs to the decision-records module
     await expect(
       page.getByRole('link', { name: 'Run Kafka as the shared event bus' }),
-    ).toBeVisible();
+    ).toHaveCount(1);
     await expect(
       page.getByRole('link', {
         name: 'Kafka or Pulsar for the event backbone',

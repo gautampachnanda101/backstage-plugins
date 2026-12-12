@@ -78,6 +78,7 @@ export interface DecisionRecordDocument extends IndexableDocument {
 - **SRCH-COL-2** MUST read decision entities from the catalog in pages of 500, using `fields` projections.
 - **SRCH-COL-3** MUST read the health score from the backend through `GET /api/decision-records/records/metadata?refs=<ref>,<ref>…` (1 to 100 refs, answered as `{ items: [{ ref, health }] }`, unknown refs left out). A second list `text=<ref>,…` (at most 100, a subset of the refs) adds `bodyText`, the parsed text of the record (SRCH-DOC-1), to those items. The collator calls it as a service with `auth.getPluginRequestToken`, in batches of 100. The git facts (open pull request, review, comments) come from the entity's `spec.activity`.
 - **SRCH-COL-4** MUST re-fetch markdown only for entities whose `content-hash` changed since the last run. Unchanged bodies come from a cache keyed by hash.
+- **SRCH-COL-5** Each record MUST appear once in the results. The package README MUST tell installers to limit the catalog collator (`search.collators.catalog.filter`) to kinds other than `ADR` and `RFC`, and the dev app MUST be configured that way.
 
 ### Tests
 
@@ -131,6 +132,7 @@ These tests cover MUST rules that the area test lists above do not.
 - [x] **T-SRCH-COV-5** a decision document renders through the result list item inside the app search modal (covers SRCH-FE-5)
 
 - [x] **T-SRCH-COV-6** the saved-search service and routes: a reader sees their own and the shared searches of others, only the owner deletes, the name and query are validated, and at most 100 are kept per reader (covers SRCH-FE-7)
+- [x] **T-SRCH-COV-7** the end-to-end search journey finds each record once (covers SRCH-COL-5)
 
 ## Done when
 

@@ -336,6 +336,21 @@ search:
   # In this demo the first run happens seconds after start and then every two minutes.
   collators:
     catalog:
+      # ADRs and RFCs are indexed by the decision-records search module, with their status and diagram text. Leaving them out here
+      # keeps each record from showing twice in the results.
+      filter:
+        kind:
+          [
+            Component,
+            API,
+            System,
+            Domain,
+            Resource,
+            Group,
+            User,
+            Location,
+            Template,
+          ]
       schedule:
         frequency: { minutes: 2 }
         timeout: { minutes: 3 }
