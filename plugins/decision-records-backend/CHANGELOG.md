@@ -1,5 +1,12 @@
 # @gpachnanda/plugin-decision-records-backend
 
+## 0.4.0
+
+### Minor Changes
+
+- 7f817bc: Search can save a search: its term, result types and filters, under a name, privately or shared with everyone. The search page lists the saved searches, runs one on a click, and lets the owner delete it. The backend gains `GET`, `POST` and `DELETE /saved-searches` and a `saved_searches` table, at most 100 per reader.
+- 6c0d3cf: New search module: ADRs and RFCs, including the text inside their diagrams, are indexed for Backstage search every 30 minutes (`decisionRecords.search.schedule`). The backend gains `GET /records/metadata`, which answers the health score of up to 100 records in one call, and the parsed text of the ones listed in `text`.
+
 ## 0.3.0
 
 ### Minor Changes
