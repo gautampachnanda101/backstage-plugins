@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-search-backend-module-decision-records",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Search collator that indexes ADRs and RFCs, including the text inside their diagrams, so they can be found in Backstage search",
   "keywords": [
     "backstage",

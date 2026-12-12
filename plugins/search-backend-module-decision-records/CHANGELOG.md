@@ -1,0 +1,11 @@
+# @gpachnanda/plugin-search-backend-module-decision-records
+
+## 0.1.0
+
+### Minor Changes
+
+- 6c0d3cf: New search module: ADRs and RFCs, including the text inside their diagrams, are indexed for Backstage search every 30 minutes (`decisionRecords.search.schedule`). The backend gains `GET /records/metadata`, which answers the health score of up to 100 records in one call, and the parsed text of the ones listed in `text`.
+
+### Patch Changes
+
+- ca399f9: Search gains decision facets in ten groups (kind and status, organisation and owner, template and tags, what it is linked to, source, dates, git activity, health, diagrams and publishing), chips for the active filters with a remove button each, "Clear all", and the number of results in a live region. Documents carry health, discussion and last-updated bands so they can be filtered. There is no sort select, because the search API has no sort order.
