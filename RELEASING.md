@@ -5,10 +5,12 @@ publish by hand: merging to `main` does it through the release workflow.
 
 ## One-time setup
 
+Do this for every new package too: npm trusted publishing cannot publish a package's first version, so the release workflow stops in its plan job, naming the package, until the steps below are done for it. A test fails when either script's package list differs from `plugins/`.
+
 1. Own the npm scope `@gpachnanda`. It is your npm user name, so nothing needs creating.
-2. Publish the first version of each package by hand, logged in to npm: `yarn build:all`, then for each package
+2. Publish the first version of each package by hand (`scripts/bootstrap-publish.sh` does it, and `scripts/trust-publishers.sh` does step 3), logged in to npm: `yarn build:all`, then for each package
    `yarn workspace <name> pack --out <file>` and `npm publish <file> --access public`.
-3. For each of the nine packages, on npmjs.com open Settings, Trusted Publisher, and add GitHub Actions with this
+3. For each package, on npmjs.com open Settings, Trusted Publisher, and add GitHub Actions with this
    repository (`gautampachnanda101/backstage-plugins`) and the workflow file `release.yml`. No token is stored
    anywhere: the workflow proves who it is to npm with a short-lived identity.
 4. Optional, for the live GitHub test: see [docs/user-guide/connect-github.md](docs/user-guide/connect-github.md)

@@ -1,12 +1,6 @@
 name: Consumer test
 on:
   pull_request:
-    paths:
-      - 'plugins/**'
-      - 'docs/user-guide/**'
-      - 'scripts/consumer/**'
-      - 'docker/consumer/**'
-      - '.github/workflows/consumer.yml'
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
@@ -22,10 +16,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+          fetch-depth: 2
+      # TST-CI-7: this check is required on every pull request, so it always reports. Nothing below runs when the pull
+      # request changes nothing that the consumer test installs or runs.
+      - id: scope
+        run: node scripts/consumer/scope.mjs
+      - if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .tool-versions
-      - run: node .yarn/releases/yarn-4.19.0.cjs install --immutable
-      - run: node .yarn/releases/yarn-4.19.0.cjs tsc
-      - run: node .yarn/releases/yarn-4.19.0.cjs build:all
-      - run: node .yarn/releases/yarn-4.19.0.cjs test:consumer
+      - if: steps.scope.outputs.run == 'true'
+        run: node .yarn/releases/yarn-4.19.0.cjs install --immutable
+      - if: steps.scope.outputs.run == 'true'
+        run: node .yarn/releases/yarn-4.19.0.cjs tsc
+      - if: steps.scope.outputs.run == 'true'
+        run: node .yarn/releases/yarn-4.19.0.cjs build:all
+      - if: steps.scope.outputs.run == 'true'
+        run: node .yarn/releases/yarn-4.19.0.cjs test:consumer

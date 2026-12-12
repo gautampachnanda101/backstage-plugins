@@ -75,6 +75,7 @@ req_prefix: TST
 - [x] **T-TST-E2E-9** the decisions tabs are reachable and operable with the keyboard alone (TST-A11Y-3)
 - [x] **T-TST-A11Y-2** axe finds no violation on any decisions page in light, dark and forced-colors mode at 320 and 1440 px, nothing makes a page wider than 320 px, and a selected Tech Radar entry is readable in dark mode, and the search page with the decision facets open has no violation outside Backstage's own result rows (TST-A11Y-2, FE-VIS-11, SRCH-FE-6)
 - [x] **T-TST-CI-8** the CI workflow has the end-to-end job with fixtures, the browser install and the failure report (TST-CI-8)
+- [x] **T-TST-CI-9** the consumer check reports on every pull request: the trigger has no path filter, every step after the scope step is gated on it, and the scope script says yes for plugins, the guide and the harness and no for anything else (TST-CI-7)
 
 ## 5. CI gates
 
@@ -85,7 +86,7 @@ req_prefix: TST
 - **TST-CI-3** MUST run CodeQL and dependency review, and `yarn npm audit --severity high` MUST report no findings.
 - **TST-CI-4** MUST fail when any `*.bench.test.ts` exceeds its budget.
 - **TST-CI-5** MUST run `yarn check:deps` (CNV-DEP-7) and publish an SBOM (CycloneDX) as a build artifact.
-- **TST-CI-7** MUST run the consumer test (TST-REL-1) on every PR that changes `plugins/`, `docs/user-guide/` or `scripts/consumer/`, and again in the release workflow before publishing.
+- **TST-CI-7** MUST run the consumer test (TST-REL-1) on every PR that changes `plugins/`, `docs/user-guide/`, `scripts/consumer/` or `docker/consumer/`, and again in the release workflow before publishing. The `consumer` check is required on every PR, so the workflow MUST NOT filter its trigger by path: it runs on every PR, reports `consumer`, and skips the work (the job passes) when no such path changed (`scripts/consumer/scope.mjs`). A required check that is never reported blocks the PR for good.
 - **TST-CI-8** MUST run the Playwright suite as its own job on every pull request (`yarn e2e`), against the demo app configured by `config/e2e.yaml` and the offline fictional repositories built by `scripts/build-demo-fixtures.mjs`, so the run needs no access to source control providers and gives the same answer every time. The job keeps the HTML report as an artifact when it fails.
 - **TST-CI-6** MUST run the end-to-end suite a second time with **all non-localhost network blocked** (Playwright `route('**', abort-unless-localhost)`, plus backend `HTTP(S)_PROXY` pointing at a refusing proxy). The run fails on any attempted external request: no CDN, no fonts, no telemetry, no public renderer (ADR019 §1).
 
@@ -125,8 +126,10 @@ Prove that the packages an end user installs from npm work in a fresh Backstage 
 - [ ] **T-TST-REL-7** the harness removes cached files of our scope and keeps every other cached file; the compose file mounts the Yarn cache folder into the app (TST-REL-7)
 - [ ] **T-TST-REL-8** the release workflow's plan job runs before the consumer test, and the consumer and release jobs run only when the plan says to publish (covers TST-REL-8)
 - [ ] **T-TST-REL-9** the released-version check lists the packages whose version npmjs.com does not serve (and says so when a lookup fails), and passes when all are served; the released compose override empties `CONSUMER_REGISTRY` and adds no publish step (covers TST-REL-9)
+- [ ] **T-TST-REL-10** the first-publish and trusted-publisher scripts list every non-private package under `plugins/`, and no other, so a new package cannot be forgotten (covers CNV-REL-1)
 - [ ] **T-REL-1** only packages whose stable version increased are published; a package new since the previous push counts as 0.0.0 (CNV-REL-1)
 - [ ] **T-REL-2** a lower or unstable version, or a non-public package, stops the release; private packages are ignored (CNV-REL-1)
+- [ ] **T-REL-4** a package to publish that npmjs.com answers 404 for stops the plan with the package name and a pointer to `RELEASING.md`; a lookup that fails any other way does not (covers CNV-REL-1, TST-REL-8)
 
 ### The ready-to-run image (stock Backstage + our plugins)
 

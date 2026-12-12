@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adds the npm trusted publisher (GitHub Actions, release.yml) to each of the nine packages (RELEASING.md).
+# Adds the npm trusted publisher (GitHub Actions, release.yml) to each of the packages (RELEASING.md).
 # Run it once, by hand, while logged in to npm ('npm login'). It needs your npm login (and 2FA), so CI cannot do it.
 # Packages that already have a trusted publisher are left alone.
 #
@@ -21,6 +21,7 @@ PACKAGES=(
   plugin-tech-insights-backend-module-decision-records
   plugin-decision-records
   plugin-org-units
+  plugin-search-backend-module-decision-records
 )
 DRY=()
 [ "${1:-}" = "--dry-run" ] && DRY=(--dry-run)
