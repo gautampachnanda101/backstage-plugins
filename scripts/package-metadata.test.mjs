@@ -44,3 +44,17 @@ test('T-TST-REL-5 pluginPackages list only our scope', () => {
     }
   }
 });
+
+test('T-TST-REL-10 the first-publish and trusted-publisher scripts list every published package, and no other', () => {
+  const published = packages
+    .filter(p => !p.json.private)
+    .map(p => p.json.name.replace('@gpachnanda/', ''))
+    .sort();
+  assert.ok(published.length >= 10);
+  for (const script of ['bootstrap-publish.sh', 'trust-publishers.sh']) {
+    const text = readFileSync(join(root, 'scripts', script), 'utf8');
+    const list = /^PACKAGES=\(\n([\s\S]*?)^\)/m.exec(text);
+    assert.ok(list, `${script} has a PACKAGES list`);
+    assert.deepEqual(list[1].trim().split(/\s+/).sort(), published, script);
+  }
+});

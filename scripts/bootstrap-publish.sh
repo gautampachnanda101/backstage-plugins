@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# First publish of the nine packages (RELEASING.md). Run it once, by hand, while logged in to npm.
+# First publish of every package (RELEASING.md). Run it once, by hand, while logged in to npm.
 #
 # Why by hand: npm only lets you trust a GitHub workflow for a package that already exists. After this script,
 # add a trusted publisher to each package on npmjs.com (repo gautampachnanda101/backstage-plugins, workflow
@@ -27,6 +27,7 @@ PACKAGES=(
   plugin-tech-insights-backend-module-decision-records
   plugin-decision-records
   plugin-org-units
+  plugin-search-backend-module-decision-records
 )
 DRY=0
 [ "${1:-}" = "--dry-run" ] && DRY=1
@@ -84,7 +85,7 @@ done
 
 cat <<EOF
 
-Done. Next, on npmjs.com, for each of the nine packages: Settings, Trusted Publisher, GitHub Actions:
+Done. Next, on npmjs.com, for each of the packages: Settings, Trusted Publisher, GitHub Actions:
   repository  gautampachnanda101/backstage-plugins
   workflow    release.yml
 Then merge the pull request, and bump versions with 'yarn changeset version' in a reviewed pull request.

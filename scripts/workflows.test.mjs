@@ -152,17 +152,24 @@ test('T-TST-CI-8 CI runs the Playwright end-to-end suite on every pull request, 
   assert.equal(upload.with.path, 'playwright-report');
 });
 
-test('T-TST-REL-6 the consumer test runs for changes to plugins, the guide and the harness, weekly, and when called', () => {
-  assert.deepEqual([...consumer.on.pull_request.paths].sort(), [
-    '.github/workflows/consumer.yml',
-    'docker/consumer/**',
-    'docs/user-guide/**',
-    'plugins/**',
-    'scripts/consumer/**',
-  ]);
+test('T-TST-REL-6 the consumer test runs weekly, when called, and on every pull request', () => {
   assert.ok(consumer.on.schedule[0].cron);
   assert.ok('workflow_call' in consumer.on);
+  assert.ok('pull_request' in consumer.on);
   assert.match(runs(consumer), /test:consumer/);
+});
+
+test('T-TST-CI-9 the consumer check reports on every pull request, and skips its work when no relevant path changed', () => {
+  // a path filter on the trigger would leave the required check unreported, and the pull request blocked
+  assert.equal(consumer.on.pull_request?.paths, undefined);
+  const steps = consumer.jobs.consumer.steps;
+  const scope = steps.find(s => s.id === 'scope');
+  assert.match(scope.run, /scripts\/consumer\/scope\.mjs/);
+  const later = steps.slice(steps.indexOf(scope) + 1);
+  assert.ok(later.length > 0);
+  for (const s of later) {
+    assert.match(s.if, /steps\.scope\.outputs\.run == 'true'/, s.run ?? s.uses);
+  }
 });
 
 test('T-TST-REL-4 the weekly run does not gate releases', () => {

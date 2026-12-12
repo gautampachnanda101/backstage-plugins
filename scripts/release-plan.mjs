@@ -43,6 +43,26 @@ export function releasePlan(before, current) {
   return out;
 }
 
+const REGISTRY = process.env.RELEASE_REGISTRY ?? 'https://registry.npmjs.org';
+
+/**
+ * The names that npm does not know at all. npm trusted publishing needs a package that already exists, so the
+ * workflow cannot publish a first version. Finding that here costs a minute; finding it at the publish step comes
+ * after the whole consumer test. A lookup that fails for any other reason is not counted: the publish step will say.
+ */
+export async function unpublished(names, fetchFn = fetch) {
+  const out = [];
+  for (const name of names) {
+    try {
+      const res = await fetchFn(`${REGISTRY}/${encodeURIComponent(name)}`);
+      if (res.status === 404) out.push(name);
+    } catch {
+      // not known to be missing
+    }
+  }
+  return out;
+}
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 function readCurrent() {
@@ -87,6 +107,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       throw new Error('RELEASE_BASE must be the full previous push commit SHA');
     }
     const plan = releasePlan(readBefore(base), readCurrent());
+    const missing = await unpublished(plan.map(p => p.name));
+    if (missing.length) {
+      throw new Error(
+        `${missing.join(', ')} ${
+          missing.length === 1 ? 'is' : 'are'
+        } not on npmjs.com yet. ` +
+          'npm trusted publishing cannot publish the first version of a package. Publish it once by hand and add ' +
+          'a trusted publisher, as RELEASING.md says under "One-time setup", then run the release again.',
+      );
+    }
     console.log(
       plan.length
         ? `Publish ${plan.map(p => `${p.name}@${p.version}`).join(', ')}`
