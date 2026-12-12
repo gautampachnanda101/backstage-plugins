@@ -134,5 +134,5 @@ These tests cover MUST rules that the area test lists above do not.
 
 ## Done when
 
-- [ ] Every T-SRCH test passes with 100% coverage.
-- [ ] In the dev app, searching "kafka" returns the fixture ADRs, including a diagram-label match.
+- [x] Every T-SRCH test passes with 100% coverage.
+- [x] In the dev app, searching "kafka" returns the fixture ADRs, including a diagram-label match.
