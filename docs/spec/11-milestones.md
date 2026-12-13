@@ -151,7 +151,7 @@ Done when: observable result beyond "tests pass"
 - [ ] **M9-T0g · Ready-to-run image.** Spec: TST-IMG-1…4. Tests: T-TST-IMG-1…3. Done when: `yarn docker:demo` builds the stock image with the plugins, starts it with Postgres, passes the smoke checks, and `docs/user-guide/docker.md` explains demo and real use.
 - [ ] **M9-T1 · End-to-end journeys.** Tests: T-TST-E2E-1 … -6.
 - [ ] **M9-T2 · Accessibility suites.** Spec: TST-A11Y-1 … TST-A11Y-5. Done when: the ACR draft is in `docs/accessibility/ACR.md`.
-- [ ] **M9-T2a · Offline run.** Spec: TST-CI-6. Done when: the end-to-end suite passes with external network blocked.
+- [x] **M9-T2a · Offline run.** Spec: TST-CI-6. Done when: the end-to-end suite passes with external network blocked.
 - [ ] **M9-T3 · Security suites.** Spec: TST-SEC-1 … TST-SEC-6.
 - [x] **M9-T4 · Docs.** Done when: every package README and `docs/migration-from-plugin-adr.md` exist, `docs/config-reference.md` points at the user guide's configuration page, and `SECURITY.md` explains how to report a vulnerability.
 - [ ] **M9-T5 · Community proposal (optional, ADR025 §7).** Done when: `docs/proposal.md` is ready to paste into a community-plugins "new plugin" issue.
