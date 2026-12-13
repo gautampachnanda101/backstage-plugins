@@ -4,7 +4,7 @@ import { useSearch } from '@backstage/plugin-search-react';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import type { SavedSearch } from '../api/types';
 import { useAsync, useAsyncRetry } from './useAsync';
-import { Notice } from './ui';
+import { ActionButton, DisclosureButton, Notice } from './ui';
 import { FACET_GROUPS, chipText, type Facet } from './searchFacets';
 
 type Filters = Record<string, unknown>;
@@ -35,19 +35,17 @@ function Group(props: {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <section>
+    <section style={{ marginTop: 4 }}>
       <h3 style={{ margin: 0 }}>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setOpen(!open)}
-          style={{ minHeight: 44, width: '100%', textAlign: 'left' }}
+        <DisclosureButton
+          open={open}
+          controls={id}
+          onToggle={() => setOpen(!open)}
         >
           {props.title}
-        </button>
+        </DisclosureButton>
       </h3>
-      <div id={id} hidden={!open}>
+      <div id={id} hidden={!open} style={{ padding: '8px 4px' }}>
         {props.facets.map(f => (
           <FacetField key={f.field} facet={f} {...props} />
         ))}
@@ -142,10 +140,9 @@ function Chips(props: {
         {chips.map(c => (
           <li key={`${c.field}:${String(c.value)}`}>
             {c.text}{' '}
-            <button
-              type="button"
+            <ActionButton
+              narrow
               aria-label={`Remove filter ${c.text}`}
-              style={{ minWidth: 44, minHeight: 44 }}
               onClick={() =>
                 props.change(f =>
                   typeof c.value === 'boolean' || typeof f[c.field] === 'string'
@@ -157,7 +154,7 @@ function Chips(props: {
               }
             >
               ×
-            </button>
+            </ActionButton>
           </li>
         ))}
       </ul>
@@ -199,32 +196,25 @@ function SavedSearches() {
     }
   };
   return (
-    <section>
-      <h3 style={{ margin: 0 }}>Saved searches</h3>
+    <section style={{ marginBottom: 16 }}>
+      <h3 style={{ margin: '0 0 8px' }}>Saved searches</h3>
       {saved.error && <Notice kind="error">{saved.error.message}</Notice>}
       <ul style={{ listStyle: 'none', padding: 0 }}>
         {(saved.value ?? []).map(s => (
           <li key={s.id}>
-            <button
-              type="button"
-              style={{ minHeight: 44 }}
-              onClick={() => run(s)}
-            >
-              {s.name}
-            </button>
+            <ActionButton onClick={() => run(s)}>{s.name}</ActionButton>
             {s.shared && ' (shared)'}
             {s.ownerRef === me.value?.userEntityRef && (
-              <button
-                type="button"
+              <ActionButton
+                narrow
                 aria-label={`Delete saved search ${s.name}`}
-                style={{ minWidth: 44, minHeight: 44 }}
                 onClick={async () => {
                   await api.savedSearches.remove(s.id);
                   saved.retry();
                 }}
               >
                 ×
-              </button>
+              </ActionButton>
             )}
           </li>
         ))}
@@ -256,32 +246,20 @@ function SavedSearches() {
             Share with everyone
           </label>
           {error && <Notice kind="error">{error}</Notice>}
-          <button
-            type="button"
-            style={{ minHeight: 44 }}
-            onClick={() => save(form)}
-          >
-            Save
-          </button>
-          <button
-            type="button"
-            style={{ minHeight: 44 }}
+          <ActionButton onClick={() => save(form)}>Save</ActionButton>{' '}
+          <ActionButton
             onClick={() => {
               setForm(undefined);
               setError(undefined);
             }}
           >
             Cancel
-          </button>
+          </ActionButton>
         </div>
       ) : (
-        <button
-          type="button"
-          style={{ minHeight: 44 }}
-          onClick={() => setForm({ name: '', shared: false })}
-        >
+        <ActionButton onClick={() => setForm({ name: '', shared: false })}>
           Save search
-        </button>
+        </ActionButton>
       )}
     </section>
   );
@@ -298,20 +276,18 @@ export function DecisionFacets(props: { className?: string }) {
   const count = result.value?.numberOfResults;
   return (
     <div className={props.className}>
-      <div role="status" aria-live="polite">
+      <div
+        role="status"
+        aria-live="polite"
+        style={{ margin: '8px 0 16px', fontSize: 13 }}
+      >
         {count === undefined
           ? ''
           : `${count} ${count === 1 ? 'result' : 'results'}`}
       </div>
       <Chips filters={filters as Filters} change={change} />
       {Object.keys(filters).length > 0 && (
-        <button
-          type="button"
-          style={{ minHeight: 44 }}
-          onClick={() => setFilters({})}
-        >
-          Clear all
-        </button>
+        <ActionButton onClick={() => setFilters({})}>Clear all</ActionButton>
       )}
       <SavedSearches />
       {FACET_GROUPS.map(g => (
