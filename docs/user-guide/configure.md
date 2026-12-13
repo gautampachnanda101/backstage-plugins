@@ -109,6 +109,7 @@ repeats that first run until it finds records:
 
 | Setting                                                 | What it does                                                                 | Default |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------- | ------- |
+| `decisionRecords.search.retryWhenEmpty`                 | Groups the settings for repeating a first run that found no records          |         |
 | `decisionRecords.search.retryWhenEmpty.attempts`        | How many more runs to make after a first run that found no records. 0 is off | 10      |
 | `decisionRecords.search.retryWhenEmpty.intervalSeconds` | Seconds between those runs                                                   | 30      |
 
