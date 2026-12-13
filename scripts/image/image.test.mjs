@@ -526,3 +526,19 @@ test('T-TST-IMG-17 the run commands in the guide and the Docker Hub README work 
     }
   }
 });
+
+test('T-TST-IMG-18 the docs explain that search errors briefly after a start because it is Backstage search building its first index', () => {
+  for (const f of [
+    'docs/user-guide/search.md',
+    'docs/user-guide/docker.md',
+    'docker/demo/README.md',
+  ]) {
+    const text = readFileSync(
+      new URL(`../../${f}`, import.meta.url),
+      'utf8',
+    ).replace(/\s+/g, ' ');
+    assert.match(text, /Error encountered while fetching search results/, f);
+    assert.match(text, /Backstage'?s? (own )?search/i, f);
+    assert.match(text, /first index/i, f);
+  }
+});
