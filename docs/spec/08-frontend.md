@@ -288,6 +288,7 @@ export interface DecisionRecordsApi {
 - **FE-DIA-9** MUST render Structurizr by parsing with `structurizr-parser`, generating C4-PlantUML for each view, and rendering that with `@plantuml/core`. It MUST label the figure "Experimental renderer" and fall back to the source on a parse error.
 - **FE-DIA-10** MUST load D2 and BPMN only from the separate optional frontend modules (`plugin-decision-records-diagrams-d2`, `plugin-decision-records-diagrams-bpmn`), and only when the adopter installs them.
 - **FE-DIA-11** MUST, for users with `record.publish`, upload each browser-rendered SVG once per source hash with `PUT /records/…/diagrams/:index.svg` (header `X-Diagram-Hash`), so the server can publish images (BE-DIA-7).
+- **FE-DIA-12** MUST draw a Mermaid diagram in the theme of the page: Mermaid's `dark` theme when the text colour of the surrounding page is light, and its `default` theme when it is dark. The plugin has no theme API of its own, so the colour is read from the figure, like every other colour here. It MUST draw the diagram again when the page changes its theme. Otherwise the lines are dark on a dark page.
 - **FE-DIA-12** MUST render LikeC4 as follows:
 
   1. parse the model with `@likec4/language-services` (browser export). For linked `.c4` files, fetch every model file in the same directory through `getAsset`.
@@ -310,6 +311,7 @@ export interface DecisionRecordsApi {
 - [ ] **T-FE-DIA-9** without the optional modules, D2 and BPMN show source plus an explanation (FE-DIA-10)
 - [ ] **T-FE-DIA-10** upload happens once per hash and only with the permission (FE-DIA-11)
 - [ ] **T-FE-DIA-11** a LikeC4 fixture renders a named view through Mermaid and through PlantUML; a parse error falls back to the source (FE-DIA-12)
+- [ ] **T-FE-DIA-12** a diagram under light text is drawn with Mermaid's `dark` theme and under dark text with `default`, and it is drawn again with the other theme when the page changes its theme attributes (covers FE-DIA-12)
 
 ## 6. Charts
 

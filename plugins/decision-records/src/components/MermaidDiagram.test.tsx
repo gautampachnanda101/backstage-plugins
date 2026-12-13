@@ -12,6 +12,48 @@ jest.mock('mermaid', () => ({
 }));
 
 describe('MermaidDiagram', () => {
+  beforeEach(() => {
+    mermaid.initialize.mockClear();
+    mermaid.render.mockResolvedValue({
+      svg: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+    });
+  });
+
+  it('draws with the dark theme when the page text is light, so the lines and boxes read on a dark page (FE-DIA-12)', async () => {
+    render(
+      <div style={{ color: 'rgb(255, 255, 255)' }}>
+        <MermaidDiagram source="graph TD" />
+      </div>,
+    );
+    await waitFor(() =>
+      expect(mermaid.initialize).toHaveBeenCalledWith(
+        expect.objectContaining({ theme: 'dark' }),
+      ),
+    );
+  });
+
+  it('draws again with the other theme when the page theme changes (FE-DIA-12)', async () => {
+    const { container } = render(
+      <div id="host" style={{ color: 'rgb(0, 0, 0)' }}>
+        <MermaidDiagram source="graph TD" />
+      </div>,
+    );
+    await waitFor(() =>
+      expect(mermaid.initialize).toHaveBeenLastCalledWith(
+        expect.objectContaining({ theme: 'default' }),
+      ),
+    );
+    container.querySelector<HTMLElement>('#host')!.style.color =
+      'rgb(240, 240, 240)';
+    document.documentElement.setAttribute('data-theme-mode', 'dark');
+    await waitFor(() =>
+      expect(mermaid.initialize).toHaveBeenLastCalledWith(
+        expect.objectContaining({ theme: 'dark' }),
+      ),
+    );
+    document.documentElement.removeAttribute('data-theme-mode');
+  });
+
   it('draws the sanitised SVG in strict mode and always offers the source as text', async () => {
     mermaid.render.mockResolvedValue({
       svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><script>alert(1)</script><rect width="10" height="10" onclick="x()"/></svg>',
@@ -27,6 +69,8 @@ describe('MermaidDiagram', () => {
       securityLevel: 'strict',
       // HTML labels live in <foreignObject>, which the SVG policy strips, leaving empty boxes (FE-DIA-6)
       htmlLabels: false,
+      // dark text on the page means a light theme (FE-DIA-12)
+      theme: 'default',
     });
     expect(
       screen.getByText('Diagram source (text alternative)'),
