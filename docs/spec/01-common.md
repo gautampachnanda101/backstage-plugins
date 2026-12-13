@@ -439,7 +439,7 @@ export function isRecordFile(path: string): boolean;
 - **COM-CFG-5** MUST define `DEFAULT_SCOPES` as:
   - ADR: `docs/adr`, `doc/adr`, `docs/decisions`, `docs/architecture/decisions`, `adr`, `decisions`
   - RFC: `rfcs`, `docs/rfcs`, `rfc`
-- **COM-CFG-6** MUST make `isRecordFile` accept `*.md` and reject `README.md`, `index.md` and `template.md` (case-insensitive).
+- **COM-CFG-6** MUST make `isRecordFile` accept `*.md` and reject `README.md`, `index.md` and a repository's template (case-insensitive): `template.md`, or `template.md` after an optional record word and number, such as `adr-template.md`, `adr000-template.md` and `0000-template.md`. A record whose name only ends in `template`, such as `use-template.md`, is accepted.
 - **COM-CFG-7** MUST make `location` default to `central` when two or more scopes name different orgs, and to `service` otherwise.
 
 ### Tests
@@ -569,7 +569,7 @@ export function parseRecord(input: ParseInput): ParsedRecord; // pure; never thr
 
 - **COM-PARSE-12** MUST choose the template from the first of these that applies:
   1. frontmatter `template`, if it is a registered id (confidence 1)
-  2. `templateHint`, if it is a registered id (confidence 1)
+  2. `templateHint`, if it is a registered id (confidence 1). The scan gives it the template that the scope or the org unit names. It does not give it the app-wide default (`decisionRecords.defaults.templates`): that default still supplies the settings that follow from a template, such as the lifecycle, but a record is scored only against a template that its scope or org unit names, that it names itself, or that detection finds. So a record laid out like another template is scored against that one, and one that no template fits is `unknown` (COM-PARSE-15)
   3. the best detection score among templates of the same kind (COM-PARSE-13)
 - **COM-PARSE-13** MUST compute the detection score as `matchedSections/totalSections × 0.7 + matchedRequired/requiredCount × 0.3`.
   - A heading matches when, lower-cased and trimmed with any trailing `:` removed, it equals the section heading or one of its aliases.
