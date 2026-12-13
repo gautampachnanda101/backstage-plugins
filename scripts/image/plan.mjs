@@ -43,9 +43,9 @@ export function builderArgs({ outDir, registry, image }) {
     '-v',
     `${outDir}:/out`,
     ...(registry ? ['-e', `CONSUMER_REGISTRY=${registry}`] : []),
-    // the image has Tech Insights too (TST-IMG-8); the consumer test does not ask for it
+    // the image has Tech Insights and search too (TST-IMG-8, TST-IMG-11); the consumer test does not ask for them
     '-e',
-    'CONSUMER_EXTRAS=tech-insights',
+    'CONSUMER_EXTRAS=tech-insights,search',
     image,
     'sh',
     '-ec',
@@ -74,4 +74,41 @@ export function liveEnv(env, repos) {
   return env.GITHUB_TOKEN && env.DECISIONS_LIVE !== '0' && repos.length
     ? { DECISIONS_LIVE_REPOS: JSON.stringify(repos) }
     : {};
+}
+
+/** The image's name in every registry (TST-IMG-12). */
+export const IMAGE_NAME = 'decision-records-demo';
+
+/** `<registry>/decision-records-demo:<version>` and `:latest`, for each registry. */
+export function imageTags(version, registries) {
+  return registries.flatMap(r => [
+    `${r}/${IMAGE_NAME}:${version}`,
+    `${r}/${IMAGE_NAME}:latest`,
+  ]);
+}
+
+/**
+ * The `docker buildx bake` definition (TST-IMG-12): the stock image from Backstage's own Dockerfile, and on top of it
+ * the demo layer, built in one go so that both architectures come out of the same build and nothing is pushed twice.
+ * The demo's `FROM base` is the stock target.
+ */
+export function bakeConfig({ stock, demo, dockerfile, tags, platforms }) {
+  return {
+    group: { default: { targets: ['demo'] } },
+    target: {
+      stock: {
+        context: stock,
+        dockerfile: join(stock, 'packages/backend/Dockerfile'),
+        platforms,
+      },
+      demo: {
+        context: demo,
+        dockerfile,
+        contexts: { base: 'target:stock' },
+        platforms,
+        tags,
+        attest: ['type=sbom', 'type=provenance,mode=max'],
+      },
+    },
+  };
 }

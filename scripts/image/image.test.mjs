@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'yaml';
-import { builderArgs, stockBuildArgs } from './plan.mjs';
+import { bakeConfig, builderArgs, imageTags, stockBuildArgs } from './plan.mjs';
 
 const compose = parse(
   readFileSync(
@@ -187,7 +187,7 @@ test('T-TST-IMG-7 the signer token may sign with one key and do nothing else', (
 
 test('T-TST-IMG-9 the image builder asks for the Tech Insights steps, and the consumer test does not', async () => {
   const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b:1' });
-  assert.ok(args.includes('CONSUMER_EXTRAS=tech-insights'));
+  assert.ok(args.includes('CONSUMER_EXTRAS=tech-insights,search'));
   const { extraGuides } = await import('../consumer/steps.mjs');
   assert.deepEqual(extraGuides(undefined), []);
   assert.deepEqual(extraGuides(''), []);
@@ -303,4 +303,106 @@ test('T-TST-IMG-10 with a GitHub token the demo reads the public repositories li
       .APP_CONFIG_decisionRecords_dev_localRepos_live,
     '${DECISIONS_LIVE_REPOS:-[]}',
   );
+});
+
+// comments explain the file; only what it does is checked
+const demoDockerfile = readFileSync(
+  new URL('../../docker/demo/Dockerfile', import.meta.url),
+  'utf8',
+)
+  .split('\n')
+  .filter(l => !l.startsWith('#'))
+  .join('\n');
+const imageConfig = parse(
+  readFileSync(
+    new URL('../../docker/demo/app-config.image.yaml', import.meta.url),
+    'utf8',
+  ),
+);
+
+test('T-TST-IMG-11 the demo layer sits on the unmodified stock image and adds the samples and the demo settings', () => {
+  assert.match(demoDockerfile, /^FROM base$/m);
+  assert.match(demoDockerfile, /COPY .*repos \/data\/repos/);
+  assert.match(demoDockerfile, /COPY .*examples \/data\/examples/);
+  assert.match(demoDockerfile, /app-config\.demo\.yaml/);
+  assert.match(demoDockerfile, /NODE_ENV=development/);
+  assert.match(demoDockerfile, /EXPOSE 7007/);
+});
+
+test('T-TST-IMG-11 it starts Backstage with the demo settings, and neither Postgres nor Vault nor a mount is needed', () => {
+  const cmd = /^CMD (\[.*\])$/m.exec(demoDockerfile);
+  const words = JSON.parse(cmd[1]);
+  assert.deepEqual(words.slice(0, 2), ['node', 'packages/backend']);
+  assert.ok(words.includes('app-config.demo.yaml'));
+  assert.ok(
+    !words.includes('app-config.production.yaml'),
+    'the production file would switch to Postgres',
+  );
+  assert.doesNotMatch(demoDockerfile, /VOLUME|vault|POSTGRES/i);
+  assert.equal(imageConfig.backend.listen, ':7007');
+  assert.equal(imageConfig.backend.baseUrl, 'http://localhost:7007');
+  assert.equal(imageConfig.app.baseUrl, 'http://localhost:7007');
+  assert.deepEqual(imageConfig.auth.providers.guest, {});
+  assert.equal(imageConfig.backend.database, undefined, 'stays in memory');
+});
+
+test('T-TST-IMG-11 the image carries no secret of ours', () => {
+  assert.doesNotMatch(
+    demoDockerfile + JSON.stringify(imageConfig),
+    /token|secret|password|ghp_/i,
+  );
+});
+
+test('T-TST-IMG-12 the builder asks for the search extra, as well as Tech Insights', () => {
+  const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b' });
+  assert.ok(args.includes('CONSUMER_EXTRAS=tech-insights,search'));
+});
+
+test('T-TST-IMG-13 the image is named and tagged by the plugin version and latest, in both registries', () => {
+  assert.deepEqual(
+    imageTags('0.5.1', [
+      'ghcr.io/gautampachnanda101',
+      'docker.io/gautampachnanda',
+    ]),
+    [
+      'ghcr.io/gautampachnanda101/decision-records-demo:0.5.1',
+      'ghcr.io/gautampachnanda101/decision-records-demo:latest',
+      'docker.io/gautampachnanda/decision-records-demo:0.5.1',
+      'docker.io/gautampachnanda/decision-records-demo:latest',
+    ],
+  );
+});
+
+test('T-TST-IMG-13 the demo is built from the stock image in one build, for both architectures, with an SBOM and provenance', () => {
+  const bake = bakeConfig({
+    stock: '/w/app',
+    demo: '/w/demo',
+    dockerfile: '/r/docker/demo/Dockerfile',
+    tags: ['a:1'],
+    platforms: ['linux/amd64', 'linux/arm64'],
+  });
+  assert.equal(
+    bake.target.stock.dockerfile,
+    '/w/app/packages/backend/Dockerfile',
+  );
+  assert.equal(bake.target.demo.contexts.base, 'target:stock');
+  assert.deepEqual(bake.target.demo.platforms, ['linux/amd64', 'linux/arm64']);
+  assert.deepEqual(bake.target.stock.platforms, bake.target.demo.platforms);
+  assert.deepEqual(bake.target.demo.tags, ['a:1']);
+  assert.deepEqual(bake.target.demo.attest, [
+    'type=sbom',
+    'type=provenance,mode=max',
+  ]);
+  assert.deepEqual(bake.group.default.targets, ['demo']);
+});
+
+test('T-TST-IMG-14 the guide says how to switch the examples off, or keep only some, with settings the image already reads', () => {
+  const guide = readFileSync(
+    new URL('../../docs/user-guide/docker.md', import.meta.url),
+    'utf8',
+  );
+  assert.match(guide, /## Turn the examples off/);
+  assert.match(guide, /APP_CONFIG_decisionRecords_discovery_repos='\[\]'/);
+  assert.match(guide, /APP_CONFIG_catalog_locations='\[\]'/);
+  assert.match(guide, /"kind":"RFC"/, 'an example of keeping one repository');
 });

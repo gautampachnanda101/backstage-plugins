@@ -4,6 +4,48 @@
 > and a Vault. You get a real working demo in about ten minutes. The same image is what you would run for real:
 > only the settings change.
 
+## Just run the published image
+
+Each npm release also publishes a demo image, with sample records and search already in it. You need only Docker:
+
+```sh
+docker run --rm -p 7007:7007 gautampachnanda/decision-records-demo
+```
+
+Open <http://localhost:7007> and choose **Enter** as guest. The same image is at
+`ghcr.io/gautampachnanda101/decision-records-demo`. Tags are the version of `@gpachnanda/plugin-decision-records` and
+`latest`; it runs on Intel and Arm. Search shows an error for the first 15 seconds or so, while the first index builds.
+
+It keeps everything in memory, so stopping it forgets what you did. To serve it on another address, pass
+`-e APP_CONFIG_app_baseUrl='"http://host:port"'` and the same for `APP_CONFIG_backend_baseUrl`. To read the public
+example repositories live instead of from sample files, add `-e GITHUB_TOKEN`. It holds no token of ours.
+
+## Turn the examples off
+
+The demo shows example records from many projects (Backstage, MADR, React, Rust, Node.js, Kotlin, Go and a made-up
+company, Acme) so that you can see the plugins read different layouts. They are settings, not code, so you can switch
+them off. To start with no example repositories and no example catalog:
+
+```sh
+docker run --rm -p 7007:7007 \
+  -e APP_CONFIG_decisionRecords_discovery_repos='[]' \
+  -e APP_CONFIG_catalog_locations='[]' \
+  gautampachnanda/decision-records-demo
+```
+
+To keep only some, give the list you want instead of `[]`. For example, only the Go proposals (they are read from the
+copy inside the image):
+
+```sh
+docker run --rm -p 7007:7007 \
+  -e APP_CONFIG_decisionRecords_discovery_repos='[{"url":"https://github.com/golang/proposal","ref":"master","config":{"org":"group:default/oss","owner":"group:default/oss","records":[{"id":"go","kind":"RFC","path":"design/*.md"}]}}]' \
+  gautampachnanda/decision-records-demo
+```
+
+The page [Use real repositories](real-repositories.md) explains these settings.
+
+The rest of this page builds your own image from a checkout, with a database and a Vault.
+
 ## Before you start
 
 You need Docker (Docker Desktop is fine) and a checkout of this repository. The first build downloads a lot, so allow

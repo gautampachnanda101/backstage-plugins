@@ -4,17 +4,33 @@
  *   build  builds the stock Backstage image with our plugins in it
  *   demo   build, then start it with Postgres and the sample records, and run the smoke checks
  *   down   stop the demo and remove its database
+ *   image  build the self-contained demo image from the packages on npm, and load it (TST-IMG-12)
+ *   image-test  start that image with a plain docker run and run the smoke checks
+ *   image-push  build it for both architectures and push it to the registries in IMAGE_REGISTRIES
  * Needs Docker and internet access. DECISIONS_PORT (default 7007) is where you open it.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { parse } from 'yaml';
 import { join, resolve } from 'node:path';
 import { REGISTRY, publishToRegistry } from '../consumer/registry.mjs';
 import { smoke } from '../consumer/smoke.mjs';
 import { ensurePort, realDeps } from '../port.mjs';
 import { liveRepos, writeDemoConfig } from './demo-config.mjs';
-import { builderArgs, liveEnv, stockBuildArgs } from './plan.mjs';
+import {
+  bakeConfig,
+  builderArgs,
+  imageTags,
+  liveEnv,
+  stockBuildArgs,
+} from './plan.mjs';
 
 const command = process.argv[2];
 const port = Number(process.env.DECISIONS_PORT ?? 7007);
@@ -72,8 +88,14 @@ async function build() {
   console.log(`\n✓ built ${tag} with Backstage's own Dockerfile`);
 }
 
-if (!['build', 'demo', 'down'].includes(command)) {
-  console.error('usage: docker:build | docker:demo | docker:down');
+if (
+  !['build', 'demo', 'down', 'image', 'image-test', 'image-push'].includes(
+    command,
+  )
+) {
+  console.error(
+    'usage: docker:build | docker:demo | docker:down | image | image-test | image-push',
+  );
   process.exit(2);
 }
 if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
@@ -83,8 +105,107 @@ if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
   process.exit(2);
 }
 
+const localImage = 'decision-records-demo:test';
+const container = 'decision-records-demo-test';
+const demoContext = join(outDir, 'demo-context');
+
+/** The packages as published on npm, in Backstage's own image, plus the demo layer; one architecture, loaded. */
+async function buildImage() {
+  ensureDemoRepos();
+  rmSync(demoContext, { recursive: true, force: true });
+  mkdirSync(demoContext, { recursive: true });
+  cpSync('.demo/repos', join(demoContext, 'repos'), { recursive: true });
+  cpSync('examples', join(demoContext, 'examples'), { recursive: true });
+  cpSync(
+    'docker/demo/app-config.image.yaml',
+    join(demoContext, 'app-config.image.yaml'),
+  );
+  writeDemoConfig(join(demoContext, 'app-config.demo.yaml'));
+  run('docker', [
+    'build',
+    '-f',
+    'docker/consumer/Dockerfile',
+    '-t',
+    'decisions-builder:local',
+    '.',
+  ]);
+  // no registry: the builder installs from npmjs.com, which is what a user gets
+  run(
+    'docker',
+    builderArgs({
+      outDir,
+      registry: undefined,
+      image: 'decisions-builder:local',
+    }),
+  );
+}
+
+function bake(tags, platforms, extra) {
+  const file = join(outDir, 'bake.json');
+  writeFileSync(
+    file,
+    JSON.stringify(
+      bakeConfig({
+        stock: join(outDir, 'app'),
+        demo: demoContext,
+        dockerfile: resolve('docker/demo/Dockerfile'),
+        tags,
+        platforms,
+      }),
+    ),
+  );
+  run('docker', ['buildx', 'bake', '-f', file, ...extra]);
+}
+
 try {
-  if (command === 'down') {
+  if (command === 'image') {
+    await buildImage();
+    bake([localImage], ['linux/amd64'], ['--load']);
+    console.log(`\n✓ built ${localImage}`);
+  } else if (command === 'image-test') {
+    spawnSync('docker', ['rm', '-f', container], { stdio: 'ignore' });
+    run('docker', [
+      'run',
+      '-d',
+      '--name',
+      container,
+      '-p',
+      `${port}:7007`,
+      localImage,
+    ]);
+    try {
+      await smoke({
+        sample: 'gRPC',
+        rich: true,
+        search: true,
+        front: `http://localhost:${port}`,
+        back: `http://localhost:${port}`,
+      });
+    } catch (e) {
+      spawnSync('docker', ['logs', '--tail', '80', container], {
+        stdio: 'inherit',
+      });
+      throw e;
+    } finally {
+      spawnSync('docker', ['rm', '-f', container], { stdio: 'ignore' });
+    }
+  } else if (command === 'image-push') {
+    const registries = (process.env.IMAGE_REGISTRIES ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!registries.length)
+      throw new Error('IMAGE_REGISTRIES names no registry');
+    const version = JSON.parse(
+      readFileSync('plugins/decision-records/package.json', 'utf8'),
+    ).version;
+    // the architectures other than the runner's are built under emulation; the amd64 layers come from the cache
+    bake(
+      imageTags(version, registries),
+      ['linux/amd64', 'linux/arm64'],
+      ['--push'],
+    );
+    console.log(`\n✓ pushed ${version} to ${registries.join(', ')}`);
+  } else if (command === 'down') {
     run('docker', [...stock, 'down', '-v']);
   } else {
     // a demo that is still running from last time would hold the port: clear it first, so the command can be repeated
