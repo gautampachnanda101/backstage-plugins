@@ -118,12 +118,12 @@ describe('TemplateRegistry', () => {
     expect(r.get('phrasey')).toBeDefined();
   });
 
-  it('T-COM-TPL-3 lists 13 ADR and 2 RFC built-ins', () => {
+  it('T-COM-TPL-3 lists 13 ADR and 4 RFC built-ins', () => {
     const r = new TemplateRegistry();
     expect(r.list({ kind: 'ADR' })).toHaveLength(13);
-    expect(r.list({ kind: 'RFC' })).toHaveLength(2);
-    expect(r.list()).toHaveLength(15);
-    expect(BUILTIN_TEMPLATES).toHaveLength(15);
+    expect(r.list({ kind: 'RFC' })).toHaveLength(4);
+    expect(r.list()).toHaveLength(17);
+    expect(BUILTIN_TEMPLATES).toHaveLength(17);
   });
 
   it('T-COM-TPL-3 includes every adr.github.io template family', () => {
@@ -144,6 +144,8 @@ describe('TemplateRegistry', () => {
       'planguage',
       'rfc-rust',
       'rfc-design-doc',
+      'rfc-rust-legacy',
+      'rfc-proposal',
     ]) {
       expect(ids).toContain(id);
     }
