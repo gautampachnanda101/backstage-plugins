@@ -1,5 +1,11 @@
 # @gpachnanda/plugin-search-backend-module-decision-records
 
+## 0.2.0
+
+### Minor Changes
+
+- 02aeb22: A new app no longer has empty search for a whole period. The first run after start-up is repeated, up to 10 times and 30 seconds apart, until it finds records (`decisionRecords.search.retryWhenEmpty.attempts` and `intervalSeconds`; 0 attempts turns it off). The default schedule is now every 10 minutes, like Backstage's catalog collator, instead of every 30.
+
 ## 0.1.0
 
 ### Minor Changes
