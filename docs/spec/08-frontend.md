@@ -94,6 +94,9 @@ export default createFrontendPlugin({
 - **FE-EXT-2** MUST lazy-load every page and card through `loader: () => import(...)`.
 - **FE-EXT-3** MUST express the entity filters as filter strings (e.g. `'kind:adr,rfc'`), checked against the installed `FilterPredicate` syntax.
 - **FE-EXT-4** MUST also export legacy components (`DecisionsPage`, `EntityDecisionsCard`, and the rest) from `src/index.ts`, for apps on the legacy frontend system.
+- **FE-EXT-5** The demo app's sidebar (`DemoNav`) MUST list the sub-pages of the Decisions page under it, read from the sub-pages the page has registered (the `pages` input of its app node), with no list of titles or paths of its own. Backstage's `SidebarItem` opens a submenu on mouse and touch only, so the Decisions item itself is the disclosure control: one row, named "Decisions", with no second row for the same thing. The Decisions page only redirects to Explore, so nothing is lost by it not being a link.
+- **FE-EXT-6** The Decisions item MUST be a native `button` that the keyboard can reach and operate, with `aria-expanded` and `aria-controls`. When shown, the links follow it in the tab order. Nothing is available only on hover (WCAG 2.1.1, 4.1.2).
+- **FE-EXT-7** The list MUST be shown while the current route is the Decisions page or one of its sub-pages.
 
 ## 2. API client
 
@@ -408,6 +411,9 @@ These tests cover MUST rules that the area test lists above do not.
 - [ ] **T-FE-COV-22** posture panel renders statuses from `/integrations/status`; scan and test buttons call the API (covers FE-INT-3)
 - [ ] **T-FE-COV-23** decisions card groups related records by category and links to the pre-filled wizard (covers FE-CARD-1)
 - [ ] **T-FE-COV-24** group card shows the four KPIs for the group unit (covers FE-CARD-2)
+- [ ] **T-FE-COV-25** the sidebar lists the registered sub-pages of Decisions, in order, and none that are not registered (covers FE-EXT-5)
+- [ ] **T-FE-COV-26** the Decisions item is a `button` named "Decisions" with `aria-expanded` and `aria-controls`, and there is no other row for it; it starts closed, the links are absent, and a click shows them in the tab order after the button (covers FE-EXT-6)
+- [ ] **T-FE-COV-27** the list is already open on a route under `/decisions` and closed elsewhere (covers FE-EXT-7)
 
 ## Done when
 
