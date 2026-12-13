@@ -164,6 +164,19 @@ test('T-REL-3 the command compares real commits, writes the GitHub outputs, and 
   assert.equal(same.status, 0, same.text);
   assert.match(same.text, /nothing to publish/);
   assert.equal(same.out, 'publish=false\npackages=[]\n');
+  assert.doesNotMatch(same.text, /::warning/);
+
+  // a package that was never published stays visible on every push, even when nothing is to be published
+  npmStatus = 404;
+  const absent = await run(git('rev-parse', 'HEAD'));
+  assert.equal(absent.status, 0, absent.text);
+  assert.match(
+    absent.text,
+    /::warning title=Not on npm::@s\/a is not on npmjs\.com/,
+  );
+  assert.match(absent.text, /RELEASING\.md/);
+  assert.equal(absent.out, 'publish=false\npackages=[]\n');
+  npmStatus = 200;
 
   assert.equal((await run('')).status, 1);
   assert.match((await run('')).text, /full previous push commit SHA/);

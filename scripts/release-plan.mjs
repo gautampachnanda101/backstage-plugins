@@ -106,7 +106,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!base || !/^[0-9a-f]{40}$/.test(base) || /^0+$/.test(base)) {
       throw new Error('RELEASE_BASE must be the full previous push commit SHA');
     }
-    const plan = releasePlan(readBefore(base), readCurrent());
+    const current = readCurrent();
+    const plan = releasePlan(readBefore(base), current);
     const missing = await unpublished(plan.map(p => p.name));
     if (missing.length) {
       throw new Error(
@@ -115,6 +116,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         } not on npmjs.com yet. ` +
           'npm trusted publishing cannot publish the first version of a package. Publish it once by hand and add ' +
           'a trusted publisher, as RELEASING.md says under "One-time setup", then run the release again.',
+      );
+    }
+    // A package that was never published is not in any plan, so without this it would stay missing unnoticed.
+    const absent = await unpublished(
+      current.filter(p => !p.private).map(p => p.name),
+    );
+    if (absent.length) {
+      console.log(
+        `::warning title=Not on npm::${absent.join(', ')} ${
+          absent.length === 1 ? 'is' : 'are'
+        } not on npmjs.com yet, so ${
+          absent.length === 1 ? 'it' : 'they'
+        } cannot be installed. Publish once by hand and add a trusted publisher (RELEASING.md, "One-time setup").`,
       );
     }
     console.log(
