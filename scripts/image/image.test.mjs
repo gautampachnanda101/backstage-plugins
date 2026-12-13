@@ -561,3 +561,11 @@ test('T-TST-IMG-21 the pushed image carries the plugin version in its labels, no
     /bake\(\s*imageTags\(version, registries\),\s*\[[^\]]*\],\s*\['--push'\],\s*version,?\s*\)/,
   );
 });
+
+test('T-TST-IMG-20 the image build waits for the published version before it installs it', () => {
+  const run = readFileSync(new URL('./run.mjs', import.meta.url), 'utf8');
+  assert.match(
+    run,
+    /await waitForVersion\([^)]*pluginVersion\(\)[^)]*\);\s*await buildImage\(\)/s,
+  );
+});
