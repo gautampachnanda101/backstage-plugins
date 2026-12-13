@@ -58,3 +58,8 @@ test('T-TST-REL-10 the first-publish and trusted-publisher scripts list every pu
     assert.deepEqual(list[1].trim().split(/\s+/).sort(), published, script);
   }
 });
+
+test('T-TST-CI-14 a unit test is given 30 seconds, so a slow or busy machine does not fail it (TST-CI-9)', () => {
+  const { jest } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.ok(jest.testTimeout >= 30000, `testTimeout is ${jest.testTimeout}`);
+});
