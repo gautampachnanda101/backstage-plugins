@@ -58,7 +58,10 @@ export function applyEdit(content, step) {
 }
 
 /** Optional guide pages the image builder can add on top of install.md (TST-IMG-8). */
-const EXTRAS = { 'tech-insights': 'docs/user-guide/tech-insights.md' };
+const EXTRAS = {
+  'tech-insights': 'docs/user-guide/tech-insights.md',
+  search: 'docs/user-guide/search.md',
+};
 
 /** The guide pages for the extras named in `CONSUMER_EXTRAS` (comma separated); none when it is unset. */
 export function extraGuides(names) {

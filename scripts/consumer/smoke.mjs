@@ -10,6 +10,14 @@ export function addresses(env, given) {
     back: given.back ?? env.CONSUMER_BACKEND ?? 'http://localhost:17007',
   };
 }
+/** True when a search answer holds the sample record, and holds it once (SRCH-COL-5). */
+export function foundOnce(answer, sample) {
+  const hits = (answer.results ?? []).filter(r =>
+    String(r.document?.title ?? '').includes(sample),
+  );
+  return hits.length === 1;
+}
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function until(what, fn, { timeoutMs, everyMs = 3000 }) {
@@ -33,6 +41,7 @@ async function until(what, fn, { timeoutMs, everyMs = 3000 }) {
 export async function smoke({
   sample = 'PostgreSQL',
   rich = false,
+  search = false,
   front,
   back,
 } = {}) {
@@ -110,6 +119,20 @@ export async function smoke({
       { timeoutMs: 5 * 60_000 },
     );
     ok(`the catalog lists RFCs (${rfcs.length}+)`);
+  }
+
+  if (search) {
+    // the collator first runs a few seconds after start, then indexes the records; each is found once
+    await until(
+      'the sample ADR in search',
+      async () =>
+        foundOnce(
+          await get(`/api/search/query?term=${sample}&types[0]=adr`),
+          sample,
+        ) || undefined,
+      { timeoutMs: 5 * 60_000 },
+    );
+    ok('search finds the sample ADR once');
   }
 
   await get('/api/decision-records/health');
