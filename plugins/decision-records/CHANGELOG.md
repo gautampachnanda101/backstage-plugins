@@ -1,5 +1,11 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.5.1
+
+### Patch Changes
+
+- 4f193cb: The search facets now look like an accordion: each group has a chevron that turns when it opens, "Save search", "Clear all" and the filter chips are proper buttons, and the result count has room around it. Nothing about how they work changed.
+
 ## 0.5.0
 
 ### Minor Changes
