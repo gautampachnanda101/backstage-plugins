@@ -48,7 +48,7 @@ test('T-TST-REL-8 the plan runs first, and a push that raises no version skips t
     /steps\.plan\.outputs\.publish/,
   );
   assert.match(
-    String(release.jobs.release.steps.map(s => s.env?.PACKAGES).join('')),
+    String(release.jobs.pack.steps.map(s => s.env?.PACKAGES).join('')),
     /needs\.plan\.outputs\.packages/,
   );
   assert.equal(release.jobs.plan.permissions['id-token'], undefined);
@@ -63,11 +63,42 @@ test('T-TST-REL-6 publishing uses npm trusted publishing: provenance, an OIDC to
   // setup-node's registry-url exports a placeholder NODE_AUTH_TOKEN, which npm then uses instead of the OIDC identity
   assert.doesNotMatch(JSON.stringify(release), /registry-url/);
   assert.match(runs(release), /release-plan\.mjs/);
-  assert.match(runs(release), /npm publish .*--provenance/);
-  assert.match(runs(release), /npm publish .*--ignore-scripts/);
-  assert.match(runs(release), /--dry-run/);
+  assert.match(runs(release), /publish-packs\.mjs/);
+  const publisher = readFileSync(
+    new URL('./publish-packs.mjs', import.meta.url),
+    'utf8',
+  );
+  for (const flag of ['--provenance', '--ignore-scripts', '--dry-run'])
+    assert.ok(publisher.includes(flag), flag);
   assert.match(String(job.if), /steps\.|gautampachnanda101\/backstage-plugins/);
   assert.match(String(job.if), /gautampachnanda101\/backstage-plugins/);
+});
+
+test('T-TST-REL-11 dependency install scripts never run in the job that can publish', () => {
+  // an install runs the lifecycle scripts of every dependency, and the publish job holds the npm OIDC identity
+  for (const [name, job] of Object.entries(release.jobs)) {
+    const text = (job.steps ?? []).map(s => s.run ?? '').join('\n');
+    if (job.permissions?.['id-token'] === 'write') {
+      assert.doesNotMatch(text, /yarn|npm (ci|install)|build:all|tsc/, name);
+    }
+  }
+  const pack = release.jobs.pack;
+  assert.equal(pack.permissions['id-token'], undefined);
+  assert.match(
+    (pack.steps ?? []).map(s => s.run ?? '').join('\n'),
+    /yarn.* install --immutable/,
+  );
+  const upload = pack.steps.find(s =>
+    String(s.uses).startsWith('actions/upload-artifact@'),
+  );
+  const download = release.jobs.release.steps.find(s =>
+    String(s.uses).startsWith('actions/download-artifact@'),
+  );
+  assert.ok(upload && download, 'the tarballs travel as an artifact');
+  assert.equal(upload.with.name, download.with.name);
+  for (const need of ['plan', 'consumer', 'pack'])
+    assert.ok([release.jobs.release.needs].flat().includes(need), need);
+  assert.ok([pack.needs].flat().includes('consumer'));
 });
 
 test('T-TST-REL-6 the release compares against the previous push and does not keep the checkout token', () => {

@@ -127,9 +127,11 @@ Prove that the packages an end user installs from npm work in a fresh Backstage 
 - [ ] **T-TST-REL-8** the release workflow's plan job runs before the consumer test, and the consumer and release jobs run only when the plan says to publish (covers TST-REL-8)
 - [ ] **T-TST-REL-9** the released-version check lists the packages whose version npmjs.com does not serve (and says so when a lookup fails), and passes when all are served; the released compose override empties `CONSUMER_REGISTRY` and adds no publish step (covers TST-REL-9)
 - [ ] **T-TST-REL-10** the first-publish and trusted-publisher scripts list every non-private package under `plugins/`, and no other, so a new package cannot be forgotten (covers CNV-REL-1)
+- [ ] **T-TST-REL-11** no job that has `id-token: write` installs or builds, the pack job has none, and the tarballs travel from the pack job to the publish job as an artifact (covers CNV-REL-1)
 - [ ] **T-REL-1** only packages whose stable version increased are published; a package new since the previous push counts as 0.0.0 (CNV-REL-1)
 - [ ] **T-REL-2** a lower or unstable version, or a non-public package, stops the release; private packages are ignored (CNV-REL-1)
 - [ ] **T-REL-4** a package to publish that npmjs.com answers 404 for stops the plan with the package name and a pointer to `RELEASING.md`; a lookup that fails any other way does not (covers CNV-REL-1, TST-REL-8)
+- [ ] **T-REL-5** the publish script dry-runs every package before it publishes any, publishes with provenance and no install scripts, skips a version that npm already serves, publishes nothing when a dry run fails, and fails when it has no package (covers CNV-REL-1)
 
 ### The ready-to-run image (stock Backstage + our plugins)
 
