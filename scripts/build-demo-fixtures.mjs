@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { docsFiles } from './demo-docs-files.mjs';
 
 const root = join(process.cwd(), '.demo/repos/acme');
 rmSync(root, { recursive: true, force: true });
@@ -530,7 +531,7 @@ for (const [name, { files, activity: prs }] of Object.entries(repos)) {
   git(dir, {}, 'init', '--quiet', '-b', 'main');
   git(dir, {}, 'config', 'user.name', 'Demo');
   git(dir, {}, 'config', 'user.email', 'demo@example.invalid');
-  const entries = Object.entries(files);
+  const entries = Object.entries({ ...files, ...docsFiles(name) });
   entries.forEach(([path, content], i) => {
     const abs = join(dir, path);
     mkdirSync(dirname(abs), { recursive: true });
