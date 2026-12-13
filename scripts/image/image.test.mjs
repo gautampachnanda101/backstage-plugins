@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'yaml';
 import { bakeConfig, builderArgs, imageTags, stockBuildArgs } from './plan.mjs';
+import { describeHub } from './describe.mjs';
 
 const compose = parse(
   readFileSync(
@@ -344,6 +345,11 @@ test('T-TST-IMG-11 it starts Backstage with the demo settings, and neither Postg
   assert.equal(imageConfig.app.baseUrl, 'http://localhost:7007');
   assert.deepEqual(imageConfig.auth.providers.guest, {});
   assert.equal(imageConfig.backend.database, undefined, 'stays in memory');
+  assert.equal(
+    imageConfig.decisionRecords.search.retryWhenEmpty.intervalSeconds,
+    10,
+    'the first search index is retried quickly',
+  );
 });
 
 test('T-TST-IMG-11 the image carries no secret of ours', () => {
@@ -405,4 +411,104 @@ test('T-TST-IMG-14 the guide says how to switch the examples off, or keep only s
   assert.match(guide, /APP_CONFIG_decisionRecords_discovery_repos='\[\]'/);
   assert.match(guide, /APP_CONFIG_catalog_locations='\[\]'/);
   assert.match(guide, /"kind":"RFC"/, 'an example of keeping one repository');
+});
+
+test('T-TST-IMG-15 the image says what it is: OCI labels and an index annotation carry the description and the source', () => {
+  const bake = bakeConfig({
+    stock: '/s',
+    demo: '/d',
+    dockerfile: '/f',
+    tags: ['a:1'],
+    platforms: ['linux/amd64'],
+    version: '0.5.2',
+  });
+  const labels = bake.target.demo.labels;
+  assert.equal(labels['org.opencontainers.image.version'], '0.5.2');
+  assert.equal(labels['org.opencontainers.image.licenses'], 'Apache-2.0');
+  assert.match(
+    labels['org.opencontainers.image.source'],
+    /github\.com\/gautampachnanda101\/backstage-plugins/,
+  );
+  assert.ok(labels['org.opencontainers.image.description'].length > 20);
+  assert.ok(
+    bake.target.demo.annotations.includes(
+      `index:org.opencontainers.image.description=${labels['org.opencontainers.image.description']}`,
+    ),
+    'registries read the description from the index of a multi-platform image',
+  );
+});
+
+test('T-TST-IMG-15 the Docker Hub page is set from docker/demo/README.md, with the token only in the sign-in request', async () => {
+  const calls = [];
+  const fetchFn = async (url, init) => {
+    calls.push({ url, init });
+    return url.endsWith('/users/login')
+      ? { ok: true, json: async () => ({ token: 'jwt-1' }) }
+      : { ok: true, json: async () => ({}) };
+  };
+  await describeHub(fetchFn, {
+    username: 'u',
+    token: 'secret-token',
+    repo: 'u/decision-records-demo',
+    short: 'short text',
+    full: '# full',
+  });
+  assert.equal(calls[0].url, 'https://hub.docker.com/v2/users/login');
+  assert.deepEqual(JSON.parse(calls[0].init.body), {
+    username: 'u',
+    password: 'secret-token',
+  });
+  assert.equal(
+    calls[1].url,
+    'https://hub.docker.com/v2/repositories/u/decision-records-demo/',
+  );
+  assert.equal(calls[1].init.method, 'PATCH');
+  assert.equal(calls[1].init.headers.authorization, 'JWT jwt-1');
+  assert.deepEqual(JSON.parse(calls[1].init.body), {
+    description: 'short text',
+    full_description: '# full',
+  });
+  assert.doesNotMatch(JSON.stringify(calls[1]), /secret-token/);
+});
+
+test('T-TST-IMG-15 a refused sign-in or update is reported without the token', async () => {
+  const refuse = async () => ({
+    ok: false,
+    status: 401,
+    text: async () => 'no',
+  });
+  await assert.rejects(
+    describeHub(refuse, {
+      username: 'u',
+      token: 'tok-xyz',
+      repo: 'u/r',
+      short: 's',
+      full: 'f',
+    }),
+    err => /401/.test(err.message) && !/tok-xyz/.test(err.message),
+  );
+});
+
+test('T-TST-IMG-15 the workflow sets the Docker Hub page after the push, only when the secrets exist, and a failure does not fail the release', () => {
+  const wf = parse(
+    readFileSync(
+      new URL('../../.github/workflows/release.yml', import.meta.url),
+      'utf8',
+    ),
+  );
+  const steps = wf.jobs.image.steps;
+  const push = steps.findIndex(s => /Push the image/.test(s.name ?? ''));
+  const step = steps.findIndex(s => /Describe/.test(s.name ?? ''));
+  assert.ok(step > push, 'after the push');
+  assert.match(steps[step].if, /HAS_DOCKERHUB == 'true'/);
+  assert.equal(steps[step]['continue-on-error'], true);
+  assert.match(steps[step].run, /image-describe/);
+  const readme = readFileSync(
+    new URL('../../docker/demo/README.md', import.meta.url),
+    'utf8',
+  );
+  assert.match(
+    readme,
+    /docker run --rm -p 7007:7007 gautampachnanda\/decision-records-demo/,
+  );
 });

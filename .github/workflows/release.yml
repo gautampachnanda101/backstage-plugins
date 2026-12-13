@@ -159,3 +159,11 @@ jobs:
         env:
           IMAGE_REGISTRIES: ghcr.io/gautampachnanda101 ${{ env.HAS_DOCKERHUB == 'true' && 'docker.io/gautampachnanda' || '' }}
         run: node scripts/image/run.mjs image-push
+      # The page on Docker Hub is not read from the image. A failure here must not fail a release whose image is out.
+      - name: Describe the image on Docker Hub
+        if: env.HAS_DOCKERHUB == 'true'
+        continue-on-error: true
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: node scripts/image/run.mjs image-describe

@@ -14,7 +14,7 @@ docker run --rm -p 7007:7007 gautampachnanda/decision-records-demo
 
 Open <http://localhost:7007> and choose **Enter** as guest. The same image is at
 `ghcr.io/gautampachnanda101/decision-records-demo`. Tags are the version of `@gpachnanda/plugin-decision-records` and
-`latest`; it runs on Intel and Arm. Search shows an error for the first 15 seconds or so, while the first index builds.
+`latest`; it runs on Intel and Arm. Search of ADRs and RFCs shows an error for up to a minute after the start, while the first index builds.
 
 It keeps everything in memory, so stopping it forgets what you did. To serve it on another address, pass
 `-e APP_CONFIG_app_baseUrl='"http://host:port"'` and the same for `APP_CONFIG_backend_baseUrl`. To read the public
