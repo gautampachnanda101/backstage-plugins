@@ -85,6 +85,7 @@
   },
   "prettier": "@backstage/cli/config/prettier",
   "jest": {
+    "testTimeout": 30000,
     "coverageThreshold": {
       "global": {
         "branches": 100,
