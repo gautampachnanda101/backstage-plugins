@@ -22,6 +22,7 @@ const uses = wf =>
 const release = load('release.yml');
 const ci = load('ci.yml');
 const consumer = load('consumer.yml');
+const security = load('security.yml');
 
 test('T-TST-REL-6 the release workflow runs only on pushes to main, never on a pull request', () => {
   assert.deepEqual(Object.keys(release.on).sort(), ['push']);
@@ -217,4 +218,90 @@ test('T-TST-REL-6 every third-party action is pinned to a full commit SHA', () =
       if (!u.startsWith('./')) assert.match(u, /@[0-9a-f]{40}$/, u);
     }
   }
+});
+
+const SHA = /^[^@]+@[0-9a-f]{40}$/;
+const allUses = wf =>
+  uses(wf).concat(
+    Object.values(wf.jobs).flatMap(j =>
+      (j.steps ?? []).map(s => s.uses).filter(Boolean),
+    ),
+  );
+
+test('T-TST-CI-10 the security workflow runs CodeQL on pull requests, on main and weekly, with write access only in the CodeQL job', () => {
+  assert.deepEqual(Object.keys(security.on).sort(), [
+    'pull_request',
+    'push',
+    'schedule',
+  ]);
+  assert.deepEqual(security.on.push.branches, ['main']);
+  assert.ok(security.on.schedule[0].cron);
+  assert.doesNotMatch(JSON.stringify(security.on), /pull_request_target/);
+  assert.deepEqual(security.permissions, { contents: 'read' });
+  assert.deepEqual(security.jobs.codeql.permissions, {
+    contents: 'read',
+    'security-events': 'write',
+  });
+  for (const [name, job] of Object.entries(security.jobs)) {
+    if (name !== 'codeql')
+      assert.equal(job.permissions?.['security-events'], undefined, name);
+    assert.equal(job.permissions?.['id-token'], undefined, name);
+  }
+  const text = JSON.stringify(security.jobs.codeql);
+  assert.match(text, /github\/codeql-action\/init@/);
+  assert.match(text, /github\/codeql-action\/analyze@/);
+  assert.match(text, /javascript-typescript/);
+});
+
+test('T-TST-CI-10 dependency review runs on pull requests only, and fails on a high severity finding', () => {
+  const job = security.jobs['dependency-review'];
+  assert.match(String(job.if), /github\.event_name == 'pull_request'/);
+  const step = job.steps.find(s =>
+    String(s.uses).startsWith('actions/dependency-review-action@'),
+  );
+  assert.equal(step.with['fail-on-severity'], 'high');
+  assert.equal(step.with['comment-summary-in-pr'], 'never');
+});
+
+test('T-TST-CI-11 an SBOM in CycloneDX is built and checked on every run of the security workflow, and with each release', () => {
+  const steps = security.jobs.sbom.steps;
+  const gen = steps.find(s =>
+    String(s.uses).startsWith('anchore/sbom-action@'),
+  );
+  assert.equal(gen.with.format, 'cyclonedx-json');
+  assert.match(
+    steps.map(s => s.run ?? '').join('\n'),
+    /scripts\/check-sbom\.mjs/,
+  );
+  const pack = release.jobs.pack.steps;
+  assert.ok(
+    pack.some(s => String(s.uses).startsWith('anchore/sbom-action@')),
+    'the release attaches an SBOM',
+  );
+  // the release SBOM is the one an adopter's review asks for, so it is kept for 90 days; the per-run one for a week
+  const kept = steps =>
+    steps.find(s => String(s.uses).startsWith('anchore/sbom-action@')).with[
+      'upload-artifact-retention'
+    ];
+  assert.equal(kept(pack), 90);
+  assert.equal(kept(security.jobs.sbom.steps), 7);
+});
+
+test('T-TST-CI-10 every action in the security workflow is pinned to a full commit SHA, and no checkout keeps the token', () => {
+  for (const u of allUses(security)) assert.match(u.split(' ')[0], SHA, u);
+  for (const j of Object.values(security.jobs))
+    for (const s of j.steps ?? [])
+      if (String(s.uses).startsWith('actions/checkout@'))
+        assert.equal(s.with?.['persist-credentials'], false);
+});
+
+test('T-TST-CI-12 CI runs on main are never cancelled by a later push; pull request runs are', () => {
+  assert.match(
+    String(ci.concurrency['cancel-in-progress']),
+    /github\.event_name == 'pull_request'/,
+  );
+  assert.match(
+    String(security.concurrency['cancel-in-progress']),
+    /github\.event_name == 'pull_request'/,
+  );
 });
