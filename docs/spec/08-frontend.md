@@ -221,6 +221,7 @@ export interface DecisionRecordsApi {
 - **FE-DASH-2** MUST show the six KPI tiles from SPEC-09 §3, a records-per-month `BarChart`, and a git activity grid.
 - **FE-DASH-3** MUST show a Health tab with an expandable "Needs attention" list, using `Accordion`. Each issue opens a paginated list of record links.
 - **FE-DASH-4** MUST show per-unit tables whose columns are sortable through buttons in the headers, with `aria-sort` set. Clicking a row drills into that unit.
+- **FE-DASH-6** MUST put the org selector and any other selector of a sub-page (such as the sort of the Engagement page) in one row labelled "Filters": each is a label and a select, centred on one line, at least 44px tall, wrapping rather than overflowing on a narrow screen. The controls are built by the shared `SelectField`, so no page lays out its own.
 
 ### Rules: record entity page [`RecordPage.dc.html`]
 
@@ -231,6 +232,7 @@ export interface DecisionRecordsApi {
 - **FE-REC-5** MUST show "Propose change (PR)" only when the resolved authoring mode is not `readonly`. The dialog offers only the statuses allowed by `isAllowedTransition`.
 - **FE-REC-6** MUST show "Publish to Confluence" only when the user has `record.publish` (`usePermission`). The button enters a busy state, and the result is announced through `aria-live`.
 - **FE-REC-7** MUST show "Decided on" from the record's own `date`; when absent, from git: the merge time of the latest merged pull request that touched the file, else the first commit. The value always names its source in brackets. A proposal shows "not decided yet"; with no date and no git evidence it shows "not recorded" and says what was checked. The git evidence (first commit, latest merged pull request, and the latest merge that had an approval with the number of such reviewed merges) is also listed as facts of its own. "Review by" comes only from the record's `review-by`; when absent the page says so.
+- **FE-REC-8** MUST set a fenced code block apart from the text: padding, a border and a faint surface, all derived from the text colour so they hold in light and dark themes. The block takes focus so the keyboard can scroll it sideways, and is a region named "Code" or "Code: <language>". A `mermaid` fence is a diagram (FE-REC-2) and is not boxed as code.
 
 ### Rules: wizard [`Wizard.dc.html`]
 
@@ -267,6 +269,7 @@ export interface DecisionRecordsApi {
 - [ ] **T-FE-REC-2** "View as list" shows every relation that the graph shows (FE-REC-4)
 - [ ] **T-FE-REC-3** the propose dialog offers only allowed transitions (FE-REC-5)
 - [x] **T-FE-REC-7** the decision date falls back to the latest merged pull request, then the first commit, names its source, and says what was checked when nothing is found (FE-REC-7)
+- [ ] **T-FE-REC-8** a fenced block is a focusable, named region with padding, border and surface from the text colour; inline code is not boxed; a mermaid fence is not wrapped in it (covers FE-REC-8)
 - [ ] **T-FE-WIZ-1** keyboard-only completion of all 4 steps (FE-WIZ-1 … FE-WIZ-5)
 - [ ] **T-FE-ORG-1** keyboard "Move to…" re-parents the unit (FE-ORG-2)
 
@@ -373,6 +376,7 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 - [x] **T-FE-SUB-5** a failing lookup and a domain too large to look up in full are reported (FE-SUB-1)
 - [x] **T-FE-SUB-6** the record page shows the panel when the record names subjects (FE-SUB-1)
 - [x] **T-FE-DASH-5** the records figure shows a line and a sentence for a rising, falling, equal and flat month, and no line for a single month (FE-DASH-1a)
+- [ ] **T-FE-DASH-6** the org select and the sort select share one "Filters" row, each label centred with its select and at least 44px tall (covers FE-DASH-6)
 - [x] **T-FE-VIS-9** each view named in FE-VIS-9 appears on its page with a table or list form (FE-VIS-9)
 - [x] **T-FE-VIS-10** a table, a chart table and a diagram source are each a focusable region named after what they hold (FE-VIS-10)
 - [x] **T-FE-VIS-11** the Explore layout wraps its columns, and at 320 px no decision-records page is wider than the screen (FE-VIS-11)

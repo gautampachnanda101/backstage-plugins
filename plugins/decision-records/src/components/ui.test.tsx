@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { StatusPill, Table, Td, readable } from './ui';
+import { SelectField, StatusPill, Table, Td, UnitSelect, readable } from './ui';
 
 describe('StatusPill', () => {
   it('T-FE-UI-1 shows the status text with or without a category, with no accessibility violations', async () => {
@@ -40,5 +40,43 @@ describe('readable', () => {
     expect(readable(60)).toBe('2.5 days');
     expect(readable(336)).toBe('14 days');
     expect(readable(50553.2)).toBe('5.8 years');
+  });
+});
+
+describe('UnitSelect and SelectField', () => {
+  it('puts the organisation select and any further select in one aligned row (FE-DASH-6)', () => {
+    render(
+      <UnitSelect units={[{ id: 'a', name: 'A' }]} value="" onChange={() => {}}>
+        <SelectField label="Sort by" value="x" onChange={() => {}}>
+          <option value="x">X</option>
+        </SelectField>
+      </UnitSelect>,
+    );
+    const row = screen.getByRole('group', { name: 'Filters' });
+    expect(row).toHaveStyle({ display: 'flex', alignItems: 'center' });
+    for (const name of ['Organisation', 'Sort by']) {
+      const select = screen.getByRole('combobox', { name });
+      expect(row).toContainElement(select);
+      // the label and the control share one centre line, and both selects are as tall as a touch target
+      expect(select.closest('label')).toHaveStyle({
+        display: 'inline-flex',
+        alignItems: 'center',
+      });
+      expect(select).toHaveStyle({ minHeight: '44px' });
+    }
+  });
+
+  it('calls onChange with the chosen value', () => {
+    const onChange = jest.fn();
+    render(
+      <SelectField label="Sort by" value="x" onChange={onChange}>
+        <option value="x">X</option>
+        <option value="y">Y</option>
+      </SelectField>,
+    );
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
+      target: { value: 'y' },
+    });
+    expect(onChange).toHaveBeenCalledWith('y');
   });
 });

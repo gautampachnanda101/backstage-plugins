@@ -541,25 +541,50 @@ export function Notice(props: { kind: 'error' | 'info'; children: ReactNode }) {
   );
 }
 
-export function UnitSelect(props: {
-  units: Array<{ id: string; name: string }>;
+/** A label with a select beside it, centred on one line and as tall as a touch target (FE-DASH-6). */
+export function SelectField(props: {
+  label: string;
   value: string;
   onChange(v: string): void;
+  children: ReactNode;
 }) {
   return (
-    <label
-      style={{
-        display: 'inline-flex',
-        gap: 8,
-        alignItems: 'center',
-        marginBottom: 12,
-      }}
-    >
-      <span>Organisation</span>
+    <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+      <span>{props.label}</span>
       <select
         value={props.value}
         onChange={e => props.onChange(e.target.value)}
         style={{ padding: 6, minHeight: 44 }}
+      >
+        {props.children}
+      </select>
+    </label>
+  );
+}
+
+/** The organisation select, and any further control of the page beside it in the same row (FE-DASH-6). */
+export function UnitSelect(props: {
+  units: Array<{ id: string; name: string }>;
+  value: string;
+  onChange(v: string): void;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Filters"
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 16,
+        alignItems: 'center',
+        marginBottom: 12,
+      }}
+    >
+      <SelectField
+        label="Organisation"
+        value={props.value}
+        onChange={props.onChange}
       >
         <option value="">Whole company</option>
         {props.units.map(u => (
@@ -567,8 +592,9 @@ export function UnitSelect(props: {
             {u.name}
           </option>
         ))}
-      </select>
-    </label>
+      </SelectField>
+      {props.children}
+    </div>
   );
 }
 

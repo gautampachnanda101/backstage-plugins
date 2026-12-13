@@ -60,5 +60,32 @@ describe('Markdown', () => {
       ),
     ).toBeInTheDocument();
     expect(container.querySelector('code.language-ts')).not.toBeNull();
+    // the diagram is not boxed in a code block (FE-REC-8)
+    expect(container.querySelector('pre figure')).toBeNull();
+  });
+
+  it('sets a fenced code block apart from the text, and lets the keyboard scroll it (FE-REC-8)', async () => {
+    const { container } = render(
+      <Markdown source={'text\n\n```kotlin\nclass A\n```\n\nand `inline`'} />,
+    );
+    const block = screen.getByRole('region', { name: 'Code: kotlin' });
+    expect(block.tagName).toBe('PRE');
+    expect(block).toHaveAttribute('tabindex', '0');
+    expect(block).toHaveStyle({
+      overflowX: 'auto',
+      padding: '12px',
+      borderRadius: '6px',
+    });
+    expect(block.style.border).toContain('color-mix');
+    expect(block.style.background).toContain('color-mix');
+    expect(block).toHaveTextContent('class A');
+    // inline code is not a block
+    expect(container.querySelectorAll('pre')).toHaveLength(1);
+    await expectNoA11yViolations(container);
+  });
+
+  it('names a block without a language "Code"', () => {
+    render(<Markdown source={'```\nplain\n```'} />);
+    expect(screen.getByRole('region', { name: 'Code' })).toBeInTheDocument();
   });
 });
