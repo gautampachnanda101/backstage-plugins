@@ -19,7 +19,12 @@ export function MermaidDiagram(props: { source: string }) {
     const id = `mermaid-${++counter}`;
     import('mermaid')
       .then(async m => {
-        m.default.initialize({ startOnLoad: false, securityLevel: 'strict' });
+        // htmlLabels: false keeps labels as SVG <text>; HTML labels sit in <foreignObject>, which sanitizeSvg removes (FE-DIA-6)
+        m.default.initialize({
+          startOnLoad: false,
+          securityLevel: 'strict',
+          htmlLabels: false,
+        });
         const out = await m.default.render(id, props.source);
         if (!cancelled)
           setSvg(sanitizeSvg(out.svg, createDomPurify(window) as never).svg);
