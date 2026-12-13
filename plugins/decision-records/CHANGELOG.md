@@ -1,5 +1,11 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.5.2
+
+### Patch Changes
+
+- No code change. This release publishes the self-contained demo image for the first time: `docker run -p 7007:7007 gautampachnanda/decision-records-demo`.
+
 ## 0.5.1
 
 ### Patch Changes
