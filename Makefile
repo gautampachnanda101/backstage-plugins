@@ -69,6 +69,23 @@ docker-build: ## Build the Docker image only
 	$(call step,yarn docker:build)
 	@$(YARN) docker:build
 
+##@ Show it off
+
+.PHONY: show
+show: ## Run the published demo image and say where to click (DECISIONS_PORT, DEMO_TAG, NO_EXAMPLES=1)
+	$(call step,yarn demo:published)
+	@$(YARN) demo:published
+
+.PHONY: show-down
+show-down: ## Stop the published demo
+	$(call step,yarn demo:published:down)
+	@$(YARN) demo:published:down
+
+.PHONY: show-logs
+show-logs: ## Follow the log of the published demo
+	$(call step,yarn demo:published:logs)
+	@$(YARN) demo:published:logs
+
 ##@ Check your work
 
 .PHONY: verify

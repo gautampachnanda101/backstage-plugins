@@ -40,6 +40,18 @@ docker run --rm -p 7007:7007 --env-file demo.env gautampachnanda/decision-record
 
 The image holds no token of ours.
 
+## Show it off from a checkout
+
+If you have this repository checked out and `make`, one command runs the published image and waits until it works:
+
+```sh
+make show
+```
+
+It pulls the newest image, starts it, runs the checks (search included), then prints the address and where to click. You
+can set `DECISIONS_PORT` for another port, `DEMO_TAG` for a version and `NO_EXAMPLES=1` to start without the examples.
+Stop it with `make show-down`, or follow its log with `make show-logs`. Without `make`, use the `docker run` above.
+
 ## Turn the examples off
 
 The demo shows example records from many projects (Backstage, MADR, React, Rust, Node.js, Kotlin, Go and a made-up
