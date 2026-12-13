@@ -552,3 +552,12 @@ test('T-TST-IMG-15 the describe step prints nothing taken from the environment, 
   assert.ok(step.includes('describeHub'), 'found the step');
   assert.doesNotMatch(step, /console\.\w+\([^)]*(username|token|process\.env)/);
 });
+
+test('T-TST-IMG-21 the pushed image carries the plugin version in its labels, not "local"', () => {
+  const run = readFileSync(new URL('./run.mjs', import.meta.url), 'utf8');
+  const push = run.slice(run.indexOf("command === 'image-push'"));
+  assert.match(
+    push,
+    /bake\(\s*imageTags\(version, registries\),\s*\[[^\]]*\],\s*\['--push'\],\s*version,?\s*\)/,
+  );
+});
