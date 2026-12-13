@@ -232,7 +232,7 @@ try {
       short: DESCRIPTION,
       full: readFileSync('docker/demo/README.md', 'utf8'),
     });
-    console.log(`✓ described ${username}/${IMAGE_NAME} on Docker Hub`);
+    console.log('✓ described the image on Docker Hub');
   } else if (command === 'down') {
     run('docker', [...stock, 'down', '-v']);
   } else {

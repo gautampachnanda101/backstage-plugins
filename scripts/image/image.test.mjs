@@ -542,3 +542,13 @@ test('T-TST-IMG-18 the docs explain that search errors briefly after a start bec
     assert.match(text, /first index/i, f);
   }
 });
+
+test('T-TST-IMG-15 the describe step prints nothing taken from the environment, where the Docker Hub secrets are', () => {
+  const run = readFileSync(new URL('./run.mjs', import.meta.url), 'utf8');
+  const step = run.slice(
+    run.indexOf("command === 'image-describe'"),
+    run.indexOf("command === 'down'"),
+  );
+  assert.ok(step.includes('describeHub'), 'found the step');
+  assert.doesNotMatch(step, /console\.\w+\([^)]*(username|token|process\.env)/);
+});
