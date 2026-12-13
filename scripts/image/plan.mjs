@@ -76,6 +76,11 @@ export function liveEnv(env, repos) {
     : {};
 }
 
+/** What the image is, in a line (TST-IMG-12). */
+export const DESCRIPTION =
+  'A ready-to-run Backstage with ADRs and RFCs read from git, search, health checks and Tech Insights. Everything is in memory.';
+export const SOURCE = 'https://github.com/gautampachnanda101/backstage-plugins';
+
 /** The image's name in every registry (TST-IMG-12). */
 export const IMAGE_NAME = 'decision-records-demo';
 
@@ -92,7 +97,21 @@ export function imageTags(version, registries) {
  * the demo layer, built in one go so that both architectures come out of the same build and nothing is pushed twice.
  * The demo's `FROM base` is the stock target.
  */
-export function bakeConfig({ stock, demo, dockerfile, tags, platforms }) {
+export function bakeConfig({
+  stock,
+  demo,
+  dockerfile,
+  tags,
+  platforms,
+  version = 'local',
+}) {
+  const labels = {
+    'org.opencontainers.image.title': 'Decision records demo',
+    'org.opencontainers.image.description': DESCRIPTION,
+    'org.opencontainers.image.version': version,
+    'org.opencontainers.image.source': SOURCE,
+    'org.opencontainers.image.licenses': 'Apache-2.0',
+  };
   return {
     group: { default: { targets: ['demo'] } },
     target: {
@@ -107,6 +126,9 @@ export function bakeConfig({ stock, demo, dockerfile, tags, platforms }) {
         contexts: { base: 'target:stock' },
         platforms,
         tags,
+        labels,
+        // registries read these from the index of a multi-platform image
+        annotations: Object.entries(labels).map(([k, v]) => `index:${k}=${v}`),
         attest: ['type=sbom', 'type=provenance,mode=max'],
       },
     },

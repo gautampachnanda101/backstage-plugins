@@ -69,6 +69,28 @@ docker-build: ## Build the Docker image only
 	$(call step,yarn docker:build)
 	@$(YARN) docker:build
 
+##@ Show it off
+
+.PHONY: show
+show: ## Run the published demo image and say where to click (DECISIONS_PORT, DEMO_TAG, NO_EXAMPLES=1)
+	$(call step,yarn demo:published)
+	@$(YARN) demo:published
+
+.PHONY: show-update
+show-update: ## Fetch the newest published demo image without starting it (make show also does this)
+	$(call step,yarn demo:published:pull)
+	@$(YARN) demo:published:pull
+
+.PHONY: show-down
+show-down: ## Stop the published demo
+	$(call step,yarn demo:published:down)
+	@$(YARN) demo:published:down
+
+.PHONY: show-logs
+show-logs: ## Follow the log of the published demo
+	$(call step,yarn demo:published:logs)
+	@$(YARN) demo:published:logs
+
 ##@ Check your work
 
 .PHONY: verify

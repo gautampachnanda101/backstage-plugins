@@ -18,6 +18,16 @@ export function foundOnce(answer, sample) {
   return hits.length === 1;
 }
 
+/**
+ * How long the search check may still wait (SRCH-COL-5, TST-IMG-16). The budget counts from the moment the backend was
+ * ready, so time spent on earlier checks is not free. Without a budget the wait is generous: five minutes.
+ */
+export function searchWait(readyAt, now, withinMs) {
+  return withinMs === undefined
+    ? 5 * 60_000
+    : Math.max(0, readyAt + withinMs - now);
+}
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function until(what, fn, { timeoutMs, everyMs = 3000 }) {
@@ -42,6 +52,7 @@ export async function smoke({
   sample = 'PostgreSQL',
   rich = false,
   search = false,
+  searchWithinMs,
   front,
   back,
 } = {}) {
@@ -59,6 +70,7 @@ export async function smoke({
       timeoutMs: 15 * 60_000,
     },
   );
+  const readyAt = Date.now();
   ok('the backend is ready');
 
   const page = await until(
@@ -130,7 +142,7 @@ export async function smoke({
           await get(`/api/search/query?term=${sample}&types[0]=adr`),
           sample,
         ) || undefined,
-      { timeoutMs: 5 * 60_000 },
+      { timeoutMs: searchWait(readyAt, Date.now(), searchWithinMs) },
     );
     ok('search finds the sample ADR once');
   }

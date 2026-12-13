@@ -39,6 +39,10 @@
     "docker:demo": "node scripts/image/run.mjs demo",
     "docker:down": "node scripts/image/run.mjs down",
     "docker:vault-check": "node scripts/image/vault-check.mjs",
+    "demo:published": "node scripts/image/show.mjs up",
+    "demo:published:down": "node scripts/image/show.mjs down",
+    "demo:published:logs": "node scripts/image/show.mjs logs",
+    "demo:published:pull": "node scripts/image/show.mjs pull",
     "verify": "node scripts/verify.mjs",
     "prepare": "node scripts/install-hooks.mjs"
   },

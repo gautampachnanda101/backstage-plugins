@@ -52,3 +52,5 @@ search:
 Start the app and open the search page. A search for a word in a record's title finds it once. The records are added to
 the index about a minute after the backend starts (the first run waits for the catalog to fill), then every 10 minutes (see
 [Configure](configure.md#how-often-to-index-for-search-decisionrecordssearchschedule)).
+
+**An error right after the start is normal.** Search is Backstage's own search. It builds its first index after the app starts, once the catalog has filled. Until then the search page can show "Error encountered while fetching search results" for ADRs and RFCs (Backstage answers that no index exists yet). Wait a moment and search again. A larger catalog takes longer; the module tries again every 30 seconds until it finds records (see [Configure](configure.md#how-often-to-index-for-search-decisionrecordssearchschedule)).

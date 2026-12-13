@@ -8,3 +8,9 @@ backend:
 auth:
   providers:
     guest: {}
+# The first search index is built before the catalog has filled, so it is empty and tried again. A demo should not make
+# people wait 30 seconds between tries (SRCH-COL-6).
+decisionRecords:
+  search:
+    retryWhenEmpty:
+      intervalSeconds: 10

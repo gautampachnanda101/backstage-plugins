@@ -6,6 +6,7 @@
  *   down   stop the demo and remove its database
  *   image  build the self-contained demo image from the packages on npm, and load it (TST-IMG-12)
  *   image-test  start that image with a plain docker run and run the smoke checks
+ *   image-describe  set the Docker Hub page (DOCKERHUB_USERNAME, DOCKERHUB_TOKEN)
  *   image-push  build it for both architectures and push it to the registries in IMAGE_REGISTRIES
  * Needs Docker and internet access. DECISIONS_PORT (default 7007) is where you open it.
  */
@@ -23,9 +24,12 @@ import { join, resolve } from 'node:path';
 import { REGISTRY, publishToRegistry } from '../consumer/registry.mjs';
 import { smoke } from '../consumer/smoke.mjs';
 import { ensurePort, realDeps } from '../port.mjs';
+import { describeHub } from './describe.mjs';
 import { liveRepos, writeDemoConfig } from './demo-config.mjs';
 import {
   bakeConfig,
+  DESCRIPTION,
+  IMAGE_NAME,
   builderArgs,
   imageTags,
   liveEnv,
@@ -89,9 +93,15 @@ async function build() {
 }
 
 if (
-  !['build', 'demo', 'down', 'image', 'image-test', 'image-push'].includes(
-    command,
-  )
+  ![
+    'build',
+    'demo',
+    'down',
+    'image',
+    'image-test',
+    'image-push',
+    'image-describe',
+  ].includes(command)
 ) {
   console.error(
     'usage: docker:build | docker:demo | docker:down | image | image-test | image-push',
@@ -105,6 +115,10 @@ if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
   process.exit(2);
 }
 
+/** The version of the plugin that names the image's tags. */
+const pluginVersion = () =>
+  JSON.parse(readFileSync('plugins/decision-records/package.json', 'utf8'))
+    .version;
 const localImage = 'decision-records-demo:test';
 const container = 'decision-records-demo-test';
 const demoContext = join(outDir, 'demo-context');
@@ -140,7 +154,7 @@ async function buildImage() {
   );
 }
 
-function bake(tags, platforms, extra) {
+function bake(tags, platforms, extra, version) {
   const file = join(outDir, 'bake.json');
   writeFileSync(
     file,
@@ -151,6 +165,7 @@ function bake(tags, platforms, extra) {
         dockerfile: resolve('docker/demo/Dockerfile'),
         tags,
         platforms,
+        version,
       }),
     ),
   );
@@ -160,7 +175,7 @@ function bake(tags, platforms, extra) {
 try {
   if (command === 'image') {
     await buildImage();
-    bake([localImage], ['linux/amd64'], ['--load']);
+    bake([localImage], ['linux/amd64'], ['--load'], pluginVersion());
     console.log(`\n✓ built ${localImage}`);
   } else if (command === 'image-test') {
     spawnSync('docker', ['rm', '-f', container], { stdio: 'ignore' });
@@ -178,6 +193,8 @@ try {
         sample: 'gRPC',
         rich: true,
         search: true,
+        // a user opens the demo and searches: it has to work within 45 s of being ready (TST-IMG-16)
+        searchWithinMs: 45_000,
         front: `http://localhost:${port}`,
         back: `http://localhost:${port}`,
       });
@@ -195,9 +212,7 @@ try {
       .filter(Boolean);
     if (!registries.length)
       throw new Error('IMAGE_REGISTRIES names no registry');
-    const version = JSON.parse(
-      readFileSync('plugins/decision-records/package.json', 'utf8'),
-    ).version;
+    const version = pluginVersion();
     // the architectures other than the runner's are built under emulation; the amd64 layers come from the cache
     bake(
       imageTags(version, registries),
@@ -205,6 +220,19 @@ try {
       ['--push'],
     );
     console.log(`\n✓ pushed ${version} to ${registries.join(', ')}`);
+  } else if (command === 'image-describe') {
+    const { DOCKERHUB_USERNAME: username, DOCKERHUB_TOKEN: token } =
+      process.env;
+    if (!username || !token)
+      throw new Error('DOCKERHUB_USERNAME and DOCKERHUB_TOKEN are needed');
+    await describeHub(fetch, {
+      username,
+      token,
+      repo: `${username}/${IMAGE_NAME}`,
+      short: DESCRIPTION,
+      full: readFileSync('docker/demo/README.md', 'utf8'),
+    });
+    console.log('✓ described the image on Docker Hub');
   } else if (command === 'down') {
     run('docker', [...stock, 'down', '-v']);
   } else {
