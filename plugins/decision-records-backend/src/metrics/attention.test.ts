@@ -207,7 +207,7 @@ describe('attentionFromConfig', () => {
     ],
   ])('T-MET-ATT-7 rejects %s, naming the setting', (_n, raw, where) => {
     expect(() => attentionFromConfig(raw)).toThrow(
-      new RegExp(`decisionRecords\\.metrics\\.${where.replace(/\./g, '\\.')}`),
+      `decisionRecords.metrics.${where}`,
     );
   });
 });
