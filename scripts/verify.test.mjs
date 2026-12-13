@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { STEPS, wantedNodeMajor } from './verify.mjs';
+import { STEPS, checkEnv, wantedNodeMajor } from './verify.mjs';
 
 const ci = readFileSync(
   new URL('../.github/workflows/ci.yml', import.meta.url),
@@ -52,4 +52,20 @@ test('T-GATE-3 yarn verify reads the Node major version that .tool-versions asks
     'utf8',
   );
   assert.ok(wantedNodeMajor(real) >= 24);
+});
+
+test('T-GATE-4 the checks run without the variables git sets for a hook, so test repositories never write to the real one', () => {
+  const env = checkEnv({
+    PATH: '/bin',
+    GIT_DIR: '/work/.git/worktrees/x',
+    GIT_WORK_TREE: '/work',
+    GIT_INDEX_FILE: '/work/.git/index',
+    GIT_COMMON_DIR: '/work/.git',
+    GIT_PREFIX: '',
+    GIT_OBJECT_DIRECTORY: '/work/.git/objects',
+    GIT_ALTERNATE_OBJECT_DIRECTORIES: '/x',
+    GIT_NAMESPACE: 'n',
+    GIT_AUTHOR_NAME: 'Ada',
+  });
+  assert.deepEqual(env, { PATH: '/bin', GIT_AUTHOR_NAME: 'Ada', CI: '1' });
 });
