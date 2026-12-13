@@ -9,6 +9,16 @@
 #   └─ System billing ───── ledger · invoicing · reporting (all in ONE monorepo, one path each)
 #   Component legacy-erp has no source location: no repository can be found for it.
 apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: { name: retail-org, description: Owns the retail domain }
+spec: { type: team, children: [] }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: { name: finance-org, description: Owns the finance domain }
+spec: { type: team, children: [] }
+---
+apiVersion: backstage.io/v1alpha1
 kind: Domain
 metadata: { name: retail, description: Selling and shipping goods }
 spec: { owner: group:default/retail-org }
