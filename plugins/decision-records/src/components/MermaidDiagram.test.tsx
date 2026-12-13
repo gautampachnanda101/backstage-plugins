@@ -25,6 +25,8 @@ describe('MermaidDiagram', () => {
     expect(mermaid.initialize).toHaveBeenCalledWith({
       startOnLoad: false,
       securityLevel: 'strict',
+      // HTML labels live in <foreignObject>, which the SVG policy strips, leaving empty boxes (FE-DIA-6)
+      htmlLabels: false,
     });
     expect(
       screen.getByText('Diagram source (text alternative)'),
