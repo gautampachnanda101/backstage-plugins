@@ -193,6 +193,8 @@ try {
         sample: 'gRPC',
         rich: true,
         search: true,
+        // a user opens the demo and searches: it has to work within 45 s of being ready (TST-IMG-16)
+        searchWithinMs: 45_000,
         front: `http://localhost:${port}`,
         back: `http://localhost:${port}`,
       });

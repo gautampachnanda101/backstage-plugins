@@ -285,3 +285,21 @@ test('T-TST-REL-13 a search answer counts only when it holds the sample record o
   );
   assert.equal(foundOnce({}, 'PostgreSQL'), false);
 });
+
+test('T-TST-REL-14 search must answer within its budget counted from readiness, and the wait left shrinks as time passes', async () => {
+  const { searchWait } = await import('./smoke.mjs');
+  // no budget: the generous default of five minutes
+  assert.equal(searchWait(1000, 2000, undefined), 5 * 60_000);
+  // a budget of 45 s that started at 1 000 ms: with 10 s gone, 35 s are left
+  assert.equal(searchWait(1000, 11_000, 45_000), 35_000);
+  // already over budget: nothing left, so the check fails at once instead of waiting
+  assert.equal(searchWait(1000, 60_000, 45_000), 0);
+});
+
+test('T-TST-IMG-16 the demo image has to answer search within 45 seconds of being ready', () => {
+  const run = readFileSync(
+    new URL('../image/run.mjs', import.meta.url),
+    'utf8',
+  );
+  assert.match(run, /searchWithinMs: 45_000/);
+});
