@@ -306,11 +306,8 @@ test('T-TST-CI-12 CI runs on main are never cancelled by a later push; pull requ
   );
 });
 
-test('T-TST-CI-13 the e2e job runs the suite a second time with the network blocked', () => {
-  const steps = ci.jobs.e2e.steps;
-  const plain = steps.findIndex(s => s.run?.endsWith(' e2e'));
-  const offline = steps.findIndex(s => s.env?.E2E_OFFLINE === '1');
-  assert.ok(plain >= 0, 'the normal e2e run');
-  assert.ok(offline > plain, 'the offline run follows the normal one');
-  assert.match(steps[offline].run, / e2e$/);
+test('T-TST-CI-13 the e2e job runs the suite once, with the network blocked', () => {
+  const runs = ci.jobs.e2e.steps.filter(s => s.run?.endsWith(' e2e'));
+  assert.equal(runs.length, 1, 'one e2e run');
+  assert.equal(runs[0].env?.E2E_OFFLINE, '1');
 });

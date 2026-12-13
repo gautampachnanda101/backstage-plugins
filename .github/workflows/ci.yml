@@ -61,8 +61,7 @@ jobs:
       - run: node .yarn/releases/yarn-4.19.0.cjs install --immutable
       - run: node scripts/build-demo-fixtures.mjs
       - run: node .yarn/releases/yarn-4.19.0.cjs playwright install --with-deps chromium
-      - run: node .yarn/releases/yarn-4.19.0.cjs e2e
-      # TST-CI-6: the same suite again, with every request that leaves localhost refused and reported.
+      # TST-CI-6: one run, with every request that leaves localhost refused and reported.
       - run: node .yarn/releases/yarn-4.19.0.cjs e2e
         env:
           E2E_OFFLINE: '1'
