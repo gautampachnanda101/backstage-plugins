@@ -55,6 +55,17 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .tool-versions
+      # ADR014 section 10: an SBOM with each release. It reads the lockfile, so it runs before anything is installed.
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          artifact-name: sbom-release.cdx.json
+          upload-artifact-retention: 90
+          upload-release-assets: false
+      - name: Check that the SBOM lists the dependencies
+        run: node scripts/check-sbom.mjs sbom.cdx.json
       - name: Build
         run: |
           node .yarn/releases/yarn-4.19.0.cjs install --immutable

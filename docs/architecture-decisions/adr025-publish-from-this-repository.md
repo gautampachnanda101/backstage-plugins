@@ -38,8 +38,10 @@ The owner wants to publish from this repository now. Nobody outside the Backstag
    package's version with the previous push (`scripts/release-plan.mjs`) and publishes only the packages whose stable
    `X.Y.Z` version went up. Publishing uses npm trusted publishing: the job has an OIDC identity (`id-token: write`),
    the packages are published with `--provenance --ignore-scripts` after a dry run, and **no npm token is stored**.
-   Authentication and duplicate-version failures stay visible; there is no fallback to another login. It never runs on
-   a pull request. This follows the owner's `agent-skills` repository.
+   Authentication failures stay visible; there is no fallback to another login. A version that npm already serves is
+   skipped and logged, so a release that stopped half way can be run again, and every other failure fails the release.
+   The job that installs and builds has no publish identity: it packs the packages, and the job that has the identity
+   publishes those tarballs after a dry run of every one. It never runs on a pull request. This follows the owner's `agent-skills` repository.
 5. **Proof before publish.** The consumer test (SPEC-10 §6) packs the packages, publishes them to a throw-away
    registry in Docker, installs them into a fresh `@backstage/create-app` app, and runs the end-to-end suite
    against it. The release workflow does not publish unless that job passed on the same commit.
