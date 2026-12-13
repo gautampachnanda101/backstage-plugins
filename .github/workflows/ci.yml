@@ -62,6 +62,10 @@ jobs:
       - run: node scripts/build-demo-fixtures.mjs
       - run: node .yarn/releases/yarn-4.19.0.cjs playwright install --with-deps chromium
       - run: node .yarn/releases/yarn-4.19.0.cjs e2e
+      # TST-CI-6: the same suite again, with every request that leaves localhost refused and reported.
+      - run: node .yarn/releases/yarn-4.19.0.cjs e2e
+        env:
+          E2E_OFFLINE: '1'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

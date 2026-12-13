@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './offline';
 import { API, getJson, open, token, waitForDecisions } from './helpers';
 
 test.describe('decision records journeys', () => {
