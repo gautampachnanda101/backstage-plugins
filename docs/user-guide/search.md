@@ -50,5 +50,5 @@ search:
 ## Check that it works
 
 Start the app and open the search page. A search for a word in a record's title finds it once. The records are added to
-the index a few seconds after the backend starts, then every 30 minutes (see
+the index about a minute after the backend starts (the first run waits for the catalog to fill), then every 10 minutes (see
 [Configure](configure.md#how-often-to-index-for-search-decisionrecordssearchschedule)).

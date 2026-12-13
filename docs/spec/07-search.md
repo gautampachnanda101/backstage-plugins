@@ -74,7 +74,8 @@ export interface DecisionRecordDocument extends IndexableDocument {
 
 ### Rules
 
-- **SRCH-COL-1** MUST register through `searchIndexRegistryExtensionPoint` from `@backstage/plugin-search-backend-node/alpha`, one collator for each of the types `adr` and `rfc`, on a default schedule of every 30 min that `decisionRecords.search.schedule` overrides.
+- **SRCH-COL-1** MUST register through `searchIndexRegistryExtensionPoint` from `@backstage/plugin-search-backend-node/alpha`, one collator for each of the types `adr` and `rfc`, on a default schedule of every 10 min, first run 3 s after start, like Backstage's catalog collator, that `decisionRecords.search.schedule` overrides.
+- **SRCH-COL-6** MUST repeat the first scheduled run after start-up when it indexed no documents: up to `decisionRecords.search.retryWhenEmpty.attempts` more runs (default 10; 0 turns it off), `intervalSeconds` apart (default 30), inside the same scheduled run. A fresh app indexes before the catalog holds its records (about 15 s after start), so without this its search stays empty for a whole period. Later runs are made once, so a kind with no records is not asked for them every period.
 - **SRCH-COL-2** MUST read decision entities from the catalog in pages of 500, using `fields` projections.
 - **SRCH-COL-3** MUST read the health score from the backend through `GET /api/decision-records/records/metadata?refs=<ref>,<ref>…` (1 to 100 refs, answered as `{ items: [{ ref, health }] }`, unknown refs left out). A second list `text=<ref>,…` (at most 100, a subset of the refs) adds `bodyText`, the parsed text of the record (SRCH-DOC-1), to those items. The collator calls it as a service with `auth.getPluginRequestToken`, in batches of 100. The git facts (open pull request, review, comments) come from the entity's `spec.activity`.
 - **SRCH-COL-4** MUST re-fetch markdown only for entities whose `content-hash` changed since the last run. Unchanged bodies come from a cache keyed by hash.
@@ -126,7 +127,14 @@ export interface DecisionRecordDocument extends IndexableDocument {
 These tests cover MUST rules that the area test lists above do not.
 
 - [x] **T-SRCH-COV-1** document `location` equals the entity page route (covers SRCH-DOC-2)
-- [x] **T-SRCH-COV-2** collator registered for types `adr` and `rfc` with a 30-minute schedule (covers SRCH-COL-1)
+- [x] **T-SRCH-COV-2** collator registered for types `adr` and `rfc` with a 10-minute schedule and a 3-second first run (covers SRCH-COL-1)
+- [x] **T-SRCH-RETRY-1** a start-up run that indexed nothing is run again until it finds records (covers SRCH-COL-6)
+- [x] **T-SRCH-RETRY-2** it stops after the configured attempts, and 0 attempts means one run (covers SRCH-COL-6)
+- [x] **T-SRCH-RETRY-3** only the first run is repeated; a later empty run is not (covers SRCH-COL-6)
+- [x] **T-SRCH-RETRY-4** an aborted run stops, and the wait between runs ends at once on abort (covers SRCH-COL-6)
+- [x] **T-SRCH-RETRY-5** the collator counts the documents of the latest run (covers SRCH-COL-6)
+- [x] **T-SRCH-RETRY-6** by default a start-up run that found nothing is repeated 10 times, 30 s apart (covers SRCH-COL-6)
+- [x] **T-SRCH-RETRY-7** the attempts and the interval come from configuration, and 0 attempts turns it off (covers SRCH-COL-6)
 - [x] **T-SRCH-COV-3** backend metadata fetched in batches with a plugin request token (mock auth) (covers SRCH-COL-3)
 - [x] **T-SRCH-COV-4** result-type filter offers ADR and RFC (covers SRCH-FE-2)
 - [x] **T-SRCH-COV-5** a decision document renders through the result list item inside the app search modal (covers SRCH-FE-5)

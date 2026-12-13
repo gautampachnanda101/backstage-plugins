@@ -23,7 +23,7 @@ backend.add(
 - Asks the decision-records backend for the health score of each record, 100 at a time, and for the text of the records that changed. A record whose content hash has not changed keeps its text from the last run, so git is not read again.
 - Indexes two document types, `adr` and `rfc`. Each document carries the entity reference, so search shows a record only to people who can read it.
 
-The run repeats every 30 minutes. Change it under `decisionRecords.search.schedule`:
+The run repeats every 10 minutes. Change it under `decisionRecords.search.schedule`:
 
 ```yaml
 decisionRecords:
@@ -31,6 +31,16 @@ decisionRecords:
     schedule:
       frequency: { minutes: 10 }
       timeout: { minutes: 15 }
+```
+
+A new app starts indexing before the catalog has read the records, so the first run finds nothing. The module runs that first run again, up to 10 times, 30 seconds apart, until it finds records. Change this under `decisionRecords.search.retryWhenEmpty`:
+
+```yaml
+decisionRecords:
+  search:
+    retryWhenEmpty:
+      attempts: 10 # 0 turns it off
+      intervalSeconds: 30
 ```
 
 ## Show each record once

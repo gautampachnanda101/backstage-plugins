@@ -151,3 +151,21 @@ describe('DecisionRecordCollatorFactory', () => {
     expect(d.text).toBe('');
   });
 });
+
+describe('DecisionRecordCollatorFactory indexed count', () => {
+  it('T-SRCH-RETRY-5 counts the documents of the latest run, and starts again at 0 for the next', async () => {
+    const f = new DecisionRecordCollatorFactory({
+      kind: 'ADR',
+      catalog: catalogOf([make(0), make(2)]),
+      metadata: async refs => refs.map(ref => ({ ref, health: 1 })),
+      lifecycles: new LifecycleRegistry(),
+      token: async () => 't',
+      now: () => new Date('2026-12-01T00:00:00Z'),
+    });
+    expect(f.indexed).toBe(0);
+    await collect(f);
+    expect(f.indexed).toBe(2);
+    await f.getCollator();
+    expect(f.indexed).toBe(0);
+  });
+});

@@ -54,7 +54,11 @@ export class DecisionRecordCollatorFactory implements DocumentCollatorFactory {
     this.type = o.kind.toLowerCase();
   }
 
+  /** How many documents the latest run produced, so a run that found no records can be repeated (SRCH-COL-6). */
+  indexed = 0;
+
   async getCollator(): Promise<Readable> {
+    this.indexed = 0;
     return Readable.from(this.documents());
   }
 
@@ -101,6 +105,7 @@ export class DecisionRecordCollatorFactory implements DocumentCollatorFactory {
         const h = hashOf(e);
         if (h && answer?.bodyText !== undefined)
           this.bodies.set(h, answer.bodyText);
+        this.indexed++;
         yield toDocument(e, {
           lifecycles: this.o.lifecycles,
           now: this.o.now(),
