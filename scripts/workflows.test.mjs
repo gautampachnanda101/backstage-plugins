@@ -314,3 +314,55 @@ test('T-TST-CI-13 the e2e job runs the suite a second time with the network bloc
   assert.ok(offline > plain, 'the offline run follows the normal one');
   assert.match(steps[offline].run, / e2e$/);
 });
+
+test('T-TST-IMG-13 the release workflow publishes the demo image after the packages, smoke-tested before it is pushed', () => {
+  const job = release.jobs.image;
+  assert.ok([job.needs].flat().includes('release'));
+  assert.match(String(job.if), /needs\.plan\.outputs\.publish == 'true'/);
+  assert.match(
+    String(job.if),
+    /github\.repository == 'gautampachnanda101\/backstage-plugins'/,
+  );
+  assert.deepEqual(job.permissions, { contents: 'read', packages: 'write' });
+  const names = job.steps.map(s => s.name ?? s.uses);
+  const text = job.steps.map(s => s.run ?? '').join('\n');
+  assert.match(text, /scripts\/image\/run\.mjs image/);
+  assert.ok(
+    text.indexOf('image') < text.indexOf('push'),
+    'build and test come before the push',
+  );
+  const test_ = names.findIndex(n => /Smoke/i.test(n));
+  const push = names.findIndex(n => /Push/i.test(n));
+  assert.ok(test_ >= 0 && push > test_, 'the smoke test is before the push');
+});
+
+test('T-TST-IMG-13 the image goes to GHCR with the workflow token, and to Docker Hub only when both secrets exist', () => {
+  const steps = release.jobs.image.steps;
+  const ghcr = steps.find(s => /ghcr\.io/.test(s.with?.registry ?? ''));
+  assert.equal(ghcr.with.password, '${{ secrets.GITHUB_TOKEN }}');
+  const hub = steps.find(s =>
+    /DOCKERHUB_TOKEN/.test(JSON.stringify(s.with ?? {})),
+  );
+  assert.equal(hub.with.username, '${{ secrets.DOCKERHUB_USERNAME }}');
+  // `if` cannot read secrets, so the job env records whether both exist
+  const has = release.jobs.image.env.HAS_DOCKERHUB;
+  assert.match(has, /secrets\.DOCKERHUB_USERNAME/);
+  assert.match(has, /secrets\.DOCKERHUB_TOKEN/);
+  assert.match(String(hub.if), /HAS_DOCKERHUB == 'true'/);
+  const warn = steps.find(s => /::warning/.test(s.run ?? ''));
+  assert.match(String(warn.if), /HAS_DOCKERHUB != 'true'/);
+  const all = JSON.stringify(release.jobs.image);
+  assert.doesNotMatch(all, /GH_PAT|DOCKER_PAT/);
+  for (const [name, other] of Object.entries(release.jobs)) {
+    if (name !== 'image')
+      assert.notEqual(other.permissions?.packages, 'write', name);
+  }
+});
+
+test('T-TST-IMG-13 the image job pins its actions and keeps no checkout token', () => {
+  for (const s of release.jobs.image.steps) {
+    if (s.uses) assert.match(s.uses, /@[0-9a-f]{40}( |$)/, s.uses);
+    if (String(s.uses).startsWith('actions/checkout'))
+      assert.equal(s.with['persist-credentials'], false);
+  }
+});

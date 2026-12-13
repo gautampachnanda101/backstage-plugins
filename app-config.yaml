@@ -473,3 +473,26 @@ decisionRecords:
           owner: group:default/oss
           records:
             - { id: rust, kind: RFC, path: 'text/*.md' }
+      # Proposals from other ecosystems, to show that one setup reads many layouts: Node.js enhancement proposals
+      # (in the repository root), Kotlin's KEEP and Go's design documents.
+      - url: https://github.com/nodejs/node-eps
+        ref: master
+        config:
+          org: group:default/oss
+          owner: group:default/oss
+          records:
+            - { id: node, kind: RFC, path: '0[0-9][1-9]-*.md' }
+      - url: https://github.com/Kotlin/KEEP
+        ref: main
+        config:
+          org: group:default/oss
+          owner: group:default/oss
+          records:
+            - { id: kotlin, kind: RFC, path: 'proposals/*.md' }
+      - url: https://github.com/golang/proposal
+        ref: master
+        config:
+          org: group:default/oss
+          owner: group:default/oss
+          records:
+            - { id: go, kind: RFC, path: 'design/*.md' }

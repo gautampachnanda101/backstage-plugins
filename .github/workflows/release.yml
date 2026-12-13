@@ -112,3 +112,50 @@ jobs:
           path: ${{ runner.temp }}/packs
       - name: Publish the tarballs that were built
         run: node scripts/publish-packs.mjs "$RUNNER_TEMP/packs"
+  # ADR028, TST-IMG-12: the self-contained demo image, built from the packages as they are on npm now, started with a
+  # plain docker run and smoke-tested, and only then pushed. GHCR needs no stored secret; Docker Hub needs one.
+  image:
+    needs: [plan, release]
+    if: needs.plan.outputs.publish == 'true' && github.repository == 'gautampachnanda101/backstage-plugins'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    env:
+      HAS_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .tool-versions
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Install the script dependencies
+        run: node .yarn/releases/yarn-4.19.0.cjs install --immutable --mode=skip-build
+      - name: Build the image from the published packages
+        run: node scripts/image/run.mjs image
+      - name: Smoke test the image with a plain docker run
+        run: node scripts/image/run.mjs image-test
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Log in to Docker Hub
+        if: env.HAS_DOCKERHUB == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Warn that Docker Hub is skipped
+        if: env.HAS_DOCKERHUB != 'true'
+        run: echo "::warning title=Docker Hub skipped::DOCKERHUB_USERNAME and DOCKERHUB_TOKEN are not both set"
+      - name: Push the image
+        env:
+          IMAGE_REGISTRIES: ghcr.io/gautampachnanda101 ${{ env.HAS_DOCKERHUB == 'true' && 'docker.io/gautampachnanda' || '' }}
+        run: node scripts/image/run.mjs image-push

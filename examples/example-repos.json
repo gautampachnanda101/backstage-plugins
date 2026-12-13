@@ -42,6 +42,27 @@
       "branch": "main",
       "paths": ["text"],
       "note": "The Rust RFCs: hundreds of RFCs, to show a large repository"
+    },
+    {
+      "owner": "nodejs",
+      "name": "node-eps",
+      "branch": "master",
+      "paths": [],
+      "note": "Node.js enhancement proposals: an archived repository with a table at the top of each file"
+    },
+    {
+      "owner": "Kotlin",
+      "name": "KEEP",
+      "branch": "main",
+      "paths": ["proposals"],
+      "note": "Kotlin language proposals"
+    },
+    {
+      "owner": "golang",
+      "name": "proposal",
+      "branch": "master",
+      "paths": ["design"],
+      "note": "Go design documents, numbered by issue"
     }
   ],
   "depth": 200

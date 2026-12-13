@@ -1,0 +1,10 @@
+# Where the self-contained demo listens (TST-IMG-10). Override with APP_CONFIG_app_baseUrl and
+# APP_CONFIG_backend_baseUrl when it is not on localhost:7007.
+app:
+  baseUrl: http://localhost:7007
+backend:
+  baseUrl: http://localhost:7007
+  listen: ':7007'
+auth:
+  providers:
+    guest: {}
