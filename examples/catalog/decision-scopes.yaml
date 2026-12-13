@@ -193,7 +193,7 @@ metadata:
     decisions.backstage.io/location: service
   annotations:
     decisions.backstage.io/repo: acme/order-service
-    decisions.backstage.io/source-location: url:https://github.com/acme/order-service/blob/main/docs/adr/0007-use-the-outbox-pattern.md
+    decisions.backstage.io/source-location: url:https://github.com/acme/order-service/blob/main/docs/scope-examples/adr/0007-use-the-outbox-pattern.md
 spec:
   status: accepted
   statusCategory: accepted
@@ -315,7 +315,7 @@ metadata:
     decisions.backstage.io/location: service
   annotations:
     decisions.backstage.io/repo: acme/order-service
-    decisions.backstage.io/source-location: url:https://github.com/acme/order-service/blob/main/docs/adr/0012-version-the-orders-api.md
+    decisions.backstage.io/source-location: url:https://github.com/acme/order-service/blob/main/docs/scope-examples/adr/0012-version-the-orders-api.md
 spec:
   status: accepted
   statusCategory: accepted
@@ -339,7 +339,7 @@ metadata:
     decisions.backstage.io/location: service
   annotations:
     decisions.backstage.io/repo: acme/order-service
-    decisions.backstage.io/source-location: url:https://github.com/acme/order-service/blob/main/docs/adr/0015-orders-database-sharding.md
+    decisions.backstage.io/source-location: url:https://github.com/acme/order-service/blob/main/docs/scope-examples/adr/0015-orders-database-sharding.md
 spec:
   status: proposed
   statusCategory: open

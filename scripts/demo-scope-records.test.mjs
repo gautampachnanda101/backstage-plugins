@@ -29,17 +29,23 @@ test('T-TST-IMG-25 every ADR and RFC entity of the scopes catalog names the file
   }
 });
 
-test('T-TST-IMG-25 the fixtures write those files, and keep them out of the folders the scanner reads', () => {
+test('T-TST-IMG-25 the fixtures write those files, and keep them out of every folder the scanner reads', () => {
   assert.match(fixtures, /SCOPE_RECORDS/);
-  const scanned = [...fixtures.matchAll(/path: ([a-z/-]+),/g)].map(m => m[1]);
-  assert.ok(scanned.length >= 5);
-  for (const r of SCOPE_RECORDS.filter(x => x.repo === 'architecture'))
+  // A repository is scanned wherever a catalog component names it as its source location, so no file may be in a
+  // folder that is scanned by default, or in one that the architecture repository's own settings list.
+  const defaults = readFileSync(
+    'plugins/decision-records-common/src/repoConfig/defaults.ts',
+    'utf8',
+  );
+  const scanned = [
+    ...[...defaults.matchAll(/path: '([^']+)'/g)].map(m => m[1]),
+    ...[...fixtures.matchAll(/path: ([a-z/-]+),/g)].map(m => m[1]),
+  ];
+  assert.ok(scanned.length >= 14);
+  for (const r of SCOPE_RECORDS)
     for (const dir of scanned)
       assert.ok(
         !r.path.startsWith(`${dir}/`),
-        `${r.path} is in scanned ${dir}`,
+        `${r.path} is in the scanned folder ${dir}`,
       );
-  // order-service is not discovered, so its files cannot become a second entity
-  const config = readFileSync('app-config.yaml', 'utf8');
-  assert.ok(!config.includes('acme/order-service'));
 });
