@@ -35,6 +35,7 @@ export class DecisionRecordCollatorFactory implements DocumentCollatorFactory {
   constructor(o: CollatorOptions);
   // (undocumented)
   getCollator(): Promise<Readable>;
+  indexed: number;
   // (undocumented)
   readonly type: string;
 }
