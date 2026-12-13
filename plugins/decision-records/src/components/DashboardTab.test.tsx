@@ -67,6 +67,57 @@ describe('DashboardTab', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('T-FE-ATT-1 shows the four top-ten lists for the chosen organisation, and a link to the Attention tab', async () => {
+    const attention = jest.fn(async (o: { kind: string }) => ({
+      items: [
+        {
+          ref: `${o.kind}:default/x`,
+          kind: o.kind as 'adr',
+          title: `Worst ${o.kind}`,
+          rank: 1,
+          score: 40,
+          failing: 1,
+          reasons: [{ id: 'r', label: 'A check', detail: 'It fails', points: 5 }],
+        },
+      ],
+      total: 1,
+      unranked: 0,
+      rank: 'checks' as const,
+    }));
+    const api = makeApi({
+      dashboard: jest.fn(async (u?: string) => dash(u ?? '__all__')) as never,
+      orgUnits: async () => [
+        { id: 'fintech', name: 'Fintech', type: 'sub-org' },
+      ],
+      attention,
+    });
+    await renderWith(<DashboardTab />, api);
+    expect(
+      await screen.findByRole('heading', { name: 'Fix these first' }),
+    ).toBeInTheDocument();
+    for (const name of ['ADRs', 'RFCs', 'Components', 'Services']) {
+      expect(
+        await screen.findByRole('table', { name: `${name} to fix first` }),
+      ).toBeInTheDocument();
+    }
+    expect(attention).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'adr', limit: 10 }),
+    );
+    expect(
+      screen.getByRole('link', {
+        name: 'See all, and choose how to rank them',
+      }),
+    ).toHaveAttribute('href', '/?tab=attention');
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: 'fintech' },
+    });
+    await waitFor(() =>
+      expect(attention).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'adr', unit: 'fintech' }),
+      ),
+    );
+  });
+
   it('reloads for the chosen organisation, from the selector or a sub-organisation button', async () => {
     const dashboard = jest.fn(async (u?: string) => dash(u ?? '__all__'));
     const api = makeApi({

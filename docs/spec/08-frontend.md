@@ -221,6 +221,12 @@ export interface DecisionRecordsApi {
 - **FE-DASH-2** MUST show the six KPI tiles from SPEC-09 §3, a records-per-month `BarChart`, and a git activity grid.
 - **FE-DASH-3** MUST show a Health tab with an expandable "Needs attention" list, using `Accordion`. Each issue opens a paginated list of record links.
 - **FE-DASH-4** MUST show per-unit tables whose columns are sortable through buttons in the headers, with `aria-sort` set. Clicking a row drills into that unit.
+- **FE-ATT-1** MUST show, on the Dashboard tab, a "Fix these first" section with the top ten of each kind (ADRs, RFCs, components, services) from `GET /metrics/attention` (MET-ATT-1), and a link "See all" to the Attention tab. The heading differs from the Health tab's "Needs attention", which groups problems by type and stays.
+- **FE-ATT-2** MUST provide an Attention tab with the same list component, a "Rank by" selector (failing checks, weighted score, fixed rules; the default comes from the backend, ADR018), the organisation selector (FE-DASH-1), a kind selector and paging with "Show more". The rank, organisation and kind are kept in the URL.
+- **FE-ATT-3** MUST implement the list once, as one component used by FE-ATT-1 and FE-ATT-2, and fetch with one client function.
+- **FE-ATT-4** MUST show per row its position, a link to the record or the catalog entity, its score, and each failing check as a sentence with its action when there is one. Nothing is shown by colour alone, and the wording is what the backend sends.
+- **FE-ATT-5** MUST give every list a table form with the same figures (ADR017, CNV-A11Y-9), say how many items were not ranked for want of facts (MET-ATT-6) and say that an unranked item is not a failure.
+- **FE-ATT-6** MUST say, on the Attention tab, how the chosen ranking works in a sentence, and that it is an indicator to read with the item and not a verdict.
 
 ### Rules: record entity page [`RecordPage.dc.html`]
 
@@ -371,6 +377,11 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 - [x] **T-FE-SUB-5** a failing lookup and a domain too large to look up in full are reported (FE-SUB-1)
 - [x] **T-FE-SUB-6** the record page shows the panel when the record names subjects (FE-SUB-1)
 - [x] **T-FE-DASH-5** the records figure shows a line and a sentence for a rising, falling, equal and flat month, and no line for a single month (FE-DASH-1a)
+- [ ] **T-FE-ATT-1** the Dashboard shows four lists of at most ten rows, each with its reasons, and a link to the Attention tab (FE-ATT-1, FE-ATT-4)
+- [ ] **T-FE-ATT-2** the Attention tab changes the ranking, organisation and kind, keeps them in the URL, and loads more rows (FE-ATT-2)
+- [ ] **T-FE-ATT-3** the Dashboard and the Attention tab render the same component and call the same client function (FE-ATT-3)
+- [ ] **T-FE-ATT-4** a list has a table form with the same figures, says how many were not ranked, and passes `jest-axe` (FE-ATT-5)
+- [ ] **T-FE-ATT-5** the page explains the chosen ranking and says it is an indicator (FE-ATT-6)
 - [x] **T-FE-VIS-9** each view named in FE-VIS-9 appears on its page with a table or list form (FE-VIS-9)
 - [x] **T-FE-VIS-10** a table, a chart table and a diagram source are each a focusable region named after what they hold (FE-VIS-10)
 - [x] **T-FE-VIS-11** the Explore layout wraps its columns, and at 320 px no decision-records page is wider than the screen (FE-VIS-11)

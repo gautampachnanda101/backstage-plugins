@@ -80,6 +80,7 @@ describe('DecisionsPage', () => {
 
   it.each([
     ['dashboard', 'Key figures'],
+    ['attention', 'Fix these first'],
     ['adoption', 'Coverage'],
     ['health', 'Records that need attention'],
     ['engagement', 'Engagement by record'],

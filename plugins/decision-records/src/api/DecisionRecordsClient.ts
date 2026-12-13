@@ -9,6 +9,9 @@ import type {
   CompliancePage,
   Contributor,
   EngagementRow,
+  AttentionKind,
+  AttentionPage,
+  AttentionRank,
   ImpactRow,
   LinkRow,
   Neighbour,
@@ -63,6 +66,9 @@ export interface DecisionRecordsApi {
     o: PagedQuery & { kind?: string; flag?: string },
   ): Promise<Page<LinkRow>>;
   impact(o: PagedQuery & { kind?: string }): Promise<Page<ImpactRow>>;
+  attention(
+    o: PagedQuery & { kind: AttentionKind; rank?: AttentionRank },
+  ): Promise<AttentionPage>;
   recordEngagement(ref: RecordRef): Promise<RecordEngagement>;
   recordLinks(ref: RecordRef): Promise<{ ref: string; items: Neighbour[] }>;
 }
@@ -238,6 +244,18 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
   impact({ unit, kind, limit, cursor }: PagedQuery & { kind?: string }) {
     return this.request<Page<ImpactRow>>(
       `/metrics/impact${this.query({ unit, kind, limit, cursor })}`,
+    );
+  }
+
+  attention({
+    kind,
+    rank,
+    unit,
+    limit,
+    cursor,
+  }: PagedQuery & { kind: AttentionKind; rank?: AttentionRank }) {
+    return this.request<AttentionPage>(
+      `/metrics/attention${this.query({ kind, rank, unit, limit, cursor })}`,
     );
   }
 

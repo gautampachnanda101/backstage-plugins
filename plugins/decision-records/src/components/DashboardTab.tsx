@@ -1,3 +1,4 @@
+import { AttentionSection } from './AttentionSection';
 import { DemoDataNotice } from './DemoDataNotice';
 import { useApi } from '@backstage/core-plugin-api';
 import { useState } from 'react';
@@ -191,6 +192,7 @@ export function DashboardTab() {
               ]}
             />
           </Panel>
+          <AttentionSection unit={unit || undefined} />
           <Panel id="status" title="Status distribution">
             <StatusChart byCategory={data.value.statusByCategory} />
           </Panel>
