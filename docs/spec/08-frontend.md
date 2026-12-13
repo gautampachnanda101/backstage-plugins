@@ -204,7 +204,7 @@ export interface DecisionRecordsApi {
 
 ### Rules: shell and Explore [`Main.dc.html`]
 
-- **FE-PAGE-1** MUST render the `/decisions` shell with `HeaderPage` and tabs: Explore, Dashboard, Health, Adoption, Engagement, Quality, Templates & integrations, Orgs. The tabs come from the sub-pages.
+- **FE-PAGE-1** MUST render the `/decisions` shell with `HeaderPage` and tabs: Explore, Dashboard, Attention, Health, Adoption, Engagement, Quality, Templates & integrations, Orgs. The tabs come from the sub-pages.
 - **FE-DEMO-1** MUST say, on every screen with git-derived figures, where those figures come from, using `/about`: for `demo` that pull requests, approvals and review comments are sample files; for `mixed` that this is true for the repositories read from folders and that the others are read live from the source control provider; nothing for `scm`.
 - **FE-USAGE-1** MUST show, on the Health tab, a "Source control API usage" panel from `GET /scm-usage`: a table with one row per host (calls, failed, retries, rate limited, circuit open or closed, rate limit remaining of limit with the reset time, last updated), which is its own text form. With no hosts it says that no calls have been made yet and why (in demo mode repositories are read from sample files, which make no calls). A host with fewer than 10% of its rate limit left, or an open circuit, is marked with text as well as colour.
 - **FE-EXP-1** MUST list decision entities through `catalogApi.queryEntities` with `filter: { kind: ['ADR','RFC'], ...facetFilters }`, `fields` limited to the table columns, `limit: 25` and cursor paging.

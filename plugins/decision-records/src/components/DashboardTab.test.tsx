@@ -107,7 +107,7 @@ describe('DashboardTab', () => {
       screen.getByRole('link', {
         name: 'See all, and choose how to rank them',
       }),
-    ).toHaveAttribute('href', '/?tab=attention');
+    ).toHaveAttribute('href', '/attention');
     fireEvent.change(screen.getByRole('combobox'), {
       target: { value: 'fintech' },
     });

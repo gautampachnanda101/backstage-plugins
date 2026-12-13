@@ -56,10 +56,11 @@ describe('decisionRecordsPlugin', () => {
     expect(tab).toBeTruthy();
   });
 
-  it('T-FE-NAV-3 offers Explore, Dashboard, Health, Adoption, Engagement and Quality as sub-pages, in that order', () => {
+  it('T-FE-NAV-3 offers Explore, Dashboard, Attention, Health, Adoption, Engagement and Quality as sub-pages, in that order', () => {
     const ids = [
       'explore',
       'dashboard',
+      'attention',
       'health',
       'adoption',
       'engagement',
@@ -68,6 +69,7 @@ describe('decisionRecordsPlugin', () => {
     const titles = [
       'Explore',
       'Dashboard',
+      'Attention',
       'Health',
       'Adoption',
       'Engagement',

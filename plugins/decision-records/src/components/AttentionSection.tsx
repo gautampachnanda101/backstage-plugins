@@ -14,7 +14,7 @@ export function AttentionSection(props: { unit?: string }) {
       description="The ten of each kind that most need work, with the checks they fail."
     >
       <p style={{ marginTop: 0 }}>
-        <Link to="?tab=attention">See all, and choose how to rank them</Link>
+        <Link to="../attention" relative="path">See all, and choose how to rank them</Link>
       </p>
       {ATTENTION_KINDS.map(kind => (
         <AttentionList
