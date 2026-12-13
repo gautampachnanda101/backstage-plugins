@@ -69,7 +69,7 @@ async function main() {
   try {
     docker([...compose, 'up', '-d', '--wait', 'postgres']);
     docker([...compose, 'up', '-d', '--build', 'app']);
-    await smoke();
+    await smoke({ search: true });
     console.log(
       '\n✓ the published packages install and run in a fresh Backstage app',
     );

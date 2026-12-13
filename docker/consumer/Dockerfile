@@ -6,7 +6,7 @@ RUN apt-get update \
 WORKDIR /harness
 # Only what the harness needs: the guide, the step reader, the Backstage release, and the app builder
 COPY backstage.json ./backstage.json
-COPY docs/user-guide/install.md docs/user-guide/tech-insights.md ./docs/user-guide/
+COPY docs/user-guide/install.md docs/user-guide/tech-insights.md docs/user-guide/search.md ./docs/user-guide/
 COPY scripts/consumer/steps.mjs scripts/consumer/make-app.mjs ./scripts/consumer/
 ENV CI=true \
     NODE_ENV=development \

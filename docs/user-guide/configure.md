@@ -94,7 +94,7 @@ decisionRecords:
 | Setting                           | What it does                                                                                                            | Default                                           |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | `decisionRecords.search`          | Groups the search settings                                                                                              |                                                   |
-| `decisionRecords.search.schedule` | How often the records are added to the search index. Uses Backstage's standard schedule format. Needs the search module | every 30 minutes, first run 3 seconds after start |
+| `decisionRecords.search.schedule` | How often the records are added to the search index. Uses Backstage's standard schedule format. Needs the search module | every 10 minutes, first run 3 seconds after start |
 
 ```yaml
 decisionRecords:
@@ -102,6 +102,23 @@ decisionRecords:
     schedule:
       frequency: { minutes: 10 }
       timeout: { minutes: 15 }
+```
+
+A new app indexes before the catalog has read the records, so the first run finds nothing. The module therefore
+repeats that first run until it finds records:
+
+| Setting                                                 | What it does                                                                 | Default |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------- | ------- |
+| `decisionRecords.search.retryWhenEmpty`                 | Groups the settings for repeating a first run that found no records          |         |
+| `decisionRecords.search.retryWhenEmpty.attempts`        | How many more runs to make after a first run that found no records. 0 is off | 10      |
+| `decisionRecords.search.retryWhenEmpty.intervalSeconds` | Seconds between those runs                                                   | 30      |
+
+```yaml
+decisionRecords:
+  search:
+    retryWhenEmpty:
+      attempts: 20
+      intervalSeconds: 15
 ```
 
 ### The catalog (`decisionRecords.catalog`)

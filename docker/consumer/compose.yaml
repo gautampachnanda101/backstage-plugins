@@ -40,6 +40,8 @@ services:
       ]
     environment:
       CONSUMER_REGISTRY: http://verdaccio:4873
+      # The search module is checked too (TST-REL-3): its guide page runs after install.md
+      CONSUMER_EXTRAS: search
       # The database is not a step of the guide, so it is set here, through Backstage's own APP_CONFIG_ variables
       APP_CONFIG_backend_database_client: '"pg"'
       APP_CONFIG_backend_database_connection: '{"host":"postgres","port":5432,"user":"postgres","password":"consumer"}'

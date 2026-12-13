@@ -11,7 +11,12 @@ import defaultExport from './index';
 
 const boot = async (data: object = {}, base?: string) => {
   const addCollator = jest.fn();
-  const create = jest.fn((s: any) => ({ run: jest.fn(), s }));
+  const create = jest.fn((s: any) => ({
+    run: jest.fn(async (t: any) =>
+      t.fn(t.signal ?? new AbortController().signal),
+    ),
+    s,
+  }));
   await startTestBackend({
     extensionPoints: [[searchIndexRegistryExtensionPoint, { addCollator }]],
     features: [
@@ -38,14 +43,43 @@ const boot = async (data: object = {}, base?: string) => {
 };
 
 describe('searchModuleDecisionRecords', () => {
-  it('T-SRCH-COV-2 registers a collator for each of adr and rfc on a 30-minute schedule, and is the default export', async () => {
+  it('T-SRCH-COV-2 registers a collator for each of adr and rfc on a 10-minute schedule, and is the default export', async () => {
     const { addCollator, create } = await boot();
     expect(addCollator.mock.calls.map(c => c[0].factory.type)).toEqual([
       'adr',
       'rfc',
     ]);
-    expect(create.mock.calls[0][0].frequency).toEqual({ minutes: 30 });
+    expect(create.mock.calls[0][0].frequency).toEqual({ minutes: 10 });
+    expect(create.mock.calls[0][0].initialDelay).toEqual({ seconds: 3 });
     expect(defaultExport).toBe(searchModuleDecisionRecords);
+  });
+
+  it('T-SRCH-RETRY-6 repeats a start-up run that found nothing, by default 10 times 30 s apart', async () => {
+    jest.useFakeTimers();
+    try {
+      const { addCollator } = await boot();
+      const fn = jest.fn(async () => undefined);
+      const done = addCollator.mock.calls[0][0].schedule.run({ id: 't', fn });
+      await jest.advanceTimersByTimeAsync(30_000 * 10);
+      await done;
+      expect(fn).toHaveBeenCalledTimes(11);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('T-SRCH-RETRY-7 reads the attempts and the interval from configuration, and 0 attempts turns it off', async () => {
+    const retry = (retryWhenEmpty: object) => ({
+      decisionRecords: { search: { retryWhenEmpty } },
+    });
+    const a = await boot(retry({ attempts: 2, intervalSeconds: 0.001 }));
+    const fn = jest.fn(async () => undefined);
+    await a.addCollator.mock.calls[0][0].schedule.run({ id: 't', fn });
+    expect(fn).toHaveBeenCalledTimes(3);
+    const b = await boot(retry({ attempts: 0 }));
+    const once = jest.fn(async () => undefined);
+    await b.addCollator.mock.calls[0][0].schedule.run({ id: 't', fn: once });
+    expect(once).toHaveBeenCalledTimes(1);
   });
 
   it('reads the schedule from configuration', async () => {

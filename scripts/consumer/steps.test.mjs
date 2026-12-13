@@ -216,3 +216,72 @@ test('T-TST-REL-2 make-app.mjs imports every steps.mjs function it calls (it onl
   }
   assert.ok(imported.has('dropOwnPackages'));
 });
+
+test('T-TST-REL-12 the search guide page installs the module and switches it on, and the consumer app asks for it', async () => {
+  const { extraGuides } = await import('./steps.mjs');
+  assert.deepEqual(extraGuides('search'), ['docs/user-guide/search.md']);
+  const steps = extractSteps(
+    readFileSync(
+      new URL('../../docs/user-guide/search.md', import.meta.url),
+      'utf8',
+    ),
+  );
+  assert.ok(
+    steps.some(
+      s =>
+        s.type === 'sh' &&
+        /plugin-search-backend-module-decision-records/.test(s.code),
+    ),
+    'installs the module',
+  );
+  assert.ok(
+    steps.some(
+      s =>
+        s.type === 'edit' &&
+        s.file === 'packages/backend/src/index.ts' &&
+        /search-backend-module-decision-records/.test(s.code),
+    ),
+    'adds it to the backend',
+  );
+  assert.ok(
+    steps.some(
+      s =>
+        s.type === 'edit' &&
+        s.file === 'app-config.yaml' &&
+        /collators:/.test(s.code) &&
+        /kind:/.test(s.code),
+    ),
+    'limits the catalog collator (SRCH-COL-5)',
+  );
+  const read = p =>
+    readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  assert.match(
+    read('docker/consumer/Dockerfile'),
+    /docs\/user-guide\/search\.md/,
+  );
+  assert.match(read('docker/consumer/compose.yaml'), /CONSUMER_EXTRAS: search/);
+  for (const f of ['run', 'released']) {
+    assert.match(
+      read(`scripts/consumer/${f}.mjs`),
+      /smoke\(\{ search: true \}\)/,
+    );
+  }
+});
+
+test('T-TST-REL-13 a search answer counts only when it holds the sample record once', async () => {
+  const { foundOnce } = await import('./smoke.mjs');
+  const hit = title => ({ document: { title } });
+  assert.equal(
+    foundOnce({ results: [hit('Use PostgreSQL'), hit('Other')] }, 'PostgreSQL'),
+    true,
+  );
+  assert.equal(foundOnce({ results: [hit('Other')] }, 'PostgreSQL'), false);
+  assert.equal(
+    foundOnce(
+      { results: [hit('Use PostgreSQL'), hit('PostgreSQL again')] },
+      'PostgreSQL',
+    ),
+    false,
+  );
+  assert.equal(foundOnce({}, 'PostgreSQL'), false);
+});

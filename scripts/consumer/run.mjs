@@ -33,7 +33,7 @@ try {
   await publishToRegistry(run);
 
   run('docker', [...compose, 'up', '-d', '--build', 'app']);
-  await smoke();
+  await smoke({ search: true });
   console.log('\n✓ the packages install and run in a fresh Backstage app');
 } catch (e) {
   failed = true;

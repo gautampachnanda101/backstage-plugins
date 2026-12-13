@@ -7,11 +7,12 @@ import {
 import { CatalogClient } from '@backstage/catalog-client';
 import { searchIndexRegistryExtensionPoint } from '@backstage/plugin-search-backend-node/alpha';
 import { registriesFromConfig } from '@gpachnanda/plugin-decision-records-common';
+import { retryWhenEmpty } from './retry';
 import { DecisionRecordCollatorFactory, type RecordMetadata } from './collator';
 
-/** Every 30 minutes (SRCH-COL-1), unless `decisionRecords.search.schedule` says otherwise. */
+/** Every 10 minutes, like Backstage's catalog collator (SRCH-COL-1), unless `decisionRecords.search.schedule` says otherwise. */
 const DEFAULT_SCHEDULE: SchedulerServiceTaskScheduleDefinition = {
-  frequency: { minutes: 30 },
+  frequency: { minutes: 10 },
   timeout: { minutes: 15 },
   initialDelay: { seconds: 3 },
 };
@@ -65,17 +66,30 @@ export const searchModuleDecisionRecords = createBackendModule({
           templates: config.getOptional('decisionRecords.templates'),
           defaults: config.getOptional('decisionRecords.defaults'),
         } as Parameters<typeof registriesFromConfig>[0]).lifecycles;
+        // A fresh app indexes before the catalog has the records, so a start-up run that finds none is repeated (SRCH-COL-6)
+        const attempts =
+          config.getOptionalNumber(
+            'decisionRecords.search.retryWhenEmpty.attempts',
+          ) ?? 10;
+        const intervalMs =
+          (config.getOptionalNumber(
+            'decisionRecords.search.retryWhenEmpty.intervalSeconds',
+          ) ?? 30) * 1000;
         for (const kind of ['ADR', 'RFC'] as const) {
+          const factory = new DecisionRecordCollatorFactory({
+            kind,
+            catalog: new CatalogClient({ discoveryApi: discovery }),
+            metadata,
+            token,
+            lifecycles,
+            now: () => new Date(),
+          });
           indexRegistry.addCollator({
-            schedule: scheduler.createScheduledTaskRunner(schedule),
-            factory: new DecisionRecordCollatorFactory({
-              kind,
-              catalog: new CatalogClient({ discoveryApi: discovery }),
-              metadata,
-              token,
-              lifecycles,
-              now: () => new Date(),
-            }),
+            schedule: retryWhenEmpty(
+              scheduler.createScheduledTaskRunner(schedule),
+              { attempts, intervalMs, indexed: () => factory.indexed },
+            ),
+            factory,
           });
         }
       },
