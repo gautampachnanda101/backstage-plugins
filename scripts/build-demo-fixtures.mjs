@@ -12,6 +12,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { docsFiles } from './demo-docs-files.mjs';
+import { SCOPE_RECORDS } from './demo-scope-records.mjs';
 
 const root = join(process.cwd(), '.demo/repos/acme');
 rmSync(root, { recursive: true, force: true });
@@ -53,6 +54,25 @@ function rfc({ title, status, date, fm = {}, diagram }) {
     BODY.opts
   }\n\n## Unresolved questions\n\nWho owns the rollout, and how do we measure success after the first quarter?\n`;
 }
+
+// Files behind the ADR and RFC entities of examples/catalog/decision-scopes.yaml (see demo-scope-records.mjs).
+const scopeFiles = repo =>
+  Object.fromEntries(
+    SCOPE_RECORDS.filter(r => r.repo === repo).map(r => {
+      const fm = r.decisionFor.length ? { 'decision-for': r.decisionFor } : {};
+      const make = r.kind === 'RFC' ? rfc : madr;
+      return [
+        r.path,
+        make({
+          title: r.title,
+          status: r.status,
+          date: r.date,
+          deciders: ['alice'],
+          fm,
+        }),
+      ];
+    }),
+  );
 
 const central = {
   '.backstage/decisions.yaml': `location: central
@@ -323,7 +343,7 @@ export const skipPromotions = process.env.SKIP_PROMOTIONS === 'true';
 
 const repos = {
   architecture: {
-    files: central,
+    files: { ...central, ...scopeFiles('architecture') },
     activity: [
       {
         number: 12,
@@ -440,6 +460,7 @@ const repos = {
     ],
   },
   'checkout-web': { files: checkout, activity: [] },
+  'order-service': { files: scopeFiles('order-service'), activity: [] },
 };
 
 // Repository facts (ADR027) for the demo's Repository insights tab, read by the local provider (SCM-LOC-7).
