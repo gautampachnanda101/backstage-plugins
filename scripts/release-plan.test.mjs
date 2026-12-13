@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { releasePlan, unpublished } from './release-plan.mjs';
+import { releasePlan, unpublished, unserved } from './release-plan.mjs';
 
 const pkg = (name, version, extra = {}) => ({
   name,
@@ -92,11 +92,37 @@ test('T-REL-4 a package that npm does not know yet is reported, and a lookup tha
   ]);
 });
 
+test('T-REL-7 a version npm does not serve is found; a lookup that fails is not', async () => {
+  const answer = status => async () => ({ status });
+  const p = { name: '@s/a', version: '1.2.3' };
+  assert.deepEqual(await unserved([p], answer(404)), [p]);
+  assert.deepEqual(await unserved([p], answer(200)), []);
+  assert.deepEqual(await unserved([p], answer(503)), []);
+  assert.deepEqual(
+    await unserved([p], async () => {
+      throw new Error('offline');
+    }),
+    [],
+  );
+  const seen = [];
+  await unserved([p], async url => {
+    seen.push(url);
+    return { status: 200 };
+  });
+  assert.deepEqual(seen, ['https://registry.npmjs.org/%40s%2Fa/1.2.3']);
+});
+
 test('T-REL-3 the command compares real commits, writes the GitHub outputs, and refuses a missing base', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'release-plan-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   let npmStatus = 200;
-  const registry = createServer((_req, res) => res.writeHead(npmStatus).end());
+  let versionStatus = 200;
+  // /<name> asks whether the package exists; /<name>/<version> asks whether that version is served
+  const registry = createServer((req, res) =>
+    res
+      .writeHead(req.url.split('/').length > 2 ? versionStatus : npmStatus)
+      .end(),
+  );
   registry.listen(0, '127.0.0.1');
   await once(registry, 'listening');
   t.after(() => registry.close());
@@ -164,6 +190,27 @@ test('T-REL-3 the command compares real commits, writes the GitHub outputs, and 
   assert.equal(same.status, 0, same.text);
   assert.match(same.text, /nothing to publish/);
   assert.equal(same.out, 'publish=false\npackages=[]\n');
+  assert.doesNotMatch(same.text, /::warning/);
+
+  // a version that is in the repository but not on npm is published, even when this push did not raise it
+  versionStatus = 404;
+  const missing = await run(git('rev-parse', 'HEAD'));
+  assert.equal(missing.status, 0, missing.text);
+  assert.match(missing.text, /Publish @s\/a@0\.0\.1/);
+  assert.equal(missing.out, 'publish=true\npackages=["@s/a"]\n');
+  versionStatus = 200;
+
+  // a package that was never published stays visible on every push, even when nothing is to be published
+  npmStatus = 404;
+  const absent = await run(git('rev-parse', 'HEAD'));
+  assert.equal(absent.status, 0, absent.text);
+  assert.match(
+    absent.text,
+    /::warning title=Not on npm::@s\/a is not on npmjs\.com/,
+  );
+  assert.match(absent.text, /RELEASING\.md/);
+  assert.equal(absent.out, 'publish=false\npackages=[]\n');
+  npmStatus = 200;
 
   assert.equal((await run('')).status, 1);
   assert.match((await run('')).text, /full previous push commit SHA/);

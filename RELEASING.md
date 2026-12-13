@@ -24,8 +24,9 @@ Do this for every new package too: npm trusted publishing cannot publish a packa
 3. On the merge to `main` the release workflow first runs the consumer test: it installs the packed packages into a
    fresh Backstage app in Docker and checks the app. If that fails, nothing is published.
 4. If it passes, the workflow compares each package's version with the previous push and publishes only the ones
-   that went up, with npm provenance. A version that goes down, or is not a plain `X.Y.Z`, stops the release. A
-   package that is not on npm yet stops it at once (see One-time setup).
+   that went up, or whose version npm does not serve yet, with npm provenance. A version that goes down, or is not a plain `X.Y.Z`, stops the release. A
+   package that is not on npm yet stops it at once (see One-time setup). A package that is not on npm and has no new version does not stop it, but every run names it in a
+   warning, so a package that was never published cannot stay missing unnoticed.
 5. One job installs and builds and packs the packages; another, which alone holds the publish identity, publishes
    those tarballs. It dry-runs every package before publishing any. If a release stops half way, fix the cause and
    re-run the Release job: a version that npm already serves is skipped.
