@@ -1,4 +1,5 @@
 import {
+  ButtonHTMLAttributes,
   CSSProperties,
   ReactNode,
   createContext,
@@ -39,6 +40,88 @@ const headCell: CSSProperties = {
   color: colors.muted,
   borderBottom: `1px solid ${colors.border}`,
 };
+
+/** The header of an accordion item: a button with `aria-expanded` and a chevron that turns (SRCH-FE-6). */
+export function DisclosureButton(props: {
+  open: boolean;
+  controls: string;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={props.open}
+      aria-controls={props.controls}
+      onClick={props.onToggle}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        width: '100%',
+        minHeight: 44,
+        padding: '0 4px',
+        background: 'transparent',
+        border: 0,
+        borderBottom: `1px solid ${colors.hairline}`,
+        color: colors.text,
+        font: 'inherit',
+        fontWeight: 600,
+        textAlign: 'left',
+        cursor: 'pointer',
+      }}
+    >
+      {props.children}
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        style={{
+          flexShrink: 0,
+          transform: props.open ? 'rotate(180deg)' : 'rotate(0deg)',
+        }}
+      >
+        <path
+          d="M3 6l5 5 5-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  );
+}
+
+/** A button that looks like one, takes its colours from the theme, and is at least 44 px square (ADR017). */
+export function ActionButton(
+  props: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style' | 'type'> & {
+    narrow?: boolean;
+  },
+) {
+  const { narrow, ...rest } = props;
+  return (
+    <button
+      type="button"
+      {...rest}
+      style={{
+        minHeight: 44,
+        minWidth: narrow ? 44 : undefined,
+        padding: narrow ? 0 : '0 16px',
+        border: `1px solid ${colors.border}`,
+        borderRadius: 8,
+        background: colors.surface,
+        color: colors.text,
+        font: 'inherit',
+        fontWeight: 500,
+        cursor: 'pointer',
+      }}
+    />
+  );
+}
 
 export function Panel(props: {
   title: string;

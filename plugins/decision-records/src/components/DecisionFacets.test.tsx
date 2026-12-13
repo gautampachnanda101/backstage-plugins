@@ -55,6 +55,21 @@ describe('DecisionFacets', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('T-SRCH-FE-8 each group header has a chevron that turns when it opens and that assistive technology skips, and every button is at least 44 px tall', async () => {
+    state({ kind: ['adr'] });
+    await render();
+    const header = screen.getByRole('button', { name: 'Kind and status' });
+    const chevron = header.querySelector('svg') as SVGElement;
+    expect(chevron).toHaveAttribute('aria-hidden', 'true');
+    const closed = chevron.style.transform;
+    fireEvent.click(header);
+    expect(header.querySelector('svg')!.style.transform).not.toBe(closed);
+    expect(header).toHaveAccessibleName('Kind and status');
+    for (const b of screen.getAllByRole('button')) {
+      expect(parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+    }
+  });
+
   it('T-SRCH-FE-2 a value toggles into the query filters and out again, and a boolean is a boolean', async () => {
     const set = state();
     await render();

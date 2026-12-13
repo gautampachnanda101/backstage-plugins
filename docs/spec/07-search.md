@@ -114,13 +114,14 @@ export interface DecisionRecordDocument extends IndexableDocument {
 - **SRCH-FE-4** MUST show active-filter chips with remove buttons, and "Clear all", and "Save search" (backed by `/saved-searches`). There is no sort select: the search API (`SearchQuery`) has no sort order, so a select could not change the results. Results stay in the engine's order of relevance.
 - **SRCH-FE-7** MUST keep saved searches per reader in the table `saved_searches`, behind `GET`, `POST` and `DELETE /saved-searches`: a name of 1 to 100 characters, a query of a term, result types and filters of at most 10 KB, at most 100 searches per reader, a list that shows the reader's own and the shared ones of others, and a delete that only the owner may make.
 - **SRCH-FE-5** MUST rely on the `SearchResultListItemBlueprint` from SRCH-FE-1 to render decision hits in the app's search modal. `@backstage/plugin-search-react` 1.12 exports no separate modal extension, so the modal picks up the result list item automatically.
-- **SRCH-FE-6** MUST meet SPEC-00 CNV-A11Y-\*: facets use `Accordion` with `aria-expanded`, counts sit in `aria-live`, and every target is ≥ 44 px. Backstage's search page leaves out every filter on a narrow screen (its `isMobile` mode), so the facets, chips and saved searches are not offered at 320 px; a plugin cannot change that.
+- **SRCH-FE-6** MUST meet SPEC-00 CNV-A11Y-\*: facets are accordion items, each a disclosure button with `aria-expanded` and a chevron that assistive technology skips (built from the plugin's own `DisclosureButton`, as ADR019 allows no UI library), counts sit in `aria-live`, and every target is ≥ 44 px. Backstage's search page leaves out every filter on a narrow screen (its `isMobile` mode), so the facets, chips and saved searches are not offered at 320 px; a plugin cannot change that.
 
 ### Tests
 
 - [x] **T-SRCH-FE-1** the result item renders a highlight and a diagram-match badge, and passes axe (SRCH-FE-1, SRCH-FE-6)
 - [x] **T-SRCH-FE-2** facet toggles update the query filters, and chips remove them (SRCH-FE-3, SRCH-FE-4)
 - [x] **T-SRCH-FE-3** saving a search calls the API (SRCH-FE-4)
+- [x] **T-SRCH-FE-8** each facet group header has a chevron that turns when it opens and that assistive technology skips, and every button is at least 44 px tall (SRCH-FE-6)
 
 ## Additional coverage tests
 
