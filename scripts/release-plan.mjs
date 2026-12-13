@@ -63,6 +63,26 @@ export async function unpublished(names, fetchFn = fetch) {
   return out;
 }
 
+/**
+ * The packages whose current version npm does not serve. A release that stopped half way, or a first version that
+ * could not be published yet, leaves such a version behind; the next push publishes it, so no release step is run by
+ * hand. A lookup that fails for any other reason is not counted.
+ */
+export async function unserved(packages, fetchFn = fetch) {
+  const out = [];
+  for (const p of packages) {
+    try {
+      const res = await fetchFn(
+        `${REGISTRY}/${encodeURIComponent(p.name)}/${p.version}`,
+      );
+      if (res.status === 404) out.push(p);
+    } catch {
+      // not known to be missing
+    }
+  }
+  return out;
+}
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 function readCurrent() {
@@ -107,8 +127,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       throw new Error('RELEASE_BASE must be the full previous push commit SHA');
     }
     const current = readCurrent();
-    const plan = releasePlan(readBefore(base), current);
-    const missing = await unpublished(plan.map(p => p.name));
+    const planned = releasePlan(readBefore(base), current);
+    const publishable = current.filter(p => !p.private);
+    const absent = await unpublished(publishable.map(p => p.name));
+    const missing = planned.map(p => p.name).filter(n => absent.includes(n));
     if (missing.length) {
       throw new Error(
         `${missing.join(', ')} ${
@@ -119,9 +141,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       );
     }
     // A package that was never published is not in any plan, so without this it would stay missing unnoticed.
-    const absent = await unpublished(
-      current.filter(p => !p.private).map(p => p.name),
-    );
     if (absent.length) {
       console.log(
         `::warning title=Not on npm::${absent.join(', ')} ${
@@ -131,6 +150,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         } cannot be installed. Publish once by hand and add a trusted publisher (RELEASING.md, "One-time setup").`,
       );
     }
+    // A version the repository has and npm does not serve is published too, even when this push did not raise it.
+    const known = new Set([...planned.map(p => p.name), ...absent]);
+    const behind = await unserved(publishable.filter(p => !known.has(p.name)));
+    const plan = [
+      ...planned,
+      ...behind.map(p => ({ name: p.name, version: p.version })),
+    ];
     console.log(
       plan.length
         ? `Publish ${plan.map(p => `${p.name}@${p.version}`).join(', ')}`
