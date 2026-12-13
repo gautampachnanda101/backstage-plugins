@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * yarn demo:published | demo:published:down | demo:published:logs (TST-IMG-19): show the demo off from the image that
+ * yarn demo:published | demo:published:down | demo:published:logs | demo:published:pull (TST-IMG-19): show the demo off from the image that
  * was published, with nothing built and nothing mounted. It pulls the newest image, starts it, waits until it really
  * works (the smoke checks, search included), then says where to click.
  *   DECISIONS_PORT=7100   another port (default 7007)
@@ -50,6 +50,11 @@ export function showRunArgs({ port, image, env }) {
   ];
 }
 
+/** `docker pull` arguments: the newest published image, without starting anything. */
+export function pullArgs(image) {
+  return ['pull', image];
+}
+
 /** What to click, in the order that tells the story. */
 export function talkingPoints(origin) {
   return [
@@ -76,6 +81,9 @@ async function main(command) {
       'Docker is not running or not installed. Start Docker Desktop and try again.',
     );
     process.exit(2);
+  }
+  if (command === 'pull') {
+    process.exit(run(pullArgs(image)).status ?? 1);
   }
   if (command === 'down') {
     run(['rm', '-f', CONTAINER]);

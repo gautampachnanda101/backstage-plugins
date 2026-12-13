@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { CONTAINER, IMAGE, showRunArgs, talkingPoints } from './show.mjs';
+import {
+  CONTAINER,
+  IMAGE,
+  pullArgs,
+  showRunArgs,
+  talkingPoints,
+} from './show.mjs';
 
 const makefile = readFileSync(
   new URL('../../Makefile', import.meta.url),
@@ -84,6 +90,7 @@ test('T-TST-IMG-19 make has targets that run it through yarn scripts that exist'
     ['show', 'demo:published'],
     ['show-down', 'demo:published:down'],
     ['show-logs', 'demo:published:logs'],
+    ['show-update', 'demo:published:pull'],
   ]) {
     assert.match(makefile, new RegExp(`^${target}:.*## .{9,}$`, 'm'), target);
     assert.match(
@@ -94,4 +101,11 @@ test('T-TST-IMG-19 make has targets that run it through yarn scripts that exist'
     assert.ok(pkg.scripts[script], `${script} in package.json`);
     assert.match(pkg.scripts[script], /scripts\/image\/show\.mjs/);
   }
+});
+
+test('T-TST-IMG-19 the newest published image can be fetched on its own, without starting it, for the chosen version', () => {
+  assert.deepEqual(pullArgs('gautampachnanda/decision-records-demo:latest'), [
+    'pull',
+    'gautampachnanda/decision-records-demo:latest',
+  ]);
 });

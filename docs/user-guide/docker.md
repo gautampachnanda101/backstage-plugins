@@ -50,7 +50,8 @@ make show
 
 It pulls the newest image, starts it, runs the checks (search included), then prints the address and where to click. You
 can set `DECISIONS_PORT` for another port, `DEMO_TAG` for a version and `NO_EXAMPLES=1` to start without the examples.
-Stop it with `make show-down`, or follow its log with `make show-logs`. Without `make`, use the `docker run` above.
+`make show` always pulls the newest image first, and starts again if the demo is already running. Fetch the newest image
+without starting it with `make show-update`, stop it with `make show-down`, or follow its log with `make show-logs`. Without `make`, use the `docker run` above.
 
 ## Turn the examples off
 

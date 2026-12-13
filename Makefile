@@ -76,6 +76,11 @@ show: ## Run the published demo image and say where to click (DECISIONS_PORT, DE
 	$(call step,yarn demo:published)
 	@$(YARN) demo:published
 
+.PHONY: show-update
+show-update: ## Fetch the newest published demo image without starting it (make show also does this)
+	$(call step,yarn demo:published:pull)
+	@$(YARN) demo:published:pull
+
 .PHONY: show-down
 show-down: ## Stop the published demo
 	$(call step,yarn demo:published:down)
