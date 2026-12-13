@@ -16,30 +16,50 @@ Open <http://localhost:7007> and choose **Enter** as guest. The same image is at
 `ghcr.io/gautampachnanda101/decision-records-demo`. Tags are the version of `@gpachnanda/plugin-decision-records` and
 `latest`; it runs on Intel and Arm. Search of ADRs and RFCs shows an error for up to a minute after the start, while the first index builds.
 
-It keeps everything in memory, so stopping it forgets what you did. To serve it on another address, pass
-`-e APP_CONFIG_app_baseUrl='"http://host:port"'` and the same for `APP_CONFIG_backend_baseUrl`. To read the public
-example repositories live instead of from sample files, add `-e GITHUB_TOKEN`. It holds no token of ours.
+It keeps everything in memory, so stopping it forgets what you did. It runs wherever Docker runs Linux containers:
+Linux, macOS (Intel and Apple silicon) and Windows with Docker Desktop. The commands on this page are single lines with
+no shell quoting, so they work the same in Bash, PowerShell and `cmd`. Settings go in a small text file that you hand to
+Docker with `--env-file`, so you never have to quote JSON on a command line.
+
+To serve it on another address, or to read the public example repositories live instead of from sample files, make a
+file called `demo.env` with the lines you need:
+
+```text
+APP_CONFIG_app_baseUrl="http://myhost:7007"
+APP_CONFIG_backend_baseUrl="http://myhost:7007"
+GITHUB_TOKEN=your-github-token
+```
+
+Then run:
+
+```sh
+docker run --rm -p 7007:7007 --env-file demo.env gautampachnanda/decision-records-demo
+```
+
+The image holds no token of ours.
 
 ## Turn the examples off
 
 The demo shows example records from many projects (Backstage, MADR, React, Rust, Node.js, Kotlin, Go and a made-up
 company, Acme) so that you can see the plugins read different layouts. They are settings, not code, so you can switch
-them off. To start with no example repositories and no example catalog:
+them off. Make a file called `no-examples.env` with these two lines:
 
-```sh
-docker run --rm -p 7007:7007 \
-  -e APP_CONFIG_decisionRecords_discovery_repos='[]' \
-  -e APP_CONFIG_catalog_locations='[]' \
-  gautampachnanda/decision-records-demo
+```text
+APP_CONFIG_decisionRecords_discovery_repos=[]
+APP_CONFIG_catalog_locations=[]
 ```
 
-To keep only some, give the list you want instead of `[]`. For example, only the Go proposals (they are read from the
-copy inside the image):
+and start the demo with it:
 
 ```sh
-docker run --rm -p 7007:7007 \
-  -e APP_CONFIG_decisionRecords_discovery_repos='[{"url":"https://github.com/golang/proposal","ref":"master","config":{"org":"group:default/oss","owner":"group:default/oss","records":[{"id":"go","kind":"RFC","path":"design/*.md"}]}}]' \
-  gautampachnanda/decision-records-demo
+docker run --rm -p 7007:7007 --env-file no-examples.env gautampachnanda/decision-records-demo
+```
+
+To keep only some, give the list you want instead of `[]`. For example, a file called `only-go.env` with one line, to
+keep only the Go proposals (they are read from the copy inside the image):
+
+```text
+APP_CONFIG_decisionRecords_discovery_repos=[{"url":"https://github.com/golang/proposal","ref":"master","config":{"org":"group:default/oss","owner":"group:default/oss","records":[{"id":"go","kind":"RFC","path":"design/*.md"}]}}]
 ```
 
 The page [Use real repositories](real-repositories.md) explains these settings.

@@ -408,8 +408,9 @@ test('T-TST-IMG-14 the guide says how to switch the examples off, or keep only s
     'utf8',
   );
   assert.match(guide, /## Turn the examples off/);
-  assert.match(guide, /APP_CONFIG_decisionRecords_discovery_repos='\[\]'/);
-  assert.match(guide, /APP_CONFIG_catalog_locations='\[\]'/);
+  assert.match(guide, /^APP_CONFIG_decisionRecords_discovery_repos=\[\]$/m);
+  assert.match(guide, /^APP_CONFIG_catalog_locations=\[\]$/m);
+  assert.match(guide, /--env-file no-examples\.env/);
   assert.match(guide, /"kind":"RFC"/, 'an example of keeping one repository');
 });
 
@@ -511,4 +512,17 @@ test('T-TST-IMG-15 the workflow sets the Docker Hub page after the push, only wh
     readme,
     /docker run --rm -p 7007:7007 gautampachnanda\/decision-records-demo/,
   );
+});
+
+test('T-TST-IMG-17 the run commands in the guide and the Docker Hub README work in Bash, PowerShell and cmd: one line, no quoting, no continuation', () => {
+  for (const f of ['docs/user-guide/docker.md', 'docker/demo/README.md']) {
+    const text = readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
+    const blocks = [...text.matchAll(/```sh\n([\s\S]*?)```/g)].map(m => m[1]);
+    const runs = blocks.filter(b => /docker run/.test(b));
+    assert.ok(runs.length > 0, f);
+    for (const b of runs) {
+      assert.equal(b.trim().split('\n').length, 1, `${f}: one line`);
+      assert.doesNotMatch(b, /['"\\]/, `${f}: no quotes or continuation`);
+    }
+  }
 });

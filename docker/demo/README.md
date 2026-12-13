@@ -10,15 +10,21 @@ docker run --rm -p 7007:7007 gautampachnanda/decision-records-demo
 
 Open <http://localhost:7007> and choose **Enter** to sign in as a guest. Search of ADRs and RFCs shows an error for up to a minute after the start, while the first index builds.
 
-It shows example records from Backstage, MADR, React, Rust, Node.js, Kotlin, Go and a made-up company. To start without
-them:
+It shows example records from Backstage, MADR, React, Rust, Node.js, Kotlin, Go and a made-up company. To start
+without them, make a file called `no-examples.env` with these two lines:
+
+```text
+APP_CONFIG_decisionRecords_discovery_repos=[]
+APP_CONFIG_catalog_locations=[]
+```
+
+and run (the same single line works in Bash, PowerShell and `cmd`):
 
 ```sh
-docker run --rm -p 7007:7007 \
-  -e APP_CONFIG_decisionRecords_discovery_repos='[]' \
-  -e APP_CONFIG_catalog_locations='[]' \
-  gautampachnanda/decision-records-demo
+docker run --rm -p 7007:7007 --env-file no-examples.env gautampachnanda/decision-records-demo
 ```
+
+It runs on Linux, macOS and Windows with Docker Desktop, on Intel and Arm.
 
 - Tags: the version of `@gpachnanda/plugin-decision-records`, and `latest`. Intel and Arm.
 - Also at `ghcr.io/gautampachnanda101/decision-records-demo`.
