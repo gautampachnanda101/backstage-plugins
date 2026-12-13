@@ -37,14 +37,15 @@ jobs:
     needs: plan
     if: needs.plan.outputs.publish == 'true'
     uses: ./.github/workflows/consumer.yml
-  release:
+  # Installing dependencies runs their lifecycle scripts, so it happens here, in a job with no npm identity. The job
+  # that has the identity (release, below) publishes only the tarballs that this job built.
+  pack:
     needs: [plan, consumer]
     if: needs.plan.outputs.publish == 'true' && github.repository == 'gautampachnanda101/backstage-plugins'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,14 +55,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .tool-versions
-      - name: Require an npm that supports trusted publishing
-        run: node -e 'const [a,b,c]=require("child_process").execFileSync("npm",["--version"],{encoding:"utf8"}).trim().split(".").map(Number); if (!(a>11||a===11&&(b>5||b===5&&c>=1))) throw new Error("npm 11.5.1 or newer is needed for trusted publishing")'
       - name: Build
         run: |
           node .yarn/releases/yarn-4.19.0.cjs install --immutable
           node .yarn/releases/yarn-4.19.0.cjs tsc
           node .yarn/releases/yarn-4.19.0.cjs build:all
-      - name: Pack, inspect and publish each package
+      - name: Pack each package
         env:
           PACKAGES: ${{ needs.plan.outputs.packages }}
         run: |
@@ -71,6 +70,34 @@ jobs:
             file="$RUNNER_TEMP/packs/$(echo "$name" | tr '/@' '__').tgz"
             # yarn pack swaps in the published entry points and turns workspace: ranges into real versions
             node .yarn/releases/yarn-4.19.0.cjs workspace "$name" pack --out "$file"
-            npm publish "$file" --dry-run --ignore-scripts --access public --registry https://registry.npmjs.org
-            npm publish "$file" --provenance --ignore-scripts --access public --loglevel verbose --registry https://registry.npmjs.org
           done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packs
+          path: ${{ runner.temp }}/packs
+          if-no-files-found: error
+          retention-days: 1
+  release:
+    needs: [plan, consumer, pack]
+    if: needs.plan.outputs.publish == 'true' && github.repository == 'gautampachnanda101/backstage-plugins'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .tool-versions
+      - name: Require an npm that supports trusted publishing
+        run: node -e 'const [a,b,c]=require("child_process").execFileSync("npm",["--version"],{encoding:"utf8"}).trim().split(".").map(Number); if (!(a>11||a===11&&(b>5||b===5&&c>=1))) throw new Error("npm 11.5.1 or newer is needed for trusted publishing")'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packs
+          path: ${{ runner.temp }}/packs
+      - name: Publish the tarballs that were built
+        run: node scripts/publish-packs.mjs "$RUNNER_TEMP/packs"
