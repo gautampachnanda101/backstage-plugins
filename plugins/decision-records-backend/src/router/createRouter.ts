@@ -502,7 +502,11 @@ export function createRouter(o: RouterOptions): express.Router {
   router.get('/metrics/attention', async (req, res) => {
     const { records, components, inside } = await engagementInput(req);
     const kind = req.query.kind;
-    const rank = req.query.rank ?? o.attention.rank;
+    const rank = str(req.query.rank) || o.attention.rank;
+    const unit = str(req.query.unit);
+    // a unit that does not exist is an error, not an empty list (the same as the other unit endpoints)
+    if (unit && !(await o.metrics.get()).units[unit])
+      throw new NotFoundError(`Org unit "${unit}" not found`);
     if (!ATTENTION_KINDS.some(k => k === kind)) {
       throw new InputError(`kind must be one of ${ATTENTION_KINDS.join(', ')}`);
     }
