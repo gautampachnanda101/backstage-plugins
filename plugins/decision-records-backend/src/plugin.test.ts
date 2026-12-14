@@ -439,6 +439,11 @@ describe('decisionRecordsPlugin', () => {
     const r = await request(server)
       .get('/api/decision-records/metrics/dashboard')
       .set('Authorization', mockCredentials.user.header());
+    // say what the backend answered, so a failure shows its cause and not "cannot read records"
+    expect({ status: r.status, error: r.body.error?.message }).toEqual({
+      status: 200,
+      error: undefined,
+    });
     expect(r.body.kpis.records).toBe(0);
   });
 
