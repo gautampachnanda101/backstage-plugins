@@ -221,6 +221,8 @@ export interface AttentionItem {
 export interface AttentionResult {
   items: AttentionItem[];
   total: number;
+  /** how many items of the kind were looked at, failing or not: 0 means there was nothing to rank, not that all is well */
+  considered: number;
   unranked: number;
   rank: AttentionRank;
 }
@@ -350,7 +352,7 @@ const nsOf = (e: RepositoryInsightsEntity) => e.metadata.namespace ?? 'default';
 function repositoryCandidates(
   input: AttentionInput,
   o: AttentionOptions,
-): { candidates: Candidate[]; unranked: number } {
+): { candidates: Candidate[]; unranked: number; seen: number } {
   const facts = new Map(
     input.repositories.map(e => [
       `component:${nsOf(e)}/${e.metadata.name}`,
@@ -359,9 +361,11 @@ function repositoryCandidates(
   );
   const candidates: Candidate[] = [];
   let unranked = 0;
+  let seen = 0;
   for (const c of input.components) {
     const kind = c.type === 'service' ? 'service' : 'component';
     if (kind !== o.kind || (o.ownerFilter && !o.ownerFilter(c.owner))) continue;
+    seen += 1;
     const insights = facts.get(c.ref);
     if (!insights) {
       unranked += 1;
@@ -376,8 +380,14 @@ function repositoryCandidates(
       reasons,
     });
   }
-  return { candidates, unranked };
+  return { candidates, unranked, seen };
 }
+
+const withSeen = (candidates: Candidate[]) => ({
+  candidates,
+  unranked: 0,
+  seen: candidates.length,
+});
 
 const byTitle = (a: Candidate, b: Candidate) => a.title.localeCompare(b.title);
 
@@ -421,7 +431,7 @@ export function attentionRows(
 ): AttentionResult {
   const isRecord = o.kind === 'adr' || o.kind === 'rfc';
   const found = isRecord
-    ? { candidates: recordCandidates(input.records, o), unranked: 0 }
+    ? withSeen(recordCandidates(input.records, o))
     : repositoryCandidates(input, o);
   const items = found.candidates
     .filter(c => c.reasons.length > 0)
@@ -434,6 +444,7 @@ export function attentionRows(
   return {
     items,
     total: items.length,
+    considered: found.seen,
     unranked: found.unranked,
     rank: o.rank,
   };

@@ -55,6 +55,7 @@ export function makeApi(
     attention: async () => ({
       items: [],
       total: 0,
+      considered: 0,
       unranked: 0,
       rank: 'checks' as const,
     }),

@@ -280,6 +280,27 @@ describe('attentionRows for records', () => {
     ]);
   });
 
+  it('T-MET-ATT-2a says how many records of the kind it looked at, so an empty list can be told from a list with nothing wrong', () => {
+    const records = [
+      rec('fine'),
+      rec('also-fine'),
+      rec('bad', incomplete),
+      rec('rfc-1', incomplete, 'RFC'),
+    ];
+    // three ADRs looked at, one of them failing
+    expect(run({ records }, 'adr', 'checks')).toMatchObject({
+      considered: 3,
+      total: 1,
+    });
+    // an RFC is not an ADR
+    expect(run({ records }, 'rfc', 'checks').considered).toBe(1);
+    // no records of the kind at all, such as before the first scan has found any
+    expect(run({ records: [] }, 'adr', 'checks')).toMatchObject({
+      considered: 0,
+      total: 0,
+    });
+  });
+
   it('T-MET-ATT-3 ranks by health score when asked: the lowest score first', () => {
     const records = [
       rec('two-small', { ...overdue, ...noOwner }), // score 80, 2 failing
@@ -502,6 +523,28 @@ describe('attentionRows for components and services', () => {
       ['component:default/payments', 60],
       ['component:default/orders', 75],
     ]);
+  });
+
+  it('T-MET-ATT-2a counts every component of the kind it looked at, ranked or not, and only those the owner filter allows', () => {
+    // payments, orders, healthy and legacy are services; legacy has no facts
+    expect(
+      run({ components, repositories }, 'service', 'checks').considered,
+    ).toBe(4);
+    expect(
+      run({ components, repositories }, 'component', 'checks').considered,
+    ).toBe(2);
+    expect(run({ components: [], repositories }, 'service', 'checks')).toMatchObject(
+      { considered: 0, total: 0 },
+    );
+    expect(
+      run(
+        { components, repositories },
+        'service',
+        'checks',
+        DEFAULT_ATTENTION,
+        owner => owner === 'group:default/nobody',
+      ).considered,
+    ).toBe(0);
   });
 
   it('T-MET-ATT-5 counts a component without repository facts as unranked and never as a failure', () => {

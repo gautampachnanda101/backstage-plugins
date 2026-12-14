@@ -81,6 +81,7 @@ describe('DashboardTab', () => {
         },
       ],
       total: 1,
+      considered: 1,
       unranked: 0,
       rank: 'checks' as const,
     }));

@@ -541,6 +541,7 @@ export function createRouter(o: RouterOptions): express.Router {
     );
     res.json({
       ...paginate(result.items, { limit, cursor: str(req.query.cursor) }),
+      considered: result.considered,
       unranked: result.unranked,
       rank: result.rank,
     });

@@ -1038,7 +1038,12 @@ describe('decision-records router', () => {
     it('T-MET-ATT-1 ranks the records of a kind, and narrows them by unit', async () => {
       const r = await get('/metrics/attention?kind=adr');
       expect(r.status).toBe(200);
-      expect(r.body).toMatchObject({ total: 3, unranked: 0, rank: 'checks' });
+      expect(r.body).toMatchObject({
+        total: 3,
+        considered: 3,
+        unranked: 0,
+        rank: 'checks',
+      });
       expect(r.body.items[0].ref).toBe('adr:default/a2'); // incomplete, so two failing checks
       expect(r.body.items[0].reasons.length).toBe(r.body.items[0].failing);
       expect(
@@ -1091,6 +1096,7 @@ describe('decision-records router', () => {
         'component:default/api',
       ]);
       expect(svc.body.unranked).toBe(1); // old
+      expect(svc.body.considered).toBe(2); // api and old
       expect(svc.body.items[0].reasons[0].id).toBe('ciFailing');
       const other = await get('/metrics/attention?kind=component', {
         components,
