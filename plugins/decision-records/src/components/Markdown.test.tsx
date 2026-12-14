@@ -38,6 +38,14 @@ describe('Markdown', () => {
     expect(screen.getByRole('heading', { name: 'Two', level: 3 })).toBeVisible();
   });
 
+  it('T-FE-A11Y-1 underlines the links in a record, so they are told from the sentence round them by more than colour', () => {
+    render(<Markdown source="See [the docs](https://example.com) now." />);
+    // jsdom underlines every link already; the page's theme does not, so the component must set it itself
+    expect(
+      screen.getByRole('link', { name: 'the docs' }).style.textDecoration,
+    ).toBe('underline');
+  });
+
   it('renders headings, tables and links, and opens links safely', async () => {
     const { container } = render(
       <Markdown

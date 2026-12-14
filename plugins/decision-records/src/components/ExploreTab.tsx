@@ -7,7 +7,16 @@ import { useAsync } from './useAsync';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { entityPath } from './entityLink';
 import { categoryLabel, statusLabel } from './statusLabel';
-import { Notice, Panel, StatusPill, Table, Td, TextLink, webUrl } from './ui';
+import {
+  LINK_STYLE,
+  Notice,
+  Panel,
+  StatusPill,
+  Table,
+  Td,
+  TextLink,
+  webUrl,
+} from './ui';
 
 /** The repository a record lives in, from `github.com/acme/payments-api` to `acme/payments-api`. */
 const repoName = (repo: string) => repo.split('/').slice(1).join('/') || repo;
@@ -24,7 +33,12 @@ function SourceCell({ entity }: { entity: Entity }) {
   return (
     <>
       {href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer">
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={LINK_STYLE}
+        >
           {repoName(repo)}
         </a>
       ) : (

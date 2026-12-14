@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
+import { LINK_STYLE } from './ui';
 
 const Mermaid = lazy(() =>
   import('./MermaidDiagram').then(m => ({ default: m.MermaidDiagram })),
@@ -38,7 +39,7 @@ export function Markdown(props: {
         h5: heading(5, startAt),
         h6: heading(6, startAt),
         a: ({ href, children }) => (
-          <a href={href} rel="noopener noreferrer">
+          <a href={href} rel="noopener noreferrer" style={LINK_STYLE}>
             {children}
           </a>
         ),

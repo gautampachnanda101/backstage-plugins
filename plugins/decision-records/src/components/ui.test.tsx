@@ -92,6 +92,18 @@ describe('UnitSelect and SelectField', () => {
 });
 
 describe('SafeLink', () => {
+  it('T-FE-A11Y-1 underlines the link, so it is told from the text round it by more than colour', () => {
+    render(
+      <p>
+        See <SafeLink href="https://example.com/x">the file</SafeLink> now.
+      </p>,
+    );
+    // jsdom underlines every link already; the page's theme does not, so the component must set it itself
+    expect(
+      screen.getByRole('link', { name: 'the file' }).style.textDecoration,
+    ).toBe('underline');
+  });
+
   it('T-FE-SEC-1 links a web address and shows anything else as plain text, since a record decides what the address is', async () => {
     const { container } = render(
       <>
@@ -145,7 +157,8 @@ describe('TextLink', () => {
     );
     const link = screen.getByRole('link', { name: 'all of them' });
     expect(link).toHaveAttribute('href', '/decisions/attention');
-    expect(link).toHaveStyle({ textDecoration: 'underline' });
+    // jsdom underlines every link already; the page's theme does not, so the component must set it itself
+    expect(link.style.textDecoration).toBe('underline');
     expect(await axe(container)).toHaveNoViolations();
   });
 });
