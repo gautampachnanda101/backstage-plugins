@@ -81,15 +81,13 @@ Some repositories keep a file that says only "Moved to ..." where a record used 
 
 A file is skipped only when it is short **and** starts like a redirect. A short record such as "We moved to Postgres because ..." is kept.
 
-```yaml
-decisionRecords:
-  scan:
-    stubs:
-      enabled: true # false keeps every file as a record
-      maxChars: 400 # a longer body is always a record
-      patterns: # replaces the built-in patterns; case-insensitive, tested at the start of the body
-        - ^moveds+to
-```
+| Setting                               | What it does                                                                                                       | Default                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| `decisionRecords.scan`                | Groups the settings for what the scan leaves out                                                                   |                                         |
+| `decisionRecords.scan.stubs`          | Groups the redirect-stub settings                                                                                  |                                         |
+| `decisionRecords.scan.stubs.enabled`  | `false` keeps every file as a record                                                                               | `true`                                  |
+| `decisionRecords.scan.stubs.maxChars` | A body longer than this is always a record                                                                         | `400`                                   |
+| `decisionRecords.scan.stubs.patterns` | Expressions tested, ignoring case, at the start of the body. A list replaces the built-in ones, e.g. `^moved\s+to` | "Moved to ...", "has become a proposal" |
 
 ### How often to read (`decisionRecords.schedule`)
 
