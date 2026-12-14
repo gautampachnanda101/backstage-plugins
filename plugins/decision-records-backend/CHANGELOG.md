@@ -1,5 +1,17 @@
 # @gpachnanda/plugin-decision-records-backend
 
+## 0.5.0
+
+### Minor Changes
+
+- 90a3e43: Adds "Fix these first": the ten ADRs, RFCs, components and services that most need attention, on the Dashboard and on a new Attention tab. Choose how they are ranked: by failing checks (the default), by a weighted score, or by fixed rules. Every row says which checks it fails. The thresholds, weights, rule order, wording and default ranking are all configuration under `decisionRecords.metrics.attention`. A component with no repository data is counted as not ranked, never as a failure. The endpoint is `GET /metrics/attention`.
+
+### Patch Changes
+
+- 58bac43: Fixes the "Fix these first" lists. A record outside the default namespace now links to its own page, an organisation that does not exist returns not found instead of an empty list, and an empty rank uses the configured one.
+- Updated dependencies [5b6560b]
+  - @gpachnanda/plugin-decision-records-common@0.2.1
+
 ## 0.4.0
 
 ### Minor Changes
