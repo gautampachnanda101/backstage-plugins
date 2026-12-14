@@ -2,7 +2,7 @@
 
 Frontend for decision records (ADRs and RFCs), for the new Backstage frontend system.
 
-- **Decisions page** at `/decisions`, with sub-pages Explore, Dashboard, Health, Adoption, Engagement and Quality.
+- **Decisions page** at `/decisions`, with sub-pages Explore, Dashboard, Attention, Health, Adoption, Engagement and Quality.
 - **Record page** (entity tab) for ADR and RFC entities: facts, health with reasons, the document from git, activity, relations. "Decided on" comes from the record, else from git, and says which.
 - On an accepted decision, the repositories it was about and a before and after view of their pull request flow.
 - Cards for entities that decisions can be about, and two home page widgets.

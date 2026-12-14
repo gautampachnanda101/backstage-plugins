@@ -245,6 +245,34 @@ How useful and influential a decision has been, compared with the others. There 
 - [x] **T-MET-TXT-6** the Quality page shows the paragraphs the backend sends, and none when it sends none (MET-TXT-3)
 - [x] **T-MET-IMP-5** the impact list renders with factors, a text form and the explanatory note, and passes `jest-axe` (MET-IMP-5)
 
+## 4f. Needs attention (ADR029)
+
+A ranked "fix these first" list for ADRs, RFCs, components and services. It answers "where do I start?", which the grouped Health list and the Quality table do not.
+
+### Rules
+
+- **MET-ATT-1** MUST serve `GET /metrics/attention?kind=&rank=&unit=&limit=&cursor=`. `kind` is one of `adr`, `rfc`, `component` or `service` (a Component with `spec.type: service`; every other Component is `component`). `rank` is `checks`, `score` or `rules` (default `decisionRecords.metrics.attention.rank`, which defaults to `checks`). `unit` filters by the organisation unit of the owner, as in MET-ENG-2. The list is paginated (`limit` 1 to 50, default 10, an opaque `cursor`).
+- **MET-ATT-2** MUST return, per item, its `ref`, `kind`, `title`, `rank` (1 is first), `score` (0 to 100, 100 is healthy), `failing` (the number of failing checks) and `reasons`: the failing checks, each with `id`, `label`, `detail` and `points`. An item with no failing check is not listed. The response also holds `total` (the items listed over all pages), `unranked` (MET-ATT-6) and the `rank` in force. The name and the sentence of each check are configuration, `decisionRecords.metrics.attention.checks.<id>.label|detail`, with built-in wording as the default (MET-TXT-1, MET-TXT-2); the record checks keep the wording of the health checks.
+- **MET-ATT-3** MUST, for `rank=checks`, order by the number of failing checks, highest first, then by the sum of their points, then by title. An item's points are its deductions: for a record those of its health checks (MET-H-1), for a repository the weight of each failing check (MET-ATT-4).
+- **MET-ATT-4** MUST, for `rank=score`, order by `score`, lowest first, then by the number of failing checks, then by title. For a record the score is its health score (MET-H-1). For a component or service it is 100 minus the deductions of the repository checks (MET-ATT-5), with the weights of `decisionRecords.metrics.attention.weights`: `ciFailing` 30, `slowFirstReview` 20, `mergedWithoutReview` 15, `lowBusFactor` 15, `staleBranches` 10 and `noRecentRelease` 10, each 0 to 100.
+- **MET-ATT-5** MUST derive the repository checks from the stored `repository-insights` facts, never from Tech Insights or source control (ADR011, ADR019): `ciFailing` (`defaultBranchCiPassing` is false), `slowFirstReview` (`medianHoursToFirstReview` above `reviewSlaHours`, default 24), `mergedWithoutReview` (`mergedWithoutReviewPercent` above `maxMergedWithoutReviewPercent`, default 20), `lowBusFactor` (`busFactor` below `minBusFactor`, default 2), `staleBranches` (`staleBranchCount` above `maxStaleBranches`, default 0) and `noRecentRelease` (`daysSinceLastRelease` above `maxDaysSinceRelease`, default 180). The thresholds are `decisionRecords.metrics.attention.thresholds`. The first, third and fourth defaults, and the review and branch defaults, equal those of the Tech Insights checks in `defaults.yaml`.
+- **MET-ATT-6** MUST leave out of the ranking, and count in `unranked`, a component or service with no repository facts, and MUST NOT count a fact it could not read as a failing check.
+- **MET-ATT-7** MUST, for `rank=rules`, order by the first rule that an item meets, then by the points of that check, then by title. For a record the rules are, in order: `review-overdue`, `stale-open`, `merged-without-review`, `completeness`, `missing-owner`. For a component or service: `ciFailing`, `mergedWithoutReview`, `slowFirstReview`, `lowBusFactor`, `staleBranches`, `noRecentRelease`. The sequence is `decisionRecords.metrics.attention.rules.<kind>`, a list of those ids; an id that does not exist is rejected at startup.
+- **MET-ATT-8** MUST validate `decisionRecords.metrics.attention` at startup and reject, naming the setting, a rank that does not exist, a weight outside 0 to 100, a negative threshold, a repeated or unknown id in a rule list and any key that does not belong (ADR018, CNV-VOC-1). Nothing in this section is hard-coded in the frontend.
+- **MET-ATT-9** MUST answer from the stored snapshot and the stored `repository-insights` entities, in bounded pages, with no call to source control (ADR011).
+
+### Tests
+
+- [ ] **T-MET-ATT-1** the endpoint returns the fields of MET-ATT-1 and MET-ATT-2 for all four kinds, honours `unit`, `limit` and `cursor`, and rejects `limit=51` and an unknown `kind` or `rank` (MET-ATT-1, MET-ATT-2)
+- [ ] **T-MET-ATT-2** `rank=checks` orders a fixture of records by failing checks, then points, then title (MET-ATT-3)
+- [ ] **T-MET-ATT-3** `rank=score` orders records by health score and components by the weighted deductions, and configured weights change the order (MET-ATT-4)
+- [ ] **T-MET-ATT-4** each repository check at, below and above its threshold, and the thresholds from configuration (MET-ATT-5)
+- [ ] **T-MET-ATT-5** a component with no repository facts is counted in `unranked`, is not listed and is never a failure; a fact that could not be read is not a failing check (MET-ATT-6)
+- [ ] **T-MET-ATT-6** `rank=rules` follows the default sequence and a configured sequence, and breaks ties by the points of that check, then by title (MET-ATT-7)
+- [ ] **T-MET-ATT-7** startup rejects each invalid setting of MET-ATT-8, naming it
+- [ ] **T-MET-ATT-8** the endpoint makes no source control call and reads no more than one page of entities per request (MET-ATT-9)
+- [ ] **T-MET-ATT-9** the default repository thresholds equal those of the repository checks in the package `defaults.yaml` (MET-ATT-5)
+
 ## 5. Snapshot format and performance
 
 ### Rules

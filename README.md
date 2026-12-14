@@ -26,7 +26,7 @@ The org-units plugins are independent of decisions (ADR024): install them alone,
 
 ## Status
 
-Works: discovery and parsing of ADRs and RFCs from local checkouts and GitHub, catalog entities and relations, the Decisions page (Explore, Dashboard, Health, Adoption, Engagement and Quality), the record page with the repositories behind a decision and a before and after view, home widgets, Tech Insights checks and repository facts, search for ADRs and RFCs (the text and the words inside diagrams), the organisation tree with permissions, configurable lifecycles, templates, rules and findings.
+Works: discovery and parsing of ADRs and RFCs from local checkouts and GitHub, catalog entities and relations, the Decisions page (Explore, Dashboard, Attention, Health, Adoption, Engagement and Quality), the record page with the repositories behind a decision and a before and after view, home widgets, Tech Insights checks and repository facts, search for ADRs and RFCs (the text and the words inside diagrams), the organisation tree with permissions, configurable lifecycles, templates, rules and findings.
 
 Not built yet: source control providers for GitLab, Bitbucket and Azure DevOps (GitHub works; other hosts need a provider registered through the extension point); the screen for proposing a decision (the `POST /records/pr` API exists); Confluence publishing; reading catalog `Group` entities as a source of units.
 

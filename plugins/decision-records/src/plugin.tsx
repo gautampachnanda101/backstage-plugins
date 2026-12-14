@@ -20,6 +20,7 @@ import {
   isDecidable,
   isDecisionRecord,
   loadAdoption,
+  loadAttention,
   loadDashboard,
   loadDecisionCard,
   loadDecisionHealthWidget,
@@ -64,6 +65,7 @@ const decisionsPage = PageBlueprint.make({
 const subPages = [
   ['explore', 'Explore', loadExplore],
   ['dashboard', 'Dashboard', loadDashboard],
+  ['attention', 'Attention', loadAttention],
   ['health', 'Health', loadHealth],
   ['adoption', 'Adoption', loadAdoption],
   ['engagement', 'Engagement', loadEngagement],

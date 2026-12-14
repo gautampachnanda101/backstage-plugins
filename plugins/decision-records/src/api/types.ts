@@ -351,3 +351,36 @@ export interface SavedSearchInput {
   query: SavedQuery;
   shared: boolean;
 }
+
+/** The four lists of "fix these first" (MET-ATT-1). @public */
+export type AttentionKind = 'adr' | 'rfc' | 'component' | 'service';
+
+/** How a list is ranked: by failing checks, by a weighted score, or by fixed rules (ADR029). @public */
+export type AttentionRank = 'checks' | 'score' | 'rules';
+
+/** One failing check of an item, in the words the backend sends (MET-ATT-2). @public */
+export interface AttentionReason {
+  id: string;
+  label: string;
+  detail: string;
+  points: number;
+}
+
+/** One item that needs attention, with where it stands and why (MET-ATT-2). @public */
+export interface AttentionRow {
+  ref: string;
+  kind: AttentionKind;
+  title: string;
+  /** 1 is first */
+  rank: number;
+  /** 0 to 100, 100 is healthy */
+  score: number;
+  failing: number;
+  reasons: AttentionReason[];
+}
+
+/** A page of the list, with how many were left out for want of facts and the rank in force (MET-ATT-2). @public */
+export interface AttentionPage extends Page<AttentionRow> {
+  unranked: number;
+  rank: AttentionRank;
+}

@@ -55,6 +55,53 @@ export interface Config {
         /** Finding codes that make a record non-compliant at any completeness. */
         blockingFindings?: string[];
       };
+      /** The "fix these first" lists of ADRs, RFCs, components and services (MET-ATT-1 to MET-ATT-8). Every key is optional. */
+      attention?: {
+        /** The ranking used when a request names none: `checks` (default), `score` or `rules`. */
+        rank?: 'checks' | 'score' | 'rules';
+        /** What each failing repository check takes off a component's score of 100, from 0 to 100. */
+        weights?: {
+          /** The latest build on the default branch failed. Default 30. */
+          ciFailing?: number;
+          /** The median time to a first review is over the limit. Default 20. */
+          slowFirstReview?: number;
+          /** Too many merges had no review. Default 15. */
+          mergedWithoutReview?: number;
+          /** Too few people made half the commits. Default 15. */
+          lowBusFactor?: number;
+          /** More stale branches than allowed. Default 10. */
+          staleBranches?: number;
+          /** The last release is too old. Default 10. */
+          noRecentRelease?: number;
+        };
+        thresholds?: {
+          /** Hours to a first review, at the median. Default 24. */
+          reviewSlaHours?: number;
+          /** Percent of merges without a review. Default 20. */
+          maxMergedWithoutReviewPercent?: number;
+          /** The fewest people who made half the commits. Default 2. */
+          minBusFactor?: number;
+          /** Stale branches allowed. Default 0. */
+          maxStaleBranches?: number;
+          /** Days since the last release. Default 180. */
+          maxDaysSinceRelease?: number;
+        };
+        /**
+         * The order of the rules of `rank=rules`, per kind. A record kind takes health check names (for example
+         * `review-overdue`, `stale-open`, `completeness`), a component or service takes the repository check names
+         * (`ciFailing`, `slowFirstReview`, `mergedWithoutReview`, `lowBusFactor`, `staleBranches`, `noRecentRelease`).
+         */
+        rules?: {
+          adr?: string[];
+          rfc?: string[];
+          component?: string[];
+          service?: string[];
+        };
+        /** Replaces the name or the sentence of a repository check, by check name (MET-TXT-1). */
+        checks?: {
+          [check: string]: { label?: string; detail?: string };
+        };
+      };
       /** The impact index (MET-IMP-1, MET-IMP-2). The weights, with the defaults filled in, must add up to 100. */
       impact?: {
         weights?: {
