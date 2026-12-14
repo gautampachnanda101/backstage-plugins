@@ -25,6 +25,7 @@ import { REGISTRY, publishToRegistry } from '../consumer/registry.mjs';
 import { smoke } from '../consumer/smoke.mjs';
 import { ensurePort, realDeps } from '../port.mjs';
 import { describeHub } from './describe.mjs';
+import { waitForVersion } from './wait.mjs';
 import { liveRepos, writeDemoConfig } from './demo-config.mjs';
 import {
   bakeConfig,
@@ -174,6 +175,11 @@ function bake(tags, platforms, extra, version) {
 
 try {
   if (command === 'image') {
+    // straight after a release the registries can take a while to serve the new version (TST-IMG-20)
+    await waitForVersion({
+      name: '@gpachnanda/plugin-decision-records',
+      version: pluginVersion(),
+    });
     await buildImage();
     bake([localImage], ['linux/amd64'], ['--load'], pluginVersion());
     console.log(`\n✓ built ${localImage}`);

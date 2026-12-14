@@ -1,4 +1,8 @@
-import { pageNotes, type PageNotes } from '../metrics/texts';
+import {
+  pageNotes,
+  type PageNotes,
+  type TextOverrides,
+} from '../metrics/texts';
 import type { TableSettings } from '../tables';
 import type {
   BackstageCredentials,
@@ -29,6 +33,12 @@ import { HealthWeights, describeScoring } from '../metrics/computeHealth';
 import { ActionCatalogue } from '../metrics/actions';
 import { ComplianceConfig, complianceReport } from '../metrics/compliance';
 import { ALL_UNITS } from '../metrics/computeMetrics';
+import {
+  ATTENTION_KINDS,
+  ATTENTION_RANKS,
+  AttentionConfig,
+  attentionRows,
+} from '../metrics/attention';
 import { ImpactConfig, impactRows } from '../metrics/impact';
 import { linkRows, neighbours } from '../metrics/links';
 import { SlaConfig, slaReport } from '../metrics/sla';
@@ -67,6 +77,8 @@ export interface RouterOptions {
   usage: Pick<ScmUsageStore, 'get' | 'set'>;
   /** The health weights and stale limit in force, so the interface can explain the score. */
   scoring: { weights: HealthWeights; staleProposalDays?: number };
+  /** configured wording of the health checks, which the attention reasons keep (MET-ATT-2) */
+  healthTexts?: TextOverrides;
   /** configured wording of the Quality page paragraphs (MET-TXT-3) */
   pageNotes?: PageNotes;
   /** `decisionRecords.tables` (MET-TBL-1) */
@@ -77,6 +89,8 @@ export interface RouterOptions {
   sla: SlaConfig;
   compliance: ComplianceConfig;
   impact: ImpactConfig;
+  /** `decisionRecords.metrics.attention`: how the "fix these first" lists are ranked (MET-ATT-1) */
+  attention: AttentionConfig;
   actions: ActionCatalogue;
   now: () => Date;
 }
@@ -316,7 +330,9 @@ export function createRouter(o: RouterOptions): express.Router {
     res.json({
       items: await o.savedSearches.list(
         owner,
-        Number.isInteger(limit) && limit >= 1 ? Math.min(limit, MAX_PAGE) : MAX_PAGE,
+        Number.isInteger(limit) && limit >= 1
+          ? Math.min(limit, MAX_PAGE)
+          : MAX_PAGE,
       ),
     });
   });
@@ -384,12 +400,14 @@ export function createRouter(o: RouterOptions): express.Router {
   // Engagement: who took part in the decisions. Answered from the records the catalog already holds (MET-ENG-7).
   const engagementInput = async (req: express.Request) => {
     await authorize(req, decisionMetricsReadPermission);
-    const { records, users } = await o.metrics.input();
+    const { records, users, components } = await o.metrics.input();
     const unit = typeof req.query.unit === 'string' ? req.query.unit : '';
     const inside = unit
       ? new Set([unit, ...descendants(await o.units(), unit)])
       : undefined;
     return {
+      inside,
+      components,
       ctx: { showLogins: o.showLogins, users },
       records: records.filter(
         r =>
@@ -480,6 +498,48 @@ export function createRouter(o: RouterOptions): express.Router {
         cursor: str(req.query.cursor),
       }),
     );
+  });
+  router.get('/metrics/attention', async (req, res) => {
+    const { records, components, inside } = await engagementInput(req);
+    const kind = req.query.kind;
+    const rank = req.query.rank ?? o.attention.rank;
+    if (!ATTENTION_KINDS.some(k => k === kind)) {
+      throw new InputError(`kind must be one of ${ATTENTION_KINDS.join(', ')}`);
+    }
+    if (!ATTENTION_RANKS.some(r => r === rank)) {
+      throw new InputError(`rank must be one of ${ATTENTION_RANKS.join(', ')}`);
+    }
+    const limit = str(req.query.limit) ?? '10';
+    if (!/^\d+$/.test(limit) || Number(limit) < 1 || Number(limit) > 50) {
+      throw new InputError('limit must be a whole number from 1 to 50');
+    }
+    const result = attentionRows(
+      {
+        records,
+        repositories: await o.metrics.repositories(),
+        components,
+      },
+      {
+        kind: kind as (typeof ATTENTION_KINDS)[number],
+        rank: rank as (typeof ATTENTION_RANKS)[number],
+        cfg: o.attention,
+        weights: o.scoring.weights,
+        staleProposalDays: o.scoring.staleProposalDays,
+        healthTexts: o.healthTexts,
+        now: o.now(),
+        // the unit narrows a component by its owner, as it narrows a record by its organisation
+        ownerFilter: inside
+          ? owner =>
+              owner !== undefined &&
+              inside.has(owner.slice(owner.lastIndexOf('/') + 1))
+          : undefined,
+      },
+    );
+    res.json({
+      ...paginate(result.items, { limit, cursor: str(req.query.cursor) }),
+      unranked: result.unranked,
+      rank: result.rank,
+    });
   });
   router.get('/metrics/links', async (req, res) => {
     const { records } = await engagementInput(req);

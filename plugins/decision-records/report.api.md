@@ -102,6 +102,48 @@ export interface AdoptionRow {
   unit: string;
 }
 
+// @public
+export type AttentionKind = 'adr' | 'rfc' | 'component' | 'service';
+
+// @public
+export interface AttentionPage extends Page<AttentionRow> {
+  // (undocumented)
+  rank: AttentionRank;
+  // (undocumented)
+  unranked: number;
+}
+
+// @public
+export type AttentionRank = 'checks' | 'score' | 'rules';
+
+// @public
+export interface AttentionReason {
+  // (undocumented)
+  detail: string;
+  // (undocumented)
+  id: string;
+  // (undocumented)
+  label: string;
+  // (undocumented)
+  points: number;
+}
+
+// @public
+export interface AttentionRow {
+  // (undocumented)
+  failing: number;
+  // (undocumented)
+  kind: AttentionKind;
+  rank: number;
+  // (undocumented)
+  reasons: AttentionReason[];
+  // (undocumented)
+  ref: string;
+  score: number;
+  // (undocumented)
+  title: string;
+}
+
 // @public (undocumented)
 export type CompliancePage = Page<NonCompliantRecord> & {
   summary: {
@@ -166,6 +208,13 @@ export interface DecisionRecordsApi {
   about(): Promise<About>;
   // (undocumented)
   adoption(unit?: string): Promise<Adoption>;
+  // (undocumented)
+  attention(
+    o: PagedQuery & {
+      kind: AttentionKind;
+      rank?: AttentionRank;
+    },
+  ): Promise<AttentionPage>;
   // (undocumented)
   compliance(
     o: PagedQuery & {

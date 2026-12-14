@@ -17,6 +17,7 @@ const subPage = (path: string, title: string) => ({
 const SUB_PAGES = [
   subPage('/explore', 'Explore'),
   subPage('/dashboard', 'Dashboard'),
+  subPage('/attention', 'Attention'),
   subPage('/health', 'Health'),
   subPage('/adoption', 'Adoption'),
   subPage('/engagement', 'Engagement'),
@@ -70,6 +71,7 @@ describe('DemoNav', () => {
     expect(links).toEqual([
       ['Explore', '/decisions/explore'],
       ['Dashboard', '/decisions/dashboard'],
+      ['Attention', '/decisions/attention'],
       ['Health', '/decisions/health'],
       ['Adoption', '/decisions/adoption'],
       ['Engagement', '/decisions/engagement'],
@@ -116,7 +118,7 @@ describe('DemoNav', () => {
     });
     const group = screen.getByRole('group', { name: 'Decisions sections' });
     const links = Array.from(group.querySelectorAll('a'));
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(8);
     for (const link of links) expect(link).toHaveStyle({ paddingLeft: '24px' });
   });
 

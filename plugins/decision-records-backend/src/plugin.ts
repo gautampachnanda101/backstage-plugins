@@ -31,6 +31,7 @@ import {
 import { resolve as resolvePath } from 'node:path';
 import { ActionCatalogue, actionsFromConfig } from './metrics/actions';
 import { complianceFromConfig } from './metrics/compliance';
+import { attentionFromConfig } from './metrics/attention';
 import { impactFromConfig } from './metrics/impact';
 import { slaFromConfig } from './metrics/sla';
 import { createRouter } from './router/createRouter';
@@ -204,6 +205,7 @@ export const decisionRecordsPlugin = createBackendPlugin({
             usage: new ScmUsageStore(),
             dataSource: dataSourceOf(local),
             scoring: { weights, staleProposalDays },
+            healthTexts,
             tables: tableSettingsFromConfig(
               config.has('decisionRecords.tables')
                 ? config.get('decisionRecords.tables')
@@ -215,6 +217,11 @@ export const decisionRecordsPlugin = createBackendPlugin({
                 : undefined,
             ),
             now: () => new Date(),
+            attention: attentionFromConfig(
+              config.has('decisionRecords.metrics.attention')
+                ? config.get('decisionRecords.metrics.attention')
+                : undefined,
+            ),
             impact: impactFromConfig(
               config.has('decisionRecords.metrics.impact')
                 ? config.get('decisionRecords.metrics.impact')

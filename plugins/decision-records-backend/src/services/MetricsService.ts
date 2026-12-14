@@ -1,3 +1,4 @@
+import type { AttentionComponent } from '../metrics/attention';
 import type { Entity } from '@backstage/catalog-model';
 import type { TextOverrides } from '../metrics/texts';
 import {
@@ -51,6 +52,7 @@ interface Computed {
   metrics: Metrics;
   records: DecisionRecordEntity[];
   users: Map<string, string>;
+  components: AttentionComponent[];
 }
 
 /** Computes metrics from catalog entities and caches the result, so request handlers never scan (ADR011). */
@@ -71,9 +73,10 @@ export class MetricsService {
   async input(): Promise<{
     records: DecisionRecordEntity[];
     users: EngagementContext['users'];
+    components: AttentionComponent[];
   }> {
-    const { records, users } = await this.computed();
-    return { records, users };
+    const { records, users, components } = await this.computed();
+    return { records, users, components };
   }
 
   /** The `repository-insights` entities the catalog module wrote, cached like the metrics (MET-REP-10, ADR011). */
@@ -149,7 +152,13 @@ export class MetricsService {
       staleProposalDays: this.opts.staleProposalDays,
       healthTexts: this.opts.healthTexts,
     });
-    return { metrics, records, users };
+    const attentionComponents: AttentionComponent[] = comps.map((c, i) => ({
+      ref: components[i].ref,
+      title: c.metadata.title ?? c.metadata.name,
+      ...(typeof c.spec?.type === 'string' ? { type: c.spec.type } : {}),
+      ...(components[i].owner ? { owner: components[i].owner } : {}),
+    }));
+    return { metrics, records, users, components: attentionComponents };
   }
 
   private async readAll(
