@@ -259,7 +259,9 @@ export function readModuleConfig(config: Config): ModuleConfig {
   try {
     stubs = stubsFromConfig(c.scan.stubs);
   } catch (e) {
-    throw new InputError(`Invalid decision-records configuration. ${(e as Error).message}`);
+    throw new InputError(
+      `Invalid decision-records configuration. ${(e as Error).message}`,
+    );
   }
   const scheduleConfig = config.getOptionalConfig('decisionRecords.schedule');
   return {

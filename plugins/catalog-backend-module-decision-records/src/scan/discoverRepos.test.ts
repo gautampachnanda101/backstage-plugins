@@ -32,11 +32,8 @@ describe('discoverRepos', () => {
       logger: { debug: jest.fn(), warn: jest.fn() },
       ...extra,
     });
-  const run = async (
-    c: any,
-    catalog: any = async () => [],
-    extra: any = {},
-  ) => (await runFull(c, catalog, extra)).repos;
+  const run = async (c: any, catalog: any = async () => [], extra: any = {}) =>
+    (await runFull(c, catalog, extra)).repos;
   const keys = (r: Awaited<ReturnType<typeof run>>) =>
     r.map(x => `${x.repo.owner}/${x.repo.name}`).sort();
 

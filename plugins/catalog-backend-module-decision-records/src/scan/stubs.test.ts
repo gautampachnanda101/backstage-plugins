@@ -21,7 +21,10 @@ describe('isRedirectStub', () => {
 
   it('T-CAT-SCAN-11 reads the body after the front matter, so a stub with front matter is still a stub', () => {
     expect(
-      isRedirectStub('---\nstatus: accepted\n---\nMoved to somewhere else.', cfg),
+      isRedirectStub(
+        '---\nstatus: accepted\n---\nMoved to somewhere else.',
+        cfg,
+      ),
     ).toBe(true);
   });
 
