@@ -39,7 +39,7 @@ export function DecisionCard() {
           Could not read the record from git: {body.error.message}
         </Notice>
       )}
-      {body.value && <Markdown source={body.value.markdown} />}
+      {body.value && <Markdown source={body.value.markdown} startAt={2} />}
       <TextLink
         to={`${entityPath(
           `${ref.kind}:${ref.namespace}/${ref.name}`,
