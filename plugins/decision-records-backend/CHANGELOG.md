@@ -1,5 +1,13 @@
 # @gpachnanda/plugin-decision-records-backend
 
+## 0.5.2
+
+### Patch Changes
+
+- 6a19669: Refuses a proposal whose title, owner or links contain a line break or other control character, or whose tags or links contain a comma or a square bracket. Before, such a value could add a front matter key or a forged co-author line to the pull request.
+- 3d25e24: Reads a record's text only from the file the catalog says manages it. Before, the backend read whatever location the `decisions.backstage.io/source-location` annotation named, with the organisation's credentials, so an entity from another source could point it at a file it does not own. A record whose two location annotations disagree now answers "not found".
+- 6a19669: Refuses `constructor`, `__proto__` and the other names that every object has as an organisation unit. They used to be read as units and answered with an empty list instead of "not found".
+
 ## 0.5.1
 
 ### Patch Changes
