@@ -647,6 +647,7 @@ export interface ModuleConfig {
   // (undocumented)
   schedule: SchedulerServiceTaskScheduleDefinition;
   showLogins: boolean;
+  stubs: StubsConfig;
   // (undocumented)
   targets: DiscoveryTarget[];
   // (undocumented)
@@ -801,6 +802,7 @@ export interface ScanDeps {
   repoSlug: string;
   // (undocumented)
   rules: OrgRule[];
+  stubs?: StubsConfig;
   // (undocumented)
   templates: TemplateRegistry;
   // (undocumented)
@@ -831,6 +833,7 @@ export type ScanOutcome =
       records: ScannedRecord[];
       repoWarnings: string[];
       fileErrors: number;
+      stubsSkipped: number;
     };
 
 // @public
@@ -864,6 +867,16 @@ export interface StartupScanOptions {
   // (undocumented)
   sleep?: (ms: number) => Promise<void>;
   trigger(id: string): Promise<void>;
+}
+
+// @public
+export interface StubsConfig {
+  // (undocumented)
+  enabled: boolean;
+  // (undocumented)
+  maxChars: number;
+  // (undocumented)
+  patterns: RegExp[];
 }
 
 // @public

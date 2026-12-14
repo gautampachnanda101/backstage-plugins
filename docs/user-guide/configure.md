@@ -75,6 +75,20 @@ decisionRecords:
 Other kinds (`gitlab-group`, `bitbucket-workspace`, `azure-project`) are accepted in the settings, but they
 are not read yet. For a GitLab group, `includeSubgroups` defaults to `true`.
 
+### Files that only point somewhere else (`decisionRecords.scan.stubs`)
+
+Some repositories keep a file that says only "Moved to ..." where a record used to be. That file is not a decision, so the scan leaves it out. It is counted, and the log names each skipped file.
+
+A file is skipped only when it is short **and** starts like a redirect. A short record such as "We moved to Postgres because ..." is kept.
+
+| Setting                               | What it does                                                                                                       | Default                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| `decisionRecords.scan`                | Groups the settings for what the scan leaves out                                                                   |                                         |
+| `decisionRecords.scan.stubs`          | Groups the redirect-stub settings                                                                                  |                                         |
+| `decisionRecords.scan.stubs.enabled`  | `false` keeps every file as a record                                                                               | `true`                                  |
+| `decisionRecords.scan.stubs.maxChars` | A body longer than this is always a record                                                                         | `400`                                   |
+| `decisionRecords.scan.stubs.patterns` | Expressions tested, ignoring case, at the start of the body. A list replaces the built-in ones, e.g. `^moved\s+to` | "Moved to ...", "has become a proposal" |
+
 ### How often to read (`decisionRecords.schedule`)
 
 | Setting                    | What it does                                                                          | Default                                             |
