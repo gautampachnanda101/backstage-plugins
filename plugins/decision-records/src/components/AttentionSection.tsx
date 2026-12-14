@@ -1,6 +1,5 @@
-import { Link } from 'react-router-dom';
 import { AttentionList } from './AttentionList';
-import { Panel } from './ui';
+import { Panel, TextLink } from './ui';
 
 /** The four lists in the order a reader weighs them. */
 export const ATTENTION_KINDS = ['adr', 'rfc', 'component', 'service'] as const;
@@ -14,7 +13,7 @@ export function AttentionSection(props: { unit?: string }) {
       description="The ten of each kind that most need work, with the checks they fail."
     >
       <p style={{ marginTop: 0 }}>
-        <Link to="../attention" relative="path">See all, and choose how to rank them</Link>
+        <TextLink to="../attention" relative="path">See all, and choose how to rank them</TextLink>
       </p>
       {ATTENTION_KINDS.map(kind => (
         <AttentionList

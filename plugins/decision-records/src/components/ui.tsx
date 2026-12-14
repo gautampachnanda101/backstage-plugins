@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { Link, type LinkProps } from 'react-router-dom';
 
 /** Shared, dependency-free building blocks. Semantic HTML first (WCAG 2.2 AA floor, AAA target: ADR017). */
 
@@ -521,6 +522,20 @@ export const pct = (v: number | null) => (v === null ? 'n/a' : `${v}%`);
 export function num(v: number | null): string {
   if (v === null) return 'n/a';
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
+}
+
+/**
+ * A link to a page of the app. It is underlined and keeps the colour of the text round it, which holds in a light and a
+ * dark theme and tells a link from its text by more than colour (T-FE-A11Y-1, WCAG 1.4.1).
+ */
+export function TextLink(props: LinkProps) {
+  const { style, ...rest } = props;
+  return (
+    <Link
+      {...rest}
+      style={{ textDecoration: 'underline', textUnderlineOffset: 2, ...style }}
+    />
+  );
 }
 
 /** Only web addresses become links; a record's content never decides what a link does (T-FE-SEC-1). */

@@ -1,12 +1,11 @@
 import { useApi } from '@backstage/core-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
-import { Link } from 'react-router-dom';
 import { useAsync } from './useAsync';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { entityPath } from './entityLink';
 import { Markdown } from './Markdown';
 import { statusLabel } from './statusLabel';
-import { Notice, Panel } from './ui';
+import { Notice, Panel, TextLink } from './ui';
 
 /** The decision itself, read from git, shown on the entity Overview so nobody has to open another tab to see what was decided. */
 export function DecisionCard() {
@@ -41,13 +40,13 @@ export function DecisionCard() {
         </Notice>
       )}
       {body.value && <Markdown source={body.value.markdown} />}
-      <Link
+      <TextLink
         to={`${entityPath(
           `${ref.kind}:${ref.namespace}/${ref.name}`,
         )}/decision`}
       >
         Open full record
-      </Link>
+      </TextLink>
     </Panel>
   );
 }

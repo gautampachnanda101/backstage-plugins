@@ -1,8 +1,7 @@
 import { useApi } from '@backstage/core-plugin-api';
-import { Link } from 'react-router-dom';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { useAsync } from './useAsync';
-import { Kpis, Notice, num, pct } from './ui';
+import { Kpis, Notice, num, pct, TextLink } from './ui';
 
 /** Home page widget: the headline decision figures. */
 export function DecisionHealthWidget() {
@@ -31,7 +30,7 @@ export function DecisionHealthWidget() {
         />
       )}
       <p>
-        <Link to="/decisions/dashboard">Open the dashboard</Link>
+        <TextLink to="/decisions/dashboard">Open the dashboard</TextLink>
       </p>
     </div>
   );

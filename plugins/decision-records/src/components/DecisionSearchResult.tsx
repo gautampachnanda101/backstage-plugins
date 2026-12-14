@@ -1,6 +1,5 @@
 import { Fragment } from 'react';
-import { Link } from 'react-router-dom';
-import { StatusPill } from './ui';
+import { StatusPill, TextLink } from './ui';
 
 /** What the search engine marks in a result. Only the tags it names are read; the rest is plain text. */
 export interface Highlight {
@@ -108,9 +107,9 @@ export function DecisionSearchResult(props: {
         )}
       </div>
       <h3 style={{ margin: '4px 0' }}>
-        <Link to={doc.location}>
+        <TextLink to={doc.location}>
           <Marked value={title} highlight={highlight} />
-        </Link>
+        </TextLink>
       </h3>
       {where && <div>{where}</div>}
       <p style={{ margin: '4px 0' }}>
