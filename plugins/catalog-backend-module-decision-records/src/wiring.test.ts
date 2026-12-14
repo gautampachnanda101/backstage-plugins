@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { ScmProvider } from '@gpachnanda/plugin-decision-records-node';
+import { LocalScmProvider } from './local';
 import { createDecisionRecordsCatalog, WiringDeps } from './wiring';
 
 const server = setupServer();
@@ -332,6 +333,58 @@ describe('createDecisionRecordsCatalog', () => {
           discovery: { repos: ['https://github.com/acme/arch'] },
         }),
       });
+
+    it('T-CAT-DISC-7 end to end: a failed organisation listing keeps the records, and a repository that is really gone is removed', async () => {
+      const d = deps({
+        env: 'development',
+        cwd: root,
+        config: baseConfig({
+          dev: { localRepos: { enabled: true, root: '.', outDir: './out' } },
+          discovery: {
+            targets: [{ kind: 'github-org', host: 'github.com', org: 'acme' }],
+          },
+        }),
+      });
+      const w = createDecisionRecordsCatalog(d);
+      const applied: any[] = [];
+      await w.entityProvider.connect({
+        applyMutation: async (m: any) => {
+          applied.push(m);
+        },
+        refresh: jest.fn(),
+      } as any);
+      const present = () => {
+        const state = new Set<string>();
+        for (const m of applied) {
+          for (const e of m.entities ?? m.added ?? [])
+            state.add(e.entity.metadata.name);
+          for (const e of m.removed ?? []) state.delete(e.entity.metadata.name);
+        }
+        return [...state];
+      };
+
+      await w.entityProvider.refresh();
+      expect(present()).toEqual(['arch-adr-0001']);
+
+      // the listing of the organisation fails (a rate limit, an outage)
+      const listing = jest
+        .spyOn(LocalScmProvider.prototype, 'listRepositories')
+        .mockImplementation(async function* () {
+          yield* [];
+          throw new Error('API rate limit exceeded');
+        });
+      await w.entityProvider.refresh();
+      expect(present()).toEqual(['arch-adr-0001']);
+      expect(d.logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('API rate limit exceeded'),
+      );
+      listing.mockRestore();
+
+      // the repository is really deleted and the listing works
+      rmSync(join(root, 'acme', 'arch'), { recursive: true, force: true });
+      await w.entityProvider.refresh();
+      expect(present()).toEqual([]);
+    });
 
     it('T-CAT-MOD-2 scans local checkouts end to end through the same pipeline', async () => {
       const w = createDecisionRecordsCatalog(local());
