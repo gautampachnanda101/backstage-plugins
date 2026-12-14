@@ -18,6 +18,7 @@ import type {
   DiscoveryTarget,
   OrgRule,
 } from '@gpachnanda/plugin-decision-records-node';
+import { StubsConfig, stubsFromConfig } from './scan/stubs';
 
 const NAME = /^[a-z0-9]([-a-z0-9_.]*[a-z0-9])?$/i;
 const kinds = z
@@ -88,6 +89,18 @@ const schema = z.object({
         .default({}),
       templates: kinds,
       lifecycles: kinds,
+    })
+    .default({}),
+  scan: z
+    .object({
+      // redirect stubs are left out of the catalog (CAT-SCAN-11)
+      stubs: z
+        .object({
+          enabled: z.boolean().optional(),
+          maxChars: z.number().int().min(1).optional(),
+          patterns: z.array(z.string()).optional(),
+        })
+        .default({}),
     })
     .default({}),
   lifecycles: z.array(lifecycleSchema).default([]),
@@ -161,6 +174,8 @@ export interface ModuleConfig {
   taxonomy?: string[];
   /** checks at the level of all records, a kind and a type (see `resolveRules`) */
   rules?: RulesConfig;
+  /** which short files are redirect stubs and are left out (CAT-SCAN-11) */
+  stubs: StubsConfig;
   salt: string;
   /** keep the clear GitHub login next to each hash (ADR026) */
   showLogins: boolean;
@@ -240,6 +255,12 @@ export function readModuleConfig(config: Config): ModuleConfig {
       `Invalid repository insights configuration. ${issues.join('; ')}`,
     );
   }
+  let stubs: StubsConfig;
+  try {
+    stubs = stubsFromConfig(c.scan.stubs);
+  } catch (e) {
+    throw new InputError(`Invalid decision-records configuration. ${(e as Error).message}`);
+  }
   const scheduleConfig = config.getOptionalConfig('decisionRecords.schedule');
   return {
     namespace: c.catalog.namespace,
@@ -264,6 +285,7 @@ export function readModuleConfig(config: Config): ModuleConfig {
     templates: c.templates,
     taxonomy: c.taxonomy.tags,
     rules: c.rules,
+    stubs,
     salt: c.privacy.identitySalt,
     showLogins: c.privacy.showLogins,
     localRepos: c.dev.localRepos,

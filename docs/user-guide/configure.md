@@ -75,6 +75,22 @@ decisionRecords:
 Other kinds (`gitlab-group`, `bitbucket-workspace`, `azure-project`) are accepted in the settings, but they
 are not read yet. For a GitLab group, `includeSubgroups` defaults to `true`.
 
+### Files that only point somewhere else (`decisionRecords.scan.stubs`)
+
+Some repositories keep a file that says only "Moved to ..." where a record used to be. That file is not a decision, so the scan leaves it out. It is counted, and the log names each skipped file.
+
+A file is skipped only when it is short **and** starts like a redirect. A short record such as "We moved to Postgres because ..." is kept.
+
+```yaml
+decisionRecords:
+  scan:
+    stubs:
+      enabled: true # false keeps every file as a record
+      maxChars: 400 # a longer body is always a record
+      patterns: # replaces the built-in patterns; case-insensitive, tested at the start of the body
+        - ^moveds+to
+```
+
 ### How often to read (`decisionRecords.schedule`)
 
 | Setting                    | What it does                                                                          | Default                                             |

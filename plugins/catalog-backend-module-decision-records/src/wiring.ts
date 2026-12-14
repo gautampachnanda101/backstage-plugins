@@ -259,6 +259,7 @@ export function createDecisionRecordsCatalog(
           templates,
           lifecycles,
           policy: mc.rules,
+          stubs: mc.stubs,
           app: mc.appDefaults,
           units,
           rules,
