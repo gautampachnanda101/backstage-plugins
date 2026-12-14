@@ -1,4 +1,7 @@
+- **TST-CI-15** MUST scan for known vulnerabilities and for committed secrets with free, open source tools that need no account or stored token. The `security` workflow runs Trivy on the repository (`fs` scan: dependency vulnerabilities, secrets and misconfigurations, high and critical findings only, unfixed ones left out) and Gitleaks on the whole git history (the command line tool, checked against its published checksum, matches redacted in the log), because a secret that was committed and then deleted is still leaked. Both use read-only access, and neither is a required check, like the rest of the security workflow.
+
 ---
+
 id: SPEC-10
 title: Testing strategy, fixtures and quality gates
 package: all
@@ -6,6 +9,7 @@ depends_on: [SPEC-00]
 adrs: [ADR010, ADR011, ADR014, ADR017, ADR025, ADR028]
 milestone: every milestone
 req_prefix: TST
+
 ---
 
 # SPEC-10 · Testing
@@ -83,6 +87,7 @@ req_prefix: TST
 - [x] **T-TST-E2E-OFF-2** the refusing proxy answers 403 to HTTP and CONNECT, answers its health path, and logs each attempt (TST-CI-6)
 - [x] **T-TST-E2E-OFF-3** a proxy nobody asked leaves no log, and blank log lines are not attempts (TST-CI-6)
 - [x] **T-TST-CI-13** the e2e job runs the suite a second time with `E2E_OFFLINE=1` (TST-CI-6)
+- [x] **T-TST-CI-15** the security workflow has a `trivy` job (`fs` scan, `vuln,secret,misconfig`, high and critical, unfixed ignored, fails the job) and a `gitleaks` job (full history, checksum-verified binary, `--redact`, not the licence-keyed action), both with `contents: read` only and no secret (TST-CI-15)
 - [x] **T-TST-CI-14** the root Jest configuration gives each test at least 30 seconds (TST-CI-9)
 
 ## 5. CI gates

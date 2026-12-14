@@ -295,6 +295,31 @@ test('T-TST-CI-10 every action in the security workflow is pinned to a full comm
         assert.equal(s.with?.['persist-credentials'], false);
 });
 
+test('T-TST-CI-15 Trivy scans the repository and Gitleaks scans its whole history, each with read-only access and no stored token', () => {
+  const trivy = security.jobs.trivy;
+  const leaks = security.jobs.gitleaks;
+  for (const j of [trivy, leaks]) {
+    assert.deepEqual(j.permissions, { contents: 'read' });
+    assert.doesNotMatch(JSON.stringify(j), /secrets\./);
+  }
+  const t = trivy.steps.find(s =>
+    String(s.uses).startsWith('aquasecurity/trivy-action@'),
+  );
+  assert.equal(t.with['scan-type'], 'fs');
+  assert.equal(t.with.severity, 'HIGH,CRITICAL');
+  assert.equal(t.with['exit-code'], '1');
+  assert.equal(t.with['ignore-unfixed'], true);
+  assert.deepEqual(t.with.scanners, 'vuln,secret,misconfig');
+  const checkout = leaks.steps.find(s =>
+    String(s.uses).startsWith('actions/checkout@'),
+  );
+  assert.equal(checkout.with['fetch-depth'], 0);
+  const run = leaks.steps.map(s => s.run ?? '').join('\n');
+  assert.match(run, /sha256sum --check/);
+  assert.match(run, /gitleaks"? git[^\n]*--redact/);
+  assert.doesNotMatch(JSON.stringify(leaks), /gitleaks\/gitleaks-action/);
+});
+
 test('T-TST-CI-12 CI runs on main are never cancelled by a later push; pull request runs are', () => {
   assert.match(
     String(ci.concurrency['cancel-in-progress']),
