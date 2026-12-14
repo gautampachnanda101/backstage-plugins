@@ -353,11 +353,16 @@ describe('readModuleConfig stubs', () => {
   it('T-CAT-SCAN-11 names the setting when a pattern is refused', () => {
     expect(() =>
       readModuleConfig(
-        reader({ ...minimal, scan: { stubs: { patterns: [REPEATED_REPEAT] } } }),
+        reader({
+          ...minimal,
+          scan: { stubs: { patterns: [REPEATED_REPEAT] } },
+        }),
       ),
     ).toThrow(/decisionRecords\.scan\.stubs\.patterns/);
     expect(() =>
-      readModuleConfig(reader({ ...minimal, scan: { stubs: { maxChars: 0 } } })),
+      readModuleConfig(
+        reader({ ...minimal, scan: { stubs: { maxChars: 0 } } }),
+      ),
     ).toThrow(InputError);
   });
 });

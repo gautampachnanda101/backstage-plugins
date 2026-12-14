@@ -6,6 +6,7 @@ import type {
   PullRequestActivity,
   RepoActivity,
 } from '@gpachnanda/plugin-decision-records-node';
+import { byCodeUnit } from './byCodeUnit';
 
 const MAX_PRS = 20;
 const MAX_PEOPLE = 20;
@@ -73,7 +74,7 @@ export function summarizeActivity(
     ...branches.map(b => b.lastCommitAt),
   ].filter((d): d is string => d !== undefined);
   return {
-    collectedAt: events.sort()[events.length - 1],
+    collectedAt: events.sort(byCodeUnit)[events.length - 1],
     commitCount: new Set(commits.map(c => c.sha)).size,
     ...(dates.length
       ? { firstCommitAt: dates[0], lastCommitAt: dates[dates.length - 1] }

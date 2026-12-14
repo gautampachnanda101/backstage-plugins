@@ -173,7 +173,12 @@ describe('summarizeActivity', () => {
         pr(1, [P], '2026-10-05T00:00:00Z', {
           reviewers: [{ hash: 'r1', login: 'ada', approved: false }],
           commenters: [
-            { hash: 'c1', login: 'bob', reviewComments: 1, conversationComments: 0 },
+            {
+              hash: 'c1',
+              login: 'bob',
+              reviewComments: 1,
+              conversationComments: 0,
+            },
             { hash: 'c2', reviewComments: 0, conversationComments: 1 },
           ],
         }),
@@ -196,7 +201,9 @@ describe('summarizeActivity', () => {
       approved: false,
     }));
     const a = activity({
-      pullRequests: [pr(1, [P], '2026-10-05T00:00:00Z', { commenters, reviewers })],
+      pullRequests: [
+        pr(1, [P], '2026-10-05T00:00:00Z', { commenters, reviewers }),
+      ],
     });
     const [p] = summarizeActivity(a, P)!.prs;
     expect(p.commenters).toHaveLength(20);

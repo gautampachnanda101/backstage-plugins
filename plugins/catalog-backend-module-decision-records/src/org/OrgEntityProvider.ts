@@ -7,6 +7,7 @@ import type {
   OrgDirectory,
   OrgUnit,
 } from '@gpachnanda/plugin-decision-records-node';
+import { byCodeUnit } from '../scan/byCodeUnit';
 
 const LOCATION_KEY = 'decision-records:orgs';
 
@@ -79,7 +80,7 @@ export class OrgEntityProvider implements EntityProvider {
       const children = units
         .filter(u => u.parentId === unit.id)
         .map(u => u.id)
-        .sort();
+        .sort(byCodeUnit);
       entities.push({
         entity: toGroup(unit, children),
         locationKey: LOCATION_KEY,

@@ -432,11 +432,23 @@ location: central
     const sec = (h: string) => `## ${h}\n\n${FILL}\n\n`;
     put(
       'rfcs/0003-design.md',
-      `---\nstatus: review\nowner: team-b\n---\n# Design\n\n${['Goals', 'Non-goals', 'Design', 'Alternatives considered'].map(sec).join('')}`,
+      `---\nstatus: review\nowner: team-b\n---\n# Design\n\n${[
+        'Goals',
+        'Non-goals',
+        'Design',
+        'Alternatives considered',
+      ]
+        .map(sec)
+        .join('')}`,
     );
     put(
       'rfcs/0004-odd.md',
-      `---\nstatus: review\nowner: team-b\n---\n# Odd\n\n${['Intro', 'Background'].map(sec).join('')}`,
+      `---\nstatus: review\nowner: team-b\n---\n# Odd\n\n${[
+        'Intro',
+        'Background',
+      ]
+        .map(sec)
+        .join('')}`,
     );
     const e = byName((await scan()).records);
     expect(e['architecture-rfc-0003'].spec.template).toBe('rfc-design-doc');
@@ -571,9 +583,7 @@ location: central
 
   it('T-CAT-SCAN-11 turned off, a stub is a record like any other', async () => {
     put('rfcs/0002-moved.md', 'Moved to [elsewhere](https://example.com/2).\n');
-    const r = await scan(
-      deps({ stubs: { ...DEFAULT_STUBS, enabled: false } }),
-    );
+    const r = await scan(deps({ stubs: { ...DEFAULT_STUBS, enabled: false } }));
     expect(r.records).toHaveLength(1);
     expect(r.stubsSkipped).toBe(0);
   });

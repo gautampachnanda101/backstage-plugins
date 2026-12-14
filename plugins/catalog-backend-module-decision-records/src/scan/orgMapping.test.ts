@@ -1,7 +1,4 @@
-import {
-  OrgRule,
-  RepoRef,
-} from '@gpachnanda/plugin-decision-records-node';
+import { OrgRule, RepoRef } from '@gpachnanda/plugin-decision-records-node';
 import { mapOrg } from './orgMapping';
 
 const repo: RepoRef = {
