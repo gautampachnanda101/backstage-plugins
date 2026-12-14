@@ -39,6 +39,10 @@ async function boot(extra: Record<string, unknown> = {}) {
     items: req.filter?.kind === 'Component' ? [] : [adr],
     pageInfo: {},
   }));
+  // the caller may see every entity, which is what these tests were written for
+  const getEntitiesByRefs = jest.fn(async (req: any) => ({
+    items: req.entityRefs.map(() => adr),
+  }));
   return startTestBackend({
     features: [
       decisionRecordsPlugin,
@@ -60,7 +64,7 @@ async function boot(extra: Record<string, unknown> = {}) {
       createServiceFactory({
         service: catalogServiceRef,
         deps: {},
-        factory: () => ({ queryEntities } as never),
+        factory: () => ({ queryEntities, getEntitiesByRefs } as never),
       }),
     ],
   });
@@ -422,6 +426,38 @@ describe('decisionRecordsPlugin', () => {
     expect(
       await about({ enabled: true, root: '/x', live: ['backstage/backstage'] }),
     ).toBe('mixed');
+  });
+
+  it('T-BE-VIS-5 end to end: the metrics list only what the catalog lets the caller see', async () => {
+    const two = { ...adr, metadata: { name: 'a2' } };
+    const catalog = {
+      queryEntities: async (req: any) => ({
+        items: req.filter?.kind === 'Component' ? [] : [adr, two],
+        pageInfo: {},
+      }),
+      // the caller may read a1 but not a2
+      getEntitiesByRefs: async (req: any) => ({
+        items: req.entityRefs.map((r: string) =>
+          r === 'adr:default/a2' ? undefined : adr,
+        ),
+      }),
+    };
+    const { server } = await startTestBackend({
+      features: [
+        decisionRecordsPlugin,
+        createServiceFactory({
+          service: catalogServiceRef,
+          deps: {},
+          factory: () => catalog as never,
+        }),
+      ],
+    });
+    const r = await request(server)
+      .get('/api/decision-records/metrics/health')
+      .set('Authorization', mockCredentials.user.header());
+    expect(r.status).toBe(200);
+    expect(r.body.items.map((i: any) => i.ref)).toEqual(['adr:default/a1']);
+    expect(r.body.total).toBe(1);
   });
 
   it('works with no orgs in config', async () => {

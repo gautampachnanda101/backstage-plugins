@@ -66,6 +66,11 @@ This ADR **extends ADR009**. Where the two overlap, this ADR wins.
   shown only to users who can read that repo in the SCM. Membership is resolved
   through the catalog and the SCM org/team sync, and cached with a short TTL.
   Unresolvable access is treated as **deny**.
+- **The metrics follow the catalog.** The figures are computed once, with the
+  service's own credentials. A record or component appears in a metrics list,
+  or on its own record routes, only when the catalog shows it to the caller
+  (spec BE-VIS-1). The figures per organisation are aggregates and can still
+  count what a caller cannot see. A catalog failure fails the request.
 - Writes (create, update, publish, org admin, template admin) each need an
   explicit permission. Org admin is denied by default.
 

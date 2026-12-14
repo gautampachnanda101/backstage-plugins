@@ -44,6 +44,7 @@ import { OrgRuleService } from './services/OrgRuleService';
 import { OrgUnitsClient } from './services/OrgUnitsClient';
 import { SavedSearchService } from './services/SavedSearchService';
 import { RecordBodyService } from './services/RecordBodyService';
+import { CatalogVisibility } from './services/CatalogVisibility';
 import { createBodyReader } from './services/bodyReader';
 import { ScmUsageStore } from './services/scmUsage';
 
@@ -189,6 +190,7 @@ export const decisionRecordsPlugin = createBackendPlugin({
           createRouter({
             httpAuth,
             permissions,
+            visibility: new CatalogVisibility(catalog as never),
             userRef: async c =>
               auth.isPrincipal(c, 'user')
                 ? (await userInfo.getUserInfo(c)).userEntityRef

@@ -305,6 +305,11 @@ export interface AuthoringRequest {
   - `ETag` set to the hash
 - **BE-API-5** MUST read a record's markdown (`GET /records/:kind/:ns/:name/body`) only from the file the catalog itself says manages the entity: the `backstage.io/managed-by-location` annotation. The `decisions.backstage.io/source-location` annotation MUST be equal to it, otherwise the answer is 404 and nothing is read. An entity from another source can write any annotation it likes, but the catalog sets `managed-by-location` to where the entity really came from, so an entity cannot make the backend read a file it does not own with the organisation's credentials.
 
+- **BE-VIS-1** MUST show a caller a record or a component in a metrics list only when the catalog shows it to that caller. The check is `getEntitiesByRefs` with the caller's own credentials, so it follows whatever catalog permissions the organisation has set. A service caller is trusted with what it already reads.
+- **BE-VIS-2** MUST apply BE-VIS-1 to every list of records, to the counts of items considered in the attention lists, and to the single-record routes (health, engagement, links), which answer 404 for a record the caller cannot see, the same as for one that does not exist. The metrics are still computed once for everybody; the figures per organisation (counts, averages, coverage) are aggregates and MAY include records the caller cannot see.
+- **BE-VIS-3** MUST remember a caller's answers for at most one minute, per caller and never shared, for at most 200 callers at once (the oldest is forgotten first), and ask the catalog in chunks of at most 500 refs.
+- **BE-VIS-4** MUST fail the request when the catalog check fails. It MUST NOT answer with everything.
+
 ### Routes
 
 | Method            | Path                                                         | Permission                     | Input                                                    | Output                                                                        |
@@ -345,6 +350,11 @@ export interface AuthoringRequest {
 
 - [ ] **T-BE-API-1** for every route: 401 without credentials, 403 without the permission, 400 on bad input, the happy path, and pagination where applicable (BE-API-1 … BE-API-3)
 - [x] **T-BE-PLUG-4** configured lifecycles and templates are served next to the built-in ones, with the configured default; invalid configuration stops startup (BE-CFG-4)
+- [ ] **T-BE-VIS-1** the caller's own credentials are used, a service caller is trusted, and nothing is asked of the catalog for it (BE-VIS-1)
+- [ ] **T-BE-VIS-2** a large set is asked in chunks (BE-VIS-3)
+- [ ] **T-BE-VIS-3** answers are remembered for a short time, per caller, bounded, and asked again after that (BE-VIS-3)
+- [ ] **T-BE-VIS-4** a catalog failure fails the call (BE-VIS-4)
+- [ ] **T-BE-VIS-5** every list of records, the considered counts and the single-record routes leave out what the catalog hides, and the plugin does this end to end (BE-VIS-1, BE-VIS-2)
 - [ ] **T-BE-API-5** a body is read from the managed-by location; an entity whose source-location differs from it, or that has no managed-by location, is 404 and the reader is not called (BE-API-5)
 - [ ] **T-BE-API-2** image headers, and `/assets` traversal rejection (BE-API-4, BE-DIA-4)
 
