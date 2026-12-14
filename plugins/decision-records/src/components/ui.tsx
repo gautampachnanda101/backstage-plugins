@@ -528,13 +528,16 @@ export function num(v: number | null): string {
  * A link to a page of the app. It is underlined and keeps the colour of the text round it, which holds in a light and a
  * dark theme and tells a link from its text by more than colour (T-FE-A11Y-1, WCAG 1.4.1).
  */
+/** The look of every link in the plugin: underlined, so colour is not the only thing that tells it from the text (WCAG 1.4.1). */
+export const LINK_STYLE = {
+  textDecoration: 'underline',
+  textUnderlineOffset: 2,
+} as const;
+
 export function TextLink(props: LinkProps) {
   const { style, ...rest } = props;
   return (
-    <Link
-      {...rest}
-      style={{ textDecoration: 'underline', textUnderlineOffset: 2, ...style }}
-    />
+    <Link {...rest} style={{ ...LINK_STYLE, ...style }} />
   );
 }
 
@@ -549,7 +552,7 @@ export function SafeLink(props: {
 }) {
   const href = webUrl(props.href);
   return href ? (
-    <a href={href} rel="noopener noreferrer">
+    <a href={href} rel="noopener noreferrer" style={LINK_STYLE}>
       {props.children}
     </a>
   ) : (
