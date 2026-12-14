@@ -97,7 +97,7 @@ function ChartFrame(props: {
       style={{ margin: '0 0 20px' }}
       className={cls}
     >
-      <style>{`@media (max-width: 480px) { .${cls} .visual { display: none; } .${cls} .data[hidden] { display: block; } }`}</style>
+      <style>{`@media (max-width: 480px) { .${cls} .visual { display: none; } .${cls} .data[hidden] { display: block; } .${cls} .toggle { display: none; } }`}</style>
       <figcaption>
         <h3 id={`${cls}-h`} style={{ margin: '0 0 4px', fontSize: 15 }}>
           {props.title}
@@ -110,7 +110,9 @@ function ChartFrame(props: {
       </div>
       <button
         type="button"
-        aria-pressed={shown}
+        className="toggle"
+        aria-expanded={shown}
+        aria-controls={`${cls}-data`}
         onClick={() => setShown(s => !s)}
         style={{
           minHeight: 44,
@@ -122,6 +124,7 @@ function ChartFrame(props: {
         {shown ? 'Hide data table' : 'Show data table'}
       </button>
       <div
+        id={`${cls}-data`}
         className="data"
         hidden={!shown}
         role="region"

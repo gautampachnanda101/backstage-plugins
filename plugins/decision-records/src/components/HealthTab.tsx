@@ -1,13 +1,12 @@
 import { useApi } from '@backstage/core-plugin-api';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAsync } from './useAsync';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import type { HostUsage } from '@gpachnanda/plugin-decision-records-common';
 import type { HealthPage } from '../api/types';
 import { entityPath } from './entityLink';
 import { DemoDataNotice } from './DemoDataNotice';
-import { Notice, Panel, DataTable, UnitSelect, Page } from './ui';
+import { DataTable, Notice, Page, Panel, TextLink, UnitSelect } from './ui';
 
 const PAGE = 25;
 
@@ -84,7 +83,7 @@ export function HealthTab() {
                 id: 'record',
                 label: 'Record',
                 value: i => i.title,
-                render: i => <Link to={entityPath(i.ref)}>{i.title}</Link>,
+                render: i => <TextLink to={entityPath(i.ref)}>{i.title}</TextLink>,
               },
               { id: 'kind', label: 'Kind', value: i => i.kind },
               {

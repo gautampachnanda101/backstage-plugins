@@ -1,6 +1,5 @@
 import { useApi } from '@backstage/core-plugin-api';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import type { Action, ImpactRow, SlaStatus } from '../api/types';
 import { BarChart, countSummary } from './charts';
@@ -8,16 +7,7 @@ import { DemoDataNotice } from './DemoDataNotice';
 import { entityPath } from './entityLink';
 import { useAsync } from './useAsync';
 import { usePaged } from './usePaged';
-import {
-  Notice,
-  Page,
-  Panel,
-  DataTable,
-  SafeLink,
-  UnitSelect,
-  pct,
-  readable,
-} from './ui';
+import { DataTable, Notice, Page, Panel, pct, readable, SafeLink, TextLink, UnitSelect } from './ui';
 
 const PAGE = 25;
 const sum = (n: Record<string, number>) =>
@@ -165,7 +155,7 @@ export function QualityTab() {
                 id: 'record',
                 label: 'Record',
                 value: r => r.title,
-                render: r => <Link to={entityPath(r.ref)}>{r.title}</Link>,
+                render: r => <TextLink to={entityPath(r.ref)}>{r.title}</TextLink>,
               },
               { id: 'template', label: 'Template', value: r => r.template },
               {
@@ -287,7 +277,7 @@ export function QualityTab() {
                 id: 'record',
                 label: 'Record',
                 value: r => r.title,
-                render: r => <Link to={entityPath(r.ref)}>{r.title}</Link>,
+                render: r => <TextLink to={entityPath(r.ref)}>{r.title}</TextLink>,
               },
               { id: 'kind', label: 'Kind', value: r => r.kind },
               {
@@ -347,7 +337,7 @@ export function QualityTab() {
                 id: 'record',
                 label: 'Record',
                 value: r => r.title,
-                render: r => <Link to={entityPath(r.ref)}>{r.title}</Link>,
+                render: r => <TextLink to={entityPath(r.ref)}>{r.title}</TextLink>,
               },
               {
                 id: 'score',

@@ -1,5 +1,4 @@
 import { useApi } from '@backstage/core-plugin-api';
-import { Link } from 'react-router-dom';
 import {
   decisionRecordsApiRef,
   type RecordRef,
@@ -7,7 +6,7 @@ import {
 import type { Neighbour, Relation } from '../api/types';
 import { entityPath } from './entityLink';
 import { useAsync } from './useAsync';
-import { Notice, Panel, Table, Td } from './ui';
+import { Notice, Panel, Table, Td, TextLink } from './ui';
 
 const RELATION: Record<Relation, string> = {
   supersedes: 'Supersedes',
@@ -122,7 +121,7 @@ export function LinksPanel(props: { recordRef: RecordRef; title: string }) {
             {items.map(n => (
               <tr key={`${n.ref}-${n.relation}-${n.direction}`}>
                 <Td>
-                  <Link to={entityPath(n.ref)}>{n.title}</Link>
+                  <TextLink to={entityPath(n.ref)}>{n.title}</TextLink>
                 </Td>
                 <Td>{n.kind}</Td>
                 <Td>

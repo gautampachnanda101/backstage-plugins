@@ -2,7 +2,6 @@ import { useFindingInfo } from './findings';
 import { useApi } from '@backstage/core-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { Fragment } from 'react';
-import { Link } from 'react-router-dom';
 import { useAsync } from './useAsync';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { entityPath } from './entityLink';
@@ -12,7 +11,7 @@ import { LifecycleTimeline } from './LifecycleTimeline';
 import { Markdown } from './Markdown';
 import { SubjectsPanel } from './SubjectsPanel';
 import { statusLabel } from './statusLabel';
-import { Notice, Panel, SafeLink, StatusPill, Table, Td } from './ui';
+import { Notice, Panel, SafeLink, StatusPill, Table, Td, TextLink } from './ui';
 
 type Spec = Record<string, unknown> & {
   status?: string;
@@ -337,7 +336,7 @@ export function RecordContent() {
                   {refs.map((r, i) => (
                     <Fragment key={r}>
                       {i > 0 && ', '}
-                      <Link to={entityPath(r)}>{refLabel(r)}</Link>
+                      <TextLink to={entityPath(r)}>{refLabel(r)}</TextLink>
                     </Fragment>
                   ))}
                 </dd>

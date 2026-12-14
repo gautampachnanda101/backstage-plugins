@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { axe } from 'jest-axe';
 import {
   SafeLink,
   SelectField,
+  TextLink,
   StatusPill,
   Table,
   Td,
@@ -128,6 +130,22 @@ describe('SafeLink', () => {
       expect(screen.getByText(text)).toBeVisible();
       expect(screen.queryByRole('link', { name: text })).toBeNull();
     }
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('TextLink', () => {
+  it('T-FE-A11Y-1 is underlined, so a link in a table or a sentence is told from the text round it by more than colour', async () => {
+    const { container } = render(
+      <MemoryRouter>
+        <p>
+          See <TextLink to="/decisions/attention">all of them</TextLink> now.
+        </p>
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: 'all of them' });
+    expect(link).toHaveAttribute('href', '/decisions/attention');
+    expect(link).toHaveStyle({ textDecoration: 'underline' });
     expect(await axe(container)).toHaveNoViolations();
   });
 });
