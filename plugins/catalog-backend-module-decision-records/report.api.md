@@ -647,6 +647,8 @@ export interface ModuleConfig {
   // (undocumented)
   schedule: SchedulerServiceTaskScheduleDefinition;
   showLogins: boolean;
+  // Warning: (ae-forgotten-export) The symbol "StubsConfig" needs to be exported by the entry point index.d.ts
+  stubs: StubsConfig;
   // (undocumented)
   targets: DiscoveryTarget[];
   // (undocumented)
@@ -801,6 +803,7 @@ export interface ScanDeps {
   repoSlug: string;
   // (undocumented)
   rules: OrgRule[];
+  stubs?: StubsConfig;
   // (undocumented)
   templates: TemplateRegistry;
   // (undocumented)
@@ -831,6 +834,7 @@ export type ScanOutcome =
       records: ScannedRecord[];
       repoWarnings: string[];
       fileErrors: number;
+      stubsSkipped: number;
     };
 
 // @public
