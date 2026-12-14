@@ -34,6 +34,7 @@ const row = (over: Partial<AttentionRow> = {}): AttentionRow => ({
 const page = (over: Partial<AttentionPage> = {}): AttentionPage => ({
   items: [row()],
   total: 1,
+  considered: 1,
   unranked: 0,
   rank: 'checks',
   ...over,
@@ -94,13 +95,32 @@ describe('AttentionList', () => {
     );
   });
 
-  it('T-FE-ATT-5 says when nothing needs attention', async () => {
+  it('T-FE-ATT-4a says when nothing needs attention, after looking at some items', async () => {
     await renderWith(
       <AttentionList kind="component" />,
-      makeApi({ attention: async () => page({ items: [], total: 0 }) }),
+      makeApi({
+        attention: async () => page({ items: [], total: 0, considered: 5 }),
+      }),
     );
     expect(await screen.findByText(/Nothing needs attention/)).toBeVisible();
+    expect(screen.queryByText(/found yet/)).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('T-FE-ATT-4a does not say that nothing needs attention when there was nothing to look at yet', async () => {
+    const { container } = await renderWith(
+      <AttentionList kind="adr" />,
+      makeApi({
+        attention: async () => page({ items: [], total: 0, considered: 0 }),
+      }),
+    );
+    expect(
+      await screen.findByText(
+        /No ADRs found yet\. If this was only just started, the first scan can take a few minutes\./,
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/Nothing needs attention/)).toBeNull();
+    await expectNoA11yViolations(container);
   });
 
   it('T-FE-ATT-5 says how many have no repository facts, and that this is not a failure', async () => {

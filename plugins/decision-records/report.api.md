@@ -107,6 +107,7 @@ export type AttentionKind = 'adr' | 'rfc' | 'component' | 'service';
 
 // @public
 export interface AttentionPage extends Page<AttentionRow> {
+  considered: number;
   // (undocumented)
   rank: AttentionRank;
   // (undocumented)

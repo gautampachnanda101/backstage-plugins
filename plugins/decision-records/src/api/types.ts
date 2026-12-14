@@ -381,6 +381,8 @@ export interface AttentionRow {
 
 /** A page of the list, with how many were left out for want of facts and the rank in force (MET-ATT-2). @public */
 export interface AttentionPage extends Page<AttentionRow> {
+  /** how many items of the kind were looked at: 0 means there was nothing to rank yet, not that all is well */
+  considered: number;
   unranked: number;
   rank: AttentionRank;
 }

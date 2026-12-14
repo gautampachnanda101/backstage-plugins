@@ -52,8 +52,14 @@ export function AttentionList(props: {
           Could not load {title}: {list.error.message}
         </Notice>
       )}
-      {first && list.items.length === 0 && (
+      {first && list.items.length === 0 && first.considered > 0 && (
         <p>Nothing needs attention.</p>
+      )}
+      {first && first.considered === 0 && (
+        <Notice kind="info">
+          No {title} found yet. If this was only just started, the first scan
+          can take a few minutes.
+        </Notice>
       )}
       {list.items.length > 0 && (
         <DataTable

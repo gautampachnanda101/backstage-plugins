@@ -226,7 +226,7 @@ export interface DecisionRecordsApi {
 - **FE-ATT-2** MUST provide an Attention tab with the same list component, a "Rank by" selector (failing checks, weighted score, fixed rules; the default comes from the backend, ADR018), the organisation selector (FE-DASH-1), a kind selector and paging with "Show more". The rank, organisation and kind are kept in the URL.
 - **FE-ATT-3** MUST implement the list once, as one component used by FE-ATT-1 and FE-ATT-2, and fetch with one client function.
 - **FE-ATT-4** MUST show per row its position, a link to the record or the catalog entity, its score, and each failing check as a sentence with its action when there is one. Nothing is shown by colour alone, and the wording is what the backend sends.
-- **FE-ATT-5** MUST give every list a table form with the same figures (ADR017, CNV-A11Y-9), say how many items were not ranked for want of facts (MET-ATT-6) and say that an unranked item is not a failure.
+- **FE-ATT-5** MUST give every list a table form with the same figures (ADR017, CNV-A11Y-9), say how many items were not ranked for want of facts (MET-ATT-6) and say that an unranked item is not a failure. A list MUST say "Nothing needs attention" only when the backend looked at some items (`considered` above 0); when it looked at none, for example before the first scan has found any records, it MUST say that none were found yet and that the first scan can take a few minutes.
 - **FE-ATT-6** MUST say, on the Attention tab, how the chosen ranking works in a sentence, and that it is an indicator to read with the item and not a verdict.
 
 ### Rules: record entity page [`RecordPage.dc.html`]
@@ -386,6 +386,7 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 - [ ] **T-FE-ATT-1** the Dashboard shows four lists of at most ten rows, each with its reasons, and a link to the Attention tab (FE-ATT-1, FE-ATT-4)
 - [ ] **T-FE-ATT-2** the Attention tab changes the ranking, organisation and kind, keeps them in the URL, and loads more rows (FE-ATT-2)
 - [ ] **T-FE-ATT-3** the Dashboard and the Attention tab render the same component and call the same client function (FE-ATT-3)
+- [ ] **T-FE-ATT-4a** a list says "Nothing needs attention" only when items were looked at, and says none were found yet when none were (FE-ATT-5)
 - [ ] **T-FE-ATT-4** a list has a table form with the same figures, says how many were not ranked, and passes `jest-axe` (FE-ATT-5)
 - [ ] **T-FE-ATT-5** the page explains the chosen ranking and says it is an indicator (FE-ATT-6)
 - [x] **T-FE-VIS-9** each view named in FE-VIS-9 appears on its page with a table or list form (FE-VIS-9)

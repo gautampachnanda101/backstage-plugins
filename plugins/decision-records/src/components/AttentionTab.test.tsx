@@ -8,6 +8,7 @@ const Where = () => <output data-testid="where">{useLocation().search}</output>;
 const page = (rank: AttentionPage['rank'] = 'checks'): AttentionPage => ({
   items: [],
   total: 0,
+  considered: 1,
   unranked: 0,
   rank,
 });
@@ -143,7 +144,8 @@ describe('AttentionTab', () => {
         items: rows,
         total: 3,
         nextCursor: 'c',
-        unranked: 0,
+        considered: 1,
+  unranked: 0,
         rank: 'checks' as const,
       }),
     }).ui;
