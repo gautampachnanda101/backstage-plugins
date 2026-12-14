@@ -16,10 +16,7 @@ describe('Markdown', () => {
   it('T-FE-A11Y-3 puts the headings of a record two levels down, so they sit under the headings of the page, and breaks long words', async () => {
     const { container } = render(
       <Markdown
-        source={
-          '# One\n\n## Two\n\n### Three\n\n#### Four\n\n##### Five\n\n###### Six\n\nhttps://example.com/' +
-          'a'.repeat(200)
-        }
+        source={`# One\n\n## Two\n\n### Three\n\n#### Four\n\n##### Five\n\n###### Six\n\nhttps://example.com/${'a'.repeat(200)}`}
       />,
     );
     // h1 becomes h3, h2 h4, and nothing goes past h6; a page may start them elsewhere
