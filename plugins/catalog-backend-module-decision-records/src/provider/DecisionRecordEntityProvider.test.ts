@@ -61,6 +61,7 @@ const ok = (records: ScannedRecord[], headSha = 'sha1'): ScanOutcome => ({
   records,
   repoWarnings: [],
   fileErrors: 0,
+  stubsSkipped: 0,
 });
 
 const conn = () =>

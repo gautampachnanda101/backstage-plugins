@@ -33,6 +33,7 @@ import type { RepoFiles } from '../files/types';
 import { summarizeActivity } from './activitySummary';
 import { mapOrg } from './orgMapping';
 import type { ParseCache } from './parseCache';
+import { DEFAULT_STUBS, StubsConfig, isRedirectStub } from './stubs';
 import { buildEntity } from './toEntity';
 
 /** Everything a scan needs; all I/O goes through these interfaces. @public */
@@ -43,6 +44,8 @@ export interface ScanDeps {
   lifecycles: LifecycleRegistry;
   /** the configured checks and record types; see `resolveRules` */
   policy?: RulesConfig;
+  /** which short files are redirect stubs; skipped when unset means the defaults (CAT-SCAN-11) */
+  stubs?: StubsConfig;
   app: AppDefaults;
   units: OrgUnit[];
   rules: OrgRule[];
@@ -71,6 +74,8 @@ export type ScanOutcome =
       records: ScannedRecord[];
       repoWarnings: string[];
       fileErrors: number;
+      /** files left out because they only point somewhere else (CAT-SCAN-11) */
+      stubsSkipped: number;
     };
 
 interface Pending {
@@ -173,6 +178,8 @@ export async function scanRepo(
   const metadata = () => (metaPromise ??= deps.provider.getRepoMetadata(repo));
   const limit = pLimit(FILE_CONCURRENCY);
   let fileErrors = 0;
+  let stubsSkipped = 0;
+  const stubs = deps.stubs ?? DEFAULT_STUBS;
 
   const processFile = async (
     filePath: string,
@@ -183,6 +190,13 @@ export async function scanRepo(
     try {
       const text = await deps.files.readText(repo, filePath);
       if (text === undefined) throw new Error('file disappeared');
+      if (isRedirectStub(text, stubs)) {
+        stubsSkipped++;
+        deps.logger.warn(
+          `Skipping ${repoKey(repo)}:${filePath}: it only points to another place (redirect stub)`,
+        );
+        return undefined;
+      }
       const contentHash = sha256Hex(text);
       const kind: DecisionKind = scope.kind;
       const parse = (
@@ -424,5 +438,5 @@ export async function scanRepo(
       activity: activity ? summarizeActivity(activity, p.filePath) : undefined,
     }),
   }));
-  return { skipped: false, headSha, records, repoWarnings, fileErrors };
+  return { skipped: false, headSha, records, repoWarnings, fileErrors, stubsSkipped };
 }

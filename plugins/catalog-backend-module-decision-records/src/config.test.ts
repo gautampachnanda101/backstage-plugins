@@ -2,6 +2,9 @@ import { ConfigReader } from '@backstage/config';
 import { InputError } from '@backstage/errors';
 import { readModuleConfig } from './config';
 
+// built from parts, so a scanner does not read it as a pattern that is run
+const REPEATED_REPEAT = ['(a', '+)', '+$'].join('');
+
 const reader = (decisionRecords: unknown) =>
   new ConfigReader({ decisionRecords } as any);
 const minimal = { privacy: { identitySalt: 'a-long-enough-salt' } };
@@ -327,5 +330,34 @@ describe('readModuleConfig', () => {
     expect(() => readModuleConfig(withInsights({ enabled: 'yes' }))).toThrow(
       /enabled/,
     );
+  });
+});
+
+describe('readModuleConfig stubs', () => {
+  it('T-CAT-SCAN-11 skips redirect stubs by default, and every part can be set', () => {
+    expect(readModuleConfig(reader(minimal)).stubs).toMatchObject({
+      enabled: true,
+      maxChars: 400,
+    });
+    const c = readModuleConfig(
+      reader({
+        ...minimal,
+        scan: { stubs: { enabled: false, maxChars: 50, patterns: ['^see '] } },
+      }),
+    );
+    expect(c.stubs.enabled).toBe(false);
+    expect(c.stubs.maxChars).toBe(50);
+    expect(c.stubs.patterns[0].test('See the wiki')).toBe(true);
+  });
+
+  it('T-CAT-SCAN-11 names the setting when a pattern is refused', () => {
+    expect(() =>
+      readModuleConfig(
+        reader({ ...minimal, scan: { stubs: { patterns: [REPEATED_REPEAT] } } }),
+      ),
+    ).toThrow(/decisionRecords\.scan\.stubs\.patterns/);
+    expect(() =>
+      readModuleConfig(reader({ ...minimal, scan: { stubs: { maxChars: 0 } } })),
+    ).toThrow(InputError);
   });
 });

@@ -90,6 +90,18 @@ export interface Config {
         defaultSpace?: string;
       };
     };
+    /** What the scan leaves out. */
+    scan?: {
+      /** Files that only say "Moved to ..." are not records (CAT-SCAN-11). */
+      stubs?: {
+        /** Default true. */
+        enabled?: boolean;
+        /** A longer body is always a record (default 400). */
+        maxChars?: number;
+        /** Replace the built-in start-of-body patterns (case-insensitive). */
+        patterns?: string[];
+      };
+    };
     privacy?: {
       /**
        * Salt for hashing SCM logins; at least 8 characters.

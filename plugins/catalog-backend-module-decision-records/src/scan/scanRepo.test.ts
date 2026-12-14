@@ -16,6 +16,7 @@ import { LocalRepoFiles } from '../files';
 import { RepoFiles } from '../files/types';
 import { LocalScmProvider } from '../local';
 import { createParseCache } from './parseCache';
+import { DEFAULT_STUBS } from './stubs';
 import { ScanDeps, scanRepo } from './scanRepo';
 
 const FILL =
@@ -548,6 +549,33 @@ location: central
     expect(d.logger.warn).toHaveBeenCalledWith(
       expect.stringContaining('activity'),
     );
+  });
+
+  it('T-CAT-SCAN-11 a redirect stub is left out and counted, and the log says which file', async () => {
+    put('docs/adr/0001-first.md', adr('status: accepted', 'First'));
+    put(
+      'rfcs/0002-moved.md',
+      'Moved to [elsewhere](https://example.com/design/2).\n',
+    );
+    const d = deps();
+    const r = await scan(d);
+    expect(r.records.map(x => x.entity.metadata.name)).toEqual([
+      'architecture-adr-0001',
+    ]);
+    expect(r.stubsSkipped).toBe(1);
+    expect(r.fileErrors).toBe(0);
+    expect(d.logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('rfcs/0002-moved.md'),
+    );
+  });
+
+  it('T-CAT-SCAN-11 turned off, a stub is a record like any other', async () => {
+    put('rfcs/0002-moved.md', 'Moved to [elsewhere](https://example.com/2).\n');
+    const r = await scan(
+      deps({ stubs: { ...DEFAULT_STUBS, enabled: false } }),
+    );
+    expect(r.records).toHaveLength(1);
+    expect(r.stubsSkipped).toBe(0);
   });
 
   it('T-CAT-SCAN-6 a file that cannot be read is isolated and counted', async () => {

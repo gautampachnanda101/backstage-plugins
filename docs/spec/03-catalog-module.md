@@ -130,6 +130,7 @@ Turn one repo into a set of entities, cheaply, and skip work whenever nothing ha
 - **CAT-SCAN-8** MUST persist `setScanState` with the new SHA, cursor, visibility and `lastScanAt`.
 - **CAT-SCAN-9** MUST, when one file fails, log a redacted error and continue with the other files.
 - **CAT-SCAN-10** MUST, when the whole repo fails, keep the previous entities and store `lastError`.
+- **CAT-SCAN-11** MUST leave out a redirect stub: a file whose body (after the front matter and a first heading) is at most `decisionRecords.scan.stubs.maxChars` characters (default 400) AND starts with one of `decisionRecords.scan.stubs.patterns` (default: "Moved to ...", "This ... has moved to ...", "This ... has become a proposal"). Both conditions are needed, so a short record that only mentions a move is kept. `enabled: false` turns the check off. A skipped file is counted (`stubsSkipped`) and logged with its path, never silent. A pattern that is not a valid expression, or that repeats a repeated group, MUST fail the configuration and name `decisionRecords.scan.stubs.patterns`.
 
 ### Tests
 
@@ -140,6 +141,7 @@ Turn one repo into a set of entities, cheaply, and skip work whenever nothing ha
 - [x] **T-CAT-ACT-1** a pull request with 25 commenters keeps the 20 with the most comments, reviewers and commenters carry their hashes and counts, no `login` appears with `showLogins` false, a login appears with it true, and an entity without them validates (CAT-ACT-1)
 - [ ] **T-CAT-SCAN-5** activity is ingested and status changes are observed (CAT-SCAN-6, CAT-SCAN-7)
 - [ ] **T-CAT-SCAN-6** a single file error is isolated, and a repo error keeps the previous entities (CAT-SCAN-9, CAT-SCAN-10)
+- [ ] **T-CAT-SCAN-11** real redirect files are skipped, counted and logged; short records that mention a move, long ones and empty ones are kept; the limit, patterns and switch come from config; bad patterns are refused (CAT-SCAN-11)
 
 ## 5. Org mapping rules
 
