@@ -86,6 +86,7 @@ export const catalogModuleDecisionRecords = createBackendModule({
 - **CAT-DISC-4** MUST, for source 3, add a scope with kind ADR at the annotated directory, resolved relative to the entity's source location.
 - **CAT-DISC-5** MUST skip repos that match `decisionRecords.discovery.exclude[]` (globs on `repoKey`), and repos the provider reports as archived.
 - **CAT-DISC-6** MUST skip, with a debug log, any URL whose host has no registered provider.
+- **CAT-DISC-7** MUST report whether the listing was complete. When a listing of an organisation target fails, discovery MUST still return what the other sources found, marked `complete: false`. A refresh MUST NOT remove the entities of a repository that is missing from an incomplete listing, and MUST keep its scan head; the next complete listing removes it for real. A discovery that throws as a whole already changes nothing.
 
 ### Tests
 
@@ -93,6 +94,7 @@ export const catalogModuleDecisionRecords = createBackendModule({
 - [ ] **T-CAT-DISC-2** catalog paging across 2 pages, with the projection asserted (CAT-DISC-3)
 - [ ] **T-CAT-DISC-3** a legacy annotation creates an ADR scope (CAT-DISC-4)
 - [ ] **T-CAT-DISC-4** excluded, archived and unsupported repos are skipped (CAT-DISC-5, CAT-DISC-6)
+- [ ] **T-CAT-DISC-7** a failing target makes the result incomplete while the other sources still count; an incomplete listing keeps the entities and scan head of the repositories it lacks, and a complete one removes them (CAT-DISC-7)
 
 ## 3. Scheduling and queue
 

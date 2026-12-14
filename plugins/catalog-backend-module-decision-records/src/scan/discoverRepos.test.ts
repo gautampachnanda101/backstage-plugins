@@ -23,7 +23,7 @@ describe('discoverRepos', () => {
     provider = new LocalScmProvider({ root, outDir: root, salt: 's' });
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
-  const run = (c: any, catalog: any = async () => [], extra: any = {}) =>
+  const runFull = (c: any, catalog: any = async () => [], extra: any = {}) =>
     discoverRepos({
       config: c,
       integrations,
@@ -32,6 +32,11 @@ describe('discoverRepos', () => {
       logger: { debug: jest.fn(), warn: jest.fn() },
       ...extra,
     });
+  const run = async (
+    c: any,
+    catalog: any = async () => [],
+    extra: any = {},
+  ) => (await runFull(c, catalog, extra)).repos;
   const keys = (r: Awaited<ReturnType<typeof run>>) =>
     r.map(x => `${x.repo.owner}/${x.repo.name}`).sort();
 
@@ -64,6 +69,10 @@ describe('discoverRepos', () => {
     expect(bs.repo.defaultBranch).toBe('master');
     expect(bs.inlineConfig?.records?.[0].id).toBe('x');
     expect(r.find(x => x.repo.name === 'madr')!.inlineConfig).toBeUndefined();
+  });
+
+  it('T-CAT-DISC-7 a run without failures is complete', async () => {
+    expect((await runFull(cfg())).complete).toBe(true);
   });
 
   it('T-CAT-DISC-1 organisation targets list repositories through the provider', async () => {
@@ -101,7 +110,7 @@ describe('discoverRepos', () => {
     );
   });
 
-  it('T-CAT-DISC-1 a failing target does not stop discovery', async () => {
+  it('T-CAT-DISC-1 a failing target does not stop discovery, and T-CAT-DISC-7 marks the result incomplete', async () => {
     const logger = { debug: jest.fn(), warn: jest.fn() };
     const broken = {
       supports: () => true,
@@ -109,7 +118,7 @@ describe('discoverRepos', () => {
         throw new Error('api down');
       },
     } as any;
-    const r = await run(
+    const r = await runFull(
       cfg({
         repos: [{ url: 'https://github.com/adr/madr' }],
         targets: [{ kind: 'github-org', host: 'github.com', org: 'acme' }],
@@ -117,7 +126,9 @@ describe('discoverRepos', () => {
       async () => [],
       { providers: [broken], logger },
     );
-    expect(keys(r)).toEqual(['adr/madr']);
+    expect(keys(r.repos)).toEqual(['adr/madr']);
+    // T-CAT-DISC-7: the repositories of that target are missing, not gone
+    expect(r.complete).toBe(false);
     expect(logger.warn).toHaveBeenCalledWith(
       expect.stringContaining('api down'),
     );

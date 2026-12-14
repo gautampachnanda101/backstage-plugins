@@ -28,7 +28,8 @@ export interface DecisionRecordEntityProviderOptions {
     run(task: { id: string; fn: () => Promise<void> }): Promise<void>;
   };
   logger: { warn(message: string): void; info?(message: string): void };
-  discover(): Promise<DiscoveredRepo[]>;
+  /** `complete: false` means a listing failed, so a missing repository is not known to be gone */
+  discover(): Promise<{ repos: DiscoveredRepo[]; complete: boolean }>;
   scan(
     repo: DiscoveredRepo,
     slug: string,
@@ -140,8 +141,9 @@ export class DecisionRecordEntityProvider implements EntityProvider {
       logger.warn(`Refresh preparation failed: ${(e as Error).message}`);
     }
     let repos: DiscoveredRepo[];
+    let complete: boolean;
     try {
-      repos = await this.options.discover();
+      ({ repos, complete } = await this.options.discover());
     } catch (e) {
       logger.warn(`Repository discovery failed: ${(e as Error).message}`);
       return;
@@ -179,7 +181,8 @@ export class DecisionRecordEntityProvider implements EntityProvider {
     );
     const current = new Set(repos.map(d => repoKey(d.repo)));
     for (const key of [...this.byRepo.keys()]) {
-      if (!current.has(key)) {
+      // a repository missing from an incomplete listing is not known to be gone
+      if (complete && !current.has(key)) {
         this.byRepo.delete(key);
         this.heads.delete(key);
       }

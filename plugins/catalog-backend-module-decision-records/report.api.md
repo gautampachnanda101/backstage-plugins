@@ -189,8 +189,10 @@ export interface DecisionRecordEntityProviderOptions {
   beforeRefresh?(): Promise<void>;
   // (undocumented)
   concurrency?: number;
-  // (undocumented)
-  discover(): Promise<DiscoveredRepo[]>;
+  discover(): Promise<{
+    repos: DiscoveredRepo[];
+    complete: boolean;
+  }>;
   // (undocumented)
   logger: {
     warn(message: string): void;
@@ -309,7 +311,15 @@ export interface DiscoverInput {
 }
 
 // @public
-export function discoverRepos(input: DiscoverInput): Promise<DiscoveredRepo[]>;
+export function discoverRepos(input: DiscoverInput): Promise<DiscoveryResult>;
+
+// @public
+export interface DiscoveryResult {
+  // (undocumented)
+  complete: boolean;
+  // (undocumented)
+  repos: DiscoveredRepo[];
+}
 
 // @public
 export class GithubAppAuthor {

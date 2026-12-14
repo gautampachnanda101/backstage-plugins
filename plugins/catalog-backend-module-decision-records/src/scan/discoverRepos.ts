@@ -68,15 +68,26 @@ function legacyScope(source: CatalogRepoSource): RepoConfig | undefined {
 }
 
 /**
+ * What discovery found. `complete` is false when a listing failed: the repositories of that
+ * listing are then missing from `repos`, not gone (CAT-DISC-7).
+ * @public
+ */
+export interface DiscoveryResult {
+  repos: DiscoveredRepo[];
+  complete: boolean;
+}
+
+/**
  * Finds every repository to scan, once, from explicit config, catalog entities (including the legacy
  * `adr-location` annotation) and organisation-wide targets (SPEC-03 §2).
  * @public
  */
 export async function discoverRepos(
   input: DiscoverInput,
-): Promise<DiscoveredRepo[]> {
+): Promise<DiscoveryResult> {
   const { config, integrations, providers, logger } = input;
   const found = new Map<string, DiscoveredRepo>();
+  let complete = true;
   const add = (d: DiscoveredRepo) => {
     const key = repoKey(d.repo);
     if (config.exclude.some(p => minimatch(key, p)) || found.has(key)) return;
@@ -124,10 +135,13 @@ export async function discoverRepos(
     try {
       for await (const repo of provider.listRepositories(target)) add({ repo });
     } catch (e) {
+      complete = false;
       logger.warn(
-        `Discovery on ${target.host} failed: ${(e as Error).message}`,
+        `Discovery on ${target.host} failed: ${
+          (e as Error).message
+        }; keeping what was found there before`,
       );
     }
   }
-  return [...found.values()];
+  return { repos: [...found.values()], complete };
 }

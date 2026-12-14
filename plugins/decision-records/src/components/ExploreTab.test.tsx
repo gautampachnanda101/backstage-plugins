@@ -161,6 +161,11 @@ describe('ExploreTab', () => {
       'href',
       'https://github.com/acme/architecture/blob/main/docs/adr/x.md',
     );
+    // T-FE-A11Y-1: the link is underlined, not told from the text by colour alone
+    expect(
+      screen.getByRole('link', { name: 'acme/architecture' }).style
+        .textDecoration,
+    ).toBe('underline');
     expect(screen.getByText('central repository')).toBeInTheDocument();
     expect(screen.getByText('service repository')).toBeInTheDocument();
     expect(screen.getAllByText('unknown source').length).toBe(1);
