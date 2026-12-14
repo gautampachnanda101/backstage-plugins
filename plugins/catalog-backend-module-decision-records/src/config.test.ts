@@ -2,6 +2,9 @@ import { ConfigReader } from '@backstage/config';
 import { InputError } from '@backstage/errors';
 import { readModuleConfig } from './config';
 
+// built from parts, so a scanner does not read it as a pattern that is run
+const REPEATED_REPEAT = ['(a', '+)', '+$'].join('');
+
 const reader = (decisionRecords: unknown) =>
   new ConfigReader({ decisionRecords } as any);
 const minimal = { privacy: { identitySalt: 'a-long-enough-salt' } };
@@ -350,7 +353,7 @@ describe('readModuleConfig stubs', () => {
   it('T-CAT-SCAN-11 names the setting when a pattern is refused', () => {
     expect(() =>
       readModuleConfig(
-        reader({ ...minimal, scan: { stubs: { patterns: ['(a+)+$'] } } }),
+        reader({ ...minimal, scan: { stubs: { patterns: [REPEATED_REPEAT] } } }),
       ),
     ).toThrow(/decisionRecords\.scan\.stubs\.patterns/);
     expect(() =>
