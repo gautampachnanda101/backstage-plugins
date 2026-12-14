@@ -9,6 +9,16 @@
 #   └─ System billing ───── ledger · invoicing · reporting (all in ONE monorepo, one path each)
 #   Component legacy-erp has no source location: no repository can be found for it.
 apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: { name: retail-org, description: Owns the retail domain }
+spec: { type: team, children: [] }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: { name: finance-org, description: Owns the finance domain }
+spec: { type: team, children: [] }
+---
+apiVersion: backstage.io/v1alpha1
 kind: Domain
 metadata: { name: retail, description: Selling and shipping goods }
 spec: { owner: group:default/retail-org }
@@ -183,6 +193,7 @@ metadata:
     decisions.backstage.io/location: service
   annotations:
     decisions.backstage.io/repo: acme/order-service
+    decisions.backstage.io/source-location: url:https://github.com/acme/order-service/blob/main/docs/scope-examples/adr/0007-use-the-outbox-pattern.md
 spec:
   status: accepted
   statusCategory: accepted
@@ -206,6 +217,7 @@ metadata:
     decisions.backstage.io/location: central
   annotations:
     decisions.backstage.io/repo: acme/architecture
+    decisions.backstage.io/source-location: url:https://github.com/acme/architecture/blob/main/docs/scope-examples/adr/0021-shared-event-envelope.md
 spec:
   status: accepted
   statusCategory: accepted
@@ -230,6 +242,7 @@ metadata:
     decisions.backstage.io/location: central
   annotations:
     decisions.backstage.io/repo: acme/architecture
+    decisions.backstage.io/source-location: url:https://github.com/acme/architecture/blob/main/docs/scope-examples/adr/0030-ledger-and-invoicing-share-a-money-type.md
 spec:
   status: accepted
   statusCategory: accepted
@@ -254,6 +267,7 @@ metadata:
     decisions.backstage.io/location: central
   annotations:
     decisions.backstage.io/repo: acme/architecture
+    decisions.backstage.io/source-location: url:https://github.com/acme/architecture/blob/main/docs/scope-examples/rfc/0004-fulfilment-event-bus.md
 spec:
   status: draft
   statusCategory: open
@@ -277,6 +291,7 @@ metadata:
     decisions.backstage.io/location: central
   annotations:
     decisions.backstage.io/repo: acme/architecture
+    decisions.backstage.io/source-location: url:https://github.com/acme/architecture/blob/main/docs/scope-examples/rfc/0009-retail-observability.md
 spec:
   status: accepted
   statusCategory: accepted
@@ -300,6 +315,7 @@ metadata:
     decisions.backstage.io/location: service
   annotations:
     decisions.backstage.io/repo: acme/order-service
+    decisions.backstage.io/source-location: url:https://github.com/acme/order-service/blob/main/docs/scope-examples/adr/0012-version-the-orders-api.md
 spec:
   status: accepted
   statusCategory: accepted
@@ -323,6 +339,7 @@ metadata:
     decisions.backstage.io/location: service
   annotations:
     decisions.backstage.io/repo: acme/order-service
+    decisions.backstage.io/source-location: url:https://github.com/acme/order-service/blob/main/docs/scope-examples/adr/0015-orders-database-sharding.md
 spec:
   status: proposed
   statusCategory: open
@@ -346,6 +363,7 @@ metadata:
     decisions.backstage.io/location: central
   annotations:
     decisions.backstage.io/repo: acme/architecture
+    decisions.backstage.io/source-location: url:https://github.com/acme/architecture/blob/main/docs/scope-examples/adr/0040-retire-the-legacy-erp.md
 spec:
   status: accepted
   statusCategory: accepted
@@ -371,6 +389,7 @@ metadata:
     decisions.backstage.io/location: central
   annotations:
     decisions.backstage.io/repo: acme/architecture
+    decisions.backstage.io/source-location: url:https://github.com/acme/architecture/blob/main/docs/scope-examples/adr/0002-use-markdown-for-records.md
 spec:
   status: accepted
   statusCategory: accepted
