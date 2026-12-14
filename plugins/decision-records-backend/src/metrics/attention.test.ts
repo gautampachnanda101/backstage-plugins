@@ -253,6 +253,23 @@ describe('attentionRows for records', () => {
     );
   });
 
+  it('T-MET-ATT-2 refs a record in the namespace it lives in, so equal names in two namespaces stay apart', () => {
+    const inNamespace = (name: string, namespace: string) => ({
+      ...rec(name, incomplete),
+      metadata: { name, namespace },
+    });
+    const records = [
+      inNamespace('adr-7', 'payments'),
+      inNamespace('adr-7', 'default'),
+      { ...rec('adr-8', incomplete), metadata: { name: 'adr-8' } }, // no namespace means default
+    ];
+    expect(refs(run({ records }, 'adr', 'checks')).sort()).toEqual([
+      'adr:default/adr-7',
+      'adr:default/adr-8',
+      'adr:payments/adr-7',
+    ]);
+  });
+
   it('T-MET-ATT-2 keeps ADRs and RFCs apart', () => {
     const records = [rec('adr-1', incomplete), rec('rfc-1', incomplete, 'RFC')];
     expect(refs(run({ records }, 'adr', 'checks'))).toEqual([

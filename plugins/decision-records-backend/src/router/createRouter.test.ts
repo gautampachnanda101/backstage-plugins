@@ -1060,6 +1060,27 @@ describe('decision-records router', () => {
       ).toBe('rules');
     });
 
+    it('T-MET-ATT-1 refuses a unit that does not exist, like the other unit endpoints', async () => {
+      const r = await get('/metrics/attention?kind=adr&unit=ghost');
+      expect(r.status).toBe(404);
+      expect(r.body.error.message).toContain('ghost');
+      expect(
+        (await get('/metrics/attention?kind=adr&unit=pay')).status,
+      ).toBe(200);
+    });
+
+    it('T-MET-ATT-1 uses the configured rank when the rank is empty or repeated', async () => {
+      const empty = await get('/metrics/attention?kind=adr&rank=');
+      expect(empty.status).toBe(200);
+      expect(empty.body.rank).toBe('checks');
+      expect((await get('/metrics/attention?kind=adr&rank=a&rank=b')).status).toBe(
+        200,
+      );
+      expect((await get('/metrics/attention?kind=adr&rank=nope')).status).toBe(
+        400,
+      );
+    });
+
     it('T-MET-ATT-1 ranks services and components from the repository facts, and counts the unranked', async () => {
       const svc = await get('/metrics/attention?kind=service', {
         components,
