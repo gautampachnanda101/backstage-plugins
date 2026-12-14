@@ -31,11 +31,31 @@ export function wantedNodeMajor(toolVersions) {
   return m ? Number(m[1]) : undefined;
 }
 
+/** The variables git sets for a hook so that it finds the repository. A test that runs git in a temporary folder
+ * would otherwise act on the real repository: change its config and add commits to its branch. */
+const GIT_REPOSITORY_VARIABLES = [
+  'GIT_DIR',
+  'GIT_WORK_TREE',
+  'GIT_INDEX_FILE',
+  'GIT_COMMON_DIR',
+  'GIT_PREFIX',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_NAMESPACE',
+];
+
+/** The environment the checks run in. */
+export function checkEnv(env) {
+  const clean = { ...env, CI: '1' };
+  for (const name of GIT_REPOSITORY_VARIABLES) delete clean[name];
+  return clean;
+}
+
 function run(command, args) {
   return spawnSync(command, args, {
     cwd: root,
     stdio: 'inherit',
-    env: { ...process.env, CI: '1' },
+    env: checkEnv(process.env),
   }).status;
 }
 

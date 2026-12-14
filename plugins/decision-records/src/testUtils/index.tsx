@@ -52,6 +52,12 @@ export function makeApi(
     compliance: never,
     links: never,
     impact: never,
+    attention: async () => ({
+      items: [],
+      total: 0,
+      unranked: 0,
+      rank: 'checks' as const,
+    }),
     recordEngagement: never,
     recordLinks: never,
     ...over,

@@ -4,6 +4,7 @@ import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { useAsync } from './useAsync';
 import { TableSettingsProvider } from './ui';
 import { AdoptionTab } from './AdoptionTab';
+import { AttentionTab } from './AttentionTab';
 import { DashboardTab } from './DashboardTab';
 import { EngagementTab } from './EngagementTab';
 import { QualityTab } from './QualityTab';
@@ -13,6 +14,7 @@ import { HealthTab } from './HealthTab';
 const TABS = [
   { id: 'explore', label: 'Explore', render: () => <ExploreTab /> },
   { id: 'dashboard', label: 'Dashboard', render: () => <DashboardTab /> },
+  { id: 'attention', label: 'Attention', render: () => <AttentionTab /> },
   { id: 'adoption', label: 'Adoption', render: () => <AdoptionTab /> },
   { id: 'engagement', label: 'Engagement', render: () => <EngagementTab /> },
   { id: 'quality', label: 'Quality', render: () => <QualityTab /> },

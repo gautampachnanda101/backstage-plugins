@@ -283,6 +283,22 @@ describe('decisionRecordsPlugin', () => {
     ).rejects.toThrow();
   });
 
+  it('T-MET-ATT-7 reads the attention settings, serves the list they rank, and refuses bad ones at startup', async () => {
+    const { server } = await boot({
+      metrics: {
+        attention: { rank: 'score', thresholds: { minBusFactor: 3 } },
+      },
+    });
+    const r = await request(server)
+      .get('/api/decision-records/metrics/attention?kind=adr')
+      .set('Authorization', mockCredentials.user.header());
+    expect(r.status).toBe(200);
+    expect(r.body.rank).toBe('score');
+    await expect(
+      boot({ metrics: { attention: { rank: 'best' } } }),
+    ).rejects.toThrow(/attention/);
+  });
+
   it('T-MET-TXT-1 T-MET-TXT-3 reads the wording settings for checks, impact factors and page paragraphs, and refuses bad ones at startup', async () => {
     const { server } = await boot({
       metrics: {

@@ -60,10 +60,11 @@ req_prefix: CNV
 
 ### Rules
 
-- **CNV-GATE-1** MUST have one command, `yarn verify`, that runs every check the `verify` job in `.github/workflows/ci.yml` runs, in the same order, and stops at the first failure. A test MUST fail when the two lists differ. A `pre-push` hook in `.githooks/` MUST run it, and `yarn install` MUST point git at that folder (`prepare`). It MUST run under the Node version in `.tool-versions`, starting itself again under asdf when another is running. `git push --no-verify` skips it once; CI still runs it.
+- **CNV-GATE-1** MUST have one command, `yarn verify`, that runs every check the `verify` job in `.github/workflows/ci.yml` runs, in the same order, and stops at the first failure. A test MUST fail when the two lists differ. A `pre-push` hook in `.githooks/` MUST run it, and `yarn install` MUST point git at that folder (`prepare`). It MUST run under the Node version in `.tool-versions`, starting itself again under asdf when another is running. `git push --no-verify` skips it once; CI still runs it. The checks MUST NOT inherit the variables that tell git which repository to use.
 - [x] **T-GATE-1** `yarn verify` runs every check of the CI verify job, in the same order (CNV-GATE-1)
 - [x] **T-GATE-3** `yarn verify` reads the Node major version from `.tool-versions` and runs again under asdf when another version is running (CNV-GATE-1)
 - [x] **T-GATE-2** the pre-push hook runs `yarn verify`, and `prepare` points git at the hooks (CNV-GATE-1)
+- [x] **T-GATE-4** `yarn verify` runs the checks without the variables git sets for a hook (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and the like), so a test that runs git in a temporary folder cannot write to the real repository when the pre-push hook runs from a worktree (CNV-GATE-1)
 
 - **CNV-GIT-1** MUST write every commit message in the Conventional Commits form `<type>[(scope)][!]: <summary>`. The type is one of `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore` or `revert`. The summary is lower case, in the imperative ("add", not "added" or "adds"), has no full stop at the end, and the whole first line is at most 72 characters. A body, if there is one, follows a blank line, explains why the change was needed, and wraps at 72 characters (a line with a link, or an indented code line, may be longer). A breaking change has `!` after the type or a `BREAKING CHANGE:` footer.
 - **CNV-GIT-2** MUST sign off every commit (`Signed-off-by:`, from `git commit -s`). Merge commits that git writes, and `Revert "..."`, are accepted as they are.

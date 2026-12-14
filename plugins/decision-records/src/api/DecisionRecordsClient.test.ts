@@ -160,6 +160,22 @@ describe('DecisionRecordsClient', () => {
     ]);
   });
 
+  it('T-FE-ATT-3 requests the attention list of a kind with its rank, unit and paging', async () => {
+    const { client, fetch } = setup();
+    await client.attention({
+      kind: 'service',
+      rank: 'score',
+      unit: 'fin',
+      limit: 10,
+      cursor: 'x',
+    });
+    await client.attention({ kind: 'adr' });
+    expect(fetch.mock.calls.map(c => (c as unknown[])[0])).toEqual([
+      'http://be/api/decision-records/metrics/attention?kind=service&rank=score&unit=fin&limit=10&cursor=x',
+      'http://be/api/decision-records/metrics/attention?kind=adr',
+    ]);
+  });
+
   it('T-MET-ENG-8 requests the engagement and links of one record', async () => {
     const { client, fetch } = setup();
     const ref = { kind: 'ADR', namespace: 'default', name: 'a b' };

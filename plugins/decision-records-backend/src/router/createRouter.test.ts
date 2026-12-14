@@ -15,6 +15,7 @@ import { computeMetrics } from '../metrics/computeMetrics';
 import { DEFAULT_WEIGHTS } from '../metrics/computeHealth';
 import { ActionCatalogue } from '../metrics/actions';
 import { DEFAULT_COMPLIANCE } from '../metrics/compliance';
+import { attentionFromConfig, DEFAULT_ATTENTION } from '../metrics/attention';
 import { DEFAULT_IMPACT } from '../metrics/impact';
 import { DEFAULT_SLA } from '../metrics/sla';
 import { ScmUsageStore } from '../services/scmUsage';
@@ -115,7 +116,13 @@ const repoEntities = ['svc-b', 'svc-a', 'svc-c'].map(name => ({
 
 const savedSearches = {
   list: jest.fn(async (_owner: string, _limit?: number) => [
-    { id: 's1', ownerRef: 'user:default/tester', name: 'Kafka', query: {}, shared: false },
+    {
+      id: 's1',
+      ownerRef: 'user:default/tester',
+      name: 'Kafka',
+      query: {},
+      shared: false,
+    },
   ]),
   save: jest.fn(async (owner: string, input: any) => ({
     id: 's2',
@@ -125,7 +132,15 @@ const savedSearches = {
   remove: jest.fn(async (_owner: string, _id: string) => {}),
 };
 
-function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
+function build(
+  opts: {
+    allow?: boolean;
+    showLogins?: boolean;
+    repos?: any[];
+    components?: any[];
+    attention?: typeof DEFAULT_ATTENTION;
+  } = {},
+) {
   const usage = new ScmUsageStore(() => Date.UTC(2026, 11, 4, 12));
   const openPr = jest.fn(async () => ({
     prs: [
@@ -172,17 +187,21 @@ function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
       rules,
       metrics: {
         get: async () => metrics,
-        input: async () => ({ records, users }),
-        repositories: async () => repoEntities,
+        input: async () => ({
+          records,
+          users,
+          components: opts.components ?? [],
+        }),
+        repositories: async () => opts.repos ?? repoEntities,
       },
       bodies: {
         get: async (_c: unknown, kind: string, _ns: string, name: string) => {
           if (name === 'a3') throw new Error('no source location');
           return {
-          markdown:
-            name === 'a2'
-              ? '# Use Kafka\n\nEvents.\n\n```js\nsecret()\n```\n'
-              : `body of ${kind}`,
+            markdown:
+              name === 'a2'
+                ? '# Use Kafka\n\nEvents.\n\n```js\nsecret()\n```\n'
+                : `body of ${kind}`,
           };
         },
       } as any,
@@ -197,6 +216,7 @@ function build(opts: { allow?: boolean; showLogins?: boolean } = {}) {
       sla: DEFAULT_SLA,
       compliance: DEFAULT_COMPLIANCE,
       impact: DEFAULT_IMPACT,
+      attention: opts.attention ?? DEFAULT_ATTENTION,
       actions: new ActionCatalogue(),
       now: () => new Date('2026-12-01T00:00:00Z'),
       findings: new FindingCatalogue({
@@ -573,7 +593,9 @@ describe('decision-records router', () => {
   it('T-SRCH-COV-3 serves the health score of up to 100 records in one call, leaving out the unknown ones', async () => {
     const { app } = build();
     const r = await request(app)
-      .get('/records/metadata?refs=adr:default/a1,adr:default/a2,adr:default/zzz')
+      .get(
+        '/records/metadata?refs=adr:default/a1,adr:default/a2,adr:default/zzz',
+      )
       .set('Authorization', asUser);
     expect(r.status).toBe(200);
     expect(r.body.items.map((i: any) => i.ref)).toEqual([
@@ -612,17 +634,27 @@ describe('decision-records router', () => {
     ).toBe(400);
   });
 
-  it('T-SRCH-COV-6 lists, saves and deletes the reader\'s saved searches, as the signed-in reader', async () => {
+  it("T-SRCH-COV-6 lists, saves and deletes the reader's saved searches, as the signed-in reader", async () => {
     const { app } = build();
     const list = await request(app)
       .get('/saved-searches?limit=5')
       .set('Authorization', asUser);
     expect(list.body.items[0].name).toBe('Kafka');
     expect(savedSearches.list).toHaveBeenCalledWith('user:default/tester', 5);
-    await request(app).get('/saved-searches?limit=500').set('Authorization', asUser);
-    expect(savedSearches.list).toHaveBeenLastCalledWith('user:default/tester', 100);
-    await request(app).get('/saved-searches?limit=zz').set('Authorization', asUser);
-    expect(savedSearches.list).toHaveBeenLastCalledWith('user:default/tester', 100);
+    await request(app)
+      .get('/saved-searches?limit=500')
+      .set('Authorization', asUser);
+    expect(savedSearches.list).toHaveBeenLastCalledWith(
+      'user:default/tester',
+      100,
+    );
+    await request(app)
+      .get('/saved-searches?limit=zz')
+      .set('Authorization', asUser);
+    expect(savedSearches.list).toHaveBeenLastCalledWith(
+      'user:default/tester',
+      100,
+    );
     const made = await request(app)
       .post('/saved-searches')
       .set('Authorization', asUser)
@@ -650,7 +682,10 @@ describe('decision-records router', () => {
       .delete('/saved-searches/s1')
       .set('Authorization', asUser);
     expect(gone.status).toBe(204);
-    expect(savedSearches.remove).toHaveBeenCalledWith('user:default/tester', 's1');
+    expect(savedSearches.remove).toHaveBeenCalledWith(
+      'user:default/tester',
+      's1',
+    );
   });
 
   it('leaf units have no children rows and bad paging input falls back to defaults', async () => {
@@ -959,6 +994,129 @@ describe('decision-records router', () => {
       expect((await get('/metrics/impact?kind=SPEC')).status).toBe(400);
       expect((await get('/metrics/impact?limit=1')).body.items).toHaveLength(1);
       expect((await get('/metrics/impact', { allow: false })).status).toBe(403);
+    });
+  });
+
+  describe('attention', () => {
+    const get = (url: string, opts: Parameters<typeof build>[0] = {}) =>
+      request(build(opts).app).get(url).set('Authorization', asUser);
+    const failing = (name: string, over = {}) => ({
+      ...repoEntities[0],
+      metadata: { name, namespace: 'default' },
+      spec: {
+        ...repoEntities[0].spec,
+        owner: 'group:default/pay',
+        insights: {
+          ...insights,
+          ci: { defaultBranchCiPassing: false },
+          ...over,
+        },
+      },
+    });
+    const components = [
+      {
+        ref: 'component:default/api',
+        title: 'Payments API',
+        type: 'service',
+        owner: 'group:default/pay',
+      },
+      {
+        ref: 'component:default/site',
+        title: 'Shop',
+        type: 'website',
+        owner: 'group:default/fin',
+      },
+      {
+        ref: 'component:default/old',
+        title: 'Old',
+        type: 'service',
+        owner: 'group:default/pay',
+      },
+    ];
+    const repos = [failing('api'), failing('site')];
+
+    it('T-MET-ATT-1 ranks the records of a kind, and narrows them by unit', async () => {
+      const r = await get('/metrics/attention?kind=adr');
+      expect(r.status).toBe(200);
+      expect(r.body).toMatchObject({ total: 3, unranked: 0, rank: 'checks' });
+      expect(r.body.items[0].ref).toBe('adr:default/a2'); // incomplete, so two failing checks
+      expect(r.body.items[0].reasons.length).toBe(r.body.items[0].failing);
+      expect(
+        (await get('/metrics/attention?kind=adr&unit=pay')).body.items.map(
+          (i: any) => i.ref,
+        ),
+      ).not.toContain('adr:default/a2');
+      expect((await get('/metrics/attention?kind=rfc')).body.total).toBe(0);
+    });
+
+    it('T-MET-ATT-1 takes the rank from the query, else from the configuration', async () => {
+      expect(
+        (await get('/metrics/attention?kind=adr&rank=score')).body.rank,
+      ).toBe('score');
+      const cfg = attentionFromConfig({ rank: 'rules' });
+      expect(
+        (await get('/metrics/attention?kind=adr', { attention: cfg })).body
+          .rank,
+      ).toBe('rules');
+    });
+
+    it('T-MET-ATT-1 ranks services and components from the repository facts, and counts the unranked', async () => {
+      const svc = await get('/metrics/attention?kind=service', {
+        components,
+        repos,
+      });
+      expect(svc.status).toBe(200);
+      expect(svc.body.items.map((i: any) => i.ref)).toEqual([
+        'component:default/api',
+      ]);
+      expect(svc.body.unranked).toBe(1); // old
+      expect(svc.body.items[0].reasons[0].id).toBe('ciFailing');
+      const other = await get('/metrics/attention?kind=component', {
+        components,
+        repos,
+      });
+      expect(other.body.items.map((i: any) => i.ref)).toEqual([
+        'component:default/site',
+      ]);
+      // the unit narrows components by the owner
+      expect(
+        (
+          await get('/metrics/attention?kind=component&unit=pay', {
+            components,
+            repos,
+          })
+        ).body.total,
+      ).toBe(0);
+    });
+
+    it('T-MET-ATT-1 pages with a limit of 1 to 50, default 10, and a cursor', async () => {
+      const first = await get('/metrics/attention?kind=adr&limit=1');
+      expect(first.body.items).toHaveLength(1);
+      expect(first.body.nextCursor).toBeDefined();
+      const next = await get(
+        `/metrics/attention?kind=adr&limit=1&cursor=${first.body.nextCursor}`,
+      );
+      expect(next.body.items[0].rank).toBe(2);
+      expect((await get('/metrics/attention?kind=adr&limit=51')).status).toBe(
+        400,
+      );
+      expect((await get('/metrics/attention?kind=adr&limit=0')).status).toBe(
+        400,
+      );
+      expect((await get('/metrics/attention?kind=adr&limit=x')).status).toBe(
+        400,
+      );
+    });
+
+    it('T-MET-ATT-1 rejects a missing or unknown kind or rank, and a reader without permission', async () => {
+      expect((await get('/metrics/attention')).status).toBe(400);
+      expect((await get('/metrics/attention?kind=spec')).status).toBe(400);
+      expect((await get('/metrics/attention?kind=adr&rank=best')).status).toBe(
+        400,
+      );
+      expect(
+        (await get('/metrics/attention?kind=adr', { allow: false })).status,
+      ).toBe(403);
     });
   });
 });

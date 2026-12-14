@@ -14,6 +14,8 @@ export const loadExplore = () =>
   import('./components/ExploreTab').then(m => <m.ExploreTab />);
 export const loadDashboard = () =>
   import('./components/DashboardTab').then(m => <m.DashboardTab />);
+export const loadAttention = () =>
+  import('./components/AttentionTab').then(m => <m.AttentionTab />);
 export const loadHealth = () =>
   import('./components/HealthTab').then(m => <m.HealthTab />);
 export const loadAdoption = () =>

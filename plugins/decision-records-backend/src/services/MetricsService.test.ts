@@ -19,11 +19,15 @@ const adr = (name: string, org: string): Entity => ({
     decisionFor: ['component:default/c1'],
   },
 });
-const component = (name: string, owner?: string): Entity => ({
+const component = (
+  name: string,
+  owner?: string,
+  extra: { type?: string; title?: string } = {},
+): Entity => ({
   apiVersion: 'backstage.io/v1alpha1',
   kind: 'Component',
-  metadata: { name },
-  spec: { owner },
+  metadata: { name, ...(extra.title ? { title: extra.title } : {}) },
+  spec: { owner, ...(extra.type ? { type: extra.type } : {}) },
 });
 
 const user = (name: string, over: Partial<Entity> = {}): Entity => ({
@@ -68,7 +72,13 @@ function catalog() {
         };
       if (req.filter.kind === 'Component')
         return {
-          items: [component('c1', 'group:default/fin'), component('c2')],
+          items: [
+            component('c1', 'group:default/fin'),
+            component('c2', undefined, {
+              type: 'service',
+              title: 'Service Two',
+            }),
+          ],
           pageInfo: {},
         };
       return {
@@ -204,7 +214,15 @@ describe('MetricsService', () => {
       credentials: async () => 'svc',
       units,
     });
-    const { records, users } = await svc.input();
+    const { records, users, components } = await svc.input();
+    expect(components).toEqual([
+      {
+        ref: 'component:default/c1',
+        title: 'c1',
+        owner: 'group:default/fin',
+      },
+      { ref: 'component:default/c2', title: 'Service Two', type: 'service' },
+    ]);
     expect(records.map(r => r.metadata.name)).toEqual(['a1', 'a2']);
     expect(users.get('user:default/ada')).toBe('Ada Lovelace');
     expect(users.get('user:default/bob')).toBe('Bob B');
