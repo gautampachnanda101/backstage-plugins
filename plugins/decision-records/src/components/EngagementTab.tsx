@@ -7,7 +7,15 @@ import { BarChart, countSummary } from './charts';
 import { DemoDataNotice } from './DemoDataNotice';
 import { entityPath } from './entityLink';
 import { useAsync } from './useAsync';
-import { Notice, Page, Panel, DataTable, UnitSelect, num } from './ui';
+import {
+  Notice,
+  Page,
+  Panel,
+  DataTable,
+  SelectField,
+  UnitSelect,
+  num,
+} from './ui';
 
 const PAGE = 25;
 const SORTS: Array<[string, string]> = [
@@ -64,23 +72,15 @@ export function EngagementTab() {
   return (
     <Page>
       <DemoDataNotice />
-      <UnitSelect units={units.value ?? []} value={unit} onChange={setUnit} />
-      <label
-        style={{ display: 'inline-flex', gap: 8, margin: '0 0 12px 16px' }}
-      >
-        <span>Sort by</span>
-        <select
-          value={sort}
-          onChange={e => setSort(e.target.value)}
-          style={{ padding: 6, minHeight: 44 }}
-        >
+      <UnitSelect units={units.value ?? []} value={unit} onChange={setUnit}>
+        <SelectField label="Sort by" value={sort} onChange={setSort}>
           {SORTS.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
             </option>
           ))}
-        </select>
-      </label>
+        </SelectField>
+      </UnitSelect>
       <Panel
         id="engagement-records"
         title="Engagement by record"

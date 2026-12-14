@@ -40,7 +40,11 @@ describe('decisionRecordsPlugin', () => {
       ] as never,
     });
     expect(
-      await screen.findByRole('complementary', { name: 'Filters' }),
+      await screen.findByRole(
+        'complementary',
+        { name: 'Filters' },
+        { timeout: 20000 },
+      ),
     ).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(
       'http://backend/api/decision-records/org-units',

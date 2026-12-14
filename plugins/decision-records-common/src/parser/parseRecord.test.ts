@@ -319,6 +319,49 @@ describe('template detection and completeness', () => {
     expect(partial.completeness).toBe(0.6);
   });
 
+  it('T-COM-TPL-7 RFC layouts in the wild are detected: pre-2018 Rust, current Rust and a free-form proposal', () => {
+    const rfc = (headings: string[]) =>
+      run(`# T\n\n${headings.map(h => `## ${h}\n\n${FILL}\n`).join('\n')}`, {
+        kind: 'RFC',
+        lifecycle: rfcLife,
+      });
+    const legacy = rfc([
+      'Summary',
+      'Motivation',
+      'Detailed design',
+      'Drawbacks',
+      'Alternatives',
+      'Unresolved questions',
+    ]);
+    expect(legacy.template).toBe('rfc-rust-legacy');
+    expect(legacy.completeness).toBe(1);
+    expect(
+      rfc([
+        'Summary',
+        'Motivation',
+        'Guide-level explanation',
+        'Reference-level explanation',
+        'Drawbacks',
+        'Rationale and alternatives',
+        'Prior art',
+        'Unresolved questions',
+        'Future possibilities',
+      ]).template,
+    ).toBe('rfc-rust');
+    // a Kotlin KEEP: Abstract, Motivation, Proposal, Alternatives and Open questions
+    const keep = rfc([
+      'Abstract',
+      'Motivation',
+      'The proposal',
+      'Alternatives',
+      'Open questions',
+    ]);
+    expect(keep.template).toBe('rfc-proposal');
+    expect(keep.completeness).toBe(1);
+    // a document with only an introduction is still not forced onto any template
+    expect(rfc(['Introduction', 'Appendix']).template).toBe('unknown');
+  });
+
   it('T-COM-PARSE-12 ties are broken by required sections matched, then registry order', () => {
     // a document with exactly the minimal sections matches minimal at 1.0 and full only at 0.65
     expect(run(madrDoc).template).toBe('madr-4-minimal');

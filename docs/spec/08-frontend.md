@@ -221,6 +221,7 @@ export interface DecisionRecordsApi {
 - **FE-DASH-2** MUST show the six KPI tiles from SPEC-09 §3, a records-per-month `BarChart`, and a git activity grid.
 - **FE-DASH-3** MUST show a Health tab with an expandable "Needs attention" list, using `Accordion`. Each issue opens a paginated list of record links.
 - **FE-DASH-4** MUST show per-unit tables whose columns are sortable through buttons in the headers, with `aria-sort` set. Clicking a row drills into that unit.
+- **FE-DASH-6** MUST put the org selector and any other selector of a sub-page (such as the sort of the Engagement page) in one row labelled "Filters": each is a label and a select, centred on one line, at least 44px tall, wrapping rather than overflowing on a narrow screen. The controls are built by the shared `SelectField`, so no page lays out its own.
 - **FE-ATT-1** MUST show, on the Dashboard tab, a "Fix these first" section with the top ten of each kind (ADRs, RFCs, components, services) from `GET /metrics/attention` (MET-ATT-1), and a link "See all" to the Attention tab. The heading differs from the Health tab's "Needs attention", which groups problems by type and stays.
 - **FE-ATT-2** MUST provide an Attention tab with the same list component, a "Rank by" selector (failing checks, weighted score, fixed rules; the default comes from the backend, ADR018), the organisation selector (FE-DASH-1), a kind selector and paging with "Show more". The rank, organisation and kind are kept in the URL.
 - **FE-ATT-3** MUST implement the list once, as one component used by FE-ATT-1 and FE-ATT-2, and fetch with one client function.
@@ -237,6 +238,7 @@ export interface DecisionRecordsApi {
 - **FE-REC-5** MUST show "Propose change (PR)" only when the resolved authoring mode is not `readonly`. The dialog offers only the statuses allowed by `isAllowedTransition`.
 - **FE-REC-6** MUST show "Publish to Confluence" only when the user has `record.publish` (`usePermission`). The button enters a busy state, and the result is announced through `aria-live`.
 - **FE-REC-7** MUST show "Decided on" from the record's own `date`; when absent, from git: the merge time of the latest merged pull request that touched the file, else the first commit. The value always names its source in brackets. A proposal shows "not decided yet"; with no date and no git evidence it shows "not recorded" and says what was checked. The git evidence (first commit, latest merged pull request, and the latest merge that had an approval with the number of such reviewed merges) is also listed as facts of its own. "Review by" comes only from the record's `review-by`; when absent the page says so.
+- **FE-REC-8** MUST set a fenced code block apart from the text: padding, a border and a faint surface, all derived from the text colour so they hold in light and dark themes. The block takes focus so the keyboard can scroll it sideways, and is a region named "Code" or "Code: <language>". A `mermaid` fence is a diagram (FE-REC-2) and is not boxed as code.
 
 ### Rules: wizard [`Wizard.dc.html`]
 
@@ -273,6 +275,7 @@ export interface DecisionRecordsApi {
 - [ ] **T-FE-REC-2** "View as list" shows every relation that the graph shows (FE-REC-4)
 - [ ] **T-FE-REC-3** the propose dialog offers only allowed transitions (FE-REC-5)
 - [x] **T-FE-REC-7** the decision date falls back to the latest merged pull request, then the first commit, names its source, and says what was checked when nothing is found (FE-REC-7)
+- [ ] **T-FE-REC-8** a fenced block is a focusable, named region with padding, border and surface from the text colour; inline code is not boxed; a mermaid fence is not wrapped in it (covers FE-REC-8)
 - [ ] **T-FE-WIZ-1** keyboard-only completion of all 4 steps (FE-WIZ-1 … FE-WIZ-5)
 - [ ] **T-FE-ORG-1** keyboard "Move to…" re-parents the unit (FE-ORG-2)
 
@@ -294,6 +297,7 @@ export interface DecisionRecordsApi {
 - **FE-DIA-9** MUST render Structurizr by parsing with `structurizr-parser`, generating C4-PlantUML for each view, and rendering that with `@plantuml/core`. It MUST label the figure "Experimental renderer" and fall back to the source on a parse error.
 - **FE-DIA-10** MUST load D2 and BPMN only from the separate optional frontend modules (`plugin-decision-records-diagrams-d2`, `plugin-decision-records-diagrams-bpmn`), and only when the adopter installs them.
 - **FE-DIA-11** MUST, for users with `record.publish`, upload each browser-rendered SVG once per source hash with `PUT /records/…/diagrams/:index.svg` (header `X-Diagram-Hash`), so the server can publish images (BE-DIA-7).
+- **FE-DIA-12** MUST draw a Mermaid diagram in the theme of the page: Mermaid's `dark` theme when the text colour of the surrounding page is light, and its `default` theme when it is dark. The plugin has no theme API of its own, so the colour is read from the figure, like every other colour here. It MUST draw the diagram again when the page changes its theme. Otherwise the lines are dark on a dark page.
 - **FE-DIA-12** MUST render LikeC4 as follows:
 
   1. parse the model with `@likec4/language-services` (browser export). For linked `.c4` files, fetch every model file in the same directory through `getAsset`.
@@ -316,6 +320,7 @@ export interface DecisionRecordsApi {
 - [ ] **T-FE-DIA-9** without the optional modules, D2 and BPMN show source plus an explanation (FE-DIA-10)
 - [ ] **T-FE-DIA-10** upload happens once per hash and only with the permission (FE-DIA-11)
 - [ ] **T-FE-DIA-11** a LikeC4 fixture renders a named view through Mermaid and through PlantUML; a parse error falls back to the source (FE-DIA-12)
+- [ ] **T-FE-DIA-12** a diagram under light text is drawn with Mermaid's `dark` theme and under dark text with `default`, and it is drawn again with the other theme when the page changes its theme attributes (covers FE-DIA-12)
 
 ## 6. Charts
 
@@ -377,6 +382,7 @@ These visuals are plain SVG too (FE-CHART-1). Each one is built from one data mo
 - [x] **T-FE-SUB-5** a failing lookup and a domain too large to look up in full are reported (FE-SUB-1)
 - [x] **T-FE-SUB-6** the record page shows the panel when the record names subjects (FE-SUB-1)
 - [x] **T-FE-DASH-5** the records figure shows a line and a sentence for a rising, falling, equal and flat month, and no line for a single month (FE-DASH-1a)
+- [ ] **T-FE-DASH-6** the org select and the sort select share one "Filters" row, each label centred with its select and at least 44px tall (covers FE-DASH-6)
 - [ ] **T-FE-ATT-1** the Dashboard shows four lists of at most ten rows, each with its reasons, and a link to the Attention tab (FE-ATT-1, FE-ATT-4)
 - [ ] **T-FE-ATT-2** the Attention tab changes the ranking, organisation and kind, keeps them in the URL, and loads more rows (FE-ATT-2)
 - [ ] **T-FE-ATT-3** the Dashboard and the Attention tab render the same component and call the same client function (FE-ATT-3)

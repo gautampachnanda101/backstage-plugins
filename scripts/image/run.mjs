@@ -224,6 +224,7 @@ try {
       imageTags(version, registries),
       ['linux/amd64', 'linux/arm64'],
       ['--push'],
+      version,
     );
     console.log(`\n✓ pushed ${version} to ${registries.join(', ')}`);
   } else if (command === 'image-describe') {

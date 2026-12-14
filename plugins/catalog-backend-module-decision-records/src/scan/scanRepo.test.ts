@@ -427,6 +427,21 @@ location: central
     expect(meta).toHaveBeenCalledTimes(1);
   });
 
+  it('T-CAT-SCAN-3 the app default template does not override detection: a record laid out like another template is detected as that one, and an unrecognisable one is unknown (COM-PARSE-12)', async () => {
+    const sec = (h: string) => `## ${h}\n\n${FILL}\n\n`;
+    put(
+      'rfcs/0003-design.md',
+      `---\nstatus: review\nowner: team-b\n---\n# Design\n\n${['Goals', 'Non-goals', 'Design', 'Alternatives considered'].map(sec).join('')}`,
+    );
+    put(
+      'rfcs/0004-odd.md',
+      `---\nstatus: review\nowner: team-b\n---\n# Odd\n\n${['Intro', 'Background'].map(sec).join('')}`,
+    );
+    const e = byName((await scan()).records);
+    expect(e['architecture-rfc-0003'].spec.template).toBe('rfc-design-doc');
+    expect(e['architecture-rfc-0004'].spec.template).toBe('unknown');
+  });
+
   it('T-CAT-SCAN-3 works when the app config names no default template', async () => {
     put('docs/adr/0001-x.md', adr('status: accepted', 'X'));
     const r = await scan(deps({ app: { ...app, templates: {} } }));
