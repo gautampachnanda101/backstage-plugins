@@ -166,6 +166,10 @@ Click a record to open it. The record page shows:
 Every picture has a list or a table that says the same thing, so the pages work with a screen reader and a
 keyboard.
 
+### Who sees which records
+
+The numbers are worked out once for the whole catalog. A list of records, and the page of a single record, show only what Backstage's catalog shows to the person looking: if your catalog permissions hide a record from someone, it does not appear in their lists. The totals per organisation (counts, averages, coverage) are aggregates and can still include records that person cannot open. If that matters for your organisation, give the `decision.metrics.read` permission only to people who may see those totals.
+
 ### What the health score means
 
 The health score says how well looked after a record is. It is not a judgement of whether the decision was

@@ -55,11 +55,14 @@ import type { OrgRuleService } from '../services/OrgRuleService';
 import type { SavedSearchService } from '../services/SavedSearchService';
 import type { RecordBodyService } from '../services/RecordBodyService';
 import type { ScmUsageStore } from '../services/scmUsage';
+import type { CatalogVisibility } from '../services/CatalogVisibility';
 
 export interface RouterOptions {
   httpAuth: HttpAuthService;
   permissions: PermissionsService;
   userRef: (credentials: BackstageCredentials) => Promise<string>;
+  /** which records and components the caller may see; the metrics list only those (BE-VIS-1) */
+  visibility: Pick<CatalogVisibility, 'visible'>;
   /** The org tree, read from the org-units plugin; empty when that plugin is not installed. */
   units: () => Promise<OrgUnit[]>;
   rules: Pick<OrgRuleService, 'list' | 'add' | 'remove'>;
@@ -116,6 +119,10 @@ const authoringSchema = z.object({
 const hasUnit = (units: object, unit: string) => Object.hasOwn(units, unit);
 
 const MAX_PAGE = 100;
+
+/** The ref the metrics give a record: kind, the default namespace and name, in lower case. */
+const recordRef = (r: { kind: string; metadata: { name: string } }) =>
+  `${r.kind.toLowerCase()}:default/${r.metadata.name}`;
 
 function kindParam(v: unknown): 'ADR' | 'RFC' | undefined {
   if (v === undefined) return undefined;
@@ -253,7 +260,8 @@ export function createRouter(o: RouterOptions): express.Router {
     if (refs.length > MAX_PAGE)
       throw new InputError(`refs may hold at most ${MAX_PAGE} records`);
     const withText = new Set(list(req.query.text).slice(0, MAX_PAGE));
-    const wanted = new Set(refs);
+    const seen = await o.visibility.visible(credentials, refs);
+    const wanted = new Set(refs.filter(r => seen.has(r)));
     const health = (await o.metrics.get()).records.filter(r =>
       wanted.has(r.ref),
     );
@@ -293,10 +301,13 @@ export function createRouter(o: RouterOptions): express.Router {
   });
 
   router.get('/records/:kind/:namespace/:name/health', async (req, res) => {
-    await authorize(req, decisionMetricsReadPermission);
+    const credentials = await authorize(req, decisionMetricsReadPermission);
     const ref =
       `${req.params.kind}:${req.params.namespace}/${req.params.name}`.toLowerCase();
-    const found = (await o.metrics.get()).records.find(r => r.ref === ref);
+    const seen = await o.visibility.visible(credentials, [ref]);
+    const found = seen.has(ref)
+      ? (await o.metrics.get()).records.find(r => r.ref === ref)
+      : undefined;
     if (!found) throw new NotFoundError(`No health data for ${ref}`);
     res.json(found.health);
   });
@@ -364,7 +375,7 @@ export function createRouter(o: RouterOptions): express.Router {
 
   // Metrics are read from a cached computation, never scanned per request.
   const metricsFor = async (req: express.Request) => {
-    await authorize(req, decisionMetricsReadPermission);
+    const credentials = await authorize(req, decisionMetricsReadPermission);
     const unit =
       typeof req.query.unit === 'string' && req.query.unit
         ? req.query.unit
@@ -372,7 +383,7 @@ export function createRouter(o: RouterOptions): express.Router {
     const metrics = await o.metrics.get();
     if (!hasUnit(metrics.units, unit))
       throw new NotFoundError(`Org unit "${unit}" not found`);
-    return { unit, metrics };
+    return { unit, metrics, credentials };
   };
   router.get('/metrics/scoring', async (req, res) => {
     await authorize(req, decisionMetricsReadPermission);
@@ -402,8 +413,16 @@ export function createRouter(o: RouterOptions): express.Router {
   });
   // Engagement: who took part in the decisions. Answered from the records the catalog already holds (MET-ENG-7).
   const engagementInput = async (req: express.Request) => {
-    await authorize(req, decisionMetricsReadPermission);
-    const { records, users, components } = await o.metrics.input();
+    const credentials = await authorize(req, decisionMetricsReadPermission);
+    const input = await o.metrics.input();
+    // the figures are computed once for everybody; a caller is shown only what the catalog lets them see (BE-VIS-2)
+    const seen = await o.visibility.visible(credentials, [
+      ...input.records.map(recordRef),
+      ...input.components.map(c => c.ref),
+    ]);
+    const records = input.records.filter(r => seen.has(recordRef(r)));
+    const components = input.components.filter(c => seen.has(c.ref));
+    const { users } = input;
     const unit = typeof req.query.unit === 'string' ? req.query.unit : '';
     const inside = unit
       ? new Set([unit, ...descendants(await o.units(), unit)])
@@ -590,7 +609,11 @@ export function createRouter(o: RouterOptions): express.Router {
   });
 
   router.get('/metrics/health', async (req, res) => {
-    const { unit, metrics } = await metricsFor(req);
+    const { unit, metrics, credentials } = await metricsFor(req);
+    const seen = await o.visibility.visible(
+      credentials,
+      metrics.records.map(r => r.ref),
+    );
     const limit = Math.min(
       MAX_PAGE,
       Math.max(1, Number(req.query.limit ?? 25) || 25),
@@ -599,6 +622,7 @@ export function createRouter(o: RouterOptions): express.Router {
     const units = await o.units();
     const inside = new Set([unit, ...descendants(units, unit)]);
     const all = metrics.records
+      .filter(r => seen.has(r.ref))
       .filter(r => unit === ALL_UNITS || (r.unit && inside.has(r.unit)))
       .sort(
         (a, b) => a.health.score - b.health.score || a.ref.localeCompare(b.ref),

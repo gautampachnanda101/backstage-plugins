@@ -139,8 +139,13 @@ function build(
     repos?: any[];
     components?: any[];
     attention?: typeof DEFAULT_ATTENTION;
+    /** refs the caller may not see in the catalog */
+    hide?: string[];
   } = {},
 ) {
+  const visible = jest.fn(async (_credentials: unknown, refs: string[]) =>
+    new Set(refs.filter(r => !(opts.hide ?? []).includes(r))),
+  );
   const usage = new ScmUsageStore(() => Date.UTC(2026, 11, 4, 12));
   const openPr = jest.fn(async () => ({
     prs: [
@@ -183,6 +188,7 @@ function build(
         ) as any,
       }),
       userRef: async () => 'user:default/tester',
+      visibility: { visible },
       units: async () => units,
       rules,
       metrics: {
@@ -225,7 +231,7 @@ function build(
     }),
   );
   app.use(mockErrorHandler());
-  return { app, rules, openPr, usage };
+  return { app, rules, openPr, usage, visible };
 }
 const asUser = mockCredentials.user.header();
 
@@ -1161,5 +1167,88 @@ describe('decision-records router', () => {
         (await get('/metrics/attention?kind=adr', { allow: false })).status,
       ).toBe(403);
     });
+  });
+});
+
+describe('T-BE-VIS-5 what a caller is shown follows what the catalog lets them see', () => {
+  const hidden = 'adr:default/a2';
+  const get = async (opts: Parameters<typeof build>[0], path: string) => {
+    const { app } = build(opts);
+    return request(app).get(path).set('Authorization', asUser);
+  };
+  const has = (res: request.Response, name: string) =>
+    JSON.stringify(res.body).includes(`"${name}"`) ||
+    JSON.stringify(res.body).includes(`/${name}"`);
+
+  it('asks the catalog with the caller own credentials', async () => {
+    const { app, visible } = build({ hide: [hidden] });
+    await request(app).get('/metrics/engagement').set('Authorization', asUser);
+    expect(visible).toHaveBeenCalled();
+    expect((visible.mock.calls[0][0] as any).principal.type).toBe('user');
+  });
+
+  it('leaves a record the caller cannot see out of every list of records', async () => {
+    for (const path of [
+      '/metrics/health',
+      '/metrics/engagement',
+      '/metrics/links',
+      '/metrics/impact',
+      '/metrics/compliance',
+      '/metrics/attention?kind=adr',
+    ]) {
+      const shown = await get({}, path);
+      const res = await get({ hide: [hidden] }, path);
+      expect([path, res.status]).toEqual([path, 200]);
+      // the same list, with the one record gone
+      expect([path, has(shown, 'a2')]).toEqual([path, true]);
+      expect([path, has(res, 'a2')]).toEqual([path, false]);
+    }
+  });
+
+  it('does not count the hidden record in a list total', async () => {
+    const all = await get({}, '/metrics/health');
+    const some = await get({ hide: [hidden] }, '/metrics/health');
+    expect(some.body.total).toBe(all.body.total - 1);
+  });
+
+  it('answers 404 for a record the caller cannot see, the same as for one that does not exist', async () => {
+    for (const path of [
+      '/records/adr/default/a2/health',
+      '/records/adr/default/a2/engagement',
+      '/records/adr/default/a2/links',
+    ]) {
+      const hiddenRes = await get({ hide: [hidden] }, path);
+      expect([path, hiddenRes.status]).toEqual([path, 404]);
+      expect([path, (await get({}, path)).status]).toEqual([path, 200]);
+    }
+    const missing = await get({}, '/records/adr/default/nope/health');
+    const hiddenOne = await get({ hide: [hidden] }, '/records/adr/default/a2/health');
+    expect(hiddenOne.body.error.message.replace('a2', 'x')).toBe(
+      missing.body.error.message.replace('nope', 'x'),
+    );
+  });
+
+  it('leaves a hidden record out of the search metadata too', async () => {
+    const res = await get(
+      { hide: [hidden] },
+      '/records/metadata?refs=adr:default/a1,adr:default/a2',
+    );
+    expect(res.body.items.map((i: any) => i.ref)).toEqual(['adr:default/a1']);
+  });
+
+  it('does not count a component the caller cannot see among those considered', async () => {
+    const components = [
+      { ref: 'component:default/pay-api', title: 'Pay API' },
+      { ref: 'component:default/secret-svc', title: 'Secret service' },
+    ];
+    const path = '/metrics/attention?kind=component';
+    const all = await get({ components }, path);
+    const some = await get(
+      { components, hide: ['component:default/secret-svc'] },
+      path,
+    );
+    expect([all.status, some.status]).toEqual([200, 200]);
+    expect(all.body.considered).toBe(2);
+    expect(some.body.considered).toBe(1);
   });
 });
