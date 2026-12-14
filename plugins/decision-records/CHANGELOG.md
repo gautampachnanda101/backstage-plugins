@@ -1,5 +1,18 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.6.0
+
+### Minor Changes
+
+- 90a3e43: Adds "Fix these first": the ten ADRs, RFCs, components and services that most need attention, on the Dashboard and on a new Attention tab. Choose how they are ranked: by failing checks (the default), by a weighted score, or by fixed rules. Every row says which checks it fails. The thresholds, weights, rule order, wording and default ranking are all configuration under `decisionRecords.metrics.attention`. A component with no repository data is counted as not ranked, never as a failure. The endpoint is `GET /metrics/attention`.
+
+### Patch Changes
+
+- 5b6560b: Diagrams now follow the page theme. On a dark page, Mermaid drew dark lines and light boxes with the light default theme, so the arrows were hard to see. A diagram now uses Mermaid's dark theme when the page text is light, and is drawn again when the theme changes.
+- 5b6560b: Fixes found by running the demo image. The organisation and sort selects of the Engagement page now sit in one aligned row. Fenced code blocks in a record are boxed and can be scrolled with the keyboard. Template files such as `adr-template.md` and `adr000-template.md` are no longer read as decisions. The default template no longer overrides detection, so a record laid out differently from the Rust or MADR template is no longer scored against it and shown at 0% complete. Two RFC templates were added so that real layouts are recognised: `rfc-rust-legacy` for the Rust layout before 2018 and `rfc-proposal` for free-form proposals such as Kotlin KEEPs.
+- Updated dependencies [5b6560b]
+  - @gpachnanda/plugin-decision-records-common@0.2.1
+
 ## 0.5.3
 
 ### Patch Changes
