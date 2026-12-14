@@ -8,7 +8,7 @@
  * ("We moved to Postgres") is kept.
  */
 
-/** Settings for the stub check; the vocabulary is data (ADR018). */
+/** Settings for the stub check; the vocabulary is data (ADR018). @public */
 export interface StubsConfig {
   enabled: boolean;
   maxChars: number;

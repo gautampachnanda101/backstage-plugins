@@ -647,7 +647,6 @@ export interface ModuleConfig {
   // (undocumented)
   schedule: SchedulerServiceTaskScheduleDefinition;
   showLogins: boolean;
-  // Warning: (ae-forgotten-export) The symbol "StubsConfig" needs to be exported by the entry point index.d.ts
   stubs: StubsConfig;
   // (undocumented)
   targets: DiscoveryTarget[];
@@ -868,6 +867,16 @@ export interface StartupScanOptions {
   // (undocumented)
   sleep?: (ms: number) => Promise<void>;
   trigger(id: string): Promise<void>;
+}
+
+// @public
+export interface StubsConfig {
+  // (undocumented)
+  enabled: boolean;
+  // (undocumented)
+  maxChars: number;
+  // (undocumented)
+  patterns: RegExp[];
 }
 
 // @public
