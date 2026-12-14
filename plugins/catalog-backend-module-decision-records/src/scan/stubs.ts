@@ -66,7 +66,8 @@ export function stubsFromConfig(input?: StubsConfigInput): StubsConfig {
 }
 
 function bodyOf(text: string): string {
-  const noFront = text.replace(/^﻿?---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/, '');
+  const plain = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const noFront = plain.replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/, '');
   return noFront
     .trim()
     .replace(/^#{1,6}[ \t][^\n]*(\n|$)/, '')

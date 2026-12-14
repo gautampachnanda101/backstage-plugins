@@ -22,6 +22,13 @@ describe('isRedirectStub', () => {
     ).toBe(true);
   });
 
+  it('T-CAT-SCAN-11 ignores a byte-order mark before the front matter', () => {
+    const bom = String.fromCharCode(0xfeff);
+    expect(
+      isRedirectStub(`${bom}---\nstatus: x\n---\nMoved to elsewhere.`, cfg),
+    ).toBe(true);
+  });
+
   it('T-CAT-SCAN-11 keeps a record that only mentions a move, or is long, or says something else first', () => {
     for (const text of [
       '# Use Postgres\n\nWe moved to Postgres because the ledger needs transactions.',
