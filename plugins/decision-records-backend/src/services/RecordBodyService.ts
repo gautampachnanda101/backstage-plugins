@@ -39,6 +39,11 @@ export class RecordBodyService {
       throw new NotFoundError(
         `${upper} ${namespace}/${name} has no source location`,
       );
+    // only the file the catalog says manages the entity may be read (BE-API-5)
+    if (a['backstage.io/managed-by-location'] !== location)
+      throw new NotFoundError(
+        `${upper} ${namespace}/${name} is not managed by the location it names`,
+      );
     const text = await this.read(location);
     return {
       markdown: text.replace(FRONTMATTER, ''),

@@ -5,6 +5,8 @@ const entity = (
   ann: Record<string, string> = {
     'decisions.backstage.io/source-location':
       'url:https://github.com/a/b/blob/main/x.md',
+    'backstage.io/managed-by-location':
+      'url:https://github.com/a/b/blob/main/x.md',
     'backstage.io/view-url': 'https://github.com/a/b/blob/main/x.md',
     'backstage.io/edit-url': 'https://github.com/a/b/edit/main/x.md',
   },
@@ -79,5 +81,28 @@ describe('RecordBodyService', () => {
     await expect(nosrc.get(credentials, 'adr', 'default', 'n')).rejects.toThrow(
       /no source location/,
     );
+  });
+
+  it('T-BE-API-5 refuses to read a file the catalog does not say manages the entity', async () => {
+    const read = jest.fn(async () => 'secret');
+    const run = (ann: Record<string, string>) =>
+      new RecordBodyService(
+        { getEntityByRef: async () => entity('ADR', ann) as any },
+        read,
+      ).get(credentials, 'adr', 'default', 'n');
+    const own = 'url:https://github.com/a/b/blob/main/x.md';
+    // an annotation that points somewhere else than the managed-by location
+    await expect(
+      run({
+        'decisions.backstage.io/source-location':
+          'url:https://github.com/other/private/blob/main/secret.md',
+        'backstage.io/managed-by-location': own,
+      }),
+    ).rejects.toThrow(/not managed by the location it names/);
+    // no managed-by location at all
+    await expect(
+      run({ 'decisions.backstage.io/source-location': own }),
+    ).rejects.toThrow(/not managed by the location it names/);
+    expect(read).not.toHaveBeenCalled();
   });
 });
