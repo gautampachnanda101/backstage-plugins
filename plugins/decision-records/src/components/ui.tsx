@@ -523,6 +523,22 @@ export function num(v: number | null): string {
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
 
+/** Only web addresses become links; a record's content never decides what a link does (T-FE-SEC-1). */
+export const webUrl = (url: string | undefined) =>
+  url && /^https?:\/\//i.test(url) ? url : undefined;
+
+/** A link to a web address, or the text alone when the address is anything else, such as `javascript:`. */
+export function SafeLink(props: { href: string | undefined; children: ReactNode }) {
+  const href = webUrl(props.href);
+  return href ? (
+    <a href={href} rel="noopener noreferrer">
+      {props.children}
+    </a>
+  ) : (
+    <>{props.children}</>
+  );
+}
+
 export function Notice(props: { kind: 'error' | 'info'; children: ReactNode }) {
   return (
     <p
