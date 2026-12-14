@@ -105,6 +105,40 @@ describe('AuthoringService', () => {
     expect(pr.files[0].content).toContain('date: 2026-12-03');
   });
 
+  it('T-BE-AUTH-10 refuses a line break or other control character in a field that is written to the front matter or the commit message', async () => {
+    const bad: Array<Partial<AuthoringRequest>> = [
+      { title: 'Use Postgres\n\nCo-authored-by: CEO <ceo@corp.example>' },
+      { title: 'Use Postgres\r\nstatus: accepted' },
+      { owner: 'group:default/payments\nstatus: accepted' },
+      { implementsRfc: 'rfc-1\nstatus: accepted' },
+      { decisionFor: ['component:default/a\nstatus: accepted'] },
+      { tags: ['data\nstatus: accepted'] },
+      { tags: ['a\u2028b'] },
+      { title: 'bell\u0007' },
+    ];
+    for (const over of bad) {
+      const { service, opened } = setup();
+      await expect(
+        service.openPr(request(over), 'user:default/alice'),
+      ).rejects.toThrow(/single line/);
+      expect(opened).toHaveLength(0);
+    }
+  });
+
+  it('T-BE-AUTH-10 refuses a comma or a bracket in a tag or a link, which would break the list they are written in', async () => {
+    for (const over of [
+      { tags: ['a, b'] },
+      { tags: ['a]'] },
+      { decisionFor: ['x[0]'] },
+    ] as Array<Partial<AuthoringRequest>>) {
+      const { service, opened } = setup();
+      await expect(
+        service.openPr(request(over), 'user:default/alice'),
+      ).rejects.toThrow(/commas or square brackets/);
+      expect(opened).toHaveLength(0);
+    }
+  });
+
   it('BE-AUTH-8 writes the PR body with requester, record link and checklist, and a Co-authored-by trailer', async () => {
     const { service, opened } = setup();
     await service.openPr(request(), 'user:default/alice');

@@ -60,6 +60,43 @@ const DIRS: Record<DecisionKind, string> = {
   RFC: 'docs/rfcs',
 };
 
+// a line break or another control character would add a front matter key or a commit trailer (T-BE-AUTH-10)
+const CONTROL = /[\u0000-\u001f\u007f\u0085\u2028\u2029]/;
+// a comma or a bracket ends an item of the flow list that a tag or a link is written in
+const LIST_BREAK = /[,[\]]/;
+
+/** Refuses what would change the shape of the front matter or the commit message instead of being a value in it. */
+function assertPlain(req: AuthoringRequest): void {
+  const single: Array<[string, string | undefined]> = [
+    ['title', req.title],
+    ['owner', req.owner],
+    ['implementsRfc', req.implementsRfc],
+    ['status', req.status],
+  ];
+  const items: Array<[string, string[] | undefined]> = [
+    ['tags', req.tags],
+    ['decisionFor', req.decisionFor],
+  ];
+  for (const [name, value] of single) {
+    if (value !== undefined && CONTROL.test(value))
+      throw new InputError(
+        `${name} must be a single line without control characters`,
+      );
+  }
+  for (const [name, values] of items) {
+    for (const value of values ?? []) {
+      if (CONTROL.test(value))
+        throw new InputError(
+          `${name} must be a single line without control characters`,
+        );
+      if (LIST_BREAK.test(value))
+        throw new InputError(
+          `${name} must not contain commas or square brackets`,
+        );
+    }
+  }
+}
+
 /** Replaces the body under `heading`, which the template's skeleton always contains. */
 function fillSection(markdown: string, heading: string, body: string): string {
   const lines = markdown.split('\n');
@@ -97,6 +134,7 @@ export class AuthoringService {
         'This target keeps proposals as a draft; save a draft, then export it',
       );
 
+    assertPlain(req);
     const template = d.templates.get(req.templateId);
     if (!template || template.kind !== req.kind)
       throw new InputError(
