@@ -4,11 +4,10 @@ import type { Entity } from '@backstage/catalog-model';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import type { CatalogApi, EntityFilterQuery } from '@backstage/catalog-client';
 import { useEntity } from '@backstage/plugin-catalog-react';
-import { Link } from 'react-router-dom';
 import { useAsync } from './useAsync';
 import { entityPath } from './entityLink';
 import { statusLabel } from './statusLabel';
-import { Notice, Panel } from './ui';
+import { Notice, Panel, TextLink } from './ui';
 
 const KINDS = ['ADR', 'RFC'];
 const LIMIT = 50;
@@ -70,9 +69,9 @@ export function DecisionsCard() {
         <ul>
           {items.map(r => (
             <li key={stringifyEntityRef(r)}>
-              <Link to={entityPath(stringifyEntityRef(r))}>
+              <TextLink to={entityPath(stringifyEntityRef(r))}>
                 {r.metadata.title ?? r.metadata.name}
-              </Link>{' '}
+              </TextLink>{' '}
               <span>
                 {r.kind} ·{' '}
                 {statusLabel(
@@ -85,9 +84,9 @@ export function DecisionsCard() {
         </ul>
       )}
       {found.value?.pageInfo.nextCursor && (
-        <Link to={`/decisions/explore?org=${encodeURIComponent(ref)}`}>
+        <TextLink to={`/decisions/explore?org=${encodeURIComponent(ref)}`}>
           See all in Explore
-        </Link>
+        </TextLink>
       )}
     </Panel>
   );

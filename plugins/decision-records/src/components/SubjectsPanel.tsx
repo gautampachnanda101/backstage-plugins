@@ -1,12 +1,11 @@
 import { useApi } from '@backstage/core-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { Fragment } from 'react';
-import { Link } from 'react-router-dom';
 import { entityPath } from './entityLink';
 import { resolveSubjects } from './subjects';
 import { useAsync } from './useAsync';
 import { BeforeAfter } from './BeforeAfter';
-import { Notice, Panel, SafeLink, Table, Td } from './ui';
+import { Notice, Panel, SafeLink, Table, Td, TextLink } from './ui';
 
 /** How many repositories and components are listed before "and N more" (ADR011). */
 const SHOWN = 10;
@@ -52,7 +51,7 @@ export function SubjectsPanel(props: {
         {props.subjects.slice(0, SHOWN).map((r, i) => (
           <Fragment key={r}>
             {i > 0 && ', '}
-            <Link to={entityPath(r)}>{label(r)}</Link>
+            <TextLink to={entityPath(r)}>{label(r)}</TextLink>
           </Fragment>
         ))}
         {props.subjects.length > SHOWN &&
@@ -75,7 +74,7 @@ export function SubjectsPanel(props: {
                   {r.components.map((c, i) => (
                     <Fragment key={c.ref}>
                       {i > 0 && ', '}
-                      <Link to={entityPath(c.ref)}>{c.name}</Link>
+                      <TextLink to={entityPath(c.ref)}>{c.name}</TextLink>
                       {c.path ? ` (${c.path})` : ''}
                     </Fragment>
                   ))}

@@ -52,9 +52,14 @@ describe('BarChart', () => {
     ).toBeInTheDocument();
 
     const toggle = screen.getByRole('button', { name: 'Show data table' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    // the label changes with the state, so the state is not said twice: no aria-pressed (T-FE-A11Y-2)
+    expect(toggle).not.toHaveAttribute('aria-pressed');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const regionId = toggle.getAttribute('aria-controls');
+    expect(document.getElementById(regionId!)).toHaveAttribute('hidden');
     fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById(regionId!)).not.toHaveAttribute('hidden');
     expect(toggle).toHaveTextContent('Hide data table');
 
     const table = screen.getByRole('table', { name: 'Records by status' });
@@ -76,8 +81,19 @@ describe('BarChart', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hide data table' }));
     expect(
       screen.getByRole('button', { name: 'Show data table' }),
-    ).toHaveAttribute('aria-pressed', 'false');
+    ).toHaveAttribute('aria-expanded', 'false');
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('T-FE-A11Y-2 hides the toggle where the table is always shown instead of the drawing, so no button says the table is hidden while it is not', () => {
+    const { container } = render(<BarChart {...bars} />);
+    const rules = container.querySelector('style')!.textContent!;
+    // below 480 px the drawing is replaced by its table (FE-VIS-6), and the toggle goes with it
+    expect(rules).toMatch(/max-width: 480px/);
+    expect(rules).toMatch(/\.chart-[\w-]+ \.toggle \{ display: none; \}/);
+    expect(screen.getByRole('button', { name: 'Show data table' })).toHaveClass(
+      'toggle',
+    );
   });
 
   it('T-FE-VIS-7 draws no bar for a missing value, and says so in the table', () => {

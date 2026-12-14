@@ -1,6 +1,5 @@
 import { useApi } from '@backstage/core-plugin-api';
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import type {
   AttentionKind,
@@ -9,7 +8,7 @@ import type {
 } from '../api/types';
 import { entityPath } from './entityLink';
 import { usePaged } from './usePaged';
-import { DataTable, Notice } from './ui';
+import { DataTable, Notice, TextLink } from './ui';
 
 /** The names of the four lists. */
 export const ATTENTION_TITLE: Record<AttentionKind, string> = {
@@ -79,7 +78,7 @@ export function AttentionList(props: {
               id: 'item',
               label: 'Item',
               value: r => r.title,
-              render: r => <Link to={entityPath(r.ref)}>{r.title}</Link>,
+              render: r => <TextLink to={entityPath(r.ref)}>{r.title}</TextLink>,
             },
             {
               id: 'score',

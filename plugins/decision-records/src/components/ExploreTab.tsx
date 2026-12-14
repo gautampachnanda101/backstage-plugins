@@ -2,12 +2,12 @@ import { useApi } from '@backstage/core-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import type { Entity } from '@backstage/catalog-model';
 import { FormEvent, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useAsync } from './useAsync';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { entityPath } from './entityLink';
 import { categoryLabel, statusLabel } from './statusLabel';
-import { Notice, Panel, StatusPill, Table, Td, webUrl } from './ui';
+import { Notice, Panel, StatusPill, Table, Td, TextLink, webUrl } from './ui';
 
 /** The repository a record lives in, from `github.com/acme/payments-api` to `acme/payments-api`. */
 const repoName = (repo: string) => repo.split('/').slice(1).join('/') || repo;
@@ -383,11 +383,11 @@ export function ExploreTab() {
                 return (
                   <tr key={`${e.kind}/${ns}/${e.metadata.name}`}>
                     <Td>
-                      <Link
+                      <TextLink
                         to={entityPath(`${e.kind}:${ns}/${e.metadata.name}`)}
                       >
                         {e.metadata.title ?? e.metadata.name}
-                      </Link>
+                      </TextLink>
                       <div>{e.kind}</div>
                     </Td>
                     <Td>

@@ -1,11 +1,10 @@
 import { useApi } from '@backstage/core-plugin-api';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
-import { Link } from 'react-router-dom';
 import { useAsync } from './useAsync';
 import { entityPath } from './entityLink';
 import { statusLabel } from './statusLabel';
-import { Notice } from './ui';
+import { Notice, TextLink } from './ui';
 
 const LIMIT = 6;
 
@@ -36,9 +35,9 @@ export function OpenProposalsWidget() {
         <ul style={{ margin: 0, paddingLeft: 20 }}>
           {items.map(r => (
             <li key={stringifyEntityRef(r)}>
-              <Link to={entityPath(stringifyEntityRef(r))}>
+              <TextLink to={entityPath(stringifyEntityRef(r))}>
                 {r.metadata.title ?? r.metadata.name}
-              </Link>{' '}
+              </TextLink>{' '}
               <span>
                 {r.kind} ·{' '}
                 {statusLabel(
@@ -51,7 +50,7 @@ export function OpenProposalsWidget() {
         </ul>
       )}
       <p>
-        <Link to="/decisions/explore">See all decisions</Link>
+        <TextLink to="/decisions/explore">See all decisions</TextLink>
       </p>
     </div>
   );

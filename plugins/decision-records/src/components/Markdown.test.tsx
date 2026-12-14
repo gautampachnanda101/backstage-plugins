@@ -13,6 +13,31 @@ jest.mock('mermaid', () => ({
 }));
 
 describe('Markdown', () => {
+  it('T-FE-A11Y-3 puts the headings of a record two levels down, so they sit under the headings of the page, and breaks long words', async () => {
+    const { container } = render(
+      <Markdown
+        source={`# One\n\n## Two\n\n### Three\n\n#### Four\n\n##### Five\n\n###### Six\n\nhttps://example.com/${'a'.repeat(200)}`}
+      />,
+    );
+    // h1 becomes h3, h2 h4, and nothing goes past h6; a page may start them elsewhere
+    expect(screen.getByRole('heading', { name: 'Four', level: 6 })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'One', level: 3 })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Two', level: 4 })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Five', level: 6 })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Six', level: 6 })).toBeVisible();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(container.firstElementChild).toHaveStyle({
+      overflowWrap: 'anywhere',
+    });
+    await expectNoA11yViolations(container);
+  });
+
+  it('T-FE-A11Y-3 starts the headings at the level the page asks for', () => {
+    render(<Markdown source={'# One\n\n## Two'} startAt={2} />);
+    expect(screen.getByRole('heading', { name: 'One', level: 2 })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Two', level: 3 })).toBeVisible();
+  });
+
   it('renders headings, tables and links, and opens links safely', async () => {
     const { container } = render(
       <Markdown
@@ -21,7 +46,9 @@ describe('Markdown', () => {
         }
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Title' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Title', level: 3 }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'docs' })).toHaveAttribute(
       'rel',

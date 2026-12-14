@@ -1,21 +1,12 @@
 import { useApi } from '@backstage/core-plugin-api';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import type { EngagementRow } from '../api/types';
 import { BarChart, countSummary } from './charts';
 import { DemoDataNotice } from './DemoDataNotice';
 import { entityPath } from './entityLink';
 import { useAsync } from './useAsync';
-import {
-  Notice,
-  Page,
-  Panel,
-  DataTable,
-  SelectField,
-  UnitSelect,
-  num,
-} from './ui';
+import { DataTable, Notice, num, Page, Panel, SelectField, TextLink, UnitSelect } from './ui';
 
 const PAGE = 25;
 const SORTS: Array<[string, string]> = [
@@ -102,7 +93,7 @@ export function EngagementTab() {
                 id: 'record',
                 label: 'Record',
                 value: r => r.title,
-                render: r => <Link to={entityPath(r.ref)}>{r.title}</Link>,
+                render: r => <TextLink to={entityPath(r.ref)}>{r.title}</TextLink>,
               },
               {
                 id: 'comments',
