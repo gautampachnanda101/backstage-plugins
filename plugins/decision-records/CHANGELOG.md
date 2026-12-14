@@ -1,5 +1,11 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.6.3
+
+### Patch Changes
+
+- a50eef2: Underlines the links that were still plain text: the repository links in the Explore table, the links inside a record's text, and the links to pull requests and sources. The last release only changed the links to other pages.
+
 ## 0.6.2
 
 ### Patch Changes
