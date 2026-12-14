@@ -381,7 +381,9 @@ describe('ExploreTab', () => {
       await screen.findByText('No decisions match these filters'),
     ).toBeInTheDocument();
     // the propose screen is not built, so nothing may link to it
-    expect(screen.queryByRole('link', { name: 'Record a new decision' })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'Record a new decision' }),
+    ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
     await waitFor(() => expect(search()).toBe(''));
   });

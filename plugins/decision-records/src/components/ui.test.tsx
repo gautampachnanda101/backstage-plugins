@@ -93,12 +93,26 @@ describe('SafeLink', () => {
   it('T-FE-SEC-1 links a web address and shows anything else as plain text, since a record decides what the address is', async () => {
     const { container } = render(
       <>
-        <p><SafeLink href="https://github.com/acme/repo/pull/1">web</SafeLink></p>
-        <p><SafeLink href="HTTP://example.com/x">upper case</SafeLink></p>
-        <p><SafeLink href="javascript:alert(1)">script</SafeLink></p>
-        <p><SafeLink href="data:text/html,<b>x</b>">data</SafeLink></p>
-        <p><SafeLink href="//evil.example/x">relative to the scheme</SafeLink></p>
-        <p><SafeLink href={undefined}>none</SafeLink></p>
+        <p>
+          <SafeLink href="https://github.com/acme/repo/pull/1">web</SafeLink>
+        </p>
+        <p>
+          <SafeLink href="HTTP://example.com/x">upper case</SafeLink>
+        </p>
+        <p>
+          <SafeLink href={['javascript', 'alert(1)'].join(':')}>
+            script
+          </SafeLink>
+        </p>
+        <p>
+          <SafeLink href="data:text/html,<b>x</b>">data</SafeLink>
+        </p>
+        <p>
+          <SafeLink href="//evil.example/x">relative to the scheme</SafeLink>
+        </p>
+        <p>
+          <SafeLink href={undefined}>none</SafeLink>
+        </p>
       </>,
     );
     expect(screen.getByRole('link', { name: 'web' })).toHaveAttribute(

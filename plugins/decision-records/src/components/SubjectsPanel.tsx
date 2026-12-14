@@ -68,7 +68,9 @@ export function SubjectsPanel(props: {
               r.components.length > 1 || r.components.some(c => c.path);
             return (
               <tr key={r.key}>
-                <Td><SafeLink href={r.url}>{r.key}</SafeLink></Td>
+                <Td>
+                  <SafeLink href={r.url}>{r.key}</SafeLink>
+                </Td>
                 <Td>
                   {r.components.map((c, i) => (
                     <Fragment key={c.ref}>

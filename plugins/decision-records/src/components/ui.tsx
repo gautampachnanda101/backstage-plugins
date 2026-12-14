@@ -528,7 +528,10 @@ export const webUrl = (url: string | undefined) =>
   url && /^https?:\/\//i.test(url) ? url : undefined;
 
 /** A link to a web address, or the text alone when the address is anything else, such as `javascript:`. */
-export function SafeLink(props: { href: string | undefined; children: ReactNode }) {
+export function SafeLink(props: {
+  href: string | undefined;
+  children: ReactNode;
+}) {
   const href = webUrl(props.href);
   return href ? (
     <a href={href} rel="noopener noreferrer">

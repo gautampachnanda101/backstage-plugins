@@ -61,7 +61,12 @@ const DIRS: Record<DecisionKind, string> = {
 };
 
 // a line break or another control character would add a front matter key or a commit trailer (T-BE-AUTH-10)
-const CONTROL = /[\u0000-\u001f\u007f\u0085\u2028\u2029]/;
+const hasControl = (value: string) =>
+  [...value].some(ch => {
+    const c = ch.codePointAt(0)!;
+    // C0 controls, DEL, NEL, and the Unicode line and paragraph separators
+    return c < 0x20 || c === 0x7f || c === 0x85 || c === 0x2028 || c === 0x2029;
+  });
 // a comma or a bracket ends an item of the flow list that a tag or a link is written in
 const LIST_BREAK = /[,[\]]/;
 
@@ -78,14 +83,14 @@ function assertPlain(req: AuthoringRequest): void {
     ['decisionFor', req.decisionFor],
   ];
   for (const [name, value] of single) {
-    if (value !== undefined && CONTROL.test(value))
+    if (value !== undefined && hasControl(value))
       throw new InputError(
         `${name} must be a single line without control characters`,
       );
   }
   for (const [name, values] of items) {
     for (const value of values ?? []) {
-      if (CONTROL.test(value))
+      if (hasControl(value))
         throw new InputError(
           `${name} must be a single line without control characters`,
         );

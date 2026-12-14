@@ -1085,18 +1085,18 @@ describe('decision-records router', () => {
           (await get(`/metrics/attention?kind=adr&unit=${name}`)).status,
         ).toBe(404);
       }
-      expect(
-        (await get('/metrics/attention?kind=adr&unit=pay')).status,
-      ).toBe(200);
+      expect((await get('/metrics/attention?kind=adr&unit=pay')).status).toBe(
+        200,
+      );
     });
 
     it('T-MET-ATT-1 uses the configured rank when the rank is empty or repeated', async () => {
       const empty = await get('/metrics/attention?kind=adr&rank=');
       expect(empty.status).toBe(200);
       expect(empty.body.rank).toBe('checks');
-      expect((await get('/metrics/attention?kind=adr&rank=a&rank=b')).status).toBe(
-        200,
-      );
+      expect(
+        (await get('/metrics/attention?kind=adr&rank=a&rank=b')).status,
+      ).toBe(200);
       expect((await get('/metrics/attention?kind=adr&rank=nope')).status).toBe(
         400,
       );
