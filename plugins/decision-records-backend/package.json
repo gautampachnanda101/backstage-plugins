@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-decision-records-backend",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Backend for the decision-records plugin: org units, templates, lifecycles and health and adoption metrics",
   "keywords": [
     "backstage",
