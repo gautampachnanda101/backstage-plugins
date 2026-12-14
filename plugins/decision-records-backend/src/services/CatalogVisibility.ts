@@ -51,7 +51,8 @@ export class CatalogVisibility {
     refs: string[],
   ): Promise<Set<string>> {
     // a service call (the search indexer, another plugin) is trusted with the same data it already reads
-    if (credentials.principal.type === 'service') return new Set(refs);
+    if ((credentials.principal as { type: string }).type === 'service')
+      return new Set(refs);
     const remembered = this.remembered(credentials);
     const unknown = [...new Set(refs)].filter(r => !remembered.decided.has(r));
     for (let i = 0; i < unknown.length; i += this.chunk) {
