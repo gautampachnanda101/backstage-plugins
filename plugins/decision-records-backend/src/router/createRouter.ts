@@ -112,6 +112,9 @@ const authoringSchema = z.object({
   sections: z.record(z.string().max(100_000)),
 });
 
+/** A unit of the snapshot, by its own key: `constructor` and `__proto__` are not units. */
+const hasUnit = (units: object, unit: string) => Object.hasOwn(units, unit);
+
 const MAX_PAGE = 100;
 
 function kindParam(v: unknown): 'ADR' | 'RFC' | undefined {
@@ -367,7 +370,7 @@ export function createRouter(o: RouterOptions): express.Router {
         ? req.query.unit
         : ALL_UNITS;
     const metrics = await o.metrics.get();
-    if (!metrics.units[unit])
+    if (!hasUnit(metrics.units, unit))
       throw new NotFoundError(`Org unit "${unit}" not found`);
     return { unit, metrics };
   };
@@ -505,7 +508,7 @@ export function createRouter(o: RouterOptions): express.Router {
     const rank = str(req.query.rank) || o.attention.rank;
     const unit = str(req.query.unit);
     // a unit that does not exist is an error, not an empty list (the same as the other unit endpoints)
-    if (unit && !(await o.metrics.get()).units[unit])
+    if (unit && !hasUnit((await o.metrics.get()).units, unit))
       throw new NotFoundError(`Org unit "${unit}" not found`);
     if (!ATTENTION_KINDS.some(k => k === kind)) {
       throw new InputError(`kind must be one of ${ATTENTION_KINDS.join(', ')}`);
