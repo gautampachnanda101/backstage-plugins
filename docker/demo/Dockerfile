@@ -7,6 +7,8 @@ COPY --chown=node:node examples /data/examples
 COPY --chown=node:node app-config.image.yaml app-config.demo.yaml ./
 # development lets the guest sign-in work. The demo has no real users and no secrets.
 ENV NODE_ENV=development
+# the base image already runs as node; saying so here keeps it true if the base changes
+USER node
 EXPOSE 7007
 # no app-config.production.yaml: it switches to Postgres. Without it the database is in memory.
 CMD ["node", "packages/backend", "--config", "app-config.yaml", "--config", "app-config.local.yaml", "--config", "app-config.image.yaml", "--config", "app-config.demo.yaml"]
