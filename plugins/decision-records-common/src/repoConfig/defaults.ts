@@ -25,12 +25,15 @@ export const DEFAULT_SCOPES: ReadonlyArray<{
   { kind: 'RFC', path: 'rfc' },
 ];
 
-const EXCLUDED = new Set(['readme.md', 'index.md', 'template.md']);
+const EXCLUDED = new Set(['readme.md', 'index.md']);
+// the template of a repository: `template.md`, `adr-template.md`, `adr000-template.md`, `0000-template.md`. A decision whose
+// name only ends in "template" (`use-template.md`) is still a decision (COM-CFG-6).
+const TEMPLATE = /^(?:(?:adr|rfc|decision|record|keep)?\d*[-_.])?template\.md$/;
 
 /** @public */
 export function isRecordFile(path: string): boolean {
   const base = path.split('/').pop()!.toLowerCase(); // split always yields one element
-  return base.endsWith('.md') && !EXCLUDED.has(base);
+  return base.endsWith('.md') && !EXCLUDED.has(base) && !TEMPLATE.test(base);
 }
 
 /** Scopes of a repo: the configured ones, or the defaults (all with id "default"). @public */

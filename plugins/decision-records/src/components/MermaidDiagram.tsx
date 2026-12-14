@@ -1,9 +1,18 @@
 import { sanitizeSvg } from '@gpachnanda/plugin-decision-records-common';
 import createDomPurify from 'dompurify';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Notice } from './ui';
 
 let counter = 0;
+
+/**
+ * Whether the page is dark, read from the colour the text has here: Backstage gives light text on a dark theme, and
+ * every other colour in this plugin is derived from it too (FE-DIA-12). Rec. 709 luma of the red, green and blue.
+ */
+function isDark(el: Element) {
+  const [r, g, b] = getComputedStyle(el).color.match(/\d+(\.\d+)?/g)!.map(Number);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 127;
+}
 
 /**
  * Renders a Mermaid diagram on demand. The library is loaded only when a record contains a diagram (ADR011),
@@ -13,8 +22,21 @@ let counter = 0;
 export function MermaidDiagram(props: { source: string }) {
   const [svg, setSvg] = useState<string>();
   const [error, setError] = useState<string>();
+  const figure = useRef<HTMLElement>(null);
+  const [dark, setDark] = useState<boolean>();
+
+  // follow the page theme: read it now, and again whenever the page changes its theme attributes (FE-DIA-12)
+  useEffect(() => {
+    const read = () => setDark(isDark(figure.current!));
+    read();
+    const watch = new MutationObserver(read);
+    for (const el of [document.documentElement, document.body])
+      watch.observe(el, { attributes: true });
+    return () => watch.disconnect();
+  }, []);
 
   useEffect(() => {
+    if (dark === undefined) return undefined;
     let cancelled = false;
     const id = `mermaid-${++counter}`;
     import('mermaid')
@@ -24,6 +46,7 @@ export function MermaidDiagram(props: { source: string }) {
           startOnLoad: false,
           securityLevel: 'strict',
           htmlLabels: false,
+          theme: dark ? 'dark' : 'default',
         });
         const out = await m.default.render(id, props.source);
         if (!cancelled)
@@ -33,10 +56,10 @@ export function MermaidDiagram(props: { source: string }) {
     return () => {
       cancelled = true;
     };
-  }, [props.source]);
+  }, [props.source, dark]);
 
   return (
-    <figure style={{ margin: '16px 0' }}>
+    <figure ref={figure} style={{ margin: '16px 0' }}>
       {error && (
         <Notice kind="error">This diagram could not be drawn: {error}</Notice>
       )}

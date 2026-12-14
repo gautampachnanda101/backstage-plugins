@@ -7,7 +7,7 @@ import { AttentionList, ATTENTION_TITLE } from './AttentionList';
 import { ATTENTION_KINDS } from './AttentionSection';
 import { DemoDataNotice } from './DemoDataNotice';
 import { useAsync } from './useAsync';
-import { Page, Panel, UnitSelect } from './ui';
+import { Page, Panel, SelectField, UnitSelect } from './ui';
 
 const RANKS: Array<{ id: AttentionRank; label: string; how: string }> = [
   {
@@ -29,37 +29,6 @@ const RANKS: Array<{ id: AttentionRank; label: string; how: string }> = [
 
 const known = <T extends string>(v: string | null, all: readonly T[]) =>
   all.find(a => a === v);
-
-function Choice(props: {
-  label: string;
-  value: string;
-  onChange(v: string): void;
-  options: Array<{ id: string; label: string }>;
-}) {
-  return (
-    <label
-      style={{
-        display: 'inline-flex',
-        gap: 8,
-        alignItems: 'center',
-        marginBottom: 12,
-      }}
-    >
-      <span>{props.label}</span>
-      <select
-        value={props.value}
-        onChange={e => props.onChange(e.target.value)}
-        style={{ padding: 6, minHeight: 44 }}
-      >
-        {props.options.map(o => (
-          <option key={o.id} value={o.id}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 /**
  * Everything that needs attention first, ranked the way the reader chooses (FE-ATT-2). The rank, the organisation and the kind
@@ -91,35 +60,27 @@ export function AttentionTab() {
   return (
     <Page>
       <DemoDataNotice />
-      <div
-        role="group"
-        aria-label="Filters"
-        style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}
+      <UnitSelect
+        units={units.value ?? []}
+        value={unit}
+        onChange={v => set('unit', v)}
       >
-        <UnitSelect
-          units={units.value ?? []}
-          value={unit}
-          onChange={v => set('unit', v)}
-        />
-        <Choice
-          label="Rank by"
-          value={shown}
-          onChange={v => set('rank', v)}
-          options={RANKS}
-        />
-        <Choice
-          label="Show"
-          value={kind ?? ''}
-          onChange={v => set('kind', v)}
-          options={[
-            { id: '', label: 'All four lists' },
-            ...ATTENTION_KINDS.map(k => ({
-              id: k,
-              label: ATTENTION_TITLE[k],
-            })),
-          ]}
-        />
-      </div>
+        <SelectField label="Rank by" value={shown} onChange={v => set('rank', v)}>
+          {RANKS.map(o => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField label="Show" value={kind ?? ''} onChange={v => set('kind', v)}>
+          <option value="">All four lists</option>
+          {ATTENTION_KINDS.map(k => (
+            <option key={k} value={k}>
+              {ATTENTION_TITLE[k]}
+            </option>
+          ))}
+        </SelectField>
+      </UnitSelect>
       <Panel
         id="attention"
         title="Fix these first"

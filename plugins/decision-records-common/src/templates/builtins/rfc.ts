@@ -45,6 +45,48 @@ const design: Sec[] = [
   ['Rollout', false, '{How it will be rolled out.}'],
 ];
 
+/* The layout rust-lang/rfcs used until 2018 (Summary, Motivation, Detailed design, Drawbacks, Alternatives, Unresolved questions). */
+const rustLegacy: Sec[] = [
+  ['Summary', true, '{One paragraph explanation of the feature.}'],
+  [
+    'Motivation',
+    true,
+    '{Why are we doing this? What use cases does it support?}',
+  ],
+  ['Detailed design', true, '{The technical details of the design.}'],
+  ['Drawbacks', true, '{Why should we not do this?}'],
+  ['Alternatives', true, '{What other designs have been considered?}'],
+  ['Unresolved questions', false, '{What parts of the design are still TBD?}'],
+];
+/* A free-form proposal: the shared shape of Kotlin KEEPs and similar documents, which have no official template. */
+const proposal: Sec[] = [
+  [
+    'Summary',
+    true,
+    '{What is proposed, in a paragraph.}',
+    ['Abstract', 'Synopsis', 'Introduction', 'Overview'],
+  ],
+  ['Motivation', true, '{Why is this needed?}', ['Background', 'Problem']],
+  [
+    'Proposal',
+    true,
+    '{The proposed change.}',
+    ['The proposal', 'Description', 'Design', 'Technical details'],
+  ],
+  [
+    'Alternatives',
+    false,
+    '{Other approaches and why not.}',
+    ['Alternatives considered', 'Discarded ideas'],
+  ],
+  [
+    'Open questions',
+    false,
+    '{What is still undecided?}',
+    ['Unresolved questions'],
+  ],
+];
+
 export const rfcTemplates = [
   def({
     ...rfc,
@@ -60,5 +102,20 @@ export const rfcTemplates = [
     description:
       'Generic design document with goals, non-goals and alternatives',
     secs: design,
+  }),
+  def({
+    ...rfc,
+    id: 'rfc-rust-legacy',
+    title: 'RFC (Rust-style, before 2018)',
+    description:
+      'The Rust RFC layout used before 2018, with a Detailed design section',
+    secs: rustLegacy,
+  }),
+  def({
+    ...rfc,
+    id: 'rfc-proposal',
+    title: 'RFC (proposal)',
+    description: 'A free-form proposal with a summary, motivation and proposal',
+    secs: proposal,
   }),
 ];

@@ -109,4 +109,21 @@ describe('defaults.yaml', () => {
       operator: 'lessThanInclusive',
     });
   });
+
+  it('T-TST-IMG-22 the demo app schedules the repository retriever and carries the shipped repository checks unchanged', () => {
+    const app = parse(
+      readFileSync(resolve(root, '../../app-config.yaml'), 'utf8'),
+    ).techInsights;
+    expect(app.factRetrievers.repositoryFactRetriever.cadence).toBeDefined();
+    for (const [id, check] of Object.entries(repoChecks)) {
+      expect(app.factChecker.checks[id]).toEqual(check);
+    }
+    // metadata checks such as a title or a description say little about a component
+    expect(Object.keys(app.factChecker.checks)).not.toEqual(
+      expect.arrayContaining(['titleCheck']),
+    );
+    expect(Object.keys(app.factChecker.checks)).not.toEqual(
+      expect.arrayContaining(['descriptionCheck']),
+    );
+  });
 });

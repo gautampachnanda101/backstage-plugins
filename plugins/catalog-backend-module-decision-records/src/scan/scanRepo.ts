@@ -221,8 +221,13 @@ export async function scanRepo(
         repo: config,
         scope,
       };
+      // A template chosen by the scope or the org unit is a hint. The app default is not: it names the template for a
+      // record that detection cannot place, and a record of another layout is scored against its own template, not
+      // this one (COM-PARSE-12).
+      const hint = (r: ResolvedSettings) =>
+        r.sources.template === 'app' ? undefined : r.template;
       const first = resolveSettings(base);
-      let parsed = parse(first.lifecycle.id, first.template, first.lifecycle);
+      let parsed = parse(first.lifecycle.id, hint(first), first.lifecycle);
       let settings = resolveSettings({ ...base, frontmatter: parsed });
 
       const ruleUnit = await mapOrg(deps.rules, { repo, filePath, metadata });
@@ -239,7 +244,7 @@ export async function scanRepo(
         if (settings.lifecycle.id !== first.lifecycle.id) {
           parsed = parse(
             settings.lifecycle.id,
-            settings.template,
+            hint(settings),
             settings.lifecycle,
           );
         }
