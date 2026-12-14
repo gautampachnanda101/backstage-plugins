@@ -303,6 +303,7 @@ export interface AuthoringRequest {
   - `X-Content-Type-Options: nosniff`
   - `Cache-Control: private, max-age=300`
   - `ETag` set to the hash
+- **BE-API-5** MUST read a record's markdown (`GET /records/:kind/:ns/:name/body`) only from the file the catalog itself says manages the entity: the `backstage.io/managed-by-location` annotation. The `decisions.backstage.io/source-location` annotation MUST be equal to it, otherwise the answer is 404 and nothing is read. An entity from another source can write any annotation it likes, but the catalog sets `managed-by-location` to where the entity really came from, so an entity cannot make the backend read a file it does not own with the organisation's credentials.
 
 ### Routes
 
@@ -344,6 +345,7 @@ export interface AuthoringRequest {
 
 - [ ] **T-BE-API-1** for every route: 401 without credentials, 403 without the permission, 400 on bad input, the happy path, and pagination where applicable (BE-API-1 … BE-API-3)
 - [x] **T-BE-PLUG-4** configured lifecycles and templates are served next to the built-in ones, with the configured default; invalid configuration stops startup (BE-CFG-4)
+- [ ] **T-BE-API-5** a body is read from the managed-by location; an entity whose source-location differs from it, or that has no managed-by location, is 404 and the reader is not called (BE-API-5)
 - [ ] **T-BE-API-2** image headers, and `/assets` traversal rejection (BE-API-4, BE-DIA-4)
 
 ## 6. Webhooks

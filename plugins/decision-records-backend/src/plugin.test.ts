@@ -367,6 +367,8 @@ describe('decisionRecordsPlugin', () => {
         annotations: {
           'decisions.backstage.io/source-location':
             'url:https://github.com/acme/arch/blob/main/docs/0001.md',
+          'backstage.io/managed-by-location':
+            'url:https://github.com/acme/arch/blob/main/docs/0001.md',
         },
       },
     };
