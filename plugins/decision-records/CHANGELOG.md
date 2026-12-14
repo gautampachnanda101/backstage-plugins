@@ -1,5 +1,14 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.6.2
+
+### Patch Changes
+
+- 7cc7ea5: Fixes the "Show data table" button of the charts. It now says whether the table is open with `aria-expanded`, and it is hidden on narrow screens, where the table is always shown in place of the drawing and the button used to say the table was hidden.
+- 7cc7ea5: Shows the headings of a record's text two levels below the page's own, so that a record's "h1" no longer becomes a second top heading on the page, and lets long words and addresses in the text wrap instead of making the page scroll sideways.
+- 7cc7ea5: Underlines the links to pages of the app, in tables and in sentences. They had no underline and the same colour as the text round them, so they could not be told from it by anyone who does not see colour.
+- 6a19669: Shows an address from a record, a pull request or a check as a link only when it is a web address (`http://` or `https://`). Anything else, such as `javascript:`, is shown as plain text. Also removes the "Record a new decision" link from the empty Explore list, which led to a screen that does not exist.
+
 ## 0.6.1
 
 ### Patch Changes
