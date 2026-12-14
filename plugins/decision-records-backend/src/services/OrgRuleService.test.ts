@@ -55,8 +55,13 @@ describe('OrgRuleService', () => {
       }),
     };
     const a = await setup(['pay'], failing);
-    await a.add('pay', { kind: 'github-topic', value: 'x' });
+    await expect(
+      a.add('pay', { kind: 'github-topic', value: 'x' }),
+    ).resolves.toBeDefined();
+    expect(failing.publish).toHaveBeenCalled();
     const b = await setup();
-    await b.add('pay', { kind: 'github-topic', value: 'x' });
+    await expect(
+      b.add('pay', { kind: 'github-topic', value: 'x' }),
+    ).resolves.toBeDefined();
   });
 });

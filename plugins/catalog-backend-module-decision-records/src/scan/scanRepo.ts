@@ -35,6 +35,7 @@ import { mapOrg } from './orgMapping';
 import type { ParseCache } from './parseCache';
 import { DEFAULT_STUBS, StubsConfig, isRedirectStub } from './stubs';
 import { buildEntity } from './toEntity';
+import { byCodeUnit } from './byCodeUnit';
 
 /** Everything a scan needs; all I/O goes through these interfaces. @public */
 export interface ScanDeps {
@@ -172,7 +173,7 @@ export async function scanRepo(
   const listed = await Promise.all(
     dirs.map(d => deps.files.listMarkdown(repo, d)),
   );
-  const filePaths = [...new Set(listed.flat())].sort();
+  const filePaths = [...new Set(listed.flat())].sort(byCodeUnit);
 
   let metaPromise: ReturnType<ScmProvider['getRepoMetadata']> | undefined;
   const metadata = () => (metaPromise ??= deps.provider.getRepoMetadata(repo));
@@ -193,7 +194,9 @@ export async function scanRepo(
       if (isRedirectStub(text, stubs)) {
         stubsSkipped++;
         deps.logger.warn(
-          `Skipping ${repoKey(repo)}:${filePath}: it only points to another place (redirect stub)`,
+          `Skipping ${repoKey(
+            repo,
+          )}:${filePath}: it only points to another place (redirect stub)`,
         );
         return undefined;
       }
@@ -438,5 +441,12 @@ export async function scanRepo(
       activity: activity ? summarizeActivity(activity, p.filePath) : undefined,
     }),
   }));
-  return { skipped: false, headSha, records, repoWarnings, fileErrors, stubsSkipped };
+  return {
+    skipped: false,
+    headSha,
+    records,
+    repoWarnings,
+    fileErrors,
+    stubsSkipped,
+  };
 }

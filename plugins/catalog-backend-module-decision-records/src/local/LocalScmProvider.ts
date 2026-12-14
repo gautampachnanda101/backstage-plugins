@@ -18,6 +18,7 @@ import {
   identityHash,
   sha256Hex,
 } from '@gpachnanda/plugin-decision-records-node';
+import { byCodeUnit } from '../scan/byCodeUnit';
 
 const run = promisify(execFile);
 const SKIP = new Set(['.git', 'node_modules']);
@@ -203,7 +204,7 @@ export class LocalScmProvider implements ScmProvider {
     };
     await walk(this.dir(repo), '');
     return lines.length
-      ? sha256Hex(lines.sort().join('\n')).slice(0, 40)
+      ? sha256Hex(lines.sort(byCodeUnit).join('\n')).slice(0, 40)
       : EMPTY_SHA;
   }
 

@@ -1,8 +1,5 @@
 import type { UrlReaderService } from '@backstage/backend-plugin-api';
-import {
-  RepoRef,
-  fileUrl,
-} from '@gpachnanda/plugin-decision-records-node';
+import { RepoRef, fileUrl } from '@gpachnanda/plugin-decision-records-node';
 import type { RepoFiles } from './types';
 
 /** Reads repository files through Backstage's `UrlReaderService` (GitHub, GitLab, Bitbucket, Azure). @public */
