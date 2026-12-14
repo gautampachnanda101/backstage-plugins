@@ -103,8 +103,8 @@ jobs:
           persist-credentials: false
       - name: Install Gitleaks, checked against its published checksum
         run: |
-          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --proto '=https' --tlsv1.2 -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
       - name: Scan the history for secrets
-        run: '"$RUNNER_TEMP/gitleaks" git . --redact --no-banner --exit-code 1'
+        run: '"$RUNNER_TEMP/gitleaks" git . --redact --verbose --no-banner --exit-code 1'

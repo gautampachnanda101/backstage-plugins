@@ -315,6 +315,7 @@ test('T-TST-CI-15 Trivy scans the repository and Gitleaks scans its whole histor
   );
   assert.equal(checkout.with['fetch-depth'], 0);
   const run = leaks.steps.map(s => s.run ?? '').join('\n');
+  assert.match(run, /curl --proto '=https'/);
   assert.match(run, /sha256sum --check/);
   assert.match(run, /gitleaks"? git[^\n]*--redact/);
   assert.doesNotMatch(JSON.stringify(leaks), /gitleaks\/gitleaks-action/);
