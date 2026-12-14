@@ -49,6 +49,16 @@ describe('AttentionTab', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('T-FE-ATT-2 puts the organisation, rank and kind selects in the one Filters row (FE-DASH-6)', async () => {
+    await show().ui;
+    const groups = await screen.findAllByRole('group', { name: 'Filters' });
+    expect(groups).toHaveLength(1);
+    for (const label of ['Organisation', 'Rank by', 'Show'])
+      expect(
+        within(groups[0]).getByRole('combobox', { name: label }),
+      ).toBeInTheDocument();
+  });
+
   it('T-FE-ATT-6 says the ranking is an indicator and not a verdict', async () => {
     await show().ui;
     expect(
