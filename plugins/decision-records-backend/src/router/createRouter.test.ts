@@ -421,6 +421,16 @@ describe('decision-records router', () => {
           .set('Authorization', asUser)
       ).status,
     ).toBe(404);
+    // the names of Object's own properties are not units either
+    for (const name of ['constructor', '__proto__']) {
+      expect(
+        (
+          await request(app)
+            .get(`/metrics/adoption?unit=${name}`)
+            .set('Authorization', asUser)
+        ).status,
+      ).toBe(404);
+    }
   });
 
   it('paginates the worst-health list, scoped to a unit and its sub-orgs', async () => {
@@ -1069,18 +1079,24 @@ describe('decision-records router', () => {
       const r = await get('/metrics/attention?kind=adr&unit=ghost');
       expect(r.status).toBe(404);
       expect(r.body.error.message).toContain('ghost');
-      expect(
-        (await get('/metrics/attention?kind=adr&unit=pay')).status,
-      ).toBe(200);
+      // the names of Object's own properties are not units either (T-MET-ATT-1)
+      for (const name of ['constructor', '__proto__', 'toString']) {
+        expect(
+          (await get(`/metrics/attention?kind=adr&unit=${name}`)).status,
+        ).toBe(404);
+      }
+      expect((await get('/metrics/attention?kind=adr&unit=pay')).status).toBe(
+        200,
+      );
     });
 
     it('T-MET-ATT-1 uses the configured rank when the rank is empty or repeated', async () => {
       const empty = await get('/metrics/attention?kind=adr&rank=');
       expect(empty.status).toBe(200);
       expect(empty.body.rank).toBe('checks');
-      expect((await get('/metrics/attention?kind=adr&rank=a&rank=b')).status).toBe(
-        200,
-      );
+      expect(
+        (await get('/metrics/attention?kind=adr&rank=a&rank=b')).status,
+      ).toBe(200);
       expect((await get('/metrics/attention?kind=adr&rank=nope')).status).toBe(
         400,
       );

@@ -1,6 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { SelectField, StatusPill, Table, Td, UnitSelect, readable } from './ui';
+import {
+  SafeLink,
+  SelectField,
+  StatusPill,
+  Table,
+  Td,
+  UnitSelect,
+  readable,
+} from './ui';
 
 describe('StatusPill', () => {
   it('T-FE-UI-1 shows the status text with or without a category, with no accessibility violations', async () => {
@@ -78,5 +86,48 @@ describe('UnitSelect and SelectField', () => {
       target: { value: 'y' },
     });
     expect(onChange).toHaveBeenCalledWith('y');
+  });
+});
+
+describe('SafeLink', () => {
+  it('T-FE-SEC-1 links a web address and shows anything else as plain text, since a record decides what the address is', async () => {
+    const { container } = render(
+      <>
+        <p>
+          <SafeLink href="https://github.com/acme/repo/pull/1">web</SafeLink>
+        </p>
+        <p>
+          <SafeLink href="HTTP://example.com/x">upper case</SafeLink>
+        </p>
+        <p>
+          <SafeLink href={['javascript', 'alert(1)'].join(':')}>
+            script
+          </SafeLink>
+        </p>
+        <p>
+          <SafeLink href="data:text/html,<b>x</b>">data</SafeLink>
+        </p>
+        <p>
+          <SafeLink href="//evil.example/x">relative to the scheme</SafeLink>
+        </p>
+        <p>
+          <SafeLink href={undefined}>none</SafeLink>
+        </p>
+      </>,
+    );
+    expect(screen.getByRole('link', { name: 'web' })).toHaveAttribute(
+      'href',
+      'https://github.com/acme/repo/pull/1',
+    );
+    expect(screen.getByRole('link', { name: 'web' })).toHaveAttribute(
+      'rel',
+      'noopener noreferrer',
+    );
+    expect(screen.getByRole('link', { name: 'upper case' })).toBeVisible();
+    for (const text of ['script', 'data', 'relative to the scheme', 'none']) {
+      expect(screen.getByText(text)).toBeVisible();
+      expect(screen.queryByRole('link', { name: text })).toBeNull();
+    }
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

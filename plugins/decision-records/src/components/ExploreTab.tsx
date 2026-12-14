@@ -7,14 +7,10 @@ import { useAsync } from './useAsync';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { entityPath } from './entityLink';
 import { categoryLabel, statusLabel } from './statusLabel';
-import { Notice, Panel, StatusPill, Table, Td } from './ui';
+import { Notice, Panel, StatusPill, Table, Td, webUrl } from './ui';
 
 /** The repository a record lives in, from `github.com/acme/payments-api` to `acme/payments-api`. */
 const repoName = (repo: string) => repo.split('/').slice(1).join('/') || repo;
-
-/** Only web addresses become links; a record's content never decides what a link does. */
-const webUrl = (url: string | undefined) =>
-  url && /^https?:\/\//.test(url) ? url : undefined;
 
 /** Where a record comes from: its repository, linked to the file, and whether the repository is central. */
 function SourceCell({ entity }: { entity: Entity }) {
@@ -434,8 +430,7 @@ export function ExploreTab() {
                 style={{ minHeight: 44, minWidth: 44 }}
               >
                 Reset filters
-              </button>{' '}
-              <Link to="/decisions/new">Record a new decision</Link>
+              </button>
             </Notice>
           )}
           {loading && <Notice kind="info">Loading records…</Notice>}

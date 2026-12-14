@@ -13,6 +13,7 @@ import {
   Page,
   Panel,
   DataTable,
+  SafeLink,
   UnitSelect,
   pct,
   readable,
@@ -45,9 +46,7 @@ function Actions(props: { actions: Action[] }) {
       {props.actions.map(a => (
         <li key={`${a.code}-${a.detail}`}>
           {a.link ? (
-            <a href={a.link} rel="noopener noreferrer">
-              {a.label}
-            </a>
+            <SafeLink href={a.link}>{a.label}</SafeLink>
           ) : (
             <strong>{a.label}</strong>
           )}
@@ -235,9 +234,9 @@ export function QualityTab() {
                 label: 'Pull request',
                 value: i => `#${i.number} ${i.title}`,
                 render: i => (
-                  <a href={i.url} rel="noopener noreferrer">
+                  <SafeLink href={i.url}>
                     #{i.number} {i.title}
-                  </a>
+                  </SafeLink>
                 ),
               },
               { id: 'status', label: 'Status', value: i => STATUS[i.status] },

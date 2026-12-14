@@ -6,7 +6,7 @@ import { entityPath } from './entityLink';
 import { resolveSubjects } from './subjects';
 import { useAsync } from './useAsync';
 import { BeforeAfter } from './BeforeAfter';
-import { Notice, Panel, Table, Td } from './ui';
+import { Notice, Panel, SafeLink, Table, Td } from './ui';
 
 /** How many repositories and components are listed before "and N more" (ADR011). */
 const SHOWN = 10;
@@ -68,7 +68,9 @@ export function SubjectsPanel(props: {
               r.components.length > 1 || r.components.some(c => c.path);
             return (
               <tr key={r.key}>
-                <Td>{r.url ? <a href={r.url}>{r.key}</a> : r.key}</Td>
+                <Td>
+                  <SafeLink href={r.url}>{r.key}</SafeLink>
+                </Td>
                 <Td>
                   {r.components.map((c, i) => (
                     <Fragment key={c.ref}>

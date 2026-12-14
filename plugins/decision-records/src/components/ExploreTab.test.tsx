@@ -374,15 +374,16 @@ describe('ExploreTab', () => {
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
   });
 
-  it('T-FE-COV-6 explains an empty result with a reset button and a wizard link, and reset clears the URL', async () => {
+  it('T-FE-COV-6 explains an empty result with a reset button and no link to a screen that does not exist, and reset clears the URL', async () => {
     const c = catalog([{ items: [] }]);
     await renderWith(withProbe, makeApi(), [...apis(c)], '/?kind=RFC&q=zzz');
     expect(
       await screen.findByText('No decisions match these filters'),
     ).toBeInTheDocument();
+    // the propose screen is not built, so nothing may link to it
     expect(
-      screen.getByRole('link', { name: 'Record a new decision' }),
-    ).toHaveAttribute('href', '/decisions/new');
+      screen.queryByRole('link', { name: 'Record a new decision' }),
+    ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
     await waitFor(() => expect(search()).toBe(''));
   });

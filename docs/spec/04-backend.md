@@ -193,6 +193,7 @@ export interface AuthoringRequest {
   The commit message gets a `Co-authored-by` trailer.
 
 - **BE-AUTH-9** MUST audit `record-pr-open` with `{ repoKey, prUrl, kind }`.
+- **BE-AUTH-10** MUST refuse, before anything is opened, a title, owner, status or RFC link with a line break or another control character, and a tag or a link with a line break, a control character, a comma or a square bracket. Such a value would add a front matter key or a commit trailer, or break the list it is written in, instead of being a value.
 
 #### Tests
 
@@ -202,6 +203,7 @@ export interface AuthoringRequest {
 - [ ] **T-BE-AUTH-4** rendering with every built-in template, plus a missing section rejected (BE-AUTH-4)
 - [ ] **T-BE-AUTH-5** a custom-lifecycle status is accepted, and a foreign status is rejected (BE-AUTH-5)
 - [ ] **T-BE-AUTH-6** `both` opens two PRs with matching ids (BE-AUTH-7)
+- [ ] **T-BE-AUTH-10** a line break or control character in any of those fields, and a comma or bracket in a tag or a link, is refused and no pull request is opened (BE-AUTH-10)
 - [ ] **T-BE-AUTH-7** no secret appears in a thrown error (NODE-SEC-1)
 
 ### 4.6 Metrics

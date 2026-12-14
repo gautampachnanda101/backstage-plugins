@@ -210,7 +210,8 @@ export interface DecisionRecordsApi {
 - **FE-EXP-1** MUST list decision entities through `catalogApi.queryEntities` with `filter: { kind: ['ADR','RFC'], ...facetFilters }`, `fields` limited to the table columns, `limit: 25` and cursor paging.
 - **FE-EXP-2** MUST compute the facet counts with `catalogApi.getEntityFacets` on the label and annotation fields (status category, org, template, tags).
 - **FE-EXP-3** MUST persist the filters in the URL query string, so links are shareable and Back works.
-- **FE-EXP-4** MUST render an empty state that has a "Reset filters" button and a link to the wizard.
+- **FE-EXP-4** MUST render an empty state that has a "Reset filters" button. It MUST NOT link to a screen that does not exist: the link to the wizard returns when the wizard is built.
+- **FE-SEC-1** MUST turn an address that comes from a record, a pull request, a check or a repository into a link only when it starts with `http://` or `https://`, case aside; any other address (`javascript:`, `data:`, a relative form) is shown as its text. The link text and the `rel="noopener noreferrer"` stay the same.
 - **FE-EXP-5** MUST show, for every ADR and RFC, a **Template** column with the template the record follows (or "no template"), and a **Source** column with the repository the record lives in, linked to the file when the address is a web address (`http` or `https`; anything else is shown as text), and under it "central repository" or "service repository". A record with no repository annotation shows "unknown source". The columns read the entity (`spec.template`, `spec.location`, the `decisions.backstage.io/repo` and `backstage.io/view-url` annotations), so the list query adds those fields and nothing else.
 - **FE-EXP-6** MUST show **Updated** as the last commit in git (`spec.activity.lastCommitAt`); without git activity, the record's own `date`; without either, "not recorded". It is a `time` element with the full timestamp in `datetime`. It is never just "none" ("Updated" is when the record last changed, as in `Main.dc.html`; the decision date is "Decided on" on the record page, FE-REC-7).
 
@@ -410,7 +411,8 @@ These tests cover MUST rules that the area test lists above do not.
 - [ ] **T-FE-COV-3** record cards appear for kind ADR and RFC only; decisions card appears for component, system, api, resource, domain (covers FE-EXT-3)
 - [ ] **T-FE-COV-4** legacy exports exist and render in a legacy test app (covers FE-EXT-4)
 - [ ] **T-FE-COV-5** shell shows the six tabs and the header action (covers FE-PAGE-1)
-- [ ] **T-FE-COV-6** empty result shows reset button and wizard link (covers FE-EXP-4)
+- [ ] **T-FE-COV-6** empty result shows a reset button and no link to the wizard (covers FE-EXP-4)
+- [ ] **T-FE-SEC-1** a link is made for a web address only; `javascript:`, `data:`, scheme-relative and missing addresses are shown as plain text (FE-SEC-1)
 - [ ] **T-FE-COV-7** org and period selections are reflected in the URL and restored on reload (covers FE-DASH-1)
 - [ ] **T-FE-COV-8** six KPI tiles, bar chart, stacked bar and git grid render from a metrics fixture (covers FE-DASH-2)
 - [ ] **T-FE-COV-9** expanding an issue loads its first page of records (covers FE-DASH-3)

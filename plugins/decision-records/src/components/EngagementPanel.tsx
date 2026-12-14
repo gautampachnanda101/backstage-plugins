@@ -5,7 +5,7 @@ import {
 } from '../api/DecisionRecordsClient';
 import type { Named } from '../api/types';
 import { useAsync } from './useAsync';
-import { Kpis, Notice, Panel, Table, Td, num } from './ui';
+import { Kpis, Notice, Panel, SafeLink, Table, Td, num } from './ui';
 
 const who = (p: Named) => p.name ?? p.label;
 
@@ -63,9 +63,9 @@ export function EngagementPanel(props: { recordRef: RecordRef }) {
               {e.pullRequests.map(p => (
                 <tr key={p.number}>
                   <Td>
-                    <a href={p.url} rel="noopener noreferrer">
+                    <SafeLink href={p.url}>
                       #{p.number} {p.title}
-                    </a>
+                    </SafeLink>
                   </Td>
                   <Td>
                     {p.reviewers.length === 0 ? (

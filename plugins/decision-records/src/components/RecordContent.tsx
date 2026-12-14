@@ -12,7 +12,7 @@ import { LifecycleTimeline } from './LifecycleTimeline';
 import { Markdown } from './Markdown';
 import { SubjectsPanel } from './SubjectsPanel';
 import { statusLabel } from './statusLabel';
-import { Notice, Panel, StatusPill, Table, Td } from './ui';
+import { Notice, Panel, SafeLink, StatusPill, Table, Td } from './ui';
 
 type Spec = Record<string, unknown> & {
   status?: string;
@@ -211,15 +211,13 @@ export function RecordContent() {
         </dl>
         {body.value?.viewUrl && (
           <p>
-            <a href={body.value.viewUrl} rel="noopener noreferrer">
-              View in git
-            </a>
+            <SafeLink href={body.value.viewUrl}>View in git</SafeLink>
             {body.value.editUrl && (
               <>
                 {' · '}
-                <a href={body.value.editUrl} rel="noopener noreferrer">
+                <SafeLink href={body.value.editUrl}>
                   Propose a change in git
-                </a>
+                </SafeLink>
               </>
             )}
           </p>
@@ -296,9 +294,9 @@ export function RecordContent() {
             {spec.activity!.prs.map(p => (
               <tr key={p.number}>
                 <Td>
-                  <a href={p.url} rel="noopener noreferrer">
+                  <SafeLink href={p.url}>
                     #{p.number} {p.title}
-                  </a>
+                  </SafeLink>
                 </Td>
                 <Td>{p.state}</Td>
                 <Td numeric>{p.approvals}</Td>
