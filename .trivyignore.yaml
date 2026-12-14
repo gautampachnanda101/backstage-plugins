@@ -1,0 +1,6 @@
+# Findings that were checked by hand and are accepted, each scoped to one file and with the reason.
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - docker/consumer/Dockerfile
+    statement: A throwaway test harness (TST-REL-1). Its yarn cache is a bind mount at /root/.yarn in compose.yaml, which a non-root user could not use. It is never published or deployed.

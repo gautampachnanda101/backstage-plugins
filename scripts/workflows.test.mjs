@@ -308,6 +308,7 @@ test('T-TST-CI-15 Trivy scans the repository and Gitleaks scans its whole histor
   assert.equal(t.with['scan-type'], 'fs');
   assert.equal(t.with.severity, 'HIGH,CRITICAL');
   assert.equal(t.with['exit-code'], '1');
+  assert.equal(t.with.trivyignores, '.trivyignore.yaml');
   assert.equal(t.with['ignore-unfixed'], true);
   assert.deepEqual(t.with.scanners, 'vuln,secret,misconfig');
   const checkout = leaks.steps.find(s =>

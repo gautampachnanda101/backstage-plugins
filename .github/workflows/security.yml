@@ -84,6 +84,7 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
+          trivyignores: .trivyignore.yaml
   # TST-CI-15: Gitleaks reads the whole git history, not only the files, because a secret that was committed and then
   # deleted is still a leaked secret. The open source command line tool is used instead of the gitleaks-action, which asks
   # organisations for a licence key. The release is checked against its published checksum before it runs, and the
