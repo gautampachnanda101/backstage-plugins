@@ -138,8 +138,9 @@ This ADR **extends ADR009**. Where the two overlap, this ADR wins.
 
 - Minimal dependencies, pinned through the lockfile, with provenance attached
   when published to npm.
-- CodeQL, dependency review and `yarn npm audit` run in CI. An SBOM is published
-  with each release.
+- CodeQL, dependency review, Trivy (vulnerabilities, secrets, misconfigurations) and
+  `yarn npm audit` run in CI, and Gitleaks scans the whole git history for secrets.
+  An SBOM is published with each release.
 - A threat model (STRIDE) is kept in `docs/design/security.md`, and security
   tests are part of the 100% coverage gate (ADR010): signature failures, replay,
   permission denial, sanitisation and secret redaction.

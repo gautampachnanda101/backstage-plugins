@@ -1,0 +1,13 @@
+# Gitleaks fingerprints (commit:file:rule:line) for findings that were checked by hand and are not secrets.
+# Each is a placeholder in a test or a sample document. Nothing broader than one finding is ignored.
+#
+# placeholder GitHub tokens in tests (ghp_x1234567890, ghp_t0ken_1234567)
+3c8743993a4c27a1fb81782415e168fddf934eeb:plugins/catalog-backend-module-decision-records/src/insights/listComponents.test.ts:generic-api-key:8
+3c8743993a4c27a1fb81782415e168fddf934eeb:plugins/catalog-backend-module-decision-records/src/scm/github/GithubScmProvider.insights.test.ts:generic-api-key:26
+dd87cf780f58f0d699781269b3353bdf55261cb6:plugins/catalog-backend-module-decision-records/src/insights/listComponents.test.ts:generic-api-key:8
+dd87cf780f58f0d699781269b3353bdf55261cb6:plugins/catalog-backend-module-decision-records/src/scm/github/GithubScmProvider.insights.test.ts:generic-api-key:26
+# a test string for a GitHub App private key (private-key-material-123)
+96e935a4718b093f92d1f9f567436eb79e923efd:plugins/catalog-backend-module-decision-records/src/scm/github/GithubScmProvider.test.ts:generic-api-key:1087
+# an example idempotency key (a made-up UUID) in the sample payments-api docs and its generated search index
+49cf7fb1ca9ff597d9bfbea3d3b97b49f9f96a5c:examples/docs/payments-api/docs/index.md:generic-api-key:11
+49cf7fb1ca9ff597d9bfbea3d3b97b49f9f96a5c:examples/techdocs-site/default/component/payments-api/search/search_index.json:generic-api-key:1
