@@ -75,6 +75,8 @@ const names = (m: any) =>
 
 interface Fx {
   repos: DiscoveredRepo[];
+  /** false: the listing was cut short (default true) */
+  complete?: boolean;
   results: Record<string, ScanOutcome | Error>;
 }
 const setup = (fx: Fx, extra: Record<string, unknown> = {}) => {
@@ -92,7 +94,7 @@ const setup = (fx: Fx, extra: Record<string, unknown> = {}) => {
   const provider = new DecisionRecordEntityProvider({
     taskRunner,
     logger: log,
-    discover: async () => fx.repos,
+    discover: async () => ({ repos: fx.repos, complete: fx.complete ?? true }),
     scan,
     ...extra,
   } as any);
@@ -206,6 +208,46 @@ describe('DecisionRecordEntityProvider', () => {
     expect(m.removed.map((e: any) => e.entity.metadata.name)).toEqual(['b-1']);
   });
 
+  it('T-CAT-DISC-7 an incomplete listing keeps the repositories it did not list, and a complete one removes them', async () => {
+    const fx: Fx = {
+      repos: [disc('acme', 'a'), disc('acme', 'b')],
+      results: { 'acme/a': ok([rec('a-1')]), 'acme/b': ok([rec('b-1')]) },
+    };
+    const { provider } = setup(fx);
+    const c = conn();
+    await provider.connect(c);
+    await provider.refresh();
+    // the listing of one organisation failed: b is simply missing from it
+    fx.repos = [disc('acme', 'a')];
+    fx.complete = false;
+    await provider.refresh();
+    const kept = c.applyMutation.mock.calls[1]?.[0];
+    expect(kept?.removed ?? []).toEqual([]);
+    // the next listing is complete and b is really gone
+    fx.complete = true;
+    await provider.refresh();
+    const m = c.applyMutation.mock.calls.at(-1)![0];
+    expect(m.removed.map((e: any) => e.entity.metadata.name)).toEqual(['b-1']);
+  });
+
+  it('T-CAT-DISC-7 a repository kept through an incomplete listing is not scanned again from scratch when it returns', async () => {
+    const fx: Fx = {
+      repos: [disc('acme', 'a'), disc('acme', 'b')],
+      results: { 'acme/a': ok([rec('a-1')]), 'acme/b': ok([rec('b-1')]) },
+    };
+    const { provider, scan } = setup(fx);
+    await provider.connect(conn());
+    await provider.refresh();
+    fx.repos = [disc('acme', 'a')];
+    fx.complete = false;
+    await provider.refresh();
+    fx.repos = [disc('acme', 'a'), disc('acme', 'b')];
+    fx.complete = true;
+    await provider.refresh();
+    const lastB = scan.mock.calls.filter(([d]) => d.repo.name === 'b').at(-1)!;
+    expect(lastB[2]).toMatchObject({ previousHeadSha: 'sha1' });
+  });
+
   it('T-CAT-SCAN-6 a failing repo is logged and keeps its previous entities', async () => {
     const fx: Fx = {
       repos: [disc('acme', 'a'), disc('acme', 'b')],
@@ -280,7 +322,7 @@ describe('DecisionRecordEntityProvider', () => {
     const provider = new DecisionRecordEntityProvider({
       taskRunner: { run: jest.fn() },
       logger: logger(),
-      discover: async () => repos,
+      discover: async () => ({ repos, complete: true }),
       scan,
       concurrency: 2,
     } as any);
@@ -304,7 +346,7 @@ describe('DecisionRecordEntityProvider', () => {
     const provider = new DecisionRecordEntityProvider({
       taskRunner: { run: jest.fn() },
       logger: logger(),
-      discover: async () => repos,
+      discover: async () => ({ repos, complete: true }),
       scan,
     } as any);
     await provider.connect(conn());

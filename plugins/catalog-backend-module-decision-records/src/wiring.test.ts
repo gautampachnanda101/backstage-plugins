@@ -336,7 +336,7 @@ describe('createDecisionRecordsCatalog', () => {
     it('T-CAT-MOD-2 scans local checkouts end to end through the same pipeline', async () => {
       const w = createDecisionRecordsCatalog(local());
       await w.beforeRefresh();
-      const repos = await (w.entityProvider as any).options.discover();
+      const { repos } = await (w.entityProvider as any).options.discover();
       expect(repos).toHaveLength(1);
       const out = await w.scan(repos[0], 'arch', { force: false });
       expect(out.skipped).toBe(false);
