@@ -303,3 +303,23 @@ test('T-TST-IMG-16 the demo image has to answer search within 45 seconds of bein
   );
   assert.match(run, /searchWithinMs: 45_000/);
 });
+
+test('T-TST-REL-14 the consumer image holds every local file that make-app.mjs and steps.mjs import', () => {
+  const read = p =>
+    readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  const dockerfile = read('docker/consumer/Dockerfile');
+  for (const file of ['make-app', 'steps']) {
+    const source = read(`scripts/consumer/${file}.mjs`);
+    for (const [, spec] of source.matchAll(/from '(\.[^']+)'/g)) {
+      // ./steps.mjs from scripts/consumer, ../lib/args.mjs from scripts/lib, and so on
+      const path = new URL(
+        spec,
+        new URL('../consumer/x.mjs', import.meta.url),
+      ).pathname.replace(/^.*\/scripts\//, 'scripts/');
+      assert.ok(
+        dockerfile.includes(path),
+        `docker/consumer/Dockerfile does not copy ${path}, which ${file}.mjs imports`,
+      );
+    }
+  }
+});

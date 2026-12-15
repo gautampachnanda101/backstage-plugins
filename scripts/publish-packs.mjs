@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dirArg } from './lib/args.mjs';
 
 const REGISTRY = process.env.RELEASE_REGISTRY ?? 'https://registry.npmjs.org';
 const COMMON = [
@@ -80,8 +81,7 @@ const run = async args => {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    const dir = process.argv[2];
-    if (!dir) throw new Error('Give the folder that holds the .tgz files.');
+    const dir = dirArg(process.argv[2]);
     const files = readdirSync(dir)
       .filter(f => f.endsWith('.tgz'))
       .sort()

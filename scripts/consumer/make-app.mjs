@@ -12,7 +12,8 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
+import { dirArg, releaseVersion } from '../lib/args.mjs';
 import {
   applyEdit,
   dropOwnPackages,
@@ -21,7 +22,7 @@ import {
   registryRc,
 } from './steps.mjs';
 
-const appDir = resolve(process.argv[2] ?? '/app');
+const appDir = dirArg(process.argv[2], '/app');
 // Set while the packages are only on the throw-away registry; unset once they are on npmjs.com
 const registry = process.env.CONSUMER_REGISTRY;
 
@@ -34,18 +35,21 @@ const run = (cmd, args, opts = {}) => {
 const { version } = JSON.parse(
   readFileSync(new URL('../../backstage.json', import.meta.url), 'utf8'),
 );
+releaseVersion(version);
 const manifest = await (
   await fetch(
     `https://versions.backstage.io/v1/releases/${version}/manifest.json`,
   )
 ).json();
-const createApp = manifest.packages.find(
+const createAppVersion = manifest.packages.find(
   p => p.name === '@backstage/create-app',
 )?.version;
-if (!createApp)
+if (!createAppVersion)
   throw new Error(
     `Backstage ${version} has no create-app version in its release manifest`,
   );
+// the manifest comes over the network and the value becomes a package spec for npx
+const createApp = releaseVersion(createAppVersion);
 console.log(
   `Backstage ${version}: creating the app with @backstage/create-app@${createApp}`,
 );

@@ -7,6 +7,7 @@
 
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { httpBase } from './lib/args.mjs';
 
 export const ANNOUNCEMENTS = [
   {
@@ -107,7 +108,11 @@ async function main(base) {
 }
 
 /** Waits until the backend answers, then seeds. Gives up quietly: the demo works without the extra data. */
-export async function seedWhenReady(base, { tries = 90, delayMs = 2000 } = {}) {
+export async function seedWhenReady(
+  address,
+  { tries = 90, delayMs = 2000 } = {},
+) {
+  const base = httpBase(address);
   for (let i = 0; i < tries; i += 1) {
     try {
       await main(base);

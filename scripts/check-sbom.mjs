@@ -8,6 +8,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { resolve, sep } from 'node:path';
+import { fileArg } from './lib/args.mjs';
 
 /** The reasons a parsed SBOM is not good enough. An empty list means it is. */
 export function checkSbom(sbom) {
@@ -28,9 +30,12 @@ export function checkSbom(sbom) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    const problems = checkSbom(
-      JSON.parse(readFileSync(process.argv[2], 'utf8')),
-    );
+    // the file must be inside the folder the command runs in (and have the extension fileArg checks)
+    const root = process.cwd() + sep;
+    const file = resolve(fileArg(process.argv[2], '.json'));
+    if (!file.startsWith(root))
+      throw new Error(`The file must be inside ${root}, not ${file}.`);
+    const problems = checkSbom(JSON.parse(readFileSync(file, 'utf8')));
     for (const p of problems) console.error(`check-sbom: ${p}`);
     process.exitCode = problems.length ? 1 : 0;
   } catch (e) {
