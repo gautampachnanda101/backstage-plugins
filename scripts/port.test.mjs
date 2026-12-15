@@ -104,3 +104,44 @@ test('T-CNV-APP-5 a container is named as a container', async () => {
   assert.match(w.said.join('\n'), /container decisions-app-1/);
   assert.deepEqual(w.stopped, [box]);
 });
+
+test('T-CNV-APP-4 the holder is described by its command, process and folder, and an unknown folder is said so', async () => {
+  const w = world({ answer: 'n' });
+  await ensurePort(7007, 'the backend', w.deps);
+  assert.equal(
+    w.said[0],
+    'Port 7007, which the backend needs, is in use by node backend (process 4242, in /work/other).',
+  );
+  const lost = world({ answer: 'n' });
+  lost.deps.holderOf = async () => ({ ...holder, cwd: undefined });
+  await ensurePort(7007, 'the backend', lost.deps);
+  assert.match(lost.said[0], /\(process 4242, in an unknown folder\)\.$/);
+});
+
+test('T-CNV-APP-5 a stopped holder gets twenty looks half a second apart before the port is given up on', async () => {
+  const w = world({ answer: 'y', stubborn: true });
+  const sleeps = [];
+  let looks = 0;
+  const isFree = w.deps.isFree;
+  w.deps.isFree = async p => {
+    looks += 1;
+    return isFree(p);
+  };
+  w.deps.sleep = async ms => sleeps.push(ms);
+  assert.equal(await ensurePort(7007, 'the backend', w.deps), false);
+  assert.equal(sleeps.length, 20);
+  assert.ok(sleeps.every(ms => ms === 500));
+  // one look at the start, twenty after stopping
+  assert.equal(looks, 21);
+});
+
+test('T-CNV-APP-5 a port that frees up part-way through the wait is used without waiting out the rest', async () => {
+  const w = world({ answer: 'y', stubborn: true });
+  let sleeps = 0;
+  w.deps.sleep = async () => {
+    sleeps += 1;
+    if (sleeps === 3) w.busy = false;
+  };
+  assert.equal(await ensurePort(7007, 'the backend', w.deps), true);
+  assert.equal(sleeps, 3);
+});

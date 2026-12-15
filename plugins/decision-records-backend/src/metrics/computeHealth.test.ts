@@ -268,6 +268,103 @@ describe('computeHealth', () => {
   });
 });
 
+describe('the conditions behind the review, owner and merged-PR checks', () => {
+  const check = (r: DecisionRecordEntity, id: string) =>
+    computeHealth(r, NOW).checks.find(c => c.id === id)!;
+  const pr = (
+    over: Partial<{
+      number: number;
+      state: 'merged' | 'open' | 'closed';
+      mergedAt: string | undefined;
+      approvals: number;
+    }>,
+  ) => ({
+    number: 1,
+    url: 'u',
+    state: 'merged' as const,
+    title: 't',
+    openedAt: ago(30),
+    mergedAt: ago(5),
+    approvals: 0,
+    commentCount: 0,
+    reviewThreads: 0,
+    resolvedThreads: 0,
+    participants: 1,
+    ...over,
+  });
+  const withPrs = (prs: ReturnType<typeof pr>[]) =>
+    rec({
+      activity: { collectedAt: ago(0), commitCount: 1, prs, branches: [] },
+    });
+
+  it('T-MET-H-2 a review due exactly now is not overdue, and the check names the date when it is', () => {
+    expect(
+      check(rec({ reviewBy: NOW.toISOString() }), 'review-overdue').passed,
+    ).toBe(true);
+    const late = check(rec({ reviewBy: '2026-06-01' }), 'review-overdue');
+    expect(late.passed).toBe(false);
+    expect(late.detail).toBe('Review was due 2026-06-01');
+  });
+
+  it('T-MET-H-2 a review date that is not a date is not overdue, and a record without one passes', () => {
+    expect(check(rec({ reviewBy: 'someday' }), 'review-overdue').passed).toBe(
+      true,
+    );
+    expect(check(rec({}), 'review-overdue').passed).toBe(true);
+  });
+
+  it('T-MET-H-3 an empty owner counts as no owner, but a differently cased placeholder is an owner', () => {
+    expect(check(rec({ owner: '' }), 'missing-owner').passed).toBe(false);
+    expect(
+      check(rec({ owner: 'group:default/Unknown' }), 'missing-owner').passed,
+    ).toBe(true);
+  });
+
+  it('T-MET-H-4 the latest merged PR decides, whatever order the PRs arrive in, and its number is named', () => {
+    const early = pr({ number: 1, mergedAt: ago(20), approvals: 1 });
+    const late = pr({ number: 2, mergedAt: ago(10), approvals: 0 });
+    for (const prs of [
+      [early, late],
+      [late, early],
+    ]) {
+      const c = check(withPrs(prs), 'merged-without-review');
+      expect(c.passed).toBe(false);
+      expect(c.detail).toBe('PR #2 merged with no approvals');
+    }
+  });
+
+  it('T-MET-H-4 open, closed and undated PRs are ignored, and a record with no merged PR passes', () => {
+    const unreviewed = { approvals: 0 };
+    expect(
+      check(
+        withPrs([
+          pr({ ...unreviewed, state: 'open', mergedAt: undefined }),
+          pr({ ...unreviewed, state: 'closed' }),
+          pr({ ...unreviewed, mergedAt: undefined }),
+        ]),
+        'merged-without-review',
+      ).passed,
+    ).toBe(true);
+    expect(check(withPrs([]), 'merged-without-review').passed).toBe(true);
+    expect(check(rec({}), 'merged-without-review').passed).toBe(true);
+  });
+
+  it('T-MET-H-4 one approval is enough, and an unreviewed PR older than a reviewed one does not count', () => {
+    expect(
+      check(withPrs([pr({ approvals: 1 })]), 'merged-without-review').passed,
+    ).toBe(true);
+    expect(
+      check(
+        withPrs([
+          pr({ number: 1, mergedAt: ago(30), approvals: 0 }),
+          pr({ number: 2, mergedAt: ago(3), approvals: 2 }),
+        ]),
+        'merged-without-review',
+      ).passed,
+    ).toBe(true);
+  });
+});
+
 describe('health wording (MET-TXT-1)', () => {
   it('T-MET-TXT-5 uses the configured name and sentence for a check, filling the placeholders, and keeps the others', () => {
     const h = computeHealth(

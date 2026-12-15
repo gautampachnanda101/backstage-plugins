@@ -8,7 +8,7 @@ import { join } from 'node:path';
  * Everything else in the guide is ignored.
  */
 
-/** The edit step that a `consumer-edit` block describes; `line` is where its code starts, for the messages. */
+/** The edit step that a `consumer-edit` block describes; `line` is the line of its opening fence, for the messages. */
 function parseEdit(info, line, code) {
   const file = /\bfile="([^"]+)"/.exec(info)?.[1];
   const before = /\bbefore="([^"]*)"/.exec(info)?.[1];

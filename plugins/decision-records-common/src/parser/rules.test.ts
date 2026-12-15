@@ -81,6 +81,89 @@ describe('template rules', () => {
     );
   });
 
+  it('T-COM-RULE-8 section-min-items passes at exactly the minimum, adds up several lists, and ignores paragraphs', () => {
+    const r: TemplateRule = {
+      code: 'ACME_OPTIONS',
+      check: 'section-min-items',
+      section: 'Considered Options',
+      min: 3,
+    };
+    expect(evaluateRule(r, ctx(doc))).toMatch(/at least 3 list items/);
+    const three = ctx(
+      '# T\n\n## Considered Options\n\n* A\n* B\n\nA paragraph between.\n\n* C\n',
+    );
+    expect(evaluateRule(r, three)).toBeUndefined();
+    expect(evaluateRule({ ...r, min: 4 }, three)).toBe(
+      'the section "Considered Options" needs at least 4 list items',
+    );
+  });
+
+  it('T-COM-RULE-8 a rule on a section that is not there says the section is missing, naming it', () => {
+    const rules: TemplateRule[] = [
+      { code: 'ACME_X', check: 'section-min-items', section: 'Risks', min: 1 },
+      {
+        code: 'ACME_X',
+        check: 'section-matches',
+        section: 'Risks',
+        pattern: '.',
+      },
+    ];
+    for (const rule of rules)
+      expect(evaluateRule(rule, ctx(doc))).toBe(
+        'the section "Risks" is missing',
+      );
+  });
+
+  it('T-COM-RULE-9 section-matches looks only inside the named section', () => {
+    const r: TemplateRule = {
+      code: 'ACME_WHY',
+      check: 'section-matches',
+      section: 'Decision',
+      pattern: 'Kafka',
+    };
+    expect(evaluateRule(r, ctx(doc))).toBeUndefined();
+    // "Kafka" is in the options list but not in the decision text
+    const other = ctx(
+      '# T\n\n## Considered Options\n\n* Kafka\n\n## Decision\n\nUse SNS.\n',
+    );
+    expect(evaluateRule(r, other)).toBe(
+      'the section "Decision" does not match Kafka',
+    );
+  });
+
+  it('T-COM-RULE-10 title-max-length allows exactly the maximum and refuses one more, saying what the limit is', () => {
+    const r: TemplateRule = {
+      code: 'ACME_LONG',
+      check: 'title-max-length',
+      max: 5,
+    };
+    expect(evaluateRule(r, ctx(doc, {}, '12345'))).toBeUndefined();
+    expect(evaluateRule(r, ctx(doc, {}, '123456'))).toBe(
+      'the title is longer than 5 characters',
+    );
+    expect(evaluateRule(r, ctx(doc, {}, ''))).toBeUndefined();
+  });
+
+  it('T-COM-RULE-11 the frontmatter messages name the field and the pattern', () => {
+    expect(
+      evaluateRule(
+        { code: 'ACME_A', check: 'frontmatter-required', field: 'owner' },
+        ctx(doc),
+      ),
+    ).toBe('the frontmatter field "owner" is required');
+    expect(
+      evaluateRule(
+        {
+          code: 'ACME_B',
+          check: 'frontmatter-matches',
+          field: 'date',
+          pattern: '^[0-9]+$',
+        },
+        ctx(doc, { date: 'x' }),
+      ),
+    ).toBe('the frontmatter field "date" does not match ^[0-9]+$');
+  });
+
   it('T-COM-RULE-6 validates rules: code shape, known check, safe patterns, sensible numbers', () => {
     const ok = (r: unknown) => ruleSchema.safeParse(r).success;
     expect(ok({ code: 'ACME_X', check: 'title-max-length', max: 80 })).toBe(

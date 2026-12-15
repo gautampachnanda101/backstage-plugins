@@ -304,7 +304,7 @@ test('T-TST-IMG-16 the demo image has to answer search within 45 seconds of bein
   assert.match(run, /searchWithinMs: 45_000/);
 });
 
-test('T-TST-REL-14 the consumer image holds every local file that make-app.mjs and steps.mjs import', () => {
+test('T-TST-REL-15 the consumer image holds every local file that make-app.mjs and steps.mjs import', () => {
   const read = p =>
     readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
   const dockerfile = read('docker/consumer/Dockerfile');
@@ -322,4 +322,37 @@ test('T-TST-REL-14 the consumer image holds every local file that make-app.mjs a
       );
     }
   }
+});
+
+test('T-TST-REL-2 an edit block that is wrong says which line of the guide its opening fence is on', () => {
+  const guide = 'intro\n\n```ts consumer-edit before="x"\ny\n```\n';
+  assert.throws(
+    () => extractSteps(guide),
+    /^Error: the edit at line 3 has no file/,
+  );
+  const both = 'a\n```ts consumer-edit file="f"\ny\n```\n';
+  assert.throws(
+    () => extractSteps(both),
+    /the edit at line 2 needs exactly one of before="…" or append/,
+  );
+});
+
+test('T-TST-REL-2 an edit step keeps its file, anchor and code, and an append step has no anchor', () => {
+  const [edit, append] = extractSteps(
+    '```ts consumer-edit file="a.ts" before="export"\nline\n```\n```ts consumer-edit file="b.ts" append\nmore\n```\n',
+  );
+  assert.deepEqual(edit, {
+    type: 'edit',
+    file: 'a.ts',
+    before: 'export',
+    append: false,
+    code: 'line',
+  });
+  assert.deepEqual(append, {
+    type: 'edit',
+    file: 'b.ts',
+    before: undefined,
+    append: true,
+    code: 'more',
+  });
 });

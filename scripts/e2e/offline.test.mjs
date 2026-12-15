@@ -73,3 +73,27 @@ function get(port, path) {
       .on('error', reject);
   });
 }
+
+test('T-TST-E2E-OFF-4 the proxy listens on loopback only, and closing it lets go of the port so another can take it', async () => {
+  const log = join(mkdtempSync(join(tmpdir(), 'proxy-')), 'attempts.log');
+  const { port, close } = await startRefusingProxy({ port: 0, log });
+  assert.ok(port > 0);
+  // not reachable by the machine's other addresses
+  const lan = Object.values((await import('node:os')).networkInterfaces())
+    .flat()
+    .find(i => i && !i.internal && i.family === 'IPv4');
+  if (lan) {
+    await assert.rejects(
+      new Promise((resolve, reject) => {
+        const s = net.connect(port, lan.address, () => resolve(s.destroy()));
+        s.once('error', reject);
+      }),
+    );
+  }
+  await close();
+  // the same port can be bound again straight away
+  const again = await startRefusingProxy({ port, log });
+  assert.equal(again.port, port);
+  await again.close();
+  await assert.rejects(get(port, '/__health'));
+});
