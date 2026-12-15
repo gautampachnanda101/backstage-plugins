@@ -393,3 +393,11 @@ test('T-TST-IMG-13 the image job pins its actions and keeps no checkout token', 
       assert.equal(s.with['persist-credentials'], false);
   }
 });
+
+test('T-TST-CI-16 SonarQube Cloud leaves out the generated TechDocs site', () => {
+  const props = readFileSync(
+    new URL('../.sonarcloud.properties', import.meta.url),
+    'utf8',
+  );
+  assert.match(props, /^sonar\.exclusions=.*examples\/techdocs-site\/\*\*/m);
+});
