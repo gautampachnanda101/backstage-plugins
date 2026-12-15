@@ -178,3 +178,70 @@ describe('fileUrl', () => {
     );
   });
 });
+
+describe('owner and name by SCM (edge cases)', () => {
+  const parse = (url: string) => parseRepoUrl(url, integrations);
+  const ownerName = (url: string) => {
+    const r = parse(url);
+    return r && { owner: r.owner, name: r.name };
+  };
+
+  it('T-NODE-REPO-1 github and bitbucket cloud take the first two segments and drop a .git suffix', () => {
+    expect(ownerName('https://github.com/acme/pay.git')).toEqual({
+      owner: 'acme',
+      name: 'pay',
+    });
+    expect(ownerName('https://github.com/acme/pay/blob/main/a.md')).toEqual({
+      owner: 'acme',
+      name: 'pay',
+    });
+    expect(ownerName('https://bitbucket.org/ws/repo.git')).toEqual({
+      owner: 'ws',
+      name: 'repo',
+    });
+  });
+
+  it('T-NODE-REPO-1 gitlab keeps every group in the owner and stops at a route marker', () => {
+    expect(ownerName('https://gitlab.com/a/b/c/repo')).toEqual({
+      owner: 'a/b/c',
+      name: 'repo',
+    });
+    expect(ownerName('https://gitlab.com/a/b/repo.git')).toEqual({
+      owner: 'a/b',
+      name: 'repo',
+    });
+    expect(
+      ownerName('https://gitlab.com/a/repo/-/blob/main/docs/x.md'),
+    ).toEqual({ owner: 'a', name: 'repo' });
+    expect(ownerName('https://gitlab.com/a/b/repo/-/tree/main/docs')).toEqual({
+      owner: 'a/b',
+      name: 'repo',
+    });
+  });
+
+  it('T-NODE-REPO-1 bitbucket server reads both the browse form and the clone form, and refuses a path that is too short', () => {
+    expect(
+      ownerName('https://bb.acme.io/projects/PRJ/repos/svc/browse'),
+    ).toEqual({ owner: 'PRJ', name: 'svc' });
+    expect(ownerName('https://bb.acme.io/scm/prj/svc.git')).toEqual({
+      owner: 'prj',
+      name: 'svc',
+    });
+    expect(parse('https://bb.acme.io/projects/PRJ/repos')).toBeUndefined();
+    expect(parse('https://bb.acme.io/scm/prj')).toBeUndefined();
+    expect(parse('https://bb.acme.io/other/x/y')).toBeUndefined();
+  });
+
+  it('T-NODE-REPO-1 azure joins the organisation and project, and needs a name after _git', () => {
+    expect(ownerName('https://dev.azure.com/acme/proj/_git/repo')).toEqual({
+      owner: 'acme/proj',
+      name: 'repo',
+    });
+    expect(
+      ownerName('https://dev.azure.com/acme/proj/_git/repo?path=/docs'),
+    ).toEqual({ owner: 'acme/proj', name: 'repo' });
+    expect(parse('https://dev.azure.com/acme/_git/repo')).toBeUndefined();
+    expect(parse('https://dev.azure.com/acme/proj/_git')).toBeUndefined();
+    expect(parse('https://dev.azure.com/acme/proj/repo')).toBeUndefined();
+  });
+});

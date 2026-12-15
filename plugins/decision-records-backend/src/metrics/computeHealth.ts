@@ -220,6 +220,23 @@ export const HEALTH_CHECK_IDS = [
   'unknown-status',
 ] as const;
 
+type Spec = DecisionRecordEntity['spec'];
+
+/** An accepted record whose review date has passed. */
+const isReviewOverdue = (s: Spec, now: Date) =>
+  s.statusCategory === 'accepted' &&
+  !!s.reviewBy &&
+  Date.parse(s.reviewBy) < now.getTime();
+
+/** No owner, or the placeholder owner that an unresolved one gets. */
+const hasNoOwner = (s: Spec) => !s.owner || s.owner === 'group:default/unknown';
+
+/** The most recently merged pull request that touched the record, if any. */
+const latestMergedPr = (s: Spec) =>
+  (s.activity?.prs ?? [])
+    .filter(p => p.state === 'merged' && p.mergedAt)
+    .sort((a, b) => Date.parse(b.mergedAt!) - Date.parse(a.mergedAt!))[0];
+
 /** Per-record health score with an explainable check list (SPEC-09 §2). Rules use categories, never status ids. */
 export function computeHealth(
   r: DecisionRecordEntity,
@@ -270,23 +287,18 @@ export function computeHealth(
     { days: idleDays },
   );
 
-  const overdue =
-    s.statusCategory === 'accepted' &&
-    !!s.reviewBy &&
-    Date.parse(s.reviewBy) < now.getTime();
   add(
     'review-overdue',
     'Review date has not passed',
-    overdue ? weights.reviewOverdue : 0,
+    isReviewOverdue(s, now) ? weights.reviewOverdue : 0,
     'Review was due {date}',
     { date: s.reviewBy ?? '' },
   );
 
-  const noOwner = !s.owner || s.owner === 'group:default/unknown';
   add(
     'missing-owner',
     'Has an owner',
-    noOwner ? weights.missingOwner : 0,
+    hasNoOwner(s) ? weights.missingOwner : 0,
     'No owner resolves',
   );
 
@@ -330,17 +342,13 @@ export function computeHealth(
     'No component, system or API linked',
   );
 
-  const merged = (s.activity?.prs ?? [])
-    .filter(p => p.state === 'merged' && p.mergedAt)
-    .sort((a, b) => Date.parse(b.mergedAt!) - Date.parse(a.mergedAt!));
+  const lastMerged = latestMergedPr(s);
   add(
     'merged-without-review',
     'Merged with a review',
-    merged.length && merged[0].approvals === 0
-      ? weights.mergedWithoutReview
-      : 0,
+    lastMerged?.approvals === 0 ? weights.mergedWithoutReview : 0,
     'PR #{number} merged with no approvals',
-    { number: merged[0]?.number ?? '' },
+    { number: lastMerged?.number ?? '' },
   );
 
   add(

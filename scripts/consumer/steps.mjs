@@ -8,6 +8,20 @@ import { join } from 'node:path';
  * Everything else in the guide is ignored.
  */
 
+/** The edit step that a `consumer-edit` block describes; `line` is the line of its opening fence, for the messages. */
+function parseEdit(info, line, code) {
+  const file = /\bfile="([^"]+)"/.exec(info)?.[1];
+  const before = /\bbefore="([^"]*)"/.exec(info)?.[1];
+  const append = /\bappend\b/.test(info.replace(/"[^"]*"/g, ''));
+  if (!file) throw new Error(`the edit at line ${line} has no file="…"`);
+  if (Boolean(before) === append) {
+    throw new Error(
+      `the edit at line ${line} needs exactly one of before="…" or append`,
+    );
+  }
+  return { type: 'edit', file, before, append, code };
+}
+
 /** Returns the steps of a Markdown document, in order. */
 export function extractSteps(markdown) {
   const lines = markdown.split('\n');
@@ -28,16 +42,7 @@ export function extractSteps(markdown) {
     if (/^consumer-step\b/.test(info)) {
       steps.push({ type: 'sh', code });
     } else if (/^consumer-edit\b/.test(info)) {
-      const file = /\bfile="([^"]+)"/.exec(info)?.[1];
-      const before = /\bbefore="([^"]*)"/.exec(info)?.[1];
-      const append = /\bappend\b/.test(info.replace(/"[^"]*"/g, ''));
-      if (!file) throw new Error(`the edit at line ${start} has no file="…"`);
-      if (Boolean(before) === append) {
-        throw new Error(
-          `the edit at line ${start} needs exactly one of before="…" or append`,
-        );
-      }
-      steps.push({ type: 'edit', file, before, append, code });
+      steps.push(parseEdit(info, start, code));
     }
   }
   return steps;

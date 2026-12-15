@@ -105,45 +105,78 @@ const countItems = (s: Section) =>
     0,
   );
 
+type RuleOf<K extends TemplateRule['check']> = Extract<
+  TemplateRule,
+  { check: K }
+>;
+
+function frontmatterRequired(
+  rule: RuleOf<'frontmatter-required'>,
+  c: RuleContext,
+): string | undefined {
+  const v = pick(c.fm, rule.field);
+  const filled = Array.isArray(v) ? v.length > 0 : asString(v) !== undefined;
+  return filled
+    ? undefined
+    : `the frontmatter field "${rule.field}" is required`;
+}
+
+function frontmatterMatches(
+  rule: RuleOf<'frontmatter-matches'>,
+  c: RuleContext,
+): string | undefined {
+  const v = asString(pick(c.fm, rule.field));
+  return v === undefined || new RegExp(rule.pattern).test(v.slice(0, MAX_TEXT))
+    ? undefined
+    : `the frontmatter field "${rule.field}" does not match ${rule.pattern}`;
+}
+
+function sectionMinItems(
+  rule: RuleOf<'section-min-items'>,
+  c: RuleContext,
+): string | undefined {
+  const s = sectionNamed(c, rule.section);
+  if (!s) return `the section "${rule.section}" is missing`;
+  return countItems(s) >= rule.min
+    ? undefined
+    : `the section "${rule.section}" needs at least ${rule.min} list items`;
+}
+
+function sectionMatches(
+  rule: RuleOf<'section-matches'>,
+  c: RuleContext,
+): string | undefined {
+  const s = sectionNamed(c, rule.section);
+  if (!s) return `the section "${rule.section}" is missing`;
+  return new RegExp(rule.pattern).test(s.text.slice(0, MAX_TEXT))
+    ? undefined
+    : `the section "${rule.section}" does not match ${rule.pattern}`;
+}
+
+function titleMaxLength(
+  rule: RuleOf<'title-max-length'>,
+  c: RuleContext,
+): string | undefined {
+  return c.title.length <= rule.max
+    ? undefined
+    : `the title is longer than ${rule.max} characters`;
+}
+
 /** Runs one rule; returns what is wrong, or undefined when the record passes. */
 export function evaluateRule(
   rule: TemplateRule,
   c: RuleContext,
 ): string | undefined {
   switch (rule.check) {
-    case 'frontmatter-required': {
-      const v = pick(c.fm, rule.field);
-      const filled = Array.isArray(v)
-        ? v.length > 0
-        : asString(v) !== undefined;
-      return filled
-        ? undefined
-        : `the frontmatter field "${rule.field}" is required`;
-    }
-    case 'frontmatter-matches': {
-      const v = asString(pick(c.fm, rule.field));
-      return v === undefined ||
-        new RegExp(rule.pattern).test(v.slice(0, MAX_TEXT))
-        ? undefined
-        : `the frontmatter field "${rule.field}" does not match ${rule.pattern}`;
-    }
-    case 'section-min-items': {
-      const s = sectionNamed(c, rule.section);
-      if (!s) return `the section "${rule.section}" is missing`;
-      return countItems(s) >= rule.min
-        ? undefined
-        : `the section "${rule.section}" needs at least ${rule.min} list items`;
-    }
-    case 'section-matches': {
-      const s = sectionNamed(c, rule.section);
-      if (!s) return `the section "${rule.section}" is missing`;
-      return new RegExp(rule.pattern).test(s.text.slice(0, MAX_TEXT))
-        ? undefined
-        : `the section "${rule.section}" does not match ${rule.pattern}`;
-    }
+    case 'frontmatter-required':
+      return frontmatterRequired(rule, c);
+    case 'frontmatter-matches':
+      return frontmatterMatches(rule, c);
+    case 'section-min-items':
+      return sectionMinItems(rule, c);
+    case 'section-matches':
+      return sectionMatches(rule, c);
     default:
-      return c.title.length <= rule.max
-        ? undefined
-        : `the title is longer than ${rule.max} characters`;
+      return titleMaxLength(rule, c);
   }
 }
