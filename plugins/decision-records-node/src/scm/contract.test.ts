@@ -32,3 +32,9 @@ scmProviderContract('fake provider', () => ({
   provider: fake(),
   repo: { scm: 'github', host: 'github.com', owner: 'a', name: 'b' },
 }));
+
+it('is built on a fake that claims only github.com', () => {
+  const provider = fake();
+  expect(provider.supports('github.com')).toBe(true);
+  expect(provider.supports('gitlab.com')).toBe(false);
+});
