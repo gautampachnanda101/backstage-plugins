@@ -12,7 +12,8 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { dirname, join, sep } from 'node:path';
 import { dirArg, releaseVersion } from '../lib/args.mjs';
 import {
   applyEdit,
@@ -23,6 +24,17 @@ import {
 } from './steps.mjs';
 
 const appDir = dirArg(process.argv[2], '/app');
+// the app is built in the container's /app, or in the temporary folder when this is run by hand; nowhere else
+if (
+  !['/app', tmpdir()].some(
+    root => appDir === root || appDir.startsWith(root + sep),
+  )
+) {
+  console.error(
+    `make-app: the folder must be inside /app or ${tmpdir()}, not ${appDir}.`,
+  );
+  process.exit(1);
+}
 // Set while the packages are only on the throw-away registry; unset once they are on npmjs.com
 const registry = process.env.CONSUMER_REGISTRY;
 
