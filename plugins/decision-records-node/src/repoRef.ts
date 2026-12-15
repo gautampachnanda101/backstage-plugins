@@ -57,38 +57,55 @@ function scmFor(
   return undefined;
 }
 
-function ownerAndName(
-  scm: ScmType,
-  segs: string[],
-): { owner: string; name: string } | undefined {
+type OwnerAndName = { owner: string; name: string } | undefined;
+
+/** github.com/owner/name and bitbucket.org/owner/name */
+function twoSegments(segs: string[]): OwnerAndName {
+  return segs.length >= 2
+    ? { owner: segs[0], name: stripGit(segs[1]) }
+    : undefined;
+}
+
+/** GitLab groups nest, so the owner is every segment before the repository, up to a route marker such as `-`. */
+function gitlabOwnerAndName(segs: string[]): OwnerAndName {
+  const marker = segs.findIndex((s, i) => i >= 2 && GITLAB_MARKERS.has(s));
+  const repoSegs = marker < 0 ? segs : segs.slice(0, marker);
+  return repoSegs.length >= 2
+    ? {
+        owner: repoSegs.slice(0, -1).join('/'),
+        name: stripGit(repoSegs[repoSegs.length - 1]),
+      }
+    : undefined;
+}
+
+/** Bitbucket Server: /projects/KEY/repos/name and the clone form /scm/key/name */
+function bitbucketServerOwnerAndName(segs: string[]): OwnerAndName {
+  if (segs[0] === 'projects' && segs[2] === 'repos' && segs[3])
+    return { owner: segs[1], name: segs[3] };
+  if (segs[0] === 'scm' && segs.length >= 3)
+    return { owner: segs[1], name: stripGit(segs[2]) };
+  return undefined;
+}
+
+/** Azure DevOps: /org/project/_git/name */
+function azureOwnerAndName(segs: string[]): OwnerAndName {
+  const git = segs.indexOf('_git');
+  return git >= 2 && segs[git + 1]
+    ? { owner: segs.slice(0, git).join('/'), name: segs[git + 1] }
+    : undefined;
+}
+
+function ownerAndName(scm: ScmType, segs: string[]): OwnerAndName {
   switch (scm) {
     case 'github':
     case 'bitbucketCloud':
-      return segs.length >= 2
-        ? { owner: segs[0], name: stripGit(segs[1]) }
-        : undefined;
-    case 'gitlab': {
-      const marker = segs.findIndex((s, i) => i >= 2 && GITLAB_MARKERS.has(s));
-      const repoSegs = marker < 0 ? segs : segs.slice(0, marker);
-      return repoSegs.length >= 2
-        ? {
-            owner: repoSegs.slice(0, -1).join('/'),
-            name: stripGit(repoSegs[repoSegs.length - 1]),
-          }
-        : undefined;
-    }
+      return twoSegments(segs);
+    case 'gitlab':
+      return gitlabOwnerAndName(segs);
     case 'bitbucketServer':
-      if (segs[0] === 'projects' && segs[2] === 'repos' && segs[3])
-        return { owner: segs[1], name: segs[3] };
-      if (segs[0] === 'scm' && segs.length >= 3)
-        return { owner: segs[1], name: stripGit(segs[2]) };
-      return undefined;
-    default: {
-      const git = segs.indexOf('_git');
-      return git >= 2 && segs[git + 1]
-        ? { owner: segs.slice(0, git).join('/'), name: segs[git + 1] }
-        : undefined;
-    }
+      return bitbucketServerOwnerAndName(segs);
+    default:
+      return azureOwnerAndName(segs);
   }
 }
 
