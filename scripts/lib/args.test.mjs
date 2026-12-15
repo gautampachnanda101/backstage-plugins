@@ -34,6 +34,7 @@ test('T-TST-ARG-3 a release version from the network is a plain version and noth
 
 test('T-TST-ARG-4 a base address is http or https with a host, and comes back without a trailing slash', () => {
   assert.equal(httpBase('http://localhost:7007/'), 'http://localhost:7007');
+  assert.equal(httpBase('http://h:1///'), 'http://h:1');
   assert.equal(
     httpBase('https://backstage.example.com'),
     'https://backstage.example.com',

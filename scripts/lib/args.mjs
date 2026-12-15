@@ -48,5 +48,7 @@ export function httpBase(value) {
     throw new Error(
       `Give an http or https address, not ${JSON.stringify(value)}.`,
     );
-  return value.replace(/\/+$/, '');
+  let end = value.length;
+  while (value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
 }
