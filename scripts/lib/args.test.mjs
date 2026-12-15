@@ -17,14 +17,6 @@ test('T-TST-ARG-2 a file argument must have the expected extension and may not b
     assert.throws(() => fileArg(bad, '.json'), /\.json/, String(bad));
 });
 
-test('T-TST-ARG-6 a file argument can be confined to a folder, and one that climbs out of it or is absolute elsewhere is refused', () => {
-  assert.equal(fileArg('sbom.json', '.json', '/work'), '/work/sbom.json');
-  assert.equal(fileArg('out/a.json', '.json', '/work'), '/work/out/a.json');
-  assert.equal(fileArg('/work/a.json', '.json', '/work'), '/work/a.json');
-  for (const bad of ['../a.json', 'out/../../a.json', '/etc/a.json'])
-    assert.throws(() => fileArg(bad, '.json', '/work'), /inside/i, bad);
-});
-
 test('T-TST-ARG-3 a release version from the network is a plain version and nothing else', () => {
   assert.equal(releaseVersion('0.9.4'), '0.9.4');
   assert.equal(releaseVersion('1.58.0-next.2'), '1.58.0-next.2');

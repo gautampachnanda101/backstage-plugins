@@ -2,7 +2,7 @@
  * Checks for the values our scripts take from the command line and from the network, before they become a file path,
  * a process argument or an address. Each one throws a message that says what was expected.
  */
-import { isAbsolute, relative, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
 const unsafe = value =>
   typeof value !== 'string' || !value || value.includes('\0');
@@ -15,22 +15,13 @@ export function dirArg(value, fallback) {
   return resolve(given);
 }
 
-/**
- * A file given as an argument, made absolute, with the extension the caller reads. With `within`, the file must be
- * inside that folder, so a path that climbs out of it with `..` or points elsewhere is refused.
- */
-export function fileArg(value, extension, within) {
+/** A file given as an argument, made absolute, with the extension the caller reads. */
+export function fileArg(value, extension) {
   if (unsafe(value) || value.startsWith('-') || !value.endsWith(extension))
     throw new Error(
       `Give the path of a ${extension} file, not ${JSON.stringify(value)}.`,
     );
-  if (!within) return resolve(value);
-  const base = resolve(within);
-  const file = resolve(base, value);
-  const rel = relative(base, file);
-  if (rel.startsWith('..') || isAbsolute(rel))
-    throw new Error(`The file must be inside ${base}, not ${file}.`);
-  return file;
+  return resolve(value);
 }
 
 /** A release version such as `0.9.4` or `1.58.0-next.2`, safe to put in a package spec or an address. */
