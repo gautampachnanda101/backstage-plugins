@@ -569,3 +569,18 @@ test('T-TST-IMG-20 the image build waits for the published version before it ins
     /await waitForVersion\([^)]*pluginVersion\(\)[^)]*\);\s*await buildImage\(\)/s,
   );
 });
+
+test('T-TST-IMG-21 the catalog graph page follows the org hierarchy far enough to reach the top-level org', () => {
+  const app = parse(
+    readFileSync(new URL('../../app-config.yaml', import.meta.url), 'utf8'),
+  );
+  const page = app.app.extensions.find(e => e['page:catalog-graph'])[
+    'page:catalog-graph'
+  ].config;
+  assert.ok(
+    page.relationPairs.some(([a, b]) => a === 'parentOf' && b === 'childOf'),
+    'groups link to their parent org',
+  );
+  // system -> owning team -> sub-org -> org is three steps
+  assert.ok(page.maxDepth >= 3);
+});
