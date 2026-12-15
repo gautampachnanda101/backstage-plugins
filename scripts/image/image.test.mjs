@@ -135,7 +135,7 @@ test('T-TST-IMG-5 the demo configuration comes from the repository demo app: its
   assert.deepEqual(out.decisionRecords.dev.localRepos, {
     enabled: true,
     root: '/data/repos',
-    outDir: '/tmp/pull-requests',
+    outDir: '/data/pull-requests',
     hostAlias: 'github.com',
   });
 });
@@ -604,4 +604,16 @@ test('T-TST-IMG-22 the catalog graph page opens filtered to the organisation str
   // every default is also offered in the filter, so the viewer can widen it
   const offered = page.relationPairs.flat();
   for (const r of page.selectedRelations) assert.ok(offered.includes(r), r);
+});
+
+test('T-TST-IMG-23 the demo writes its pull requests to a folder only the app user owns, not to /tmp, and runs as that user', () => {
+  const lines = demoDockerfile.split('\n');
+  const mk = lines.findIndex(l => /mkdir -p \/data\/pull-requests/.test(l));
+  assert.ok(mk > 0, 'the folder is created');
+  assert.match(lines[mk], /chown node:node \/data\/pull-requests/);
+  assert.equal(lines[mk - 1], 'USER root', 'only that step runs as root');
+  assert.ok(
+    lines.findIndex((l, i) => i > mk && l === 'USER node') > mk,
+    'back to node before the app starts',
+  );
 });

@@ -5,6 +5,9 @@ FROM base
 COPY --chown=node:node repos /data/repos
 COPY --chown=node:node examples /data/examples
 COPY --chown=node:node app-config.image.yaml app-config.demo.yaml ./
+# where the demo writes the pull requests it would open: a folder only the app user owns, not a shared /tmp
+USER root
+RUN mkdir -p /data/pull-requests && chown node:node /data/pull-requests
 # development lets the guest sign-in work. The demo has no real users and no secrets.
 ENV NODE_ENV=development
 # the base image already runs as node; saying so here keeps it true if the base changes

@@ -52,7 +52,7 @@ export function demoConfig(appConfig, techdocs) {
         localRepos: {
           enabled: true,
           root: '/data/repos',
-          outDir: '/tmp/pull-requests',
+          outDir: '/data/pull-requests',
           hostAlias: localRepos.hostAlias ?? 'github.com',
         },
       },
