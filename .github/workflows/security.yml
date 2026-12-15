@@ -1,6 +1,6 @@
 name: Security
-# TST-CI-3 and TST-CI-5, ADR014 section 10: CodeQL, dependency review and an SBOM. They use established free actions,
-# pinned to a commit. None of these is a required check, so a scanner outage does not block a merge.
+# TST-CI-3, TST-CI-5 and TST-CI-15, ADR014 section 10: CodeQL, dependency review, an SBOM, Trivy and Gitleaks. They use
+# free tools, and actions are pinned to a commit. Only gitleaks is a required check; a scanner outage in the others does not block a merge.
 on:
   pull_request:
   push:
