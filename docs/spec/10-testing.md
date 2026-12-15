@@ -85,6 +85,7 @@ req_prefix: TST
 - [x] **T-TST-CI-13** the e2e job runs the suite a second time with `E2E_OFFLINE=1` (TST-CI-6)
 - [x] **T-TST-CI-14** the root Jest configuration gives each test at least 30 seconds (TST-CI-9)
 - [x] **T-TST-CI-15** the security workflow has a `trivy` job (`fs` scan, `vuln,secret,misconfig`, high and critical, unfixed ignored, fails the job) and a `gitleaks` job (full history, checksum-verified binary, `--redact`, not the licence-keyed action), both with `contents: read` only and no secret (TST-CI-15)
+- [x] **T-TST-CI-16** `.sonarcloud.properties` excludes `examples/techdocs-site/**`, the generated TechDocs site (TST-CI-16)
 
 ## 5. CI gates
 
@@ -100,6 +101,7 @@ req_prefix: TST
 - **TST-CI-9** MUST give each unit test 30 seconds (`jest.testTimeout` in the root `package.json`). Jest's default of 5 seconds is shorter than a cold first render with `jest-axe` takes, so a gate such as the pre-push `yarn verify` failed on a slow or busy machine, not on a defect. Coverage thresholds stay at 100%.
 - **TST-CI-6** MUST run the end-to-end suite a second time with **all non-localhost network blocked** (Playwright `route('**', abort-unless-localhost)`, plus backend `HTTP(S)_PROXY` pointing at a refusing proxy). The run fails on any attempted external request: no CDN, no fonts, no telemetry, no public renderer (ADR019 §1). With `E2E_OFFLINE=1`, `e2e/offline.ts` aborts and fails on any request that is not local (`isLocalUrl`), and `playwright.config.ts` starts `scripts/e2e/refusing-proxy.mjs` and gives the backend `NODE_USE_ENV_PROXY=1`, `HTTP(S)_PROXY` and a `NO_PROXY` of localhost; the global teardown fails the run if the proxy logged anything. The CI `e2e` job runs both passes, so the required check covers both.
 - **TST-CI-15** MUST scan for known vulnerabilities and for committed secrets with free, open source tools that need no account or stored token. The `security` workflow runs Trivy on the repository (`fs` scan: dependency vulnerabilities, secrets and misconfigurations, high and critical findings only, unfixed ones left out) and Gitleaks on the whole git history (the command line tool, checked against its published checksum, matches redacted in the log), because a secret that was committed and then deleted is still leaked. Both use read-only access. `gitleaks` is a required check on `main`, because a leaked secret cannot be taken back after a merge; `trivy` is not, because a new advisory in a dependency we cannot yet upgrade would otherwise block every merge, so its findings stay visible instead.
+- **TST-CI-16** MUST keep generated files out of the SonarQube Cloud analysis. `.sonarcloud.properties` excludes `examples/techdocs-site/**`, the MkDocs output that is checked in for the demo, so the issue list shows only code we write and can fix. Add a path there only for output that a tool generates.
 
 ## 6. Release verification and the end-user guide (ADR025)
 
