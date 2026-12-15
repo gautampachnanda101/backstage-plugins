@@ -26,6 +26,8 @@ jobs:
       POSTGRES_PORT: '5432'
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+      # only a flag: the token itself is given to the scan step alone, and a fork's pull request has none (TST-CI-17)
+      HAS_SONAR: ${{ secrets.SONAR_TOKEN != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,6 +44,12 @@ jobs:
       - run: node .yarn/releases/yarn-4.19.0.cjs check:docs
       - run: node .yarn/releases/yarn-4.19.0.cjs test:scripts
       - run: node .yarn/releases/yarn-4.19.0.cjs test:all
+      # TST-CI-17: scan after `yarn install` and the tests, so the tsconfig resolves and coverage is uploaded.
+      - name: Scan with SonarQube Cloud
+        if: env.HAS_SONAR == 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       - run: node .yarn/releases/yarn-4.19.0.cjs build:api-reports
       - run: git diff --exit-code -- '**/report.api.md'
       - run: node .yarn/releases/yarn-4.19.0.cjs build:all

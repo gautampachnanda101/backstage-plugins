@@ -396,8 +396,32 @@ test('T-TST-IMG-13 the image job pins its actions and keeps no checkout token', 
 
 test('T-TST-CI-16 SonarQube Cloud leaves out the generated TechDocs site', () => {
   const props = readFileSync(
-    new URL('../.sonarcloud.properties', import.meta.url),
+    new URL('../sonar-project.properties', import.meta.url),
     'utf8',
   );
   assert.match(props, /^sonar\.exclusions=.*examples\/techdocs-site\/\*\*/m);
+  assert.match(
+    props,
+    /^sonar\.javascript\.lcov\.reportPaths=coverage\/lcov\.info$/m,
+  );
+  assert.match(props, /^sonar\.typescript\.tsconfigPaths=tsconfig\.json$/m);
+});
+
+test('T-TST-CI-17 the verify job scans with SonarQube Cloud after the tests, only when the token exists, with the token on that step alone', () => {
+  const steps = ci.jobs.verify.steps;
+  const names = steps.map(s => s.run ?? s.uses ?? '');
+  const scan = steps.find(s =>
+    String(s.uses).startsWith('SonarSource/sonarqube-scan-action@'),
+  );
+  assert.ok(scan, 'a scan step');
+  assert.match(scan.uses, /@[0-9a-f]{40}$/);
+  assert.match(String(scan.if), /HAS_SONAR == 'true'/);
+  assert.equal(scan.env.SONAR_TOKEN, '${{ secrets.SONAR_TOKEN }}');
+  assert.equal(
+    ci.jobs.verify.env.HAS_SONAR,
+    "${{ secrets.SONAR_TOKEN != '' }}",
+  );
+  assert.equal('SONAR_TOKEN' in ci.jobs.verify.env, false);
+  assert.ok(steps.indexOf(scan) > names.findIndex(n => /test:all/.test(n)));
+  assert.equal(steps[0].with['fetch-depth'], 0);
 });
