@@ -6,6 +6,23 @@ import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { createInterface } from 'node:readline/promises';
 
+/** Says what holds the port, in words for the person at the terminal. */
+function describeHolder(holder) {
+  if (!holder) return 'something that could not be identified';
+  if (holder.kind === 'container') return `the container ${holder.name}`;
+  const where = holder.cwd ?? 'an unknown folder';
+  return `${holder.command} (process ${holder.pid}, in ${where})`;
+}
+
+/** Gives a stopped holder up to ten seconds to let go of the port. */
+async function waitUntilFree(port, deps) {
+  for (let i = 0; i < 20; i++) {
+    if (await deps.isFree(port)) return true;
+    await deps.sleep(500);
+  }
+  return false;
+}
+
 /**
  * Makes sure the port is free. Returns true when the caller may carry on, false when it must abort.
  * `deps` is the world it works in, so that the decision can be tested without touching a real process.
@@ -13,14 +30,11 @@ import { createInterface } from 'node:readline/promises';
 export async function ensurePort(port, what, deps) {
   if (await deps.isFree(port)) return true;
   const holder = await deps.holderOf(port);
-  const who = !holder
-    ? 'something that could not be identified'
-    : holder.kind === 'container'
-    ? `the container ${holder.name}`
-    : `${holder.command} (process ${holder.pid}, in ${
-        holder.cwd ?? 'an unknown folder'
-      })`;
-  deps.say(`Port ${port}, which ${what} needs, is in use by ${who}.`);
+  deps.say(
+    `Port ${port}, which ${what} needs, is in use by ${describeHolder(
+      holder,
+    )}.`,
+  );
 
   if (!holder || !holder.mine) {
     deps.say(
@@ -47,10 +61,7 @@ export async function ensurePort(port, what, deps) {
     `Stopping ${holder.kind === 'container' ? holder.name : holder.pid} ...`,
   );
   await deps.stop(holder);
-  for (let i = 0; i < 20; i++) {
-    if (await deps.isFree(port)) return true;
-    await deps.sleep(500);
-  }
+  if (await waitUntilFree(port, deps)) return true;
   deps.say(
     `Port ${port} is still in use after stopping it. Nothing else was stopped.`,
   );

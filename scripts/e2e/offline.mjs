@@ -24,8 +24,11 @@ export function attemptsIn(text) {
   return text.split('\n').filter(Boolean);
 }
 
+/** Stops a server and waits until it has let go of its port. */
+const closeServer = server => new Promise(done => server.close(() => done()));
+
 /** Starts a proxy that answers 403 to everything and appends each attempt to `log`. `/__health` answers 200. */
-export function startRefusingProxy({ port, log }) {
+export async function startRefusingProxy({ port, log }) {
   const record = line => appendFileSync(log, `${line}\n`);
   const server = http.createServer((req, res) => {
     if (req.url === '/__health') {
@@ -39,12 +42,6 @@ export function startRefusingProxy({ port, log }) {
     record(`CONNECT ${req.url}`);
     socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
   });
-  return new Promise(resolve => {
-    server.listen(port, '127.0.0.1', () =>
-      resolve({
-        port: server.address().port,
-        close: () => new Promise(done => server.close(() => done())),
-      }),
-    );
-  });
+  await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
+  return { port: server.address().port, close: () => closeServer(server) };
 }
