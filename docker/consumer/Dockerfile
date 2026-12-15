@@ -8,6 +8,7 @@ WORKDIR /harness
 COPY backstage.json ./backstage.json
 COPY docs/user-guide/install.md docs/user-guide/tech-insights.md docs/user-guide/search.md ./docs/user-guide/
 COPY scripts/consumer/steps.mjs scripts/consumer/make-app.mjs ./scripts/consumer/
+COPY scripts/lib/args.mjs ./scripts/lib/
 ENV CI=true \
     NODE_ENV=development \
     YARN_ENABLE_TELEMETRY=0 \
