@@ -584,3 +584,24 @@ test('T-TST-IMG-21 the catalog graph page follows the org hierarchy far enough t
   // system -> owning team -> sub-org -> org is three steps
   assert.ok(page.maxDepth >= 3);
 });
+
+test('T-TST-IMG-22 the catalog graph page opens filtered to the organisation structure, so the organisations are readable', () => {
+  const app = parse(
+    readFileSync(new URL('../../app-config.yaml', import.meta.url), 'utf8'),
+  );
+  const page = app.app.extensions.find(e => e['page:catalog-graph'])[
+    'page:catalog-graph'
+  ].config;
+  assert.deepEqual(page.selectedKinds, ['System', 'Group', 'Domain']);
+  assert.deepEqual(page.selectedRelations, [
+    'ownedBy',
+    'ownerOf',
+    'parentOf',
+    'childOf',
+    'partOf',
+    'hasPart',
+  ]);
+  // every default is also offered in the filter, so the viewer can widen it
+  const offered = page.relationPairs.flat();
+  for (const r of page.selectedRelations) assert.ok(offered.includes(r), r);
+});

@@ -107,6 +107,11 @@ app:
           # system -> owning team -> sub-org -> org, so the organisations show up
           maxDepth: 3
           showFilters: true
+          # Open on the organisation structure: who owns the system, and the teams and orgs above them. Widen it in
+          # the filters to see components, APIs and decisions too.
+          selectedKinds: [System, Group, Domain]
+          selectedRelations:
+            [ownedBy, ownerOf, parentOf, childOf, partOf, hasPart]
           relationPairs:
             - [ownedBy, ownerOf]
             - [parentOf, childOf]
