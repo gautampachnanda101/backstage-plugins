@@ -10,7 +10,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dirArg } from './lib/args.mjs';
 
@@ -82,6 +82,10 @@ const run = async args => {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const dir = dirArg(process.argv[2]);
+    // the tarballs are in RUNNER_TEMP in CI, and in the working folder when this is run by hand
+    const base = resolve(process.env.RUNNER_TEMP ?? process.cwd());
+    if (dir !== base && !dir.startsWith(base + sep))
+      throw new Error(`The folder must be inside ${base}, not ${dir}.`);
     const files = readdirSync(dir)
       .filter(f => f.endsWith('.tgz'))
       .sort()
