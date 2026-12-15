@@ -8,6 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { fileArg } from './lib/args.mjs';
 
 /** The reasons a parsed SBOM is not good enough. An empty list means it is. */
 export function checkSbom(sbom) {
@@ -29,7 +30,7 @@ export function checkSbom(sbom) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const problems = checkSbom(
-      JSON.parse(readFileSync(process.argv[2], 'utf8')),
+      JSON.parse(readFileSync(fileArg(process.argv[2], '.json'), 'utf8')),
     );
     for (const p of problems) console.error(`check-sbom: ${p}`);
     process.exitCode = problems.length ? 1 : 0;
