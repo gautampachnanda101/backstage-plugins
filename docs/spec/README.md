@@ -50,6 +50,7 @@ audience: [humans, coding-agents]
 | SPEC-09 | [09-metrics.md](09-metrics.md)               | backend metrics                                                  | M6                        |
 | SPEC-10 | [10-testing.md](10-testing.md)               | all                                                              | every milestone           |
 | SPEC-11 | [11-milestones.md](11-milestones.md)         | all                                                              | **task list: start here** |
+| SPEC-12 | [12-cbom.md](12-cbom.md)                     | cbom plugins                                                     | M10                       |
 
 ## Related documents
 
