@@ -67,8 +67,10 @@ function labelOf(tag: string): string {
 const isTitleClash = (e: unknown): boolean =>
   e instanceof ConfluenceError && e.status === 400;
 
-const messageOf = (e: unknown): string =>
-  e instanceof Error ? e.message : String(e);
+const messageOf = (e: unknown): string => {
+  if (e instanceof Error) return e.message;
+  return typeof e === 'string' ? e : 'unexpected error';
+};
 
 const pathOf = (p: string) =>
   (p.startsWith('./') ? p.slice(2) : p).replace(/^\/+/, '');
@@ -107,24 +109,11 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
     previous?: { externalId: string; contentHash: string; version: number },
   ): Promise<PublishResult> {
     const { settings, client } = this.o;
-    if (!settings.enabled || !ps.enabled) return refused('disabled');
-    const spaceKey =
-      (ps.target.space as string | undefined) ?? settings.defaultSpace;
-    if (!spaceKey) return refused('no-space');
-    if (!settings.allowedSpaces.includes(spaceKey))
-      return refused('space-not-allowed');
-    const isPrivate = record.visibility === 'private';
-    if (isPrivate && ps.target.allowPrivate !== true) return refused('private');
-    if (previous && previous.contentHash === record.contentHash) {
-      return {
-        status: 'skipped-unchanged',
-        externalId: previous.externalId,
-        version: previous.version,
-      };
-    }
-    const space = await this.space(spaceKey);
+    const early = this.precheck(record, ps, previous);
+    if (early) return early;
+    const space = await this.space(this.spaceKeyOf(ps));
     if (!space) return refused('space-not-found');
-
+    const isPrivate = record.visibility === 'private';
     let readGroups: string[] = [];
     if (isPrivate) {
       const ids = await this.groupIds(
@@ -148,70 +137,20 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       diagramImage: this.diagramLookup(record, upload),
     });
 
-    let live: ConfluencePage | undefined;
-    if (previous) {
-      live = await client.getPage(previous.externalId).catch(e => {
-        if (e instanceof ConfluenceError && e.status === 404) return undefined;
-        throw e;
-      });
-    }
+    const live = previous
+      ? await client.getPage(previous.externalId).catch(e => {
+          if (e instanceof ConfluenceError && e.status === 404)
+            return undefined;
+          throw e;
+        })
+      : undefined;
     const warnings: NonNullable<PublishResult['warnings']> = [];
-    let id: string;
-    let version: number;
-
-    if (previous && live) {
-      if (live.version !== previous.version) {
-        if (settings.onDrift === 'stop')
-          return refused('drift', ['DRIFT_DETECTED']);
-        warnings.push('DRIFT_DETECTED');
-      }
-      if (isPrivate && !(await this.restrictedTo(live.id, readGroups))) {
-        return refused('restriction', ['RESTRICTION_CHECK_FAILED']);
-      }
-      const updated = await client.updatePage(live.id, {
-        title: live.title,
-        body,
-        version: live.version + 1,
-        message: 'Published from Backstage',
-      });
-      id = updated.id;
-      version = updated.version;
-    } else {
-      const parent = await this.parentFor(
-        space,
-        record,
-        ps.target.parentPageId as string | undefined,
-      );
-      if (isPrivate) {
-        const made = await this.create(
-          space,
-          parent,
-          record,
-          '<p>Publishing…</p>',
-        );
-        await client.setRestriction(made.id, 'read', {
-          groups: readGroups,
-          users: [],
-        });
-        if (!(await this.restrictedTo(made.id, readGroups))) {
-          return {
-            ...refused('restriction', ['RESTRICTION_CHECK_FAILED']),
-            externalId: made.id,
-          };
-        }
-        const filled = await client.updatePage(made.id, {
-          title: made.title,
-          body,
-          version: made.version + 1,
-        });
-        id = filled.id;
-        version = filled.version;
-      } else {
-        const made = await this.create(space, parent, record, body);
-        id = made.id;
-        version = made.version;
-      }
-    }
+    const written =
+      previous && live
+        ? await this.update(live, previous.version, body, readGroups, warnings)
+        : await this.createNew(space, record, ps, body, readGroups);
+    if ('status' in written) return written;
+    const { id, version } = written;
 
     await this.attach(id, upload);
     await client.addLabels(id, this.labels(record));
@@ -232,6 +171,102 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       version,
       ...(warnings.length ? { warnings } : {}),
     };
+  }
+
+  /** The refusals that need no call to Confluence, and the unchanged-content skip (CONF-PUB-1, CONF-PUB-2). */
+  private precheck(
+    record: PublishableRecord,
+    ps: PublishSettings,
+    previous?: { externalId: string; contentHash: string; version: number },
+  ): PublishResult | undefined {
+    if (!this.o.settings.enabled || !ps.enabled) return refused('disabled');
+    const spaceKey = this.spaceKeyOf(ps);
+    if (!spaceKey) return refused('no-space');
+    if (!this.o.settings.allowedSpaces.includes(spaceKey))
+      return refused('space-not-allowed');
+    if (record.visibility === 'private' && ps.target.allowPrivate !== true)
+      return refused('private');
+    if (previous && previous.contentHash === record.contentHash) {
+      return {
+        status: 'skipped-unchanged',
+        externalId: previous.externalId,
+        version: previous.version,
+      };
+    }
+    return undefined;
+  }
+
+  private spaceKeyOf(ps: PublishSettings): string {
+    return (
+      (ps.target.space as string | undefined) ??
+      this.o.settings.defaultSpace ??
+      ''
+    );
+  }
+
+  /** Updates a page that is still there; refuses on drift when told to stop, or when a restriction cannot be confirmed. */
+  private async update(
+    live: ConfluencePage,
+    publishedVersion: number,
+    body: string,
+    readGroups: string[],
+    warnings: NonNullable<PublishResult['warnings']>,
+  ): Promise<{ id: string; version: number } | PublishResult> {
+    if (live.version !== publishedVersion) {
+      if (this.o.settings.onDrift === 'stop')
+        return refused('drift', ['DRIFT_DETECTED']);
+      warnings.push('DRIFT_DETECTED');
+    }
+    if (
+      readGroups.length > 0 &&
+      !(await this.restrictedTo(live.id, readGroups))
+    ) {
+      return refused('restriction', ['RESTRICTION_CHECK_FAILED']);
+    }
+    const updated = await this.o.client.updatePage(live.id, {
+      title: live.title,
+      body,
+      version: live.version + 1,
+      message: 'Published from Backstage',
+    });
+    return { id: updated.id, version: updated.version };
+  }
+
+  /** Creates a page. A private one is created with a placeholder, restricted, checked, and only then filled (CONF-PUB-6). */
+  private async createNew(
+    space: ConfluenceSpace,
+    record: PublishableRecord,
+    ps: PublishSettings,
+    body: string,
+    readGroups: string[],
+  ): Promise<{ id: string; version: number } | PublishResult> {
+    const { client } = this.o;
+    const parent = await this.parentFor(
+      space,
+      record,
+      ps.target.parentPageId as string | undefined,
+    );
+    if (record.visibility !== 'private') {
+      const made = await this.create(space, parent, record, body);
+      return { id: made.id, version: made.version };
+    }
+    const made = await this.create(space, parent, record, '<p>Publishing…</p>');
+    await client.setRestriction(made.id, 'read', {
+      groups: readGroups,
+      users: [],
+    });
+    if (!(await this.restrictedTo(made.id, readGroups))) {
+      return {
+        ...refused('restriction', ['RESTRICTION_CHECK_FAILED']),
+        externalId: made.id,
+      };
+    }
+    const filled = await client.updatePage(made.id, {
+      title: made.title,
+      body,
+      version: made.version + 1,
+    });
+    return { id: filled.id, version: filled.version };
   }
 
   /** Puts a banner on the page and keeps everything else. The page is not deleted (CONF-PUB-11). */
@@ -457,7 +492,7 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
         if (!isTitleClash(e)) throw e;
       }
     }
-    return make(titles[titles.length - 1]);
+    return make(titles.at(-1) as string);
   }
 
   /** Finds the image for each diagram in the markdown. Inline diagrams match by type, in order; images match by path. */

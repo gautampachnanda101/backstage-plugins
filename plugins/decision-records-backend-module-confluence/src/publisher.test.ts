@@ -237,7 +237,7 @@ describe('ConfluencePublisher', () => {
     stub.calls = [];
     await p.publish(b, ps());
     expect(stub.calls.some(c => c.includes('/children'))).toBe(true);
-    expect([...stub.pages.values()].length).toBe(before + 1);
+    expect([...stub.pages.values()]).toHaveLength(before + 1);
   });
 
   it('T-CONF-PUB-3 puts a page below the parent page that the org names', async () => {
@@ -689,6 +689,14 @@ describe('ConfluencePublisher', () => {
     expect(await odd.publish(record(), ps())).toMatchObject({
       status: 'failed',
       reason: 'plain text',
+    });
+    const num = new ConfluencePublisher({
+      settings: settings(),
+      client: { getSpace: async () => Promise.reject(42) } as never,
+      appBaseUrl: 'https://b',
+    });
+    expect(await num.publish(record(), ps())).toMatchObject({
+      reason: 'unexpected error',
     });
   });
 

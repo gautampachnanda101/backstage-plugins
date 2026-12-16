@@ -79,7 +79,7 @@ export class ConfluenceStub {
       path: string,
       fn: (a: any) => any,
     ) =>
-      http[m](`${BASE}${path}`, async (a: any) => {
+      http[m](`${BASE}${path}`, (a: any) => {
         const url = new URL(a.request.url);
         const line = `${a.request.method} ${url.pathname.replace('/wiki', '')}`;
         this.calls.push(line);
@@ -123,7 +123,7 @@ export class ConfluenceStub {
       ),
       api('post', '/api/v2/pages', async ({ request }: any) => {
         const b = await request.json();
-        const clash = [...this.pages.values()].find(
+        const clash = [...this.pages.values()].some(
           p => p.spaceId === b.spaceId && p.title === b.title,
         );
         if (clash) {

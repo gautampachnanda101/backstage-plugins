@@ -12,7 +12,9 @@ import type { PublishableRecord } from './types';
 export function publishContentHash(
   r: Omit<PublishableRecord, 'contentHash'>,
 ): string {
-  const diagrams = r.diagrams.map(d => sha256Hex(d.png ?? d.svg ?? '')).sort();
+  const diagrams = r.diagrams
+    .map(d => sha256Hex(d.png ?? d.svg ?? ''))
+    .sort((a, b) => a.localeCompare(b));
   const meta = JSON.stringify({
     title: r.title,
     status: r.status.id,

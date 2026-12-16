@@ -82,10 +82,10 @@ const processor = unified()
 /** XML-escapes text, so nothing in repo content can become markup (CONF-RND-2). */
 function escapeXml(text: string): string {
   return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 }
 
 /** Only http, https and mailto links are kept (CONF-RND-4). Relative and protocol-relative links are not. */
@@ -132,7 +132,7 @@ function taskBox(checked: boolean | null | undefined): string {
 }
 
 function cdata(text: string): string {
-  return `<![CDATA[${text.split(']]>').join(']]]]><![CDATA[>')}]]>`;
+  return `<![CDATA[${text.replaceAll(']]>', ']]]]><![CDATA[>')}]]>`;
 }
 
 const DIAGRAM_LANGS = new Set<string>(DIAGRAM_TYPES);
