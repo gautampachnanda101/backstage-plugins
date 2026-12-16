@@ -155,3 +155,10 @@ Done when: observable result beyond "tests pass"
 - [ ] **M9-T3 · Security suites.** Spec: TST-SEC-1 … TST-SEC-6.
 - [x] **M9-T4 · Docs.** Done when: every package README and `docs/migration-from-plugin-adr.md` exist, `docs/config-reference.md` points at the user guide's configuration page, and `SECURITY.md` explains how to report a vulnerability.
 - [ ] **M9-T5 · Community proposal (optional, ADR025 §7).** Done when: `docs/proposal.md` is ready to paste into a community-plugins "new plugin" issue.
+
+## M10 · Cryptography bill of materials (SPEC-12, ADR030)
+
+- [x] **M10-T1 · Read and judge.** Spec: CBOM-READ-1 … CBOM-READ-4, CBOM-RULE-1 … CBOM-RULE-3. Tests: T-CBOM-READ-1 … -3, T-CBOM-RULE-1 … -3.
+- [ ] **M10-T2 · Backend.** Collect each service's CBOM and serve it. Spec to be added with the code.
+- [ ] **M10-T3 · Service tab and asset page.** Spec to be added with the code.
+- [ ] **M10-T4 · Portfolio and links to decisions.** Spec to be added with the code.

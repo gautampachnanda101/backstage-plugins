@@ -6117,6 +6117,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@gpachnanda/plugin-cbom-common@workspace:plugins/cbom-common":
+  version: 0.0.0-use.local
+  resolution: "@gpachnanda/plugin-cbom-common@workspace:plugins/cbom-common"
+  dependencies:
+    "@backstage/cli": "npm:^0.36.8"
+    zod: "npm:^3.25.0"
+  languageName: unknown
+  linkType: soft
+
 "@gpachnanda/plugin-decision-records-backend-module-confluence@workspace:^, @gpachnanda/plugin-decision-records-backend-module-confluence@workspace:plugins/decision-records-backend-module-confluence":
   version: 0.0.0-use.local
   resolution: "@gpachnanda/plugin-decision-records-backend-module-confluence@workspace:plugins/decision-records-backend-module-confluence"
