@@ -20,3 +20,11 @@ decisionRecords:
         - ${CONFLUENCE_SPACE}
       defaultSpace: ${CONFLUENCE_SPACE}
       mode: manual # nothing is sent until you ask
+
+# The demo keeps its database in memory, so it would forget what it published and make a second copy of each page
+# after a restart. Keep it on disk instead.
+backend:
+  database:
+    client: better-sqlite3
+    connection:
+      directory: ../../.demo/db

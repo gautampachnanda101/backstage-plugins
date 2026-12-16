@@ -1,7 +1,7 @@
 import type { BackstageCredentials } from '@backstage/backend-plugin-api';
 import type { Entity } from '@backstage/catalog-model';
 import type { Config } from '@backstage/config';
-import { InputError, NotFoundError } from '@backstage/errors';
+import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import {
   ANNOTATION_CONTENT_HASH,
   ANNOTATION_PUBLISH_CONFLUENCE,
@@ -70,6 +70,11 @@ export interface PublishServiceOptions {
   lifecycles: LifecycleRegistry;
   scmOf: (host: string) => RepoRef['scm'];
   store: PublishStateStore;
+  /** whether this caller has `record.publish` on each of these records, in the same order */
+  permitted: (
+    credentials: BackstageCredentials,
+    entityRefs: string[],
+  ) => Promise<boolean[]>;
   audit: (
     entityRef: string,
     target: string,
@@ -104,9 +109,12 @@ const refOf = (e: Entity) =>
 /** The unit a record belongs to and its ancestors, nearest first. */
 function chain(entity: Entity, units: OrgUnit[]): OrgUnit[] {
   const out: OrgUnit[] = [];
+  const seen = new Set<string>();
   let id = (entity.spec?.org as string | undefined)?.split('/').pop();
-  while (id && !out.some(u => u.id === id)) {
-    const unit = units.find(u => u.id === id);
+  while (id && !seen.has(id)) {
+    seen.add(id);
+    const wanted = id;
+    const unit = units.find(u => u.id === wanted);
     if (!unit) break;
     out.push(unit);
     id = unit.parentId;
@@ -161,6 +169,9 @@ export class PublishService {
     request: PublishRequest = {},
   ): Promise<RecordResult> {
     this.publisherFor(target, request);
+    const [may] = await this.o.permitted(credentials, [entityRef]);
+    if (!may)
+      throw new NotAllowedError(`Missing record.publish on ${entityRef}`);
     const entity = await this.readable(credentials, entityRef);
     return this.send(
       credentials,
@@ -183,19 +194,32 @@ export class PublishService {
       if (!units.some(u => u.id === org))
         throw new InputError(`Unknown org unit "${org}"`);
     }
-    const work: Array<Promise<RecordResult>> = [];
+    const chosen: Array<{ entity: Entity; space?: string }> = [];
     for (const entity of await this.records(credentials)) {
       let space = request.space;
       if (request.orgs) {
-        const chosen = chain(entity, units)
+        const match = chain(entity, units)
           .map(u => request.orgs?.find(o => o.org === u.id))
           .find(Boolean);
-        if (!chosen) continue;
-        space = chosen.space ?? request.space;
+        if (!match) continue;
+        space = match.space ?? request.space;
       }
-      work.push(this.send(credentials, target, entity, units, space));
+      chosen.push({ entity, space });
     }
-    return { results: await Promise.all(work) };
+    const may = await this.o.permitted(
+      credentials,
+      chosen.map(c => refOf(c.entity)),
+    );
+    const results = chosen.map(({ entity, space }, at) =>
+      may[at]
+        ? this.send(credentials, target, entity, units, space)
+        : Promise.resolve<RecordResult>({
+            entityRef: refOf(entity),
+            status: 'refused',
+            reason: 'not-permitted',
+          }),
+    );
+    return { results: await Promise.all(results) };
   }
 
   /** Publishes what changed since it was last sent, for the records whose mode is `auto` (BE-PUB-3). */

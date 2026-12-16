@@ -99,6 +99,7 @@ export interface BuildInput {
   ownerRef: string;
   // (undocumented)
   parsed: ParsedRecord;
+  publish?: Record<string, unknown>;
   // (undocumented)
   ref: string;
   // (undocumented)
@@ -521,7 +522,7 @@ export class LocalScmProvider implements ScmProvider {
     },
   ): Promise<RepositorySnapshot>;
   // (undocumented)
-  getVisibility(_repo?: RepoRef): Promise<'public'>;
+  getVisibility(_repo?: RepoRef): Promise<NonNullable<RepoRef['visibility']>>;
   // (undocumented)
   listRepositories(
     target: DiscoveryTarget,
@@ -551,6 +552,7 @@ export interface LocalScmProviderOptions {
   outDir: string;
   root: string;
   salt: string;
+  visibility?: RepoRef['visibility'];
 }
 
 // @public
@@ -634,6 +636,7 @@ export interface ModuleConfig {
     root: string;
     outDir: string;
     hostAlias: string;
+    visibility?: 'public' | 'internal' | 'private';
     live: string[];
   };
   // (undocumented)

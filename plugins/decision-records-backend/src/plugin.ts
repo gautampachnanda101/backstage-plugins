@@ -16,11 +16,13 @@ import { eventsServiceRef } from '@backstage/plugin-events-node';
 import {
   FindingCatalogue,
   type Registries,
+  decisionRecordPublishPermission,
   decisionRecordsPermissions,
   findingsConfigSchema,
   registriesFromConfig,
 } from '@gpachnanda/plugin-decision-records-common';
 import { InputError } from '@backstage/errors';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { ScmIntegrations } from '@backstage/integration';
 import {
   RepoRef,
@@ -224,6 +226,16 @@ export const decisionRecordsPlugin = createBackendPlugin({
               await event.success();
             }
           },
+          permitted: async (credentials, entityRefs) =>
+            (
+              await permissions.authorize(
+                entityRefs.map(resourceRef => ({
+                  permission: decisionRecordPublishPermission,
+                  resourceRef,
+                })),
+                { credentials },
+              )
+            ).map(d => d.result === AuthorizeResult.ALLOW),
           sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
         });
         for (const id of publishers.keys()) {

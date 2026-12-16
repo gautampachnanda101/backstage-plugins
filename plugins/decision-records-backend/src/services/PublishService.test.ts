@@ -134,6 +134,7 @@ async function setup(
     audit: async (ref, target, r) => {
       audits.push([ref, target, r.status]);
     },
+    permitted: async (_c, refs) => refs.map(() => true),
     sleep: async ms => {
       slept.push(ms);
     },
@@ -173,6 +174,26 @@ describe('PublishService', () => {
       service.publishRecord(user, 'confluence', 'adr:default/nope'),
     ).rejects.toThrow('not found');
     expect(calls).toEqual([]);
+  });
+
+  it('T-BE-PUB-1 checks record.publish for each record, before it is read', async () => {
+    const { service, calls } = await setup([entity('a'), entity('b')], {
+      permitted: async (_c, refs) => refs.map(r => r.endsWith('/b')),
+    });
+    await expect(
+      service.publishRecord(user, 'confluence', 'adr:default/a'),
+    ).rejects.toThrow('record.publish');
+    const out = await service.publishMany(user, 'confluence', {});
+    expect(out.results).toEqual(
+      expect.arrayContaining([
+        {
+          entityRef: 'adr:default/a',
+          status: 'refused',
+          reason: 'not-permitted',
+        },
+      ]),
+    );
+    expect(calls.map(c => c.record.entityRef)).toEqual(['adr:default/b']);
   });
 
   it('T-BE-PUB-1 builds the record from the entity and git, remembers the page and audits it', async () => {

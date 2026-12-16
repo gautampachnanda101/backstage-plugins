@@ -4,7 +4,7 @@ Publishes ADRs and RFCs from git into Confluence Cloud, so people who work in Co
 
 This module is optional. It is off until you turn it on. It supports **Confluence Cloud** with an API token. Confluence Data Center is not supported yet, and the backend refuses to start with `deployment: datacenter`.
 
-## Install (once the backend registers publishers)
+## Install
 
 ```bash
 yarn --cwd packages/backend add @gpachnanda/plugin-decision-records-backend-module-confluence
@@ -15,6 +15,8 @@ backend.add(
   import('@gpachnanda/plugin-decision-records-backend-module-confluence'),
 );
 ```
+
+Publishing is asked for through the backend API: see the [configuration guide](../../docs/user-guide/configure.md). There is no button in the app yet. Diagrams are shown as their source until the server can draw them.
 
 ## Set up Confluence
 

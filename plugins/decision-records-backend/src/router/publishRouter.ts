@@ -58,11 +58,12 @@ export function publishRouter(o: PublishRouterOptions): express.Router {
     o.httpAuth.credentials(req, { allow: ['user', 'service'] });
   const publisher = async (req: express.Request) => {
     const credentials = await user(req);
-    const [decision] = await o.permissions.authorize(
+    // whether the caller may publish anything at all; each record is then checked by itself in the service
+    const [decision] = await o.permissions.authorizeConditional(
       [{ permission: decisionRecordPublishPermission }],
       { credentials },
     );
-    if (decision.result !== AuthorizeResult.ALLOW)
+    if (decision.result === AuthorizeResult.DENY)
       throw new NotAllowedError(
         `Missing permission ${decisionRecordPublishPermission.name}`,
       );

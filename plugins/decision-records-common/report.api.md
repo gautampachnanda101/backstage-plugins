@@ -24,7 +24,15 @@ export const ANNOTATION_CONFLUENCE_PAGE =
 export const ANNOTATION_CONTENT_HASH = 'decisions.backstage.io/content-hash';
 
 // @public (undocumented)
+export const ANNOTATION_PUBLISH_CONFLUENCE =
+  'decisions.backstage.io/publish-confluence';
+
+// @public (undocumented)
 export const ANNOTATION_REPO = 'decisions.backstage.io/repo';
+
+// @public (undocumented)
+export const ANNOTATION_REPO_VISIBILITY =
+  'decisions.backstage.io/repo-visibility';
 
 // @public (undocumented)
 export const ANNOTATION_SCOPE = 'decisions.backstage.io/scope';
