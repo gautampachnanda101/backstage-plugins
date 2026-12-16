@@ -44,7 +44,6 @@
     "@backstage/plugin-techdocs-backend": "^2.4.3",
     "@gpachnanda/plugin-catalog-backend-module-decision-records": "workspace:^",
     "@gpachnanda/plugin-decision-records-backend": "workspace:^",
-    "@gpachnanda/plugin-decision-records-backend-module-confluence": "workspace:^",
     "@gpachnanda/plugin-decision-records-common": "workspace:^",
     "@gpachnanda/plugin-decision-records-node": "workspace:^",
     "@gpachnanda/plugin-org-units-backend": "workspace:^",

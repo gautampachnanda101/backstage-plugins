@@ -345,7 +345,7 @@ decisionRecords:
 
 ### Publishing to Confluence (`decisionRecords.publishers`)
 
-Needs the optional [Confluence module](../../plugins/decision-records-backend-module-confluence/README.md). Records are mirrored to Confluence Cloud; git stays the source of truth. The backend does not yet call the publisher itself (BE-PUB, milestone M7-T5), so nothing is published until that lands.
+Needs the optional [Confluence module](../../plugins/decision-records-backend-module-confluence/README.md). Records are mirrored to Confluence Cloud; git stays the source of truth. Do not add the module to your backend until the backend registers the publisher extension point: the backend does not yet do that or call the publisher (BE-PUB, milestone M7-T5), so nothing is published until that lands.
 
 | Setting                                                     | What it does                                                                         | Default                                      |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------- |
