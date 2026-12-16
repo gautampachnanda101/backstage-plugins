@@ -7,7 +7,11 @@ const one = {
   retries: 3,
   rateLimited: 1,
   circuitOpen: false,
-  rateLimit: { limit: 5000, remaining: 4870, resetAt: '2026-12-04T17:00:00.000Z' },
+  rateLimit: {
+    limit: 5000,
+    remaining: 4870,
+    resetAt: '2026-12-04T17:00:00.000Z',
+  },
 };
 
 describe('parseHostUsages', () => {

@@ -127,6 +127,8 @@ export interface LocalScmProviderOptions {
   salt: string;
   /** host the repositories pretend to live on (default github.com) */
   hostAlias?: string;
+  /** who may see the repositories; when unset a publisher treats them as private */
+  visibility?: RepoRef['visibility'];
 }
 
 const iso = (s: string) => new Date(s).toISOString().replace('.000Z', 'Z');
@@ -175,6 +177,7 @@ export class LocalScmProvider implements ScmProvider {
         host: this.host,
         owner,
         name: e.name,
+        ...(this.opts.visibility ? { visibility: this.opts.visibility } : {}),
         defaultBranch: await defaultBranchOf(
           join(this.opts.root, owner, e.name),
         ),

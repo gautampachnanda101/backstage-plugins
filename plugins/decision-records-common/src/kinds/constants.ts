@@ -35,6 +35,13 @@ export const ANNOTATION_REPO = 'decisions.backstage.io/repo';
 /** @public */
 export const ANNOTATION_CONTENT_HASH = 'decisions.backstage.io/content-hash';
 /** @public */
+/** @public */
+export const ANNOTATION_REPO_VISIBILITY =
+  'decisions.backstage.io/repo-visibility';
+/** @public */
+export const ANNOTATION_PUBLISH_CONFLUENCE =
+  'decisions.backstage.io/publish-confluence';
+/** @public */
 export const ANNOTATION_CONFLUENCE_PAGE =
   'decisions.backstage.io/confluence-page-id';
 /** @public */

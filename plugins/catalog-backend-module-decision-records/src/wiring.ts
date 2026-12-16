@@ -118,6 +118,7 @@ export function createDecisionRecordsCatalog(
         outDir: resolve(deps.cwd, mc.localRepos.outDir),
         salt: mc.salt,
         hostAlias: mc.localRepos.hostAlias,
+        visibility: mc.localRepos.visibility,
       }),
     );
     local = new LocalRepoFiles(root);

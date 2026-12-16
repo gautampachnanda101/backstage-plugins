@@ -1,7 +1,9 @@
 import {
   ADR_KIND,
   ANNOTATION_CONTENT_HASH,
+  ANNOTATION_PUBLISH_CONFLUENCE,
   ANNOTATION_REPO,
+  ANNOTATION_REPO_VISIBILITY,
   ANNOTATION_SCOPE,
   ANNOTATION_SOURCE_LOCATION,
   ANNOTATION_TEMPLATE,
@@ -61,6 +63,8 @@ export interface BuildInput {
   extraWarnings?: RecordWarning[];
   activity?: RecordActivity;
   mirrors?: string[];
+  /** what the repository's own config says about publishing to Confluence */
+  publish?: Record<string, unknown>;
 }
 
 function description(p: ParsedRecord): string | undefined {
@@ -110,6 +114,9 @@ export function buildEntity(i: BuildInput): DecisionRecordEntity {
         [ANNOTATION_SCOPE]: s.scopeId,
         [ANNOTATION_TEMPLATE]: p.template,
         [ANNOTATION_CONTENT_HASH]: i.contentHash,
+        // unknown counts as private: a private decision must never be published by mistake (CAT-ENT-7)
+        [ANNOTATION_REPO_VISIBILITY]: repo.visibility ?? 'private',
+        [ANNOTATION_PUBLISH_CONFLUENCE]: i.publish && JSON.stringify(i.publish),
       },
     },
     spec: {

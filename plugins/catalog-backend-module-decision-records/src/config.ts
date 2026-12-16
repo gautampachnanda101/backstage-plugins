@@ -134,6 +134,7 @@ const schema = z.object({
           root: z.string().default('./fixtures/repos'),
           outDir: z.string().default('./fixtures/out'),
           hostAlias: z.string().default('github.com'),
+          visibility: z.enum(['public', 'internal', 'private']).optional(),
           // repositories read from the real provider while the rest come from folders (SCM-LOC-6)
           live: z
             .array(z.string().regex(/^[^/\s]+\/[^/\s]+$/, 'must be owner/name'))
@@ -184,6 +185,7 @@ export interface ModuleConfig {
     root: string;
     outDir: string;
     hostAlias: string;
+    visibility?: 'public' | 'internal' | 'private';
     live: string[];
   };
   /** `techInsights.repositoryInsights` (MET-REP-8) */

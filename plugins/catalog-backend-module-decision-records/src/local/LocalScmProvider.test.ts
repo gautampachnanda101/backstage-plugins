@@ -49,6 +49,26 @@ describe('LocalScmProvider', () => {
     mkdirSync(join(root, 'zeta', 'lib'), { recursive: true });
     provider = new LocalScmProvider({ root, outDir: out, salt: 'salt' });
   });
+
+  it('T-SCM-LOC-7 reports the configured visibility of the checkouts, and none when it is not set', async () => {
+    const first = async (p: LocalScmProvider) => {
+      for await (const r of p.listRepositories({
+        kind: 'github-org',
+        org: 'acme',
+      } as never))
+        return r;
+      return undefined;
+    };
+    expect((await first(provider))?.name).toBe('architecture');
+    expect(await first(provider)).not.toHaveProperty('visibility');
+    const told = new LocalScmProvider({
+      root,
+      outDir: out,
+      salt: 's',
+      visibility: 'internal',
+    });
+    expect((await first(told))?.visibility).toBe('internal');
+  });
   afterEach(() => {
     rmSync(root, { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });

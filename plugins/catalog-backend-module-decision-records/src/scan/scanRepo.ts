@@ -435,6 +435,7 @@ export async function scanRepo(
       namespace: deps.namespace,
       ownerRef: p.ownerRef,
       orgRef: p.orgRef,
+      publish: config?.publish?.confluence,
       contentHash: p.contentHash,
       links: p.links,
       extraWarnings: p.warnings,

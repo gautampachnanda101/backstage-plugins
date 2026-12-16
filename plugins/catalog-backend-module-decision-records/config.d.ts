@@ -122,6 +122,8 @@ export interface Config {
         root?: string;
         outDir?: string;
         hostAlias?: string;
+        /** how the checkouts count for publishing; private when not set */
+        visibility?: 'public' | 'internal' | 'private';
         /** `owner/name` repositories read from the real provider while the rest come from folders */
         live?: string[];
       };

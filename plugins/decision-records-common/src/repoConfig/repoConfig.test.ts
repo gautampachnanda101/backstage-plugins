@@ -126,10 +126,21 @@ describe('record files and defaults', () => {
     expect(isRecordFile('docs/adr/Index.md')).toBe(false);
     expect(isRecordFile('docs/adr/template.MD')).toBe(false);
     // a template is not a decision, whatever number or word the repository puts in front of "template"
-    for (const t of ['adr-template.md', 'adr000-template.md', '0000-template.md', 'rfc-template.md', 'ADR_Template.md'])
+    for (const t of [
+      'adr-template.md',
+      'adr000-template.md',
+      '0000-template.md',
+      'rfc-template.md',
+      'ADR_Template.md',
+    ])
       expect(isRecordFile(`docs/${t}`)).toBe(false);
     // but a decision that is about a template is a decision
-    for (const t of ['use-template.md', '0005-use-template.md', 'templates.md', 'template-engine.md'])
+    for (const t of [
+      'use-template.md',
+      '0005-use-template.md',
+      'templates.md',
+      'template-engine.md',
+    ])
       expect(isRecordFile(`docs/${t}`)).toBe(true);
     expect(isRecordFile('docs/adr/image.png')).toBe(false);
     expect(isRecordFile('docs/adr/readme.md.txt')).toBe(false);
