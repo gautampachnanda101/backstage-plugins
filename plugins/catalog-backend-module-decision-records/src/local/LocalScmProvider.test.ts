@@ -50,6 +50,11 @@ describe('LocalScmProvider', () => {
     provider = new LocalScmProvider({ root, outDir: out, salt: 'salt' });
   });
 
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  });
+
   it('T-SCM-LOC-7 reports the configured visibility of the checkouts, and none when it is not set', async () => {
     const first = async (p: LocalScmProvider) => {
       for await (const r of p.listRepositories({
@@ -68,10 +73,6 @@ describe('LocalScmProvider', () => {
       visibility: 'internal',
     });
     expect((await first(told))?.visibility).toBe('internal');
-  });
-  afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
-    rmSync(out, { recursive: true, force: true });
   });
 
   it('T-SCM-LOC-1 supports only its host alias and is a github-shaped provider', () => {

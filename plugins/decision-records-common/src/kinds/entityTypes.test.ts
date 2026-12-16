@@ -172,7 +172,7 @@ describe('constants', () => {
     const all = Object.entries(constants).filter(
       ([k]) => k.startsWith('ANNOTATION_') || k.startsWith('LABEL_'),
     );
-    expect(all.length).toBe(12);
+    expect(all).toHaveLength(12);
     expect(new Set(all.map(([, v]) => v)).size).toBe(12);
   });
 });

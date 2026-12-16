@@ -211,10 +211,8 @@ export class LocalScmProvider implements ScmProvider {
       : EMPTY_SHA;
   }
 
-  async getVisibility(
-    _repo?: RepoRef,
-  ): Promise<NonNullable<RepoRef['visibility']>> {
-    return this.opts.visibility ?? 'private';
+  getVisibility(_repo?: RepoRef): Promise<NonNullable<RepoRef['visibility']>> {
+    return Promise.resolve(this.opts.visibility ?? 'private');
   }
 
   async getRepoMetadata(repo: RepoRef) {
