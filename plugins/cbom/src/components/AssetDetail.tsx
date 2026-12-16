@@ -28,6 +28,7 @@ import { RecordLink } from './RecordLink';
 import { labelOf, StatusBadge } from './status';
 import { cell, Table } from './Table';
 import { useAsync } from './useAsync';
+import { link } from './link';
 
 function facts(a: AssetDetails): Array<[string, string | number | undefined]> {
   return [
@@ -130,7 +131,9 @@ export function AssetDetail(props: {
   return (
     <>
       <p>
-        <Link to="?">All assets</Link>
+        <Link style={link} to="?">
+          All assets
+        </Link>
       </p>
       {found.error && <Notice alert>{found.error.message}</Notice>}
       {a && (

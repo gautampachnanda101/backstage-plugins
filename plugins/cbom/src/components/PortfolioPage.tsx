@@ -29,6 +29,7 @@ import { RecordLink } from './RecordLink';
 import { labelOf, lookOf, StatusBadge } from './status';
 import { cell, Table } from './Table';
 import { useAsync } from './useAsync';
+import { link } from './link';
 
 const VIEWS = [
   ['organisation', 'By organisation'],
@@ -135,7 +136,7 @@ function ByOrganisation(props: { portfolio: Portfolio }) {
         {owners.map(o => (
           <tr key={o.owner}>
             <th scope="row" style={cell}>
-              <Link to={`?owner=${encodeURIComponent(o.owner)}`}>
+              <Link style={link} to={`?owner=${encodeURIComponent(o.owner)}`}>
                 {shortName(o.owner)}
               </Link>
             </th>
@@ -193,7 +194,9 @@ function OwnerComponents(props: {
   return (
     <>
       <p>
-        <Link to="?">All owners</Link>
+        <Link style={link} to="?">
+          All owners
+        </Link>
       </p>
       <h2>{shortName(props.owner)}</h2>
       <Paged
@@ -312,7 +315,7 @@ export function PortfolioPage() {
                 key={id}
                 to={`?view=${id}`}
                 aria-current={view === id ? 'page' : undefined}
-                style={{ fontWeight: view === id ? 700 : 400 }}
+                style={{ ...link, fontWeight: view === id ? 700 : 400 }}
               >
                 {label}
               </Link>

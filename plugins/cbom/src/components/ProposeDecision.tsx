@@ -18,6 +18,7 @@ import { useApi } from '@backstage/core-plugin-api';
 import { useState } from 'react';
 import { cbomApiRef, type Proposal } from '../api/CbomClient';
 import { Notice } from './Notice';
+import { link } from './link';
 
 const FIELDS = [
   ['context', 'Context'],
@@ -48,7 +49,10 @@ export function ProposeDecision(props: {
   if (url) {
     return (
       <Notice>
-        Pull request opened: <a href={url}>{url}</a>
+        Pull request opened:{' '}
+        <a style={link} href={url}>
+          {url}
+        </a>
       </Notice>
     );
   }

@@ -19,6 +19,7 @@ import { useRouteRef } from '@backstage/core-plugin-api';
 import { entityRouteRef } from '@backstage/plugin-catalog-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { link } from './link';
 
 /** A link to the catalog page of an entity, with the tab and query given. */
 export function RecordLink(props: {
@@ -30,6 +31,7 @@ export function RecordLink(props: {
   const { kind, namespace, name } = parseEntityRef(props.entityRef);
   return (
     <Link
+      style={link}
       to={`${route({ kind: kind.toLowerCase(), namespace, name })}${
         props.to ?? ''
       }`}

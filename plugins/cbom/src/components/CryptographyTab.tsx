@@ -25,6 +25,7 @@ import { Notice } from './Notice';
 import { Posture } from './Posture';
 import { save } from './save';
 import { useAsync } from './useAsync';
+import { link } from './link';
 
 /** A component's cryptography: its posture, its assets and one asset (SPEC-12 §5). */
 export function CryptographyTab() {
@@ -81,7 +82,11 @@ export function CryptographyTab() {
               'The file is very large: only the first assets are shown. '}
             {summary.scannedAt &&
               `Scanned ${new Date(summary.scannedAt).toLocaleDateString()}. `}
-            {web && <a href={summary.sourceUrl}>CBOM source</a>}
+            {web && (
+              <a style={link} href={summary.sourceUrl}>
+                CBOM source
+              </a>
+            )}
           </p>
           <button
             type="button"

@@ -29,6 +29,7 @@ import { RecordLink } from './RecordLink';
 import { StatusBadge } from './status';
 import { cell, Table } from './Table';
 import { useAsync } from './useAsync';
+import { link } from './link';
 
 const TYPES = ['algorithm', 'certificate', 'protocol', 'key', 'other'];
 
@@ -106,7 +107,7 @@ export function AssetTable(props: {
             {items.map(a => (
               <tr key={a.id}>
                 <th scope="row" style={cell}>
-                  <Link to={`?asset=${encodeURIComponent(a.id)}`}>
+                  <Link style={link} to={`?asset=${encodeURIComponent(a.id)}`}>
                     {a.name}
                   </Link>
                 </th>
@@ -129,6 +130,7 @@ export function AssetTable(props: {
                     <>
                       None ·{' '}
                       <Link
+                        style={link}
                         aria-label={`Propose a decision for ${a.name}`}
                         to={`?asset=${encodeURIComponent(a.id)}&propose`}
                       >
