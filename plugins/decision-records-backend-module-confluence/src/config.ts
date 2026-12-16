@@ -81,7 +81,7 @@ const schema = z
             space: spaceKey.optional(),
             parentPageId: z
               .string()
-              .regex(/^[0-9]{1,20}$/)
+              .regex(/^\d{1,20}$/)
               .optional(),
           })
           .strict(),

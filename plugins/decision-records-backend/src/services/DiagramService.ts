@@ -100,7 +100,8 @@ export class DiagramService {
     if (!renderer) return diagram;
     if (Buffer.byteLength(source) > LIMITS.diagramSourceBytes)
       throw new Error('its source is too large');
-    const key = `diagram-${sha256Hex(`${renderer.id}\n${type}\n${source}`)}`;
+    const drawnFrom = [renderer.id, type, source].join('\n');
+    const key = `diagram-${sha256Hex(drawnFrom)}`;
     const cached = await this.o.cache?.get(key);
     if (cached) {
       const [format, base64] = cached.split(':');

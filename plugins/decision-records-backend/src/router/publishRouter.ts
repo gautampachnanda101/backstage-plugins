@@ -21,7 +21,7 @@ export interface PublishRouterOptions {
 
 const parent = z
   .string()
-  .regex(/^[0-9]{1,20}$/, 'parent is the id of a page')
+  .regex(/^\d{1,20}$/, 'parent is the id of a page')
   .optional();
 const one = z
   .object({ space: z.string().max(255).optional(), parent })

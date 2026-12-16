@@ -30,6 +30,12 @@ const PUBLIC_HOSTS = ['kroki.io', 'plantuml.com', 'diagrams.net'];
 const isPublic = (host: string) =>
   PUBLIC_HOSTS.some(h => host === h || host.endsWith(`.${h}`));
 
+function trimSlashes(value: string): string {
+  let end = value.length;
+  while (value[end - 1] === '/') end--;
+  return value.slice(0, end);
+}
+
 async function post(
   url: string,
   source: string,
@@ -101,6 +107,6 @@ export function renderersFromConfig(
       );
       return [];
     }
-    return [KINDS[id](url.href.replace(/\/+$/, ''))];
+    return [KINDS[id](trimSlashes(url.href))];
   });
 }
