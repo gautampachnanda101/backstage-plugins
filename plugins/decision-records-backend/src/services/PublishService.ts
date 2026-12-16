@@ -27,6 +27,29 @@ export interface PublisherConfig {
   allowedSpaces: string[];
   defaultSpace?: string;
   concurrency: number;
+  /** where an org unit's records go, by unit id (BE-PUB-8) */
+  orgs: Record<string, Destination>;
+}
+
+export interface Destination {
+  space?: string;
+  parentPageId?: string;
+}
+
+function destinations(c: Config | undefined): Record<string, Destination> {
+  const orgs = c?.getOptionalConfig('orgs');
+  return Object.fromEntries(
+    (orgs?.keys() ?? []).map(id => {
+      const org = (orgs as Config).getConfig(id);
+      return [
+        id,
+        {
+          space: org.getOptionalString('space'),
+          parentPageId: org.getOptionalString('parentPageId'),
+        },
+      ];
+    }),
+  );
 }
 
 export function publisherConfig(config: Config, id: string): PublisherConfig {
@@ -37,6 +60,7 @@ export function publisherConfig(config: Config, id: string): PublisherConfig {
     allowedSpaces: c?.getOptionalStringArray('allowedSpaces') ?? [],
     defaultSpace: c?.getOptionalString('defaultSpace'),
     concurrency: c?.getOptionalNumber('concurrency') ?? 2,
+    orgs: destinations(c),
   };
 }
 
@@ -90,7 +114,16 @@ export interface PublishServiceOptions {
 
 export interface PublishRequest {
   space?: string;
-  orgs?: Array<{ org: string; space?: string }>;
+  /** the id of the page to publish under */
+  parent?: string;
+  orgs?: Array<{ org: string; space?: string; parent?: string }>;
+}
+
+/** What one request asked for one record; `under` is the org unit the parent page stands for. */
+interface Asked {
+  space?: string;
+  parent?: string;
+  under?: string;
 }
 
 export type RecordResult = PublishResult & { entityRef: string };
@@ -112,10 +145,10 @@ const refOf = (e: Entity) =>
   }`;
 
 /** The unit a record belongs to and its ancestors, nearest first. */
-function chain(entity: Entity, units: OrgUnit[]): OrgUnit[] {
+function lineageOf(from: string | undefined, units: OrgUnit[]): OrgUnit[] {
   const out: OrgUnit[] = [];
   const seen = new Set<string>();
-  let id = (entity.spec?.org as string | undefined)?.split('/').pop();
+  let id = from;
   while (id && !seen.has(id)) {
     seen.add(id);
     const wanted = id;
@@ -125,6 +158,47 @@ function chain(entity: Entity, units: OrgUnit[]): OrgUnit[] {
     id = unit.parentId;
   }
   return out;
+}
+
+const chain = (entity: Entity, units: OrgUnit[]) =>
+  lineageOf((entity.spec?.org as string | undefined)?.split('/').pop(), units);
+
+/** What app-config, else the unit's own settings, say about one unit. */
+function declared(unit: OrgUnit, config: PublisherConfig): Destination {
+  const own = unit.settings?.confluence;
+  const set = config.orgs[unit.id];
+  return {
+    space: set?.space ?? own?.space,
+    parentPageId: set?.parentPageId ?? own?.parentPageId,
+  };
+}
+
+/** The space of the first of these units, nearest first, that names one. */
+const spaceOf = (lineage: OrgUnit[], config: PublisherConfig) =>
+  lineage.map(u => declared(u, config).space).find(Boolean) ??
+  config.defaultSpace;
+
+/** The nearest parent page declared for this space, and the unit it stands for (BE-PUB-8). */
+function parentOf(
+  lineage: OrgUnit[],
+  config: PublisherConfig,
+  space: string | undefined,
+) {
+  for (const [at, unit] of lineage.entries()) {
+    const { parentPageId } = declared(unit, config);
+    if (parentPageId && spaceOf(lineage.slice(at), config) === space)
+      return { parentPageId, under: unit.id };
+  }
+  return undefined;
+}
+
+/** A parent page named by the request, else by the repository. */
+function named(
+  asked: Asked,
+  repoParent: string | undefined,
+): { parentPageId: string; under?: string } | undefined {
+  if (asked.parent) return { parentPageId: asked.parent, under: asked.under };
+  return repoParent ? { parentPageId: repoParent } : undefined;
 }
 
 function repoPublish(entity: Entity): RepoPublish {
@@ -150,6 +224,15 @@ export class PublishService {
       const { enabled, mode, allowedSpaces, defaultSpace } = this.o.config(id);
       return { id, enabled, mode, allowedSpaces, defaultSpace };
     });
+    const destination = (unit: OrgUnit, id: string) => {
+      const config = this.o.config(id);
+      const lineage = lineageOf(unit.id, units);
+      const space = spaceOf(lineage, config);
+      return {
+        space,
+        parentPageId: parentOf(lineage, config, space)?.parentPageId,
+      };
+    };
     const orgs = units.map(u => ({
       id: u.id,
       name: u.name,
@@ -158,7 +241,7 @@ export class PublishService {
         publishers.map(p => [
           p.id,
           {
-            space: u.settings?.confluence?.space ?? p.defaultSpace,
+            ...destination(u, p.id),
             mode: u.settings?.confluence?.mode ?? p.mode,
           },
         ]),
@@ -178,13 +261,10 @@ export class PublishService {
     if (!may)
       throw new NotAllowedError(`Missing record.publish on ${entityRef}`);
     const entity = await this.readable(credentials, entityRef);
-    return this.send(
-      credentials,
-      target,
-      entity,
-      await this.o.units(),
-      request.space,
-    );
+    return this.send(credentials, target, entity, await this.o.units(), {
+      space: request.space,
+      parent: request.parent,
+    });
   }
 
   /** Publishes the records of the chosen org units and their descendants, or every record when none is chosen. */
@@ -199,25 +279,29 @@ export class PublishService {
       if (!units.some(u => u.id === org))
         throw new InputError(`Unknown org unit "${org}"`);
     }
-    const chosen: Array<{ entity: Entity; space?: string }> = [];
+    const chosen: Array<{ entity: Entity; asked: Asked }> = [];
     for (const entity of await this.records(credentials)) {
-      let space = request.space;
+      let asked: Asked = { space: request.space, parent: request.parent };
       if (request.orgs) {
         const match = chain(entity, units)
           .map(u => request.orgs?.find(o => o.org === u.id))
           .find(Boolean);
         if (!match) continue;
-        space = match.space ?? request.space;
+        asked = {
+          space: match.space ?? request.space,
+          parent: match.parent ?? request.parent,
+          under: match.parent ? match.org : undefined,
+        };
       }
-      chosen.push({ entity, space });
+      chosen.push({ entity, asked });
     }
     const may = await this.o.permitted(
       credentials,
       chosen.map(c => refOf(c.entity)),
     );
-    const results = chosen.map(({ entity, space }, at) =>
+    const results = chosen.map(({ entity, asked }, at) =>
       may[at]
-        ? this.send(credentials, target, entity, units, space)
+        ? this.send(credentials, target, entity, units, asked)
         : Promise.resolve<RecordResult>({
             entityRef: refOf(entity),
             status: 'refused',
@@ -296,7 +380,7 @@ export class PublishService {
     target: string,
     entity: Entity,
     units: OrgUnit[],
-    requested?: string,
+    asked?: Asked,
   ): Promise<RecordResult> {
     let limit = this.limits.get(target);
     if (!limit) {
@@ -310,7 +394,7 @@ export class PublishService {
         target,
         entity,
         units,
-        requested,
+        asked,
       );
       await this.o.audit(entityRef, target, result);
       return { entityRef, ...result };
@@ -322,7 +406,7 @@ export class PublishService {
     target: string,
     entity: Entity,
     units: OrgUnit[],
-    requested?: string,
+    asked: Asked = {},
   ): Promise<PublishResult> {
     const publisher = this.o.publisher(target) as DecisionRecordPublisher;
     const config = this.o.config(target);
@@ -330,8 +414,14 @@ export class PublishService {
     const repo = repoPublish(entity);
     const lineage = chain(entity, units);
     const unit = lineage[0]?.settings?.confluence;
-    const home = repo.space ?? unit?.space ?? config.defaultSpace;
-    const space = requested ?? home;
+    const home = repo.space ?? spaceOf(lineage, config);
+    const space = asked.space ?? home;
+    // the request first, then the repository's page, then the nearest org unit's
+    const repoParent = space === home ? repo.parentPageId : undefined;
+    const under = named(asked, repoParent) ?? parentOf(lineage, config, space);
+    // the levels the parent page stands for are not made again below it
+    const at = lineage.findIndex(u => u.id === under?.under);
+    const below = at < 0 ? lineage : lineage.slice(0, at);
     const previous = await this.o.store.get(entityRef, target);
     // a page lives in one space: publishing into another makes a new page there and leaves the old one
     const sameSpace = previous?.space === space;
@@ -345,7 +435,7 @@ export class PublishService {
         : undefined;
     let record: PublishableRecord;
     try {
-      record = await this.record(credentials, entity, lineage);
+      record = await this.record(credentials, entity, below);
     } catch (e) {
       return { status: 'failed', reason: (e as Error).message };
     }
@@ -354,7 +444,7 @@ export class PublishService {
       mode: repo.mode ?? unit?.mode ?? config.mode,
       target: {
         space,
-        parentPageId: space === home ? repo.parentPageId : undefined,
+        parentPageId: under?.parentPageId,
         allowPrivate: unit?.allowPrivate === true,
       },
     };

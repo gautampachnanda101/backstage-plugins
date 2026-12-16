@@ -153,6 +153,7 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       repoUrl: record.sourceUrl,
       backstageUrl: this.backstageUrl(record.entityRef),
       useDrawioMacro: settings.useDrawioMacro,
+      diagramMacros: this.o.settings.diagramMacros,
       diagramImage: this.diagramLookup(record, upload),
     });
 

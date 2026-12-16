@@ -44,6 +44,8 @@ decisionRecords:
       schedule: { cron: '0 * * * *' }  # when mode is auto: a Backstage schedule (cron or frequency); default every 10 minutes
       labels: [architecture-decision, backstage-managed]   # added to every page, next to the record's tags
       pageTree: '{org}/{subOrg}/{repo}' # placeholders: {org} {subOrg} {team} {repo} {kind}
+      orgs:                            # where an org unit's records go (BE-PUB-8)
+        acme: { space: ARCH, parentPageId: '327682' }
       titlePattern: '{KIND}-{number} {title}'
       onDrift: overwrite-and-audit     # overwrite-and-audit | stop
       lockEdits: false                 # restrict page edits to the service account
@@ -103,6 +105,9 @@ decisionRecords:
 - [x] **T-CONF-PUB-9** two records of a new repository published at once make one parent tree (CONF-PUB-3)
 - [x] **T-CONF-PUB-10** fence aliases and `@startuml` blocks get their image (CONF-PUB-8)
 - [x] **T-CONF-PUB-11** a JPEG, GIF or WebP is attached with its own type (CONF-PUB-8)
+- [x] **T-CONF-RND-5** a configured type uses its app macro (CONF-RND-7)
+- [x] **T-CONF-CFG-18** unknown types and unsafe names are refused (CONF-RND-7)
+- [x] **T-CONF-CFG-17** an org destination needs an allowlisted space and a page id (BE-PUB-8)
 
 ### Rate limits
 
@@ -124,6 +129,7 @@ Confluence Cloud limits how much each app or account may call, and answers an ex
 - **CONF-RND-2** MUST XML-escape every text node, so `<ac:…>`, `{html}` and wiki markup in repo content come out as literal text.
 - **CONF-RND-3** MUST emit only these macros: `status` (lozenge, colour from the status **category**), `info` (the "Source of truth is git" banner with the Backstage link), `toc`, `code` (language from the fence), and `drawio` when `useDrawioMacro` is on.
 - **CONF-RND-4** MUST allow only the link schemes `http`, `https` and `mailto`. Images MUST come from attachments only.
+- **CONF-RND-7** MUST, for a diagram type named in `diagramMacros`, write the configured app macro (its name and parameters) with the diagram source as a plain-text body instead of an image or a code block. It is the one exception to CONF-RND-3. It works only with an app whose macro reads its source from its body. Names are limited to letters, digits, `_` and `-`.
 - **CONF-RND-5** MUST render tables with `<th>` header cells, give every image an `ac:alt` from the diagram alt (or the generated alt, ADR017), and keep heading levels re-based under the page title.
 - **CONF-RND-6** MUST place a metadata table at the top with these rows: status label, owner, deciders, date, repo link, Backstage link.
 

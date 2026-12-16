@@ -152,6 +152,7 @@ describe('publisherConfig', () => {
       allowedSpaces: [],
       defaultSpace: undefined,
       concurrency: 2,
+      orgs: {},
     });
   });
 });
@@ -381,6 +382,66 @@ describe('PublishService', () => {
       await gone.service.publishRecord(user, 'confluence', 'adr:default/a'),
     ).toMatchObject({ status: 'failed', reason: 'no file' });
     expect(gone.calls).toEqual([]);
+  });
+
+  it('T-BE-PUB-9 sends a record to the space and parent page of the nearest org that names them', async () => {
+    const { service, calls } = await setup(
+      [entity('p', 'pay'), entity('d', 'data'), entity('root', 'acme')],
+      {
+        settings: {
+          orgs: {
+            acme: { space: 'DATA', parentPageId: '100' },
+            data: { parentPageId: '200' },
+          },
+        },
+      },
+    );
+    const sent = () =>
+      Object.fromEntries(
+        calls
+          .splice(0)
+          .map(c => [
+            c.record.title,
+            [
+              c.settings.target.space,
+              c.settings.target.parentPageId,
+              c.record.orgPath.join('/'),
+            ],
+          ]),
+      );
+    await service.publishMany(user, 'confluence', {});
+    expect(sent()).toEqual({
+      // a space of its own, so the parent page of another space does not apply
+      'Title p': ['PAY', undefined, 'Acme/Payments'],
+      // inherits the space, and names a parent that stands for it
+      'Title d': ['DATA', '200', ''],
+      'Title root': ['DATA', '100', ''],
+    });
+    expect(
+      (await service.targets()).orgs.map(o => o.publishers.confluence),
+    ).toMatchObject([
+      { space: 'DATA', parentPageId: '100' },
+      { space: 'PAY' },
+      { space: 'DATA', parentPageId: '200' },
+    ]);
+  });
+
+  it('T-BE-PUB-10 the request can name the parent page, for all records or for one org', async () => {
+    const { service, calls } = await setup([entity('p', 'pay')]);
+    const sent = () =>
+      calls
+        .splice(0)
+        .map(c => [c.settings.target.parentPageId, c.record.orgPath.join('/')]);
+    await service.publishMany(user, 'confluence', { parent: '7' });
+    expect(sent()).toEqual([['7', 'Acme/Payments']]);
+    await service.publishMany(user, 'confluence', {
+      orgs: [{ org: 'acme', parent: '8' }],
+    });
+    expect(sent()).toEqual([['8', 'Payments']]);
+    await service.publishRecord(user, 'confluence', 'adr:default/p', {
+      parent: '9',
+    });
+    expect(sent()).toEqual([['9', 'Acme/Payments']]);
   });
 
   it('T-BE-PUB-4 one request publishes two orgs to two spaces', async () => {
