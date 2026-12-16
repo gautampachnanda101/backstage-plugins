@@ -76,6 +76,20 @@ describe('assetStatus', () => {
     ['AES-256-GCM', {}, 'acceptable'],
     ['SHA-256', {}, 'acceptable'],
     ['ML-KEM-768', {}, 'acceptable'],
+    // the names real CBOMs and certificates use
+    ['TLSv1.1', { type: 'protocol', version: '1.1' }, 'deprecated'],
+    ['TLSv1.1', { type: 'protocol' }, 'deprecated'],
+    ['TLS 1.0', { type: 'protocol' }, 'deprecated'],
+    ['TLSv1.2', { type: 'protocol', version: '1.2' }, 'acceptable'],
+    ['SSLv3', { type: 'protocol' }, 'deprecated'],
+    ['sha256WithRSAEncryption', {}, 'quantum-vulnerable'],
+    ['rsaEncryption', {}, 'quantum-vulnerable'],
+    ['id-ecPublicKey', {}, 'quantum-vulnerable'],
+    ['ecdsa-with-SHA256', {}, 'quantum-vulnerable'],
+    ['RSA2048', {}, 'quantum-vulnerable'],
+    ['RS256', {}, 'quantum-vulnerable'],
+    ['ES256', {}, 'quantum-vulnerable'],
+    ['AES256', {}, 'acceptable'],
     ['Skipjack', {}, 'not-assessed'],
   ] as const)('T-CBOM-RULE-3 judges %s %j as %s', (name, over, status) => {
     expect(assetStatus(asset(name, over as Partial<CryptoAsset>))).toBe(status);

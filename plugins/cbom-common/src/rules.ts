@@ -93,8 +93,23 @@ export const DEFAULT_RULES: AssetRule[] = [
       'ElGamal',
       'Ed25519',
       'Ed448',
+      'EdDSA',
       'X25519',
       'X448',
+      // the names certificates and tokens use for the same algorithms
+      'RSAEncryption',
+      'id-RSASSA-PSS',
+      'ecPublicKey',
+      'id-ecPublicKey',
+      'RS256',
+      'RS384',
+      'RS512',
+      'PS256',
+      'PS384',
+      'PS512',
+      'ES256',
+      'ES384',
+      'ES512',
     ],
   },
   {
@@ -131,9 +146,23 @@ const partsOf = (name: string) =>
     .split(/WITH|[_+]/)
     .filter(Boolean);
 
-const namesPart = (part: string, name: string) =>
-  part === name ||
-  (part.startsWith(name) && !/[A-Z0-9]/.test(part.charAt(name.length)));
+/**
+ * A part matches a name when what follows the name is not more of the same word: nothing, punctuation, a version
+ * (`TLSV1.2`), or a size after a name that ends in a letter (`RSA2048`).
+ */
+function namesPart(part: string, name: string): boolean {
+  if (!part.startsWith(name)) return false;
+  const rest = part.slice(name.length);
+  return (
+    !/^[A-Z0-9]/.test(rest) ||
+    /^V\d/.test(rest) ||
+    (/[A-Z]$/.test(name) && /^\d/.test(rest))
+  );
+}
+
+/** The version an asset states, else the one its name ends with, such as `TLSv1.1`. */
+const versionOf = (asset: CryptoAsset) =>
+  asset.version ?? /(?:v| )(\d+(?:\.\d+)*)$/i.exec(asset.name)?.[1];
 
 /** True when version `a` is lower than `b`, comparing number by number. */
 function below(a: string, b: string): boolean {
@@ -162,11 +191,10 @@ function matches(asset: CryptoAsset, rule: AssetRule): boolean {
     )
   )
     return false;
-  if (
-    rule.versionBelow &&
-    !(asset.version && below(asset.version, rule.versionBelow))
-  )
-    return false;
+  if (rule.versionBelow) {
+    const version = versionOf(asset);
+    if (!version || !below(version, rule.versionBelow)) return false;
+  }
   if (!names) return true;
   const parts = partsOf(asset.name);
   return names.some(n => parts.some(p => namesPart(p, n.toUpperCase())));

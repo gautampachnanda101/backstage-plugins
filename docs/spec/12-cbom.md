@@ -32,8 +32,9 @@ req_prefix: CBOM
   A rule matches when every condition it names holds: `names`, `assetTypes`, `primitives`, `modes`, `maxQuantumLevel`
   (the asset's level is at most this) and `versionBelow`.
 - **CBOM-RULE-2** MUST match `names` against each part of a composite name (split at `with`, `_` and `+`), ignoring
-  case, where a part matches when it equals the name or continues with a character that is not a letter or digit. So
-  `RSA` matches `SHA256withRSA` and `RSA-2048`, and `DES` does not match `3DES`.
+  case. A part matches when it is the name, or the name followed by punctuation, by a version (`TLSv1.2`) or, after a
+  name that ends in a letter, by a size (`RSA2048`). So `RSA` matches `SHA256withRSA` and `RSA-2048`, and `DES` does not
+  match `3DES`. `versionBelow` compares the stated version, else the one the name ends with.
 - **CBOM-RULE-3** MUST ship default statuses and rules: `deprecated` (broken or withdrawn algorithms, ECB mode, TLS and
   SSL below 1.2), then `quantum-vulnerable` (public-key algorithms that Shor's algorithm breaks), then `acceptable`.
   Both statuses and rules are data that configuration can replace.
