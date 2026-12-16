@@ -159,6 +159,6 @@ Done when: observable result beyond "tests pass"
 ## M10 · Cryptography bill of materials (SPEC-12, ADR030)
 
 - [x] **M10-T1 · Read and judge.** Spec: CBOM-READ-1 … CBOM-READ-4, CBOM-RULE-1 … CBOM-RULE-3. Tests: T-CBOM-READ-1 … -3, T-CBOM-RULE-1 … -3.
-- [ ] **M10-T2 · Backend.** Collect each service's CBOM and serve it. Spec to be added with the code.
-- [ ] **M10-T3 · Service tab and asset page.** Spec to be added with the code.
-- [ ] **M10-T4 · Portfolio and links to decisions.** Spec to be added with the code.
+- [x] **M10-T2 · Backend.** Spec: CBOM-COL-1 … CBOM-COL-5, CBOM-API-1, CBOM-API-2. Tests: T-CBOM-COL-_, T-CBOM-API-_.
+- [x] **M10-T3 · Service tab and asset page.** Spec: CBOM-UI-1 … CBOM-UI-5. Tests: T-CBOM-UI-1 … -5.
+- [x] **M10-T4 · Portfolio and links to decisions.** Spec: CBOM-DEC-1, CBOM-DEC-2, CBOM-ORG-1 … -3, CBOM-UI-6 … -10. Tests: the matching T-CBOM-\*.

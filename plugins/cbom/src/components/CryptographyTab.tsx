@@ -16,12 +16,14 @@
 
 import { useApi } from '@backstage/core-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { cbomApiRef } from '../api/CbomClient';
 import { AssetDetail } from './AssetDetail';
 import { AssetTable } from './AssetTable';
 import { Notice } from './Notice';
 import { Posture } from './Posture';
+import { save } from './save';
 import { useAsync } from './useAsync';
 
 /** A component's cryptography: its posture, its assets and one asset (SPEC-12 §5). */
@@ -33,6 +35,7 @@ export function CryptographyTab() {
     name: entity.metadata.name,
   };
   const [params] = useSearchParams();
+  const [downloadError, setDownloadError] = useState<string>();
   const loaded = useAsync(
     () => Promise.all([api.summary(component), api.statuses()]),
     [api, component.namespace, component.name],
@@ -43,7 +46,14 @@ export function CryptographyTab() {
   const [summary, statuses] = loaded.value;
   const id = params.get('asset');
   if (id) {
-    return <AssetDetail component={component} id={id} statuses={statuses} />;
+    return (
+      <AssetDetail
+        component={component}
+        id={id}
+        statuses={statuses}
+        propose={params.has('propose')}
+      />
+    );
   }
 
   if (summary.state === 'missing') {
@@ -69,8 +79,24 @@ export function CryptographyTab() {
             {summary.specVersion && `CycloneDX ${summary.specVersion}. `}
             {summary.truncated &&
               'The file is very large: only the first assets are shown. '}
-            {web && <a href={summary.sourceUrl}>CBOM file</a>}
+            {summary.scannedAt &&
+              `Scanned ${new Date(summary.scannedAt).toLocaleDateString()}. `}
+            {web && <a href={summary.sourceUrl}>CBOM source</a>}
           </p>
+          <button
+            type="button"
+            onClick={async () => {
+              setDownloadError(undefined);
+              try {
+                save(await api.file(component), `${component.name}-cbom.json`);
+              } catch (failure) {
+                setDownloadError((failure as Error).message);
+              }
+            }}
+          >
+            Download CBOM
+          </button>
+          {downloadError && <Notice alert>{downloadError}</Notice>}
           <AssetTable component={component} statuses={statuses} />
         </>
       ) : (

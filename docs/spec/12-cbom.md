@@ -11,8 +11,7 @@ req_prefix: CBOM
 # SPEC-12 · Cryptography bill of materials
 
 > **Summary:** The `cbom` plugin reads a service's CycloneDX CBOM, gives each cryptographic asset a status from
-> configurable rules, and shows it per service and per organisation, linked to the decision that chose it (ADR030). The
-> screens and the links to decisions are added with their code (M10).
+> configurable rules, and shows it per service and per organisation, linked to the decision that chose it (ADR030).
 
 ## 1. Reading a CBOM
 
@@ -21,7 +20,8 @@ req_prefix: CBOM
   not repeat the document.
 - **CBOM-READ-2** MUST give each asset its name, its type (`algorithm`, `certificate`, `protocol`, `key`, or `other`),
   and, when present, primitive, parameter set, mode, curve, NIST quantum security level, protocol version, certificate
-  expiry and the places it is used (`evidence.occurrences`).
+  expiry and the places it is used (`evidence.occurrences`, with what each is used for from `additionalContext`), and
+  give the document the time it was made (`metadata.timestamp`).
 - **CBOM-READ-3** MUST NOT keep key material: of `relatedCryptoMaterialProperties` nothing but the fields above is read.
 - **CBOM-READ-4** MUST bound what it keeps: at most 5000 assets (and say the list was cut), 20 places per asset and 200
   characters per text.
@@ -38,6 +38,11 @@ req_prefix: CBOM
 - **CBOM-RULE-3** MUST ship default statuses and rules: `deprecated` (broken or withdrawn algorithms, ECB mode, TLS and
   SSL below 1.2), then `quantum-vulnerable` (public-key algorithms that Shor's algorithm breaks), then `acceptable`.
   Both statuses and rules are data that configuration can replace.
+
+- **CBOM-RULE-4** MUST let a rule carry an `id`, a `why` and a `replacement`, and give a judged asset those of the rule
+  that matched it. The built-in rules carry all three, except that acceptable assets have no replacement.
+- **CBOM-RULE-5** MUST treat a status as **flagged** when its definition says so (`flagged: true`); by default
+  `deprecated` and `quantum-vulnerable` are.
 
 ## 3. Collecting
 
@@ -75,6 +80,9 @@ Every route needs a signed-in user, and shows a component only to someone who ca
 | `GET /components/:namespace/:name/assets/:id`                        | one asset                                                                           |
 | `GET /portfolio`                                                     | per owner: its components, how many have no readable CBOM, and the count per status |
 | `GET /portfolio/components?owner&offset&limit`                       | a page of that owner's components with their state and counts                       |
+| `GET /components/:namespace/:name/file`                              | the CBOM file, as a download                                                        |
+| `GET /algorithms?offset&limit`                                       | a page of asset names with their status and users                                   |
+| `GET /certificates?offset&limit`                                     | a page of expiring certificates                                                     |
 
 - **CBOM-API-1** MUST answer 404 for a component the caller cannot read, the same as for one that does not exist.
 - **CBOM-API-2** MUST paginate every list, and MUST NOT return a query string or user information of a CBOM's address.
@@ -92,6 +100,42 @@ Every route needs a signed-in user, and shows a component only to someone who ca
 - **CBOM-UI-4** MUST say why there is nothing to show: no file (and how to add one), a file that is not a CBOM, or one
   that could not be read (with the assets read before).
 - **CBOM-UI-5** MUST show a status as its configured label with a symbol, never by colour alone (ADR017).
+
+## 6. Decisions and the organisation
+
+```yaml
+cbom:
+  expiryWindowDays: 60
+  decisions: # for assets no record names
+    - {
+        names: [SHA-1],
+        record: adr:default/legacy-hashing,
+        components: [component:default/payments-api],
+      }
+```
+
+- **CBOM-DEC-1** MUST link an asset to the ADRs and RFCs whose `crypto` front matter names it (matched as
+  CBOM-RULE-2) and whose `decision-for` includes the component.
+- **CBOM-DEC-2** MUST use the `cbom.decisions` entries for an asset only when no record names it, and MUST show only
+  records the caller can read.
+- **CBOM-ORG-1** MUST give, per owner, the components, those with no readable CBOM, the count per status, the flagged
+  assets and how many of them have a decision; and the number of certificates that have expired or expire within
+  `cbom.expiryWindowDays`.
+- **CBOM-ORG-2** MUST list each asset name once with its worst status and the components that use it, and the expiring
+  certificates soonest first, both a page at a time and only for components the caller can read.
+- **CBOM-ORG-3** MUST let a reader of a component download its CBOM as it is now.
+
+## 7. Decisions on screen and the organisation page
+
+- **CBOM-UI-6** MUST show each asset's decisions, warn when an accepted decision chose a flagged asset, and offer a
+  decision for a flagged one.
+- **CBOM-UI-7** MUST propose a decision by opening a pull request through decision records, from a form filled in with
+  the asset, the component and where it is used, and MUST show why when it is refused.
+- **CBOM-UI-8** MUST let the CBOM be downloaded.
+- **CBOM-UI-9** MUST give the organisation a **Cryptography** page: components with a CBOM, flagged counts, expiring
+  certificates and a line per owner that opens the owner's components.
+- **CBOM-UI-10** MUST list there every algorithm with who uses it, and the certificates that expire soon, a page at a
+  time.
 
 ## Tests
 
@@ -112,3 +156,14 @@ Every route needs a signed-in user, and shows a component only to someone who ca
 - [x] **T-CBOM-UI-3** an asset opens with its places (CBOM-UI-3)
 - [x] **T-CBOM-UI-5** in a browser the tab passes axe in light, dark and forced colours at 320 and 1440 px (ADR017)
 - [x] **T-CBOM-UI-4** every state without assets explains itself (CBOM-UI-4)
+- [x] **T-CBOM-RULE-4** a judged asset carries the reason and replacement of its rule, and uses and scan time are read
+- [x] **T-CBOM-DEC-1** records come first and configuration fills the gaps (CBOM-DEC-1, CBOM-DEC-2)
+- [x] **T-CBOM-DEC-2** one asset carries its reason, decisions and other users
+- [x] **T-CBOM-ORG-1** the portfolio counts flagged, decided and expiring (CBOM-ORG-1)
+- [x] **T-CBOM-ORG-2** algorithms and certificates are listed and paged (CBOM-ORG-2)
+- [x] **T-CBOM-ORG-3** the file downloads (CBOM-ORG-3)
+- [x] **T-CBOM-UI-6** decisions are linked, proposed and warned about (CBOM-UI-6)
+- [x] **T-CBOM-UI-7** a proposal opens a pull request or says why not (CBOM-UI-7)
+- [x] **T-CBOM-UI-8** the CBOM downloads (CBOM-UI-8)
+- [x] **T-CBOM-UI-9** the organisation is shown by owner (CBOM-UI-9)
+- [x] **T-CBOM-UI-10** algorithms and certificates are listed (CBOM-UI-10)

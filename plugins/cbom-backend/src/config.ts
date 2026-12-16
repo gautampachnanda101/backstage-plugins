@@ -24,6 +24,7 @@ import {
   type AssetStatusDefinition,
 } from '@gpachnanda/plugin-cbom-common';
 import { z } from 'zod';
+import type { ConfiguredDecision } from './decisions';
 
 /** When the files are collected. */
 export interface CbomSchedule {
@@ -38,13 +39,25 @@ export interface CbomSettings {
   statuses: AssetStatusDefinition[];
   rules: AssetRule[];
   schedule: CbomSchedule;
+  decisions: ConfiguredDecision[];
+  /** a certificate that expires within this many days is reported */
+  expiryWindowDays: number;
 }
 
 const statusSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
   rank: z.number(),
+  flagged: z.boolean().optional(),
 });
+
+const decisionSchema = z
+  .object({
+    names: z.array(z.string().min(1)).min(1),
+    record: z.string().min(1),
+    components: z.array(z.string().min(1)).optional(),
+  })
+  .strict();
 
 /** Reads `cbom` from app-config, checking that every rule gives a status that exists (CBOM-COL-4). */
 export function cbomSettingsFromConfig(config: Config): CbomSettings {
@@ -74,6 +87,10 @@ export function cbomSettingsFromConfig(config: Config): CbomSettings {
     maxBytes: config.getOptionalNumber('cbom.maxBytes') ?? 5 * 1024 * 1024,
     statuses,
     rules,
+    decisions: z
+      .array(decisionSchema)
+      .parse(config.getOptional('cbom.decisions') ?? []),
+    expiryWindowDays: config.getOptionalNumber('cbom.expiryWindowDays') ?? 60,
     schedule: {
       frequency: { minutes: 30 },
       timeout: { minutes: 10 },

@@ -6,9 +6,39 @@
 import { z } from 'zod';
 
 // @public
+export interface AlgorithmUse {
+  // (undocumented)
+  components: string[];
+  // (undocumented)
+  name: string;
+  // (undocumented)
+  status: string;
+}
+
+// @public
+export interface AssetDecision {
+  // (undocumented)
+  date?: string;
+  // (undocumented)
+  entityRef: string;
+  // (undocumented)
+  owner?: string;
+  source: 'record' | 'config';
+  // (undocumented)
+  status?: string;
+  // (undocumented)
+  title: string;
+}
+
+// @public
+export type AssetDetails = ListedAsset & {
+  alsoUsedBy: string[];
+};
+
+// @public
 export interface AssetPage {
   // (undocumented)
-  items: JudgedAsset[];
+  items: ListedAsset[];
   // (undocumented)
   total: number;
 }
@@ -35,6 +65,7 @@ export function assetStatus(asset: CryptoAsset, rules?: AssetRule[]): string;
 
 // @public
 export interface AssetStatusDefinition {
+  flagged?: boolean;
   // (undocumented)
   id: string;
   // (undocumented)
@@ -47,6 +78,7 @@ export interface AssetStatusDefinition {
 export interface Cbom {
   // (undocumented)
   assets: CryptoAsset[];
+  scannedAt?: string;
   // (undocumented)
   specVersion?: string;
   truncated: boolean;
@@ -74,6 +106,7 @@ export interface CbomSummary {
   entityRef: string;
   // (undocumented)
   message?: string;
+  scannedAt?: string;
   sourceUrl?: string;
   // (undocumented)
   specVersion?: string;
@@ -96,6 +129,7 @@ export interface CryptoAsset {
   locations: {
     path: string;
     line?: number;
+    use?: string;
   }[];
   // (undocumented)
   mode?: string;
@@ -126,15 +160,59 @@ export const DEFAULT_RULES: AssetRule[];
 export const DEFAULT_STATUSES: AssetStatusDefinition[];
 
 // @public
-export type JudgedAsset = CryptoAsset & {
+export interface ExpiringCertificate {
+  // (undocumented)
+  assetId: string;
+  // (undocumented)
+  entityRef: string;
+  // (undocumented)
+  expires: string;
+  // (undocumented)
+  name: string;
+}
+
+// @public
+export function judge(asset: CryptoAsset, rules: AssetRule[]): Judgement;
+
+// @public
+export type JudgedAsset = CryptoAsset & Judgement;
+
+// @public
+export interface Judgement {
+  // (undocumented)
+  replacement?: string;
+  // (undocumented)
+  rule?: string;
+  // (undocumented)
   status: string;
+  // (undocumented)
+  why?: string;
+}
+
+// @public
+export type ListedAsset = JudgedAsset & {
+  decisions: AssetDecision[];
 };
+
+// @public
+export function matchesName(name: string, names: string[]): boolean;
+
+// @public
+export interface Page<T> {
+  // (undocumented)
+  items: T[];
+  // (undocumented)
+  total: number;
+}
 
 // @public
 export function parseCbom(input: unknown): Cbom;
 
 // @public
 export interface Portfolio {
+  expiring: number;
+  // (undocumented)
+  expiryWindowDays: number;
   // (undocumented)
   owners: PortfolioOwner[];
   // (undocumented)
@@ -155,6 +233,8 @@ export interface PortfolioOwner {
   components: number;
   // (undocumented)
   counts: Record<string, number>;
+  decided: number;
+  flagged: number;
   // (undocumented)
   owner: string;
   // (undocumented)
@@ -166,6 +246,9 @@ export interface PortfolioOwner {
 export const ruleSchema: z.ZodObject<
   {
     status: z.ZodString;
+    id: z.ZodOptional<z.ZodString>;
+    why: z.ZodOptional<z.ZodString>;
+    replacement: z.ZodOptional<z.ZodString>;
     names: z.ZodOptional<z.ZodArray<z.ZodString>>;
     assetTypes: z.ZodOptional<
       z.ZodArray<

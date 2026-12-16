@@ -19,10 +19,13 @@ import {
   coreExtensionData,
 } from '@backstage/frontend-plugin-api';
 import { createExtensionTester } from '@backstage/frontend-test-utils';
+import { render } from '@testing-library/react';
 import { CbomClient } from './api/CbomClient';
 import { CryptographyTab } from './components/CryptographyTab';
+import { CbomIcon } from './components/CbomIcon';
+import { PortfolioPage } from './components/PortfolioPage';
 import plugin from './index';
-import { loadCryptographyTab } from './loaders';
+import { loadCryptographyTab, loadPortfolioPage } from './loaders';
 
 describe('cbom frontend plugin', () => {
   it('adds a Cryptography tab at /cryptography', async () => {
@@ -31,6 +34,18 @@ describe('cbom frontend plugin', () => {
     );
     expect(tab.get(coreExtensionData.routePath)).toBe('/cryptography');
     expect((await loadCryptographyTab()).type).toBe(CryptographyTab);
+  });
+
+  it('adds the organisation page at /cryptography, with its icon', async () => {
+    const page = createExtensionTester(
+      plugin.getExtension('page:cbom') as never,
+    );
+    expect(page.get(coreExtensionData.routePath)).toBe('/cryptography');
+    expect((await loadPortfolioPage()).type).toBe(PortfolioPage);
+    expect(render(<CbomIcon />).container.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
   });
 
   it('provides the client of the cbom backend', () => {

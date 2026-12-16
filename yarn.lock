@@ -6154,6 +6154,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@gpachnanda/plugin-cbom@workspace:plugins/cbom"
   dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/core-plugin-api": "npm:^1.13.0"
     "@backstage/errors": "npm:^1.4.0"

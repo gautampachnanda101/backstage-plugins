@@ -74,6 +74,8 @@ export const cbomPlugin = createBackendPlugin({
             catalog: deps.catalog,
             service,
             statuses: settings.statuses,
+            decisions: settings.decisions,
+            expiryWindowDays: settings.expiryWindowDays,
           }),
         );
       },

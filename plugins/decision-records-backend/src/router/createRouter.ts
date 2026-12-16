@@ -110,6 +110,7 @@ const authoringSchema = z.object({
   status: text.optional(),
   owner: text.optional(),
   decisionFor: z.array(text).max(50).optional(),
+  crypto: z.array(text).max(20).optional(),
   implementsRfc: text.optional(),
   tags: z.array(text).max(30).optional(),
   sections: z.record(z.string().max(100_000)),

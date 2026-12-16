@@ -288,7 +288,11 @@ const cryptoAsset = (name, cryptoProperties, ...places) => ({
   name,
   cryptoProperties,
   evidence: {
-    occurrences: places.map(([location, line]) => ({ location, line })),
+    occurrences: places.map(([location, line, additionalContext]) => ({
+      location,
+      line,
+      additionalContext,
+    })),
   },
 });
 const algorithm = (name, primitive, extra, ...places) =>
@@ -308,7 +312,12 @@ const tlsProtocol = (version, ...places) =>
   );
 const bom = components =>
   `${JSON.stringify(
-    { bomFormat: 'CycloneDX', specVersion: '1.6', components },
+    {
+      bomFormat: 'CycloneDX',
+      specVersion: '1.6',
+      metadata: { timestamp: '2026-12-14T09:00:00Z' },
+      components,
+    },
     null,
     2,
   )}\n`;
@@ -318,8 +327,8 @@ payments['cbom.json'] = bom([
     'RSA-2048',
     'signature',
     { parameterSetIdentifier: '2048', nistQuantumSecurityLevel: 0 },
-    ['src/auth/jwt.ts', 41],
-    ['src/auth/keys.ts', 12],
+    ['src/auth/jwt.ts', 41, 'sign access tokens'],
+    ['src/auth/keys.ts', 12, 'load the public key set'],
   ),
   algorithm('SHA-1', 'hash', {}, ['src/legacy/checksum.ts', 12]),
   algorithm('ECDH-P256', 'key-agree', { curve: 'P-256' }, [
@@ -346,7 +355,21 @@ payments['cbom.json'] = bom([
   ),
   algorithm('house-cipher', 'block-cipher', {}, ['src/legacy/obfuscate.ts', 3]),
 ]);
+payments['docs/adr/0003-sign-tokens-with-rs256.md'] = madr({
+  title: 'Sign tokens with RS256',
+  status: 'accepted',
+  date: '2026-04-11',
+  deciders: ['alice'],
+  fm: {
+    'decision-for': ['component:default/payments-api'],
+    crypto: ['RSA-2048'],
+  },
+});
 checkout['cbom.json'] = bom([
+  algorithm('RSA-2048', 'signature', { parameterSetIdentifier: '2048' }, [
+    'src/session.ts',
+    12,
+  ]),
   algorithm('AES-256-GCM', 'ae', { mode: 'gcm' }, ['src/session.ts', 9]),
   algorithm('ECDSA-P256', 'signature', { curve: 'P-256' }, [
     'src/session.ts',

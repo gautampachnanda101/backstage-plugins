@@ -28,8 +28,14 @@ describe('createRouter', () => {
       createRouter({
         httpAuth: mockServices.httpAuth(),
         catalog: catalogServiceMock({ entities: [component('new')] }),
-        service: { summaries: async () => [] } as unknown as CbomService,
+        service: {
+          summaries: async () => [],
+          flagged: async () => [],
+          expiring: async () => [],
+        } as unknown as CbomService,
         statuses: [],
+        decisions: [],
+        expiryWindowDays: 60,
       }),
     );
     const res = await request(app).get('/portfolio');
@@ -40,6 +46,8 @@ describe('createRouter', () => {
         unreadable: 1,
         total: 0,
         counts: {},
+        flagged: 0,
+        decided: 0,
       },
     ]);
   });

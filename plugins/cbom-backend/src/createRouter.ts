@@ -14,11 +14,15 @@
  * limitations under the License.
  */
 
-import type { HttpAuthService } from '@backstage/backend-plugin-api';
+import type {
+  BackstageCredentials,
+  HttpAuthService,
+} from '@backstage/backend-plugin-api';
 import type { Entity } from '@backstage/catalog-model';
 import { InputError, NotFoundError } from '@backstage/errors';
 import type { CatalogService } from '@backstage/plugin-catalog-node';
 import type {
+  AssetDetails,
   AssetStatusDefinition,
   Portfolio,
   PortfolioOwner,
@@ -27,6 +31,7 @@ import express from 'express';
 import Router from 'express-promise-router';
 import { z } from 'zod';
 import { type CbomService, refOf } from './CbomService';
+import { type ConfiguredDecision, Decisions } from './decisions';
 import { listComponents } from './listComponents';
 
 export interface RouterOptions {
@@ -34,6 +39,8 @@ export interface RouterOptions {
   catalog: CatalogService;
   service: CbomService;
   statuses: AssetStatusDefinition[];
+  decisions: ConfiguredDecision[];
+  expiryWindowDays: number;
 }
 
 const text = z.string().min(1).max(200);
@@ -50,6 +57,7 @@ const assetQuery = z.object({
   ...page,
 });
 const ownerQuery = z.object({ owner: text, ...page });
+const pageQuery = z.object(page);
 
 function parse<S extends z.ZodType>(schema: S, value: unknown): z.output<S> {
   const r = schema.safeParse(value);
@@ -69,7 +77,7 @@ export function createRouter(o: RouterOptions): express.Router {
   const user = (req: express.Request) =>
     o.httpAuth.credentials(req, { allow: ['user'] });
 
-  /** The reference of a component the caller can read; anything else is not found (CBOM-API-1). */
+  /** A component the caller can read, collected if it never was; anything else is not found (CBOM-API-1). */
   const readable = async (req: express.Request) => {
     const credentials = await user(req);
     const { namespace, name } = req.params;
@@ -79,8 +87,11 @@ export function createRouter(o: RouterOptions): express.Router {
     );
     if (!entity) throw new NotFoundError('No such component');
     await o.service.ensure(entity);
-    return refOf(entity);
+    return { credentials, entity, ref: refOf(entity) };
   };
+
+  const decisionsFor = (credentials: BackstageCredentials) =>
+    Decisions.load(o.catalog, o.decisions, credentials);
 
   router.get('/statuses', async (req, res) => {
     await user(req);
@@ -88,18 +99,62 @@ export function createRouter(o: RouterOptions): express.Router {
   });
 
   router.get('/components/:namespace/:name', async (req, res) => {
-    res.json(await o.service.summary(await readable(req)));
+    res.json(await o.service.summary((await readable(req)).ref));
+  });
+
+  router.get('/components/:namespace/:name/file', async (req, res) => {
+    const { entity } = await readable(req);
+    const file = await o.service.file(entity);
+    if (!file) throw new NotFoundError('No CBOM to download');
+    // the component's name is a catalog name, so it is safe in a header
+    res.attachment(`${entity.metadata.name}-cbom.json`);
+    res.type('application/json').send(file);
   });
 
   router.get('/components/:namespace/:name/assets', async (req, res) => {
-    const ref = await readable(req);
-    res.json(await o.service.assets(ref, parse(assetQuery, req.query)));
+    const { credentials, ref } = await readable(req);
+    const found = await o.service.assets(ref, parse(assetQuery, req.query));
+    const decisions = await decisionsFor(credentials);
+    res.json({
+      total: found.total,
+      items: found.items.map(a => ({
+        ...a,
+        decisions: decisions.of(ref, a.name),
+      })),
+    });
   });
 
   router.get('/components/:namespace/:name/assets/:id', async (req, res) => {
-    const asset = await o.service.asset(await readable(req), req.params.id);
+    const { credentials, ref } = await readable(req);
+    const asset = await o.service.asset(ref, req.params.id);
     if (!asset) throw new NotFoundError('No such asset');
-    res.json(asset);
+    const others = (await listComponents(o.catalog, credentials))
+      .map(refOf)
+      .filter(r => r !== ref);
+    const details: AssetDetails = {
+      ...asset,
+      decisions: (await decisionsFor(credentials)).of(ref, asset.name),
+      alsoUsedBy: await o.service.usersOf(asset.name, others),
+    };
+    res.json(details);
+  });
+
+  router.get('/algorithms', async (req, res) => {
+    const credentials = await user(req);
+    const { offset, limit } = parse(pageQuery, req.query);
+    const refs = (await listComponents(o.catalog, credentials)).map(refOf);
+    res.json(await o.service.algorithms(refs, offset, limit));
+  });
+
+  router.get('/certificates', async (req, res) => {
+    const credentials = await user(req);
+    const { offset, limit } = parse(pageQuery, req.query);
+    const refs = (await listComponents(o.catalog, credentials)).map(refOf);
+    const found = await o.service.expiring(refs);
+    res.json({
+      items: found.slice(offset, offset + limit),
+      total: found.length,
+    });
   });
 
   router.get('/portfolio', async (req, res) => {
@@ -117,6 +172,8 @@ export function createRouter(o: RouterOptions): express.Router {
         unreadable: 0,
         total: 0,
         counts: {},
+        flagged: 0,
+        decided: 0,
       };
       owners.set(owner, line);
       line.components += 1;
@@ -128,8 +185,20 @@ export function createRouter(o: RouterOptions): express.Router {
         line.counts[status] = (line.counts[status] ?? 0) + n;
       }
     }
+    const refs = components.map(refOf);
+    const decisions = await decisionsFor(credentials);
+    const ownerByRef = new Map(components.map(c => [refOf(c), ownerOf(c)]));
+    for (const asset of await o.service.flagged(refs)) {
+      const line = owners.get(
+        ownerByRef.get(asset.entity_ref) as string,
+      ) as PortfolioOwner;
+      line.flagged += 1;
+      if (decisions.of(asset.entity_ref, asset.name).length) line.decided += 1;
+    }
     const portfolio: Portfolio = {
       statuses: o.statuses,
+      expiring: (await o.service.expiring(refs)).length,
+      expiryWindowDays: o.expiryWindowDays,
       owners: [...owners.values()].sort((a, b) =>
         a.owner.localeCompare(b.owner),
       ),

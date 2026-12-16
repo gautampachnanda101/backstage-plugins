@@ -12,6 +12,8 @@ describe('cbomSettingsFromConfig', () => {
       maxBytes: 5 * 1024 * 1024,
       statuses: DEFAULT_STATUSES,
       rules: DEFAULT_RULES,
+      decisions: [],
+      expiryWindowDays: 60,
       schedule: {
         frequency: { minutes: 30 },
         timeout: { minutes: 10 },

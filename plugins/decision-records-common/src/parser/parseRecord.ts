@@ -99,6 +99,8 @@ export interface ParsedRecord {
   deciders: string[];
   consulted: string[];
   informed: string[];
+  /** the cryptographic algorithms the record chose */
+  crypto: string[];
   bodyText: string;
   warnings: ParseWarning[];
 }
@@ -166,6 +168,7 @@ function emptyRecord(
     deciders: [],
     consulted: [],
     informed: [],
+    crypto: [],
     bodyText: '',
     warnings,
   };
@@ -440,6 +443,7 @@ export function parseRecord(input: ParseInput): ParsedRecord {
     deciders: asStringList(pick(fm, 'decision-makers', 'deciders')),
     consulted: asStringList(pick(fm, 'consulted')),
     informed: asStringList(pick(fm, 'informed')),
+    crypto: asStringList(pick(fm, 'crypto')),
     bodyText,
     warnings: warnings.filter(w => !applied.disabled.has(w.code)),
   };

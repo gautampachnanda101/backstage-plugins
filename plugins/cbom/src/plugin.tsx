@@ -17,12 +17,17 @@
 import {
   ApiBlueprint,
   createFrontendPlugin,
+  createRouteRef,
   discoveryApiRef,
   fetchApiRef,
+  PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { CbomClient, cbomApiRef } from './api/CbomClient';
-import { loadCryptographyTab } from './loaders';
+import { CbomIcon } from './components/CbomIcon';
+import { loadCryptographyTab, loadPortfolioPage } from './loaders';
+
+const rootRouteRef = createRouteRef();
 
 const cbomApi = ApiBlueprint.make({
   params: defineParams =>
@@ -43,8 +48,19 @@ const cryptographyContent = EntityContentBlueprint.make({
   },
 });
 
+const portfolioPage = PageBlueprint.make({
+  params: {
+    path: '/cryptography',
+    title: 'Cryptography',
+    icon: <CbomIcon />,
+    routeRef: rootRouteRef,
+    loader: loadPortfolioPage,
+  },
+});
+
 /** The cbom frontend plugin. @public */
 export const cbomPlugin = createFrontendPlugin({
   pluginId: 'cbom',
-  extensions: [cbomApi, cryptographyContent],
+  routes: { root: rootRouteRef },
+  extensions: [cbomApi, cryptographyContent, portfolioPage],
 });

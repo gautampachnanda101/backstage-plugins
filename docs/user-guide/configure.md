@@ -510,8 +510,11 @@ The `cbom` plugin works without any setting. See [see your cryptography](use.md#
 | `cbom.maxBytes`              | A larger file is not read                                                                                       | 5 MiB                      |
 | `cbom.statuses`              | Your own statuses (`id`, `label`, `rank`; lower is worse). Must keep `not-assessed`                             | the four built-in statuses |
 | `cbom.rules`                 | Your own rules; the first that matches an asset gives its status                                                | the built-in rules         |
+| `cbom.decisions`             | Decisions for assets that no record names: `names`, `record` and, to narrow it, `components`                    | none                       |
+| `cbom.expiryWindowDays`      | Certificates that expire within this many days are reported                                                     | 60                         |
 
-A rule names a `status` and any of `names`, `assetTypes`, `primitives`, `modes`, `maxQuantumLevel` and `versionBelow`.
+A status can set `flagged: true`, which means an asset with it wants a decision. A rule can carry an `id`, a `why`
+and a `replacement`, shown on the asset. A rule names a `status` and any of `names`, `assetTypes`, `primitives`, `modes`, `maxQuantumLevel` and `versionBelow`.
 An asset must meet every condition the rule names:
 
 ```yaml

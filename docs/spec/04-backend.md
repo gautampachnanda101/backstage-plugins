@@ -181,6 +181,8 @@ export interface AuthoringRequest {
 - **BE-AUTH-2** MUST require `record.create`, and that the target repo is in `decisionRecords.authoring.allowedRepos`.
 - **BE-AUTH-3** MUST compute the next number as `max(spec.number in scope, numbers parsed from open PR branch names) + 1`, and reserve it for 10 min in `CacheService` under the key `reserve:<repoKey>:<scope>:<n>`.
 - **BE-AUTH-4** MUST render the skeleton, fill the sections, and prepend the YAML frontmatter. It MUST then re-parse the result and reject it with `InputError` if any required section is missing.
+- **BE-AUTH-CRYPTO** MUST accept `crypto`, at most 20 algorithm names, checked like the other lists, and write them to the
+  front matter.
 - **BE-AUTH-5** MUST reject a `status` that is not in the resolved lifecycle, or that is not an allowed transition from the lifecycle's `initial`.
 - **BE-AUTH-6** MUST name the branch `<kind lower-case>/<pad4(n)>-<slug(title)[0..40]>` and the file `<scope dir>/<pad4(n)>-<slug(title)>.md`.
 - **BE-AUTH-7** MUST, for `both`, open the canonical PR in the component repo, and a second PR in the central repo with frontmatter `canonical:` pointing at the first and the same `id`.

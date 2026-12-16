@@ -131,6 +131,7 @@ export function buildEntity(i: BuildInput): DecisionRecordEntity {
       deciders: p.deciders.length ? p.deciders : undefined,
       consulted: p.consulted.length ? p.consulted : undefined,
       informed: p.informed.length ? p.informed : undefined,
+      crypto: p.crypto.length ? p.crypto : undefined,
       supersedes: i.links.supersedes.length ? i.links.supersedes : undefined,
       supersededBy: i.links.supersededBy.length
         ? i.links.supersededBy

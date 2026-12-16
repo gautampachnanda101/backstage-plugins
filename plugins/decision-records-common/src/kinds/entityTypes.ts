@@ -104,6 +104,7 @@ export type DecisionRecordSpec = {
   deciders?: string[];
   consulted?: string[];
   informed?: string[];
+  crypto?: string[];
   supersedes?: string[];
   supersededBy?: string[];
   relatesTo?: string[];
@@ -173,6 +174,7 @@ function schemaFor(kind: DecisionKind): JSONSchema7 {
           deciders: strArray,
           consulted: strArray,
           informed: strArray,
+          crypto: strArray,
           supersedes: strArray,
           supersededBy: strArray,
           relatesTo: strArray,

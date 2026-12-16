@@ -21,4 +21,4 @@
  */
 export { cbomPlugin as default } from './plugin';
 export { cbomApiRef } from './api/CbomClient';
-export type { CbomApi, ComponentName } from './api/CbomClient';
+export type { CbomApi, ComponentName, Proposal } from './api/CbomClient';

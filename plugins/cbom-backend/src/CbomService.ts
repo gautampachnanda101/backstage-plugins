@@ -20,13 +20,15 @@ import type {
 } from '@backstage/backend-plugin-api';
 import { type Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import {
-  assetStatus,
+  judge,
   CBOM_LOCATION_ANNOTATION,
   parseCbom,
-  type AssetPage,
+  type AlgorithmUse,
   type AssetQuery,
+  type ExpiringCertificate,
   type CbomState,
   type CbomSummary,
+  type Page,
   type JudgedAsset,
 } from '@gpachnanda/plugin-cbom-common';
 import { createHash } from 'node:crypto';
@@ -34,6 +36,13 @@ import type { Knex } from 'knex';
 import type { CbomSettings } from './config';
 
 const TABLE = 'cbom_components';
+const ASSETS = 'cbom_assets';
+const CHUNK = 500;
+
+const chunks = <T>(items: T[]) =>
+  Array.from({ length: Math.ceil(items.length / CHUNK) }, (_, i) =>
+    items.slice(i * CHUNK, (i + 1) * CHUNK),
+  );
 const SOURCE_ANNOTATION = 'backstage.io/source-location';
 
 export const refOf = (e: Entity) => stringifyEntityRef(e);
@@ -45,6 +54,7 @@ interface Row {
   etag: string | null;
   rules_hash: string;
   spec_version: string | null;
+  scanned_at: string | null;
   truncated: boolean | number;
   counts: string;
   assets: string;
@@ -88,6 +98,7 @@ const summaryOf = (row: Row): CbomSummary => {
     sourceUrl: shown(row.url),
     collectedAt: row.collected_at,
     specVersion: row.spec_version ?? undefined,
+    scannedAt: row.scanned_at ?? undefined,
     total: Object.values(counts).reduce((a, b) => a + b, 0),
     truncated: Boolean(row.truncated),
     counts,
@@ -124,11 +135,9 @@ export class CbomService {
       .select('entity_ref');
     const present = new Set(components.map(refOf));
     const gone = rows.map(r => r.entity_ref).filter(r => !present.has(r));
-    for (let i = 0; i < gone.length; i += 500) {
-      await this.o
-        .knex(TABLE)
-        .whereIn('entity_ref', gone.slice(i, i + 500))
-        .delete();
+    for (const refs of chunks(gone)) {
+      await this.o.knex(TABLE).whereIn('entity_ref', refs).delete();
+      await this.o.knex(ASSETS).whereIn('entity_ref', refs).delete();
     }
     for (const component of components) await this.collectOne(component);
   }
@@ -201,7 +210,7 @@ export class CbomService {
     }
     const assets: JudgedAsset[] = cbom.assets.map(a => ({
       ...a,
-      status: assetStatus(a, this.o.settings.rules),
+      ...judge(a, this.o.settings.rules),
     }));
     const counts: Record<string, number> = {};
     for (const a of assets) counts[a.status] = (counts[a.status] ?? 0) + 1;
@@ -212,6 +221,7 @@ export class CbomService {
       url,
       etag,
       spec_version: cbom.specVersion ?? null,
+      scanned_at: cbom.scannedAt ?? null,
       truncated: cbom.truncated,
       counts: JSON.stringify(counts),
       assets: JSON.stringify(assets),
@@ -222,6 +232,7 @@ export class CbomService {
     const row: Row = {
       etag: null,
       spec_version: null,
+      scanned_at: null,
       truncated: false,
       counts: '{}',
       assets: '[]',
@@ -233,7 +244,18 @@ export class CbomService {
       rules_hash: this.rulesHash,
       collected_at: (this.o.now?.() ?? new Date()).toISOString(),
     };
-    await this.o.knex(TABLE).insert(row).onConflict('entity_ref').merge();
+    await this.o.knex.transaction(async trx => {
+      await trx(TABLE).insert(row).onConflict('entity_ref').merge();
+      await trx(ASSETS).where({ entity_ref: ref }).delete();
+      const assets = (JSON.parse(row.assets) as JudgedAsset[]).map(a => ({
+        entity_ref: ref,
+        asset_id: a.id,
+        name: a.name,
+        status: a.status,
+        expires: a.expires ?? null,
+      }));
+      if (assets.length) await trx.batchInsert(ASSETS, assets, 100);
+    });
   }
 
   /** Every component's summary, in the order of their references. */
@@ -245,6 +267,7 @@ export class CbomService {
         'state',
         'url',
         'spec_version',
+        'scanned_at',
         'truncated',
         'counts',
         'message',
@@ -281,7 +304,7 @@ export class CbomService {
   }
 
   /** A page of assets, worst status first. */
-  async assets(ref: string, query: AssetQuery): Promise<AssetPage> {
+  async assets(ref: string, query: AssetQuery): Promise<Page<JudgedAsset>> {
     const { status, type, offset = 0, limit = 25 } = query;
     const q = query.q?.toLowerCase();
     const found = (await this.all(ref)).filter(
@@ -298,5 +321,112 @@ export class CbomService {
 
   async asset(ref: string, id: string): Promise<JudgedAsset | undefined> {
     return (await this.all(ref)).find(a => a.id === id);
+  }
+
+  /** The rows of the asset index for these components, a chunk at a time. */
+  private async indexed(refs: string[]) {
+    const rows: Array<{
+      entity_ref: string;
+      asset_id: string;
+      name: string;
+      status: string;
+      expires: string | null;
+    }> = [];
+    for (const some of chunks(refs)) {
+      rows.push(
+        ...(await this.o.knex(ASSETS).select().whereIn('entity_ref', some)),
+      );
+    }
+    return rows;
+  }
+
+  /** The components, of these, with an asset of this name. */
+  async usersOf(name: string, refs: string[]): Promise<string[]> {
+    const found = new Set(
+      (await this.indexed(refs))
+        .filter(r => r.name.toLowerCase() === name.toLowerCase())
+        .map(r => r.entity_ref),
+    );
+    return [...found].sort((a, b) => a.localeCompare(b));
+  }
+
+  /** Each asset name and who uses it: the worst status first, then the most used (CBOM-ORG-2). */
+  async algorithms(
+    refs: string[],
+    offset: number,
+    limit: number,
+  ): Promise<Page<AlgorithmUse>> {
+    const byName = new Map<string, AlgorithmUse & { users: Set<string> }>();
+    for (const r of await this.indexed(refs)) {
+      const key = r.name.toLowerCase();
+      const found = byName.get(key) ?? {
+        name: r.name,
+        status: r.status,
+        components: [],
+        users: new Set<string>(),
+      };
+      byName.set(key, found);
+      found.users.add(r.entity_ref);
+      if (this.rankOf(r.status) < this.rankOf(found.status)) {
+        found.status = r.status;
+      }
+    }
+    const all = [...byName.values()].sort(
+      (a, b) =>
+        this.rankOf(a.status) - this.rankOf(b.status) ||
+        b.users.size - a.users.size ||
+        a.name.localeCompare(b.name),
+    );
+    return {
+      items: all.slice(offset, offset + limit).map(a => ({
+        name: a.name,
+        status: a.status,
+        components: [...a.users].sort((x, y) => x.localeCompare(y)),
+      })),
+      total: all.length,
+    };
+  }
+
+  /** Certificates of these components that have expired or expire within the window, soonest first. */
+  async expiring(refs: string[]): Promise<ExpiringCertificate[]> {
+    const until =
+      (this.o.now?.() ?? new Date()).getTime() +
+      this.o.settings.expiryWindowDays * 86_400_000;
+    return (await this.indexed(refs))
+      .filter(r => r.expires && Date.parse(r.expires) <= until)
+      .map(r => ({
+        entityRef: r.entity_ref,
+        assetId: r.asset_id,
+        name: r.name,
+        expires: r.expires as string,
+      }))
+      .sort((a, b) => Date.parse(a.expires) - Date.parse(b.expires));
+  }
+
+  /** Assets of a component with a flagged status (CBOM-RULE-5). */
+  async flagged(refs: string[]) {
+    const flagged = new Set(
+      this.o.settings.statuses.filter(s => s.flagged).map(s => s.id),
+    );
+    return (await this.indexed(refs)).filter(r => flagged.has(r.status));
+  }
+
+  /** The file as it is now, for download. */
+  async file(component: Entity): Promise<Buffer | undefined> {
+    const url = cbomUrl(component, this.o.settings.defaultPath);
+    if (!url) return undefined;
+    try {
+      const text = await (await this.o.urlReader.readUrl(url)).buffer();
+      return text.length > this.o.settings.maxBytes ? undefined : text;
+    } catch (e) {
+      this.o.logger.warn(
+        `Could not read the CBOM of ${refOf(component)}: ${(e as Error).name}`,
+      );
+      return undefined;
+    }
+  }
+
+  private rankOf(status: string): number {
+    return this.rank.get(status) as number;
   }
 }

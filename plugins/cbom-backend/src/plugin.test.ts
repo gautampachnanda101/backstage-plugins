@@ -88,6 +88,8 @@ describe('cbom plugin', () => {
         unreadable: 1,
         total: 0,
         counts: {},
+        flagged: 0,
+        decided: 0,
       },
       {
         owner: 'group:default/payments',
@@ -95,6 +97,8 @@ describe('cbom plugin', () => {
         unreadable: 1,
         total: 3,
         counts: { deprecated: 1, 'quantum-vulnerable': 1, acceptable: 1 },
+        flagged: 2,
+        decided: 0,
       },
       {
         owner: 'unowned',
@@ -102,6 +106,8 @@ describe('cbom plugin', () => {
         unreadable: 1,
         total: 0,
         counts: {},
+        flagged: 0,
+        decided: 0,
       },
     ]);
     const owned = await get(

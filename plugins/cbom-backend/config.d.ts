@@ -28,10 +28,27 @@ export interface Config {
     /** Larger files are not read. Default 5 MiB. */
     maxBytes?: number;
     /** Replaces the built-in statuses. A lower rank is worse. */
-    statuses?: Array<{ id: string; label: string; rank: number }>;
+    statuses?: Array<{
+      id: string;
+      label: string;
+      rank: number;
+      /** An asset with this status wants a decision. */
+      flagged?: boolean;
+    }>;
+    /** Decisions for assets, when a record's `crypto` front matter does not name them. */
+    decisions?: Array<{
+      names: string[];
+      record: string;
+      components?: string[];
+    }>;
+    /** Certificates that expire within this many days are reported. Default 60. */
+    expiryWindowDays?: number;
     /** Replaces the built-in rules; the first that matches an asset wins. */
     rules?: Array<{
       status: string;
+      id?: string;
+      why?: string;
+      replacement?: string;
       names?: string[];
       assetTypes?: string[];
       primitives?: string[];

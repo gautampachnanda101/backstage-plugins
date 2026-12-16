@@ -81,6 +81,12 @@ describe('frontmatter, title, number', () => {
     }
   });
 
+  it('reads the algorithms a record chose, and none when it names none', () => {
+    const read = (front: string) => run(`---\n${front}---\n# T\n`).crypto;
+    expect(read('crypto: [RSA-2048, SHA-1]\n')).toEqual(['RSA-2048', 'SHA-1']);
+    expect(read('tags: [a]\n')).toEqual([]);
+  });
+
   it('T-COM-PARSE-5 reads deciders alias, consulted, informed, tags, owner, org, id, canonical', () => {
     const r = run(
       `---\ndeciders: [a, b]\nconsulted: x, y\ninformed: [z]\ntags: [Security, " Events "]\nowner: group:default/o\norg: group:default/g\nid: fintech/adr-1\ncanonical: https://x/y.md\nnumber: "7"\nunknown-key: 1\n---\n# T\n`,

@@ -17,3 +17,6 @@
 /** The tab is loaded when somebody opens it. */
 export const loadCryptographyTab = () =>
   import('./components/CryptographyTab').then(m => <m.CryptographyTab />);
+
+export const loadPortfolioPage = () =>
+  import('./components/PortfolioPage').then(m => <m.PortfolioPage />);

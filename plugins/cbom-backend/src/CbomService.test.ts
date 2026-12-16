@@ -153,6 +153,39 @@ describe('CbomService.ensure', () => {
   });
 });
 
+describe('CbomService.file', () => {
+  it('gives the file only when it is there, readable and not too large', async () => {
+    const { service } = await setup({
+      'local://acme/a/cbom.json': { text: cbom('MD5') },
+      'local://acme/b/cbom.json': { error: new Error('down') },
+    });
+    const cboms = service();
+    expect(String(await cboms.file(component('a')))).toContain('MD5');
+    expect(await cboms.file(component('b'))).toBeUndefined();
+    expect(await cboms.file(component('c', { source: null }))).toBeUndefined();
+    expect(
+      await service({ maxBytes: 10 }).file(component('a')),
+    ).toBeUndefined();
+  });
+});
+
+describe('CbomService.usersOf', () => {
+  it('names every component with the asset, in order and whatever the case', async () => {
+    const { service } = await setup({
+      'local://acme/a/cbom.json': { text: cbom('MD5') },
+      'local://acme/b/cbom.json': { text: cbom('md5') },
+    });
+    const cboms = service();
+    await cboms.collect([component('b'), component('a')]);
+    expect(
+      await cboms.usersOf('Md5', [
+        'component:default/b',
+        'component:default/a',
+      ]),
+    ).toEqual(['component:default/a', 'component:default/b']);
+  });
+});
+
 describe('CbomService edges', () => {
   it('copes with no annotations, no etag, no version and equal statuses', async () => {
     const { service } = await setup({

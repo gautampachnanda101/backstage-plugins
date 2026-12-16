@@ -537,7 +537,8 @@ export function parseRecord(input: ParseInput): ParsedRecord; // pure; never thr
 - **COM-PARSE-5** MUST accept both kebab-case and camelCase for these keys:
 
   - `review-by`, `decision-makers` (alias `deciders`), `superseded-by`, `relates-to`, `decision-for`, `implements-rfc`
-  - `title`, `status`, `date`, `number`, `id`, `canonical`, `template`, `owner`, `org`, `tags`, `consulted`, `informed`, `supersedes`
+  - `title`, `status`, `date`, `number`, `id`, `canonical`, `template`, `owner`, `org`, `tags`, `consulted`, `informed`, `supersedes`,
+    `crypto` (the cryptographic algorithms the record chose, a list; SPEC-12)
 
   Keys not in this list are kept but not interpreted.
 

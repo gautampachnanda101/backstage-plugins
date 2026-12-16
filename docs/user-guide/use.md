@@ -319,6 +319,36 @@ used.
 | Not assessed       | No rule matches it                                         |
 | Acceptable         | None of the above                                          |
 
+Selecting an asset also shows why it has its status, what to use instead, and which other components use it. **Download
+CBOM** saves the file.
+
+### Link assets to decisions
+
+Name the algorithms a record chose in its front matter. The record must also be a `decision-for` the component:
+
+```yaml
+---
+status: accepted
+decision-for: [component:default/payments-api]
+crypto: [RSA-2048]
+---
+```
+
+For a record you cannot change, list it under [`cbom.decisions`](configure.md#cryptography-cbom).
+
+A flagged asset has a **Propose a decision** action. It opens a pull request with a draft ADR, through decision
+records. It needs the permission to create records and a repository that
+[allows pull requests](configure.md). Nothing is written to a default branch.
+
+### See the whole organisation
+
+The **Cryptography** page in the sidebar shows, for the components you can read:
+
+- **By organisation:** each owner's flagged assets, how many have a decision, and how many components have no CBOM.
+  A component with no CBOM has not been checked, so a zero does not mean it is clean.
+- **By algorithm:** every algorithm and who uses it.
+- **Expiring certificates:** those that have expired or expire soon.
+
 A status is a first sort, not a security review. Your security team can
 [change the rules](configure.md#cryptography-cbom).
 
