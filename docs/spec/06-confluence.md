@@ -65,7 +65,7 @@ decisionRecords:
 
 - **CONF-PUB-1** MUST return `refused` when the kill switch is off (reason `disabled`), no space is named and there is no `defaultSpace` (`no-space`), the space is not allowlisted (`space-not-allowed`) or does not exist (`space-not-found`), or the record is `private` and `allowPrivate` is false (`private`). An error from Confluence MUST be a `failed` result with the status in its reason, never an exception and never a credential.
 - **CONF-PUB-2** MUST return `skipped-unchanged` when `previous.contentHash === record.contentHash`, without calling Confluence.
-- **CONF-PUB-3** MUST resolve the parent chain from `pageTree`, creating missing parent pages. Parent titles are the org path segments, and parents are cached by (space, path) for 1 hour. A page title is unique in a space, so when a parent or a record page cannot be created because its title is taken, the title is made unique by adding its place in the tree (parents) or the repo and then the whole path (records), never by failing.
+- **CONF-PUB-3** MUST resolve the parent chain from `pageTree`, creating missing parent pages. Parent titles are the org path segments, and parents are cached by (space, path) for 1 hour; records published at the same time wait for the same parent instead of each creating one. A page title is unique in a space, so when a parent or a record page cannot be created because its title is taken, the title is made unique by adding its place in the tree (parents) or the repo and then the whole path (records), never by failing.
 - **CONF-PUB-4** MUST create the page when there is no `previous`. Otherwise it MUST update it with `version.number = current + 1`.
 - **CONF-PUB-5** MUST, before an update, compare the live page version with `previous.version`. If they differ (drift):
   - `onDrift: overwrite-and-audit` → continue and audit `DRIFT_DETECTED`
@@ -100,6 +100,7 @@ decisionRecords:
 - [x] **T-CONF-PUB-6** private record: restricted before it has content; then widened, missing or extra restrictions, an unknown group, no group, and restrictions Confluence did not apply → refused (CONF-PUB-6)
 - [x] **T-CONF-PUB-7** attachment de-duplication, and a missing image falls back to code plus link (CONF-PUB-8)
 - [x] **T-CONF-PUB-8** retire never calls DELETE (CONF-PUB-11)
+- [x] **T-CONF-PUB-9** two records of a new repository published at once make one parent tree (CONF-PUB-3)
 
 ### Rate limits
 

@@ -17,7 +17,7 @@ const bob = 'user:default/bob';
 const query = { term: 'kafka', types: ['adr'], filters: { openPr: true } };
 
 describe('SavedSearchService', () => {
-  it('T-SRCH-COV-6 saves a search, lists the reader\'s own and the shared ones of others, newest first', async () => {
+  it("T-SRCH-COV-6 saves a search, lists the reader's own and the shared ones of others, newest first", async () => {
     const svc = await setup();
     const mine = await svc.save(ada, { name: 'Kafka', query, shared: false });
     const shared = await svc.save(bob, {
@@ -26,7 +26,12 @@ describe('SavedSearchService', () => {
       shared: true,
     });
     await svc.save(bob, { name: 'Private', query, shared: false });
-    expect(mine).toMatchObject({ name: 'Kafka', query, shared: false, ownerRef: ada });
+    expect(mine).toMatchObject({
+      name: 'Kafka',
+      query,
+      shared: false,
+      ownerRef: ada,
+    });
     const list = await svc.list(ada);
     expect(list.map(s => s.id).sort()).toEqual([mine.id, shared.id].sort());
     expect(list.find(s => s.id === shared.id)?.query).toEqual({
@@ -54,10 +59,18 @@ describe('SavedSearchService', () => {
       svc.save(ada, { name: 'x'.repeat(101), query, shared: false }),
     ).rejects.toThrow('name');
     await expect(
-      svc.save(ada, { name: 'big', query: { filters: { a: 'x'.repeat(20_000) } }, shared: false }),
+      svc.save(ada, {
+        name: 'big',
+        query: { filters: { a: 'x'.repeat(20_000) } },
+        shared: false,
+      }),
     ).rejects.toThrow('too large');
     await expect(
-      svc.save(ada, { name: 'bad', query: { types: 'adr' } as never, shared: false }),
+      svc.save(ada, {
+        name: 'bad',
+        query: { types: 'adr' } as never,
+        shared: false,
+      }),
     ).rejects.toThrow('query');
     for (let i = 0; i < 100; i++)
       await svc.save(bob, { name: `s${i}`, query: {}, shared: false });

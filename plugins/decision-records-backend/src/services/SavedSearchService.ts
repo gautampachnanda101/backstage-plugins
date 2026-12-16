@@ -42,10 +42,7 @@ export class SavedSearchService {
     const rows: Row[] = await this.knex('saved_searches')
       .where({ owner_ref: ownerRef })
       .orWhere({ shared: true })
-      .orderBy([
-        { column: 'created_at', order: 'desc' },
-        { column: 'id' },
-      ])
+      .orderBy([{ column: 'created_at', order: 'desc' }, { column: 'id' }])
       .limit(limit);
     return rows.map(r => ({
       id: r.id,
@@ -65,7 +62,9 @@ export class SavedSearchService {
       throw new InputError('The name must be 1 to 100 characters');
     const query = querySchema.safeParse(input.query);
     if (!query.success)
-      throw new InputError(`The query is not valid: ${query.error.issues[0].message}`);
+      throw new InputError(
+        `The query is not valid: ${query.error.issues[0].message}`,
+      );
     const text = JSON.stringify(query.data);
     if (text.length > MAX_QUERY_BYTES)
       throw new InputError('The query is too large');
@@ -73,8 +72,16 @@ export class SavedSearchService {
       .where({ owner_ref: ownerRef })
       .count({ n: '*' });
     if (Number(n) >= MAX_PER_READER)
-      throw new InputError(`You can keep at most ${MAX_PER_READER} saved searches`);
-    const saved = { id: randomUUID(), ownerRef, name, query: query.data, shared: input.shared };
+      throw new InputError(
+        `You can keep at most ${MAX_PER_READER} saved searches`,
+      );
+    const saved = {
+      id: randomUUID(),
+      ownerRef,
+      name,
+      query: query.data,
+      shared: input.shared,
+    };
     await this.knex('saved_searches').insert({
       id: saved.id,
       owner_ref: ownerRef,

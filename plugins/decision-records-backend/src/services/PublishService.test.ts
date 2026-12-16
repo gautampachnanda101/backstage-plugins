@@ -1,0 +1,469 @@
+import { TestDatabases, mockCredentials } from '@backstage/backend-test-utils';
+import type { Entity } from '@backstage/catalog-model';
+import { ConfigReader } from '@backstage/config';
+import { LifecycleRegistry } from '@gpachnanda/plugin-decision-records-common';
+import type {
+  OrgUnit,
+  PublishResult,
+  PublishSettings,
+  PublishableRecord,
+} from '@gpachnanda/plugin-decision-records-node';
+import { resolve } from 'node:path';
+import {
+  PublishService,
+  PublishServiceOptions,
+  publisherConfig,
+} from './PublishService';
+import { PublishStateStore } from './PublishStateStore';
+
+const databases = TestDatabases.create({ ids: ['SQLITE_3'] });
+const user = mockCredentials.user();
+
+const units: OrgUnit[] = [
+  { id: 'acme', name: 'Acme', type: 'org' },
+  {
+    id: 'pay',
+    name: 'Payments',
+    type: 'sub-org',
+    parentId: 'acme',
+    settings: { confluence: { space: 'PAY', mode: 'auto' } },
+  },
+  { id: 'data', name: 'Data', type: 'sub-org', parentId: 'acme' },
+];
+
+const entity = (
+  name: string,
+  org?: string,
+  annotations: Record<string, string> = {},
+  extra: Partial<Entity> = {},
+): Entity => ({
+  apiVersion: 'decisions.backstage.io/v1alpha1',
+  kind: 'ADR',
+  metadata: {
+    name,
+    title: `Title ${name}`,
+    tags: ['t'],
+    annotations: {
+      'decisions.backstage.io/repo': 'github.com/acme/pay',
+      'decisions.backstage.io/repo-visibility': 'internal',
+      'decisions.backstage.io/content-hash': `hash-${name}`,
+      ...annotations,
+    },
+  },
+  spec: {
+    number: 1,
+    status: 'accepted',
+    statusCategory: 'accepted',
+    lifecycle: 'adr-default',
+    ...(org ? { org: `group:default/${org}` } : {}),
+    owner: 'group:default/team',
+  },
+  ...extra,
+});
+
+interface Call {
+  record: PublishableRecord;
+  settings: PublishSettings;
+  previous?: { externalId: string; contentHash: string; version: number };
+}
+
+async function setup(
+  entities: Entity[],
+  over: Partial<Omit<PublishServiceOptions, 'config'>> & {
+    answer?: (c: Call) => PublishResult | Promise<PublishResult>;
+    settings?: Record<string, unknown>;
+  } = {},
+) {
+  const knex = await databases.init('SQLITE_3');
+  await knex.migrate.latest({
+    directory: resolve(__dirname, '../../migrations'),
+  });
+  const calls: Call[] = [];
+  const audits: Array<[string, string, string]> = [];
+  const slept: number[] = [];
+  const answer =
+    over.answer ??
+    ((c: Call): PublishResult => ({
+      status: 'published',
+      externalId: `page-${c.record.title}`,
+      externalUrl: 'https://c/p',
+      version: (c.previous?.version ?? 0) + 1,
+    }));
+  const config = new ConfigReader({
+    decisionRecords: {
+      publishers: {
+        confluence: {
+          enabled: true,
+          allowedSpaces: ['ARCH', 'PAY', 'DATA'],
+          defaultSpace: 'ARCH',
+          ...over.settings,
+        },
+      },
+    },
+  });
+  const store = new PublishStateStore(knex);
+  const service = new PublishService({
+    publisher: id =>
+      id === 'confluence'
+        ? {
+            id,
+            publish: async (record, settings, previous) => {
+              const call = { record, settings, previous };
+              calls.push(call);
+              return answer(call);
+            },
+          }
+        : undefined,
+    publisherIds: () => ['confluence'],
+    config: id => publisherConfig(config, id),
+    catalog: {
+      getEntityByRef: async ref =>
+        entities.find(e => `adr:default/${e.metadata.name}` === ref),
+      getEntities: async ({ offset, limit }) => ({
+        items: entities.slice(offset, offset + limit),
+      }),
+    },
+    body: async (_c, _k, _ns, name) => ({
+      markdown: `# ${name}`,
+      viewUrl: `https://git/${name}`,
+    }),
+    units: async () => units,
+    lifecycles: new LifecycleRegistry(),
+    scmOf: () => 'github',
+    store,
+    audit: async (ref, target, r) => {
+      audits.push([ref, target, r.status]);
+    },
+    permitted: async (_c, refs) => refs.map(() => true),
+    sleep: async ms => {
+      slept.push(ms);
+    },
+    ...over,
+  });
+  return { service, calls, audits, slept, store };
+}
+
+describe('publisherConfig', () => {
+  it('is off, manual and two at a time when nothing is set', () => {
+    expect(publisherConfig(new ConfigReader({}), 'confluence')).toEqual({
+      enabled: false,
+      mode: 'manual',
+      allowedSpaces: [],
+      defaultSpace: undefined,
+      concurrency: 2,
+    });
+  });
+});
+
+describe('PublishService', () => {
+  it('T-BE-PUB-1 refuses a publisher that is off or unknown, a space off the list and a record the caller cannot read', async () => {
+    const off = await setup([entity('a')], { settings: { enabled: false } });
+    await expect(
+      off.service.publishRecord(user, 'confluence', 'adr:default/a'),
+    ).rejects.toThrow('not turned on');
+    const { service, calls } = await setup([entity('a')]);
+    await expect(
+      service.publishRecord(user, 'wiki', 'adr:default/a'),
+    ).rejects.toThrow('not turned on');
+    await expect(
+      service.publishRecord(user, 'confluence', 'adr:default/a', {
+        space: 'HR',
+      }),
+    ).rejects.toThrow('not on the allowlist');
+    await expect(
+      service.publishRecord(user, 'confluence', 'adr:default/nope'),
+    ).rejects.toThrow('not found');
+    expect(calls).toEqual([]);
+  });
+
+  it('T-BE-PUB-1 checks record.publish for each record, before it is read', async () => {
+    const { service, calls } = await setup([entity('a'), entity('b')], {
+      permitted: async (_c, refs) => refs.map(r => r.endsWith('/b')),
+    });
+    await expect(
+      service.publishRecord(user, 'confluence', 'adr:default/a'),
+    ).rejects.toThrow('record.publish');
+    const out = await service.publishMany(user, 'confluence', {});
+    expect(out.results).toEqual(
+      expect.arrayContaining([
+        {
+          entityRef: 'adr:default/a',
+          status: 'refused',
+          reason: 'not-permitted',
+        },
+      ]),
+    );
+    expect(calls.map(c => c.record.entityRef)).toEqual(['adr:default/b']);
+  });
+
+  it('T-BE-PUB-1 builds the record from the entity and git, remembers the page and audits it', async () => {
+    const { service, calls, audits } = await setup([entity('a', 'pay')]);
+    const out = await service.publishRecord(
+      user,
+      'confluence',
+      'adr:default/a',
+    );
+    expect(out).toMatchObject({
+      entityRef: 'adr:default/a',
+      status: 'published',
+    });
+    expect(calls[0].record).toMatchObject({
+      kind: 'ADR',
+      title: 'Title a',
+      markdown: '# a',
+      sourceUrl: 'https://git/a',
+      orgPath: ['Acme', 'Payments'],
+      repo: { scm: 'github', host: 'github.com', owner: 'acme', name: 'pay' },
+      status: { id: 'accepted', label: 'Accepted' },
+      visibility: 'internal',
+    });
+    expect(calls[0].settings.target).toMatchObject({
+      space: 'PAY',
+      allowPrivate: false,
+    });
+    expect(await service.states(user, 'adr:default/a')).toEqual([
+      expect.objectContaining({
+        target: 'confluence',
+        space: 'PAY',
+        externalId: 'page-Title a',
+        version: 1,
+        sourceHash: 'hash-a',
+        lastStatus: 'published',
+      }),
+    ]);
+    expect(audits).toEqual([['adr:default/a', 'confluence', 'published']]);
+  });
+
+  it('T-BE-PUB-1 treats a record without a visibility as private, and sparse entities still publish', async () => {
+    const bare = entity(
+      'b',
+      undefined,
+      {},
+      {
+        metadata: { name: 'b' },
+        spec: { status: 'odd', statusCategory: 'open', lifecycle: 'none' },
+      },
+    );
+    const { service, calls } = await setup([bare]);
+    await service.publishRecord(user, 'confluence', 'adr:default/b');
+    expect(calls[0].record).toMatchObject({
+      visibility: 'private',
+      title: 'b',
+      status: { label: 'odd' },
+      orgPath: [],
+      sourceUrl: 'https://git/b',
+      tags: [],
+      deciders: [],
+    });
+  });
+
+  it('copes with an org unit that no longer exists and a file with no view page', async () => {
+    const { service, calls } = await setup([entity('a', 'ghost')], {
+      body: async () => ({ markdown: 'x' }),
+    });
+    await service.publishRecord(user, 'confluence', 'adr:default/a');
+    expect(calls[0].record).toMatchObject({ orgPath: [], sourceUrl: '' });
+  });
+
+  it('sends the page it made last time, and makes a new one in another space', async () => {
+    const { service, calls } = await setup([entity('a')]);
+    const go = (space?: string) =>
+      service.publishRecord(user, 'confluence', 'adr:default/a', { space });
+    await go();
+    await go();
+    await go('DATA');
+    expect(calls[1].previous).toMatchObject({
+      externalId: 'page-Title a',
+      version: 1,
+    });
+    expect(calls[2].previous).toBeUndefined();
+  });
+
+  it('follows the repository config, and keeps its parent page only in its own space', async () => {
+    const repo = JSON.stringify({
+      space: 'DATA',
+      parentPageId: '7',
+      enabled: false,
+      mode: 'auto',
+    });
+    const { service, calls } = await setup([
+      entity('a', 'pay', {
+        'decisions.backstage.io/publish-confluence': repo,
+      }),
+    ]);
+    await service.publishRecord(user, 'confluence', 'adr:default/a');
+    await service.publishRecord(user, 'confluence', 'adr:default/a', {
+      space: 'ARCH',
+    });
+    expect(calls[0].settings).toEqual({
+      enabled: false,
+      mode: 'auto',
+      target: { space: 'DATA', parentPageId: '7', allowPrivate: false },
+    });
+    expect(calls[1].settings.target.parentPageId).toBeUndefined();
+  });
+
+  it('keeps the last published page when a later attempt is refused', async () => {
+    let n = 0;
+    const { service } = await setup([entity('a')], {
+      answer: () =>
+        n++ === 0
+          ? { status: 'published', externalId: '1', version: 1 }
+          : { status: 'refused', reason: 'drift' },
+    });
+    await service.publishRecord(user, 'confluence', 'adr:default/a');
+    await service.publishRecord(user, 'confluence', 'adr:default/a');
+    expect(await service.states(user, 'adr:default/a')).toEqual([
+      expect.objectContaining({ externalId: '1', lastStatus: 'refused' }),
+    ]);
+  });
+
+  it('T-BE-PUB-3 tries three times, waiting longer each time, then warns', async () => {
+    let n = 0;
+    const { service, slept } = await setup([entity('a')], {
+      answer: () => {
+        if (n++ === 0) throw new Error('boom');
+        return { status: 'failed', reason: 'down' };
+      },
+    });
+    const out = await service.publishRecord(
+      user,
+      'confluence',
+      'adr:default/a',
+    );
+    expect(out).toMatchObject({
+      status: 'failed',
+      warnings: ['PUBLISH_FAILED'],
+    });
+    expect(slept).toEqual([1000, 2000]);
+    expect(n).toBe(3);
+  });
+
+  it('T-BE-PUB-3 stops retrying as soon as an attempt works, and reports a record it cannot read from git', async () => {
+    let n = 0;
+    const ok = await setup([entity('a')], {
+      answer: () =>
+        n++ === 0
+          ? { status: 'failed', warnings: ['DRIFT_DETECTED'] }
+          : { status: 'skipped-unchanged', externalId: '1', version: 1 },
+    });
+    expect(
+      await ok.service.publishRecord(user, 'confluence', 'adr:default/a'),
+    ).toMatchObject({ status: 'skipped-unchanged' });
+    const gone = await setup([entity('a')], {
+      body: async () => {
+        throw new Error('no file');
+      },
+    });
+    expect(
+      await gone.service.publishRecord(user, 'confluence', 'adr:default/a'),
+    ).toMatchObject({ status: 'failed', reason: 'no file' });
+    expect(gone.calls).toEqual([]);
+  });
+
+  it('T-BE-PUB-4 one request publishes two orgs to two spaces', async () => {
+    const { service, calls } = await setup([
+      entity('p', 'pay'),
+      entity('d', 'data'),
+      entity('root', 'acme'),
+      entity('none'),
+    ]);
+    const spaces = () =>
+      Object.fromEntries(
+        calls.splice(0).map(c => [c.record.title, c.settings.target.space]),
+      );
+    await service.publishMany(user, 'confluence', {
+      space: 'ARCH',
+      orgs: [{ org: 'pay' }, { org: 'data', space: 'DATA' }],
+    });
+    expect(spaces()).toEqual({ 'Title p': 'ARCH', 'Title d': 'DATA' });
+    await service.publishMany(user, 'confluence', { orgs: [{ org: 'acme' }] });
+    expect(spaces()).toEqual({
+      'Title p': 'PAY',
+      'Title d': 'ARCH',
+      'Title root': 'ARCH',
+    });
+    const all = await service.publishMany(user, 'confluence', {});
+    expect(all.results).toHaveLength(4);
+  });
+
+  it('T-BE-PUB-4 refuses an unknown org or a space off the list before anything is sent', async () => {
+    const { service, calls } = await setup([entity('p', 'pay')]);
+    await expect(
+      service.publishMany(user, 'confluence', { orgs: [{ org: 'x' }] }),
+    ).rejects.toThrow('Unknown org unit');
+    await expect(
+      service.publishMany(user, 'confluence', {
+        orgs: [{ org: 'pay', space: 'HR' }],
+      }),
+    ).rejects.toThrow('allowlist');
+    expect(calls).toEqual([]);
+  });
+
+  it('T-BE-PUB-2 the automatic run sends only changed records that are in auto mode', async () => {
+    const list = [entity('p', 'pay'), entity('d', 'data')];
+    const { service, calls } = await setup(list);
+    expect(
+      (await service.autoPublish(user, 'confluence')).results,
+    ).toHaveLength(1);
+    expect((await service.autoPublish(user, 'confluence')).results).toEqual([]);
+    list[0].metadata.annotations!['decisions.backstage.io/content-hash'] =
+      'new';
+    await service.autoPublish(user, 'confluence');
+    expect(calls.map(c => c.record.title)).toEqual(['Title p', 'Title p']);
+  });
+
+  it('T-BE-PUB-2 the automatic run does nothing while the publisher is off or absent, and follows the global mode', async () => {
+    const off = await setup([entity('a')], { settings: { enabled: false } });
+    expect((await off.service.autoPublish(user, 'confluence')).results).toEqual(
+      [],
+    );
+    expect((await off.service.autoPublish(user, 'wiki')).results).toEqual([]);
+    const all = await setup([entity('a')], { settings: { mode: 'auto' } });
+    expect(
+      (await all.service.autoPublish(user, 'confluence')).results,
+    ).toHaveLength(1);
+  });
+
+  it('T-BE-PUB-5 lists where each org would publish, with no credential', async () => {
+    const { service } = await setup([], {
+      settings: { auth: { cloud: { apiToken: 'secret' } } },
+    });
+    const out = await service.targets();
+    expect(out.publishers).toEqual([
+      {
+        id: 'confluence',
+        enabled: true,
+        mode: 'manual',
+        allowedSpaces: ['ARCH', 'PAY', 'DATA'],
+        defaultSpace: 'ARCH',
+      },
+    ]);
+    expect(out.orgs.find(o => o.id === 'pay')?.publishers.confluence).toEqual({
+      space: 'PAY',
+      mode: 'auto',
+    });
+    expect(out.orgs.find(o => o.id === 'data')?.publishers.confluence).toEqual({
+      space: 'ARCH',
+      mode: 'manual',
+    });
+    expect(JSON.stringify(out)).not.toContain('secret');
+  });
+
+  it('T-BE-PUB-6 sends no more than `concurrency` records at once, and reads the catalog in pages', async () => {
+    let now = 0;
+    let most = 0;
+    const many = Array.from({ length: 501 }, (_, i) => entity(`r${i}`));
+    const { service } = await setup(many, {
+      answer: async () => {
+        most = Math.max(most, ++now);
+        await new Promise(r => setImmediate(r));
+        now--;
+        return { status: 'published', externalId: '1', version: 1 };
+      },
+    });
+    const out = await service.publishMany(user, 'confluence', {});
+    expect(out.results).toHaveLength(501);
+    expect(most).toBe(2);
+  });
+});

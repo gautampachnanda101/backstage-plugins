@@ -133,7 +133,7 @@ Done when: observable result beyond "tests pass"
 - [x] **M7-T3 · Publish algorithm.** Spec: CONF-PUB-1 … CONF-PUB-11. Tests: T-CONF-PUB-1 … -8, T-CONF-API-1, -2.
 - [x] **M7-T4 · Connection test.** Spec: CONF-TEST-1.
 - [ ] **M7-T6 · Optional tier-2 renderer module.** Spec: BE-RMOD-1 … BE-RMOD-4. Tests: T-BE-RMOD-1 … -3.
-- [ ] **M7-T5 · PublishService integration.** Spec: BE-PUB-1 … BE-PUB-7. Tests: T-BE-PUB-1 … -6.
+- [x] **M7-T5 · PublishService integration.** Spec: BE-PUB-1 … BE-PUB-7. Tests: T-BE-PUB-1 … -6.
 
 ## M8 · Search (SPEC-07)
 

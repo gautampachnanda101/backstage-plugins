@@ -284,3 +284,23 @@ describe('buildEntity', () => {
     );
   });
 });
+
+describe('buildEntity publishing annotations (CAT-ENT-7)', () => {
+  it('T-CAT-ENT-9 records the visibility of the repository and what its config says about publishing', () => {
+    const a = build({
+      repo: { ...repo, visibility: 'internal' },
+      publish: { space: 'PAY', mode: 'auto' },
+    }).metadata.annotations!;
+    expect(a['decisions.backstage.io/repo-visibility']).toBe('internal');
+    expect(JSON.parse(a['decisions.backstage.io/publish-confluence'])).toEqual({
+      space: 'PAY',
+      mode: 'auto',
+    });
+  });
+
+  it('T-CAT-ENT-9 a repository of unknown visibility counts as private, and no publish block means no annotation', () => {
+    const a = build().metadata.annotations!;
+    expect(a['decisions.backstage.io/repo-visibility']).toBe('private');
+    expect(a).not.toHaveProperty(['decisions.backstage.io/publish-confluence']);
+  });
+});

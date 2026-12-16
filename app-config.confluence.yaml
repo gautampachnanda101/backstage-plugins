@@ -1,0 +1,30 @@
+# Publishing the demo records to your own Confluence Cloud site. Add it to the normal configuration:
+#
+#   yarn backstage-cli repo start --config "$PWD/app-config.yaml" --config "$PWD/app-config.confluence.yaml"
+#
+# The four values come from the environment (your secret store). None of them is kept in this file.
+decisionRecords:
+  dev:
+    localRepos:
+      # the demo checkouts hold public sample records; without this they count as private and are not published
+      visibility: internal
+  publishers:
+    confluence:
+      enabled: true
+      baseUrl: ${CONFLUENCE_BASE_URL} # https://your-site.atlassian.net/wiki
+      auth:
+        cloud:
+          email: ${CONFLUENCE_EMAIL}
+          apiToken: ${CONFLUENCE_TOKEN}
+      allowedSpaces:
+        - ${CONFLUENCE_SPACE}
+      defaultSpace: ${CONFLUENCE_SPACE}
+      mode: manual # nothing is sent until you ask
+
+# The demo keeps its database in memory, so it would forget what it published and make a second copy of each page
+# after a restart. Keep it on disk instead.
+backend:
+  database:
+    client: better-sqlite3
+    connection:
+      directory: ../../.demo/db

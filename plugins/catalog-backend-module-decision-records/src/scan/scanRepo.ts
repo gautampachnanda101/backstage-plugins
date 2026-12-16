@@ -421,6 +421,14 @@ export async function scanRepo(
     );
   }
 
+  // repositories listed by URL carry no visibility, so the provider is asked; an unanswered question means private
+  const seenBy = {
+    ...repo,
+    visibility:
+      repo.visibility ??
+      (await deps.provider.getVisibility(repo).catch(() => 'private' as const)),
+  };
+
   const records: ScannedRecord[] = pending.map(p => ({
     filePath: p.filePath,
     frontmatterId: p.parsed.id,
@@ -428,13 +436,14 @@ export async function scanRepo(
     entity: buildEntity({
       parsed: p.parsed,
       settings: p.settings,
-      repo,
+      repo: seenBy,
       ref,
       filePath: p.filePath,
       name: p.name,
       namespace: deps.namespace,
       ownerRef: p.ownerRef,
       orgRef: p.orgRef,
+      publish: config?.publish?.confluence,
       contentHash: p.contentHash,
       links: p.links,
       extraWarnings: p.warnings,

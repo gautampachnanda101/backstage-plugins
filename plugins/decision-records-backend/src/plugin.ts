@@ -8,6 +8,7 @@ import type { CatalogService } from '@backstage/plugin-catalog-node';
 import {
   coreServices,
   createBackendPlugin,
+  readSchedulerServiceTaskScheduleDefinitionFromConfig,
   resolvePackagePath,
 } from '@backstage/backend-plugin-api';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
@@ -15,16 +16,20 @@ import { eventsServiceRef } from '@backstage/plugin-events-node';
 import {
   FindingCatalogue,
   type Registries,
+  decisionRecordPublishPermission,
   decisionRecordsPermissions,
   findingsConfigSchema,
   registriesFromConfig,
 } from '@gpachnanda/plugin-decision-records-common';
 import { InputError } from '@backstage/errors';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { ScmIntegrations } from '@backstage/integration';
 import {
   RepoRef,
   ScmProviderRegistry,
   decisionAuthoringScmExtensionPoint,
+  decisionPublishersExtensionPoint,
+  type DecisionRecordPublisher,
   fileUrl,
   parseRepoUrl,
 } from '@gpachnanda/plugin-decision-records-node';
@@ -35,6 +40,9 @@ import { attentionFromConfig } from './metrics/attention';
 import { impactFromConfig } from './metrics/impact';
 import { slaFromConfig } from './metrics/sla';
 import { createRouter } from './router/createRouter';
+import { publishRouter } from './router/publishRouter';
+import { PublishService, publisherConfig } from './services/PublishService';
+import { PublishStateStore } from './services/PublishStateStore';
 import { AuthoringService } from './services/AuthoringService';
 import { HEALTH_CHECK_IDS, weightsFromConfig } from './metrics/computeHealth';
 import { overridesFromConfig, pageNotesFromConfig } from './metrics/texts';
@@ -60,6 +68,13 @@ export const decisionRecordsPlugin = createBackendPlugin({
     env.registerExtensionPoint(decisionAuthoringScmExtensionPoint, {
       addScmProvider: p => scm.register(p),
     });
+    // Publisher modules (Confluence ...) add themselves here.
+    const publishers = new Map<string, DecisionRecordPublisher>();
+    env.registerExtensionPoint(decisionPublishersExtensionPoint, {
+      addPublisher: p => {
+        publishers.set(p.id, p);
+      },
+    });
     env.registerInit({
       deps: {
         config: coreServices.rootConfig,
@@ -77,6 +92,7 @@ export const decisionRecordsPlugin = createBackendPlugin({
         urlReader: coreServices.urlReader,
         catalog: catalogServiceRef,
         events: eventsServiceRef,
+        scheduler: coreServices.scheduler,
       },
       async init({
         config,
@@ -94,6 +110,7 @@ export const decisionRecordsPlugin = createBackendPlugin({
         urlReader,
         catalog,
         events,
+        scheduler,
       }) {
         const knex = await database.getClient();
         await knex.migrate.latest({
@@ -184,6 +201,63 @@ export const decisionRecordsPlugin = createBackendPlugin({
           catalog,
           credentials: () => auth.getOwnServiceCredentials(),
         });
+
+        const publishing = new PublishService({
+          publisher: id => publishers.get(id),
+          publisherIds: () => [...publishers.keys()],
+          config: id => publisherConfig(config, id),
+          catalog: catalog as never,
+          body: (credentials, kind, namespace, name) =>
+            bodies.get(credentials, kind, namespace, name),
+          units: () => orgUnits.list(),
+          lifecycles: registries.lifecycles,
+          scmOf: host =>
+            scm.all().find(p => p.supports(host))?.type ?? 'github',
+          store: new PublishStateStore(knex),
+          audit: async (entityRef, target, result) => {
+            const event = await auditor.createEvent({
+              eventId: 'record-publish',
+              severityLevel: 'medium',
+              meta: { entityRef, target, status: result.status },
+            });
+            if (result.status === 'failed') {
+              await event.fail({ error: new Error(result.reason ?? 'failed') });
+            } else {
+              await event.success();
+            }
+          },
+          permitted: async (credentials, entityRefs) =>
+            (
+              await permissions.authorize(
+                entityRefs.map(resourceRef => ({
+                  permission: decisionRecordPublishPermission,
+                  resourceRef,
+                })),
+                { credentials },
+              )
+            ).map(d => d.result === AuthorizeResult.ALLOW),
+          sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
+        });
+        for (const id of publishers.keys()) {
+          const schedule = config.has(
+            `decisionRecords.publishers.${id}.schedule`,
+          )
+            ? readSchedulerServiceTaskScheduleDefinitionFromConfig(
+                config.getConfig(`decisionRecords.publishers.${id}.schedule`),
+              )
+            : { frequency: { minutes: 10 }, timeout: { minutes: 10 } };
+          await scheduler.scheduleTask({
+            id: `decision-records-publish-${id}`,
+            ...schedule,
+            fn: async () => {
+              await publishing.autoPublish(
+                await auth.getOwnServiceCredentials(),
+                id,
+              );
+            },
+          });
+        }
+        httpRouter.use(publishRouter({ httpAuth, permissions, publishing }));
 
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
         httpRouter.use(

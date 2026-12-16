@@ -49,9 +49,30 @@ describe('LocalScmProvider', () => {
     mkdirSync(join(root, 'zeta', 'lib'), { recursive: true });
     provider = new LocalScmProvider({ root, outDir: out, salt: 'salt' });
   });
+
   afterEach(() => {
     rmSync(root, { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });
+  });
+
+  it('T-SCM-LOC-7 reports the configured visibility of the checkouts, and none when it is not set', async () => {
+    const first = async (p: LocalScmProvider) => {
+      for await (const r of p.listRepositories({
+        kind: 'github-org',
+        org: 'acme',
+      } as never))
+        return r;
+      return undefined;
+    };
+    expect((await first(provider))?.name).toBe('architecture');
+    expect(await first(provider)).not.toHaveProperty('visibility');
+    const told = new LocalScmProvider({
+      root,
+      outDir: out,
+      salt: 's',
+      visibility: 'internal',
+    });
+    expect((await first(told))?.visibility).toBe('internal');
   });
 
   it('T-SCM-LOC-1 supports only its host alias and is a github-shaped provider', () => {
@@ -160,8 +181,8 @@ describe('LocalScmProvider', () => {
     );
   });
 
-  it('T-SCM-LOC-2 visibility is public, metadata comes from .repo.json', async () => {
-    expect(await provider.getVisibility(repo)).toBe('public');
+  it('T-SCM-LOC-2 visibility is private unless configured, metadata comes from .repo.json', async () => {
+    expect(await provider.getVisibility(repo)).toBe('private');
     expect(await provider.getRepoMetadata(repo)).toEqual({
       topics: [],
       archived: false,

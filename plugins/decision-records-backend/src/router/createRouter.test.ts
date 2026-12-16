@@ -143,8 +143,9 @@ function build(
     hide?: string[];
   } = {},
 ) {
-  const visible = jest.fn(async (_credentials: unknown, refs: string[]) =>
-    new Set(refs.filter(r => !(opts.hide ?? []).includes(r))),
+  const visible = jest.fn(
+    async (_credentials: unknown, refs: string[]) =>
+      new Set(refs.filter(r => !(opts.hide ?? []).includes(r))),
   );
   const usage = new ScmUsageStore(() => Date.UTC(2026, 11, 4, 12));
   const openPr = jest.fn(async () => ({
@@ -1222,7 +1223,10 @@ describe('T-BE-VIS-5 what a caller is shown follows what the catalog lets them s
       expect([path, (await get({}, path)).status]).toEqual([path, 200]);
     }
     const missing = await get({}, '/records/adr/default/nope/health');
-    const hiddenOne = await get({ hide: [hidden] }, '/records/adr/default/a2/health');
+    const hiddenOne = await get(
+      { hide: [hidden] },
+      '/records/adr/default/a2/health',
+    );
     expect(hiddenOne.body.error.message.replace('a2', 'x')).toBe(
       missing.body.error.message.replace('nope', 'x'),
     );

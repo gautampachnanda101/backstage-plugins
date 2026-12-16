@@ -194,6 +194,7 @@ spec: <DecisionRecordSpec> # SPEC-01 §3
 - **CAT-ENT-4** MUST emit **delta** mutations: `added` is the current entities, and `removed` is the refs that were previously emitted but are now absent. Compute both with `store.getEmittedRefs` and `store.setEmittedRefs`.
 - **CAT-ENT-5** MUST emit a **full** mutation only on the first run after startup, when no emitted refs are stored.
 - **CAT-ENT-6** MUST emit DB drafts (`store.listDrafts`) with `spec.lifecycleState: 'draft'` and the label `decisions.backstage.io/draft: 'true'`.
+- **CAT-ENT-7** MUST record on every record entity the visibility of its repository (`decisions.backstage.io/repo-visibility`), asking the provider when discovery did not say, and `private` when it cannot be found out, and, when the repository's config has a `publish.confluence` block, that block as JSON (`decisions.backstage.io/publish-confluence`). The publisher relies on the first to keep private decisions out of the target.
 
 ### Tests
 
@@ -202,6 +203,8 @@ spec: <DecisionRecordSpec> # SPEC-01 §3
 - [ ] **T-CAT-ENT-3** a delta run with one added, one changed and one removed record (CAT-ENT-3, CAT-ENT-4)
 - [ ] **T-CAT-ENT-4** the first run is a full mutation (CAT-ENT-5)
 - [ ] **T-CAT-ENT-5** drafts are emitted with the label (CAT-ENT-6)
+- [x] **T-CAT-ENT-9** the entity carries the repository visibility (`private` when unknown) and the publish block only when there is one (CAT-ENT-7)
+- [x] **T-CAT-ENT-10** a repository listed without a visibility has the provider's answer, and `private` when it fails (CAT-ENT-7)
 
 ## 7. Events (webhook-driven delta scans)
 

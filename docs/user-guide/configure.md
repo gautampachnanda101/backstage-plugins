@@ -345,7 +345,17 @@ decisionRecords:
 
 ### Publishing to Confluence (`decisionRecords.publishers`)
 
-Needs the optional [Confluence module](../../plugins/decision-records-backend-module-confluence/README.md). Records are mirrored to Confluence Cloud; git stays the source of truth. Do not add the module to your backend until the backend registers the publisher extension point: the backend does not yet do that or call the publisher (BE-PUB, milestone M7-T5), so nothing is published until that lands.
+Needs the optional [Confluence module](../../plugins/decision-records-backend-module-confluence/README.md) next to the decision-records backend. Records are mirrored to Confluence Cloud; git stays the source of truth. Nothing is sent until someone asks, or a unit or repository has `mode: auto`.
+
+Publish with the backend API, as a user who may publish (`record.publish`):
+
+| Call                                                                                               | What it does                                                                                |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /api/decision-records/publish/targets`                                                        | The publishers, their spaces, and where each org unit's records would go                    |
+| `POST /api/decision-records/publish/confluence` with `{"orgs":[{"org":"payments","space":"PAY"}]}` | Publish the records of those units and their descendants; leave out `orgs` for every record |
+| `POST /api/decision-records/records/adr/default/<name>/publish/confluence`                         | Publish one record                                                                          |
+
+A record of a private repository, or of one whose visibility is unknown, is not published. Publishing private records is not supported yet. A change of a repository's visibility is picked up when the repository next changes.
 
 | Setting                                                     | What it does                                                                         | Default                                      |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------- |
@@ -418,15 +428,16 @@ The catalog module reads each repository that a Component points to and keeps it
 
 For trying only. Backstage **ignores** these settings when it runs in production.
 
-| Setting                                    | What it does                                                                                                          | Default            |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `decisionRecords.dev`                      | Groups development settings                                                                                           |                    |
-| `decisionRecords.dev.localRepos`           | Groups the local folder settings                                                                                      |                    |
-| `decisionRecords.dev.localRepos.enabled`   | Read repositories from folders instead of GitHub                                                                      | `false`            |
-| `decisionRecords.dev.localRepos.root`      | The folder that holds `owner/name` folders, one per repository. Relative to `packages/backend`                        | `./fixtures/repos` |
-| `decisionRecords.dev.localRepos.outDir`    | Where a "proposed" pull request is written as files, instead of going to GitHub                                       | `./fixtures/out`   |
-| `decisionRecords.dev.localRepos.hostAlias` | The host name the folders pretend to be on, such as `github.com`                                                      | `github.com`       |
-| `decisionRecords.dev.localRepos.live`      | `owner/name` repositories that are read from GitHub even though `enabled` is true. The others still come from folders | none               |
+| Setting                                     | What it does                                                                                                          | Default            |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `decisionRecords.dev`                       | Groups development settings                                                                                           |                    |
+| `decisionRecords.dev.localRepos`            | Groups the local folder settings                                                                                      |                    |
+| `decisionRecords.dev.localRepos.enabled`    | Read repositories from folders instead of GitHub                                                                      | `false`            |
+| `decisionRecords.dev.localRepos.root`       | The folder that holds `owner/name` folders, one per repository. Relative to `packages/backend`                        | `./fixtures/repos` |
+| `decisionRecords.dev.localRepos.outDir`     | Where a "proposed" pull request is written as files, instead of going to GitHub                                       | `./fixtures/out`   |
+| `decisionRecords.dev.localRepos.hostAlias`  | The host name the folders pretend to be on, such as `github.com`                                                      | `github.com`       |
+| `decisionRecords.dev.localRepos.visibility` | How the checkouts count when publishing: `public`, `internal` or `private`                                            | `private`          |
+| `decisionRecords.dev.localRepos.live`       | `owner/name` repositories that are read from GitHub even though `enabled` is true. The others still come from folders | none               |
 
 ### How tables start
 

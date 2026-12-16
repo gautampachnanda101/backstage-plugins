@@ -82,6 +82,23 @@ describe('scanRepo', () => {
     rmSync(out, { recursive: true, force: true });
   });
 
+  it('T-CAT-ENT-10 asks the provider who may see a repository that was listed without saying', async () => {
+    put('docs/adr/0001-a.md', adr('status: accepted', 'A'));
+    const visibility = async (provider: LocalScmProvider) =>
+      (await scan(deps({ provider }))).records[0].entity.metadata.annotations![
+        'decisions.backstage.io/repo-visibility'
+      ];
+    const local = (v?: 'internal') =>
+      new LocalScmProvider({ root, outDir: out, salt: 's', visibility: v });
+    expect(await visibility(local('internal'))).toBe('internal');
+    expect(await visibility(local())).toBe('private');
+    const broken = local('internal');
+    broken.getVisibility = async () => {
+      throw new Error('no access');
+    };
+    expect(await visibility(broken)).toBe('private');
+  });
+
   it('T-CAT-SCAN-3 a repo without config uses the default scopes and ignores other files', async () => {
     put(
       'docs/adr/0001-first.md',

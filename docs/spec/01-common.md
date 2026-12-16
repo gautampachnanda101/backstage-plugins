@@ -56,6 +56,10 @@ export const ANNOTATION_REPO = 'decisions.backstage.io/repo'; // repoKey
 export const ANNOTATION_CONTENT_HASH = 'decisions.backstage.io/content-hash';
 export const ANNOTATION_CONFLUENCE_PAGE =
   'decisions.backstage.io/confluence-page-id';
+export const ANNOTATION_REPO_VISIBILITY =
+  'decisions.backstage.io/repo-visibility';
+export const ANNOTATION_PUBLISH_CONFLUENCE =
+  'decisions.backstage.io/publish-confluence';
 export const LABEL_STATUS = 'decisions.backstage.io/status';
 export const LABEL_STATUS_CATEGORY = 'decisions.backstage.io/status-category';
 export const LABEL_LOCATION = 'decisions.backstage.io/location';

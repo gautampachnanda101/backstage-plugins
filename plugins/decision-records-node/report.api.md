@@ -364,7 +364,9 @@ export interface PublishResult {
   status: 'published' | 'skipped-unchanged' | 'refused' | 'failed';
   // (undocumented)
   version?: number;
-  warnings?: Array<'DRIFT_DETECTED' | 'RESTRICTION_CHECK_FAILED'>;
+  warnings?: Array<
+    'DRIFT_DETECTED' | 'RESTRICTION_CHECK_FAILED' | 'PUBLISH_FAILED'
+  >;
 }
 
 // @public (undocumented)
