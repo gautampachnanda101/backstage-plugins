@@ -242,3 +242,28 @@ describe('renderStorage', () => {
     expect(macros(xml)).toEqual(['status', 'info', 'info', 'toc']);
   });
 });
+
+describe('app macros', () => {
+  it('T-CONF-RND-5 hands a diagram to the app macro named for its type, and leaves other types alone', () => {
+    const out = renderStorage({
+      markdown: '```puml\nA -> "<B>"\n```\n\n```dot\ndigraph {}\n```',
+      title: 't',
+      status: { label: 'Accepted', category: 'accepted' },
+      deciders: [],
+      repoUrl: 'https://r',
+      backstageUrl: 'https://b',
+      diagramMacros: {
+        plantuml: { name: 'plantuml', parameters: { theme: 'a&b' } },
+        graphviz: { name: 'dot' },
+      },
+      diagramImage: () => ({ filename: 'x.png', alt: 'x' }),
+    });
+    expect(out).toContain(
+      '<ac:structured-macro ac:name="plantuml"><ac:parameter ac:name="theme">a&amp;b</ac:parameter><ac:plain-text-body><![CDATA[A -> "<B>"]]></ac:plain-text-body></ac:structured-macro>',
+    );
+    expect(out).toContain(
+      '<ac:structured-macro ac:name="dot"><ac:plain-text-body>',
+    );
+    expect(out).not.toContain('ri:filename');
+  });
+});

@@ -19,7 +19,13 @@ export interface PublishRouterOptions {
   >;
 }
 
-const one = z.object({ space: z.string().max(255).optional() }).strict();
+const parent = z
+  .string()
+  .regex(/^\d{1,20}$/, 'parent is the id of a page')
+  .optional();
+const one = z
+  .object({ space: z.string().max(255).optional(), parent })
+  .strict();
 const many = one
   .extend({
     orgs: z
@@ -28,6 +34,7 @@ const many = one
           .object({
             org: z.string().max(255),
             space: z.string().max(255).optional(),
+            parent,
           })
           .strict(),
       )

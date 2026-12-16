@@ -288,6 +288,7 @@ export interface OrgUnitSettings {
     enabled?: boolean;
     mode?: 'auto' | 'manual';
     allowPrivate?: boolean;
+    parentPageId?: string;
   };
   // (undocumented)
   defaultTemplate?: Partial<Record<DecisionKind, string>>;
@@ -314,6 +315,10 @@ export interface PublishableRecord {
     ref: DiagramRef;
     svg?: Buffer;
     png?: Buffer;
+    image?: {
+      data: Buffer;
+      contentType: 'image/jpeg' | 'image/gif' | 'image/webp';
+    };
   }[];
   // (undocumented)
   entityRef: string;

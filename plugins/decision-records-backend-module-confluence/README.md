@@ -16,7 +16,7 @@ backend.add(
 );
 ```
 
-Publishing is asked for through the backend API: see the [configuration guide](../../docs/user-guide/configure.md). There is no button in the app yet. Diagrams are shown as their source until the server can draw them.
+Publishing is asked for through the backend API: see the [configuration guide](../../docs/user-guide/configure.md). There is no button in the app yet. Images kept in the repository are attached to the page. A diagram written as text (Mermaid, PlantUML and so on) is shown as its source until a renderer is installed.
 
 ## Set up Confluence
 

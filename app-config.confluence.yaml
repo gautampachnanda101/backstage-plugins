@@ -4,6 +4,10 @@
 #
 # The four values come from the environment (your secret store). None of them is kept in this file.
 decisionRecords:
+  # drawn by the Kroki in docker/kroki/compose.yaml; without it diagrams are published as source
+  diagrams:
+    renderers:
+      - { id: kroki, url: 'http://127.0.0.1:8000' }
   dev:
     localRepos:
       # the demo checkouts hold public sample records; without this they count as private and are not published

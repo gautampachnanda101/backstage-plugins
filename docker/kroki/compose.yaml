@@ -1,0 +1,16 @@
+# The diagram renderer for decision records, on this machine only:
+#   docker compose -f docker/kroki/compose.yaml up -d
+name: decision-records-kroki
+services:
+  kroki:
+    image: yuzutech/kroki@sha256:9aba2e09c41bffffe211550d361f94f8e040ed0bfdb39e23658a079ded563fc8
+    environment:
+      KROKI_MERMAID_HOST: mermaid
+    ports:
+      - '127.0.0.1:8000:8000'
+    depends_on:
+      - mermaid
+    restart: unless-stopped
+  mermaid:
+    image: yuzutech/kroki-mermaid@sha256:138a25b34406ff50f26499027c0215fec722ff0c65e59aa8d9c820bfe38b2b76
+    restart: unless-stopped

@@ -127,6 +127,7 @@ async function setup(
       markdown: `# ${name}`,
       viewUrl: `https://git/${name}`,
     }),
+    diagrams: async () => [],
     units: async () => units,
     lifecycles: new LifecycleRegistry(),
     scmOf: () => 'github',
@@ -151,11 +152,33 @@ describe('publisherConfig', () => {
       allowedSpaces: [],
       defaultSpace: undefined,
       concurrency: 2,
+      orgs: {},
     });
   });
 });
 
 describe('PublishService', () => {
+  it('T-BE-PUB-7 sends the images of the record’s diagrams, drawn from where the record is', async () => {
+    const located = entity('a');
+    located.metadata.annotations!['decisions.backstage.io/source-location'] =
+      'url:https://github.com/acme/a/blob/main/a.md';
+    const asked: string[][] = [];
+    const png = Buffer.from('p');
+    const { service, calls } = await setup([located, entity('b')], {
+      diagrams: async (markdown, location) => {
+        asked.push([markdown, location]);
+        return [{ ref: { type: 'mermaid', source: 'inline' }, png }];
+      },
+    });
+    await service.publishRecord(user, 'confluence', 'adr:default/a');
+    await service.publishRecord(user, 'confluence', 'adr:default/b');
+    expect(asked).toEqual([
+      ['# a', 'url:https://github.com/acme/a/blob/main/a.md'],
+    ]);
+    expect(calls[0].record.diagrams[0].png).toBe(png);
+    expect(calls[1].record.diagrams).toEqual([]);
+  });
+
   it('T-BE-PUB-1 refuses a publisher that is off or unknown, a space off the list and a record the caller cannot read', async () => {
     const off = await setup([entity('a')], { settings: { enabled: false } });
     await expect(
@@ -359,6 +382,66 @@ describe('PublishService', () => {
       await gone.service.publishRecord(user, 'confluence', 'adr:default/a'),
     ).toMatchObject({ status: 'failed', reason: 'no file' });
     expect(gone.calls).toEqual([]);
+  });
+
+  it('T-BE-PUB-9 sends a record to the space and parent page of the nearest org that names them', async () => {
+    const { service, calls } = await setup(
+      [entity('p', 'pay'), entity('d', 'data'), entity('root', 'acme')],
+      {
+        settings: {
+          orgs: {
+            acme: { space: 'DATA', parentPageId: '100' },
+            data: { parentPageId: '200' },
+          },
+        },
+      },
+    );
+    const sent = () =>
+      Object.fromEntries(
+        calls
+          .splice(0)
+          .map(c => [
+            c.record.title,
+            [
+              c.settings.target.space,
+              c.settings.target.parentPageId,
+              c.record.orgPath.join('/'),
+            ],
+          ]),
+      );
+    await service.publishMany(user, 'confluence', {});
+    expect(sent()).toEqual({
+      // a space of its own, so the parent page of another space does not apply
+      'Title p': ['PAY', undefined, 'Acme/Payments'],
+      // inherits the space, and names a parent that stands for it
+      'Title d': ['DATA', '200', ''],
+      'Title root': ['DATA', '100', ''],
+    });
+    expect(
+      (await service.targets()).orgs.map(o => o.publishers.confluence),
+    ).toMatchObject([
+      { space: 'DATA', parentPageId: '100' },
+      { space: 'PAY' },
+      { space: 'DATA', parentPageId: '200' },
+    ]);
+  });
+
+  it('T-BE-PUB-10 the request can name the parent page, for all records or for one org', async () => {
+    const { service, calls } = await setup([entity('p', 'pay')]);
+    const sent = () =>
+      calls
+        .splice(0)
+        .map(c => [c.settings.target.parentPageId, c.record.orgPath.join('/')]);
+    await service.publishMany(user, 'confluence', { parent: '7' });
+    expect(sent()).toEqual([['7', 'Acme/Payments']]);
+    await service.publishMany(user, 'confluence', {
+      orgs: [{ org: 'acme', parent: '8' }],
+    });
+    expect(sent()).toEqual([['8', 'Payments']]);
+    await service.publishRecord(user, 'confluence', 'adr:default/p', {
+      parent: '9',
+    });
+    expect(sent()).toEqual([['9', 'Acme/Payments']]);
   });
 
   it('T-BE-PUB-4 one request publishes two orgs to two spaces', async () => {

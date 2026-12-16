@@ -1,5 +1,6 @@
 import type { Content, Parent, Root, RootContent, TableRow } from 'mdast';
-import { DIAGRAM_TYPES } from '@gpachnanda/plugin-decision-records-common';
+import { diagramTypeOfFence } from '@gpachnanda/plugin-decision-records-common';
+import { toString } from 'mdast-util-to-string';
 import remarkFrontmatter from 'remark-frontmatter';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
@@ -22,6 +23,12 @@ export interface DiagramImage {
   drawio?: boolean;
 }
 
+/** A Confluence app's macro that draws a diagram from its source. */
+export interface DiagramMacro {
+  name: string;
+  parameters?: Record<string, string>;
+}
+
 export interface RenderInput {
   markdown: string;
   title: string;
@@ -32,6 +39,8 @@ export interface RenderInput {
   repoUrl: string;
   backstageUrl: string;
   useDrawioMacro?: boolean;
+  /** Diagram types an installed app draws, by type; the others are attached as images (CONF-RND-7). */
+  diagramMacros?: Partial<Record<string, DiagramMacro>>;
   /** Finds the attachment for a fenced diagram (key = its source, lang = its language) or a markdown image (key = its path). */
   diagramImage?: (key: string, lang: string) => DiagramImage | undefined;
   /** An extra notice at the top, for a record that is superseded or removed (CONF-PUB-11). */
@@ -135,8 +144,6 @@ function cdata(text: string): string {
   return `<![CDATA[${text.replaceAll(']]>', ']]]]><![CDATA[>')}]]>`;
 }
 
-const DIAGRAM_LANGS = new Set<string>(DIAGRAM_TYPES);
-
 class Renderer {
   private readonly definitions = new Map<string, string>();
 
@@ -168,7 +175,12 @@ class Renderer {
       const level = Math.min(n.depth + 1, 6);
       return `<h${level}>${this.inline(n)}</h${level}>`;
     },
-    paragraph: n => `<p>${this.inline(n)}</p>`,
+    paragraph: n => {
+      const text = toString(n);
+      return text.trim().startsWith('@startuml')
+        ? this.code(text, 'plantuml')
+        : `<p>${this.inline(n)}</p>`;
+    },
     blockquote: n => `<blockquote>${this.blocks(n)}</blockquote>`,
     list: n => {
       const tag = n.ordered ? 'ol' : 'ul';
@@ -214,6 +226,15 @@ class Renderer {
   }
 
   private code(source: string, lang: string): string {
+    const type = diagramTypeOfFence(lang, source);
+    const app = type && this.input.diagramMacros?.[type];
+    if (app) {
+      return macro(
+        app.name,
+        app.parameters ?? {},
+        `<ac:plain-text-body>${cdata(source)}</ac:plain-text-body>`,
+      );
+    }
     const image = this.input.diagramImage?.(source, lang);
     if (image) return this.image(image);
     const code = macro(
@@ -221,8 +242,7 @@ class Renderer {
       lang ? { language: lang } : {},
       `<ac:plain-text-body>${cdata(source)}</ac:plain-text-body>`,
     );
-    const isDiagram = DIAGRAM_LANGS.has(lang);
-    return isDiagram
+    return type
       ? `${code}<p>${link(
           this.input.backstageUrl,
           'View diagram in Backstage',

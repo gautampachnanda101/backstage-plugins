@@ -16,7 +16,8 @@
       "@gpachnanda/plugin-decision-records",
       "@gpachnanda/plugin-decision-records-backend",
       "@gpachnanda/plugin-decision-records-common",
-      "@gpachnanda/plugin-decision-records-node"
+      "@gpachnanda/plugin-decision-records-node",
+      "@gpachnanda/plugin-decision-records-backend-module-diagram-renderer"
     ]
   },
   "publishConfig": {

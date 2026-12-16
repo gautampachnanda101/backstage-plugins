@@ -9,18 +9,19 @@ first-class catalog citizens, with an organisation tree of its own. It works end
 
 ## Plugins
 
-| Package                                                            | Role                                                                       |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `@gpachnanda/plugin-decision-records`                              | Frontend: Decisions page, record page, home widgets, entity cards          |
-| `@gpachnanda/plugin-decision-records-backend`                      | Backend: metrics, record bodies, templates, org rules, authoring API       |
-| `@gpachnanda/plugin-decision-records-common`                       | Kinds, templates, lifecycles, parser, permissions                          |
-| `@gpachnanda/plugin-decision-records-node`                         | Backend library: SCM provider interface, settings, extension points        |
-| `@gpachnanda/plugin-catalog-backend-module-decision-records`       | Catalog module: finds records in repositories and emits ADR/RFC entities   |
-| `@gpachnanda/plugin-tech-insights-backend-module-decision-records` | Optional: decision facts and checks for Tech Insights                      |
-| `@gpachnanda/plugin-search-backend-module-decision-records`        | Optional: puts ADRs and RFCs, with their diagram text, in Backstage search |
-| `@gpachnanda/plugin-org-units`                                     | Frontend: the organisation tree, a page with its own sidebar entry         |
-| `@gpachnanda/plugin-org-units-backend`                             | Backend: the tree, its API and database                                    |
-| `@gpachnanda/plugin-org-units-common`                              | Shared types, permission and validation for org units                      |
+| Package                                                               | Role                                                                       |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `@gpachnanda/plugin-decision-records`                                 | Frontend: Decisions page, record page, home widgets, entity cards          |
+| `@gpachnanda/plugin-decision-records-backend`                         | Backend: metrics, record bodies, templates, org rules, authoring API       |
+| `@gpachnanda/plugin-decision-records-common`                          | Kinds, templates, lifecycles, parser, permissions                          |
+| `@gpachnanda/plugin-decision-records-node`                            | Backend library: SCM provider interface, settings, extension points        |
+| `@gpachnanda/plugin-catalog-backend-module-decision-records`          | Catalog module: finds records in repositories and emits ADR/RFC entities   |
+| `@gpachnanda/plugin-tech-insights-backend-module-decision-records`    | Optional: decision facts and checks for Tech Insights                      |
+| `@gpachnanda/plugin-decision-records-backend-module-diagram-renderer` | Optional: draws diagrams with a Kroki or PlantUML server you run           |
+| `@gpachnanda/plugin-search-backend-module-decision-records`           | Optional: puts ADRs and RFCs, with their diagram text, in Backstage search |
+| `@gpachnanda/plugin-org-units`                                        | Frontend: the organisation tree, a page with its own sidebar entry         |
+| `@gpachnanda/plugin-org-units-backend`                                | Backend: the tree, its API and database                                    |
+| `@gpachnanda/plugin-org-units-common`                                 | Shared types, permission and validation for org units                      |
 
 The org-units plugins are independent of decisions (ADR024): install them alone, or with decision records, which reads the tree to roll metrics up.
 

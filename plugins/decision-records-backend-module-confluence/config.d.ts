@@ -46,6 +46,20 @@ export interface Config {
         lockEdits?: boolean;
         /** Draw diagrams with the draw.io macro (default: false). */
         useDrawioMacro?: boolean;
+        /**
+         * Diagram types drawn by a Confluence app instead of as an attached image: the app's macro is given the
+         * diagram source as its body. Keys are diagram types such as `mermaid` or `plantuml`.
+         */
+        diagramMacros?: {
+          [type: string]: {
+            name: string;
+            parameters?: { [name: string]: string };
+          };
+        };
+        /** Where an org unit's records go, by unit id; inherited by the units below it. */
+        orgs?: {
+          [unit: string]: { space?: string; parentPageId?: string };
+        };
         /** How many pages are published at the same time (default: 2). */
         concurrency?: number;
       };

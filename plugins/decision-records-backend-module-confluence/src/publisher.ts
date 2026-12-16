@@ -1,3 +1,4 @@
+import { diagramTypeOfFence } from '@gpachnanda/plugin-decision-records-common';
 import {
   sha256Hex,
   type DecisionRecordPublisher,
@@ -29,6 +30,21 @@ export interface ConfluencePublisherOptions {
   /** The address of this Backstage, for the link back from each page. */
   appBaseUrl: string;
   now?: () => number;
+}
+
+const EXTENSIONS = {
+  'image/jpeg': 'jpg',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+} as const;
+
+/** The file to attach for a diagram: the png when there is one (CONF-PUB-8). */
+function pictureOf(d: PublishableRecord['diagrams'][number]) {
+  if (d.png) return { data: d.png, type: 'image/png', ext: 'png' };
+  if (d.svg) return { data: d.svg, type: 'image/svg+xml', ext: 'svg' };
+  if (!d.image) return undefined;
+  const { data, contentType } = d.image;
+  return { data, type: contentType, ext: EXTENSIONS[contentType] };
 }
 
 interface Upload {
@@ -137,6 +153,7 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       repoUrl: record.sourceUrl,
       backstageUrl: this.backstageUrl(record.entityRef),
       useDrawioMacro: settings.useDrawioMacro,
+      diagramMacros: this.o.settings.diagramMacros,
       diagramImage: this.diagramLookup(record, upload),
     });
 
@@ -514,20 +531,21 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
             ? d.ref.source === 'path' &&
               d.ref.path !== undefined &&
               pathOf(d.ref.path) === pathOf(key)
-            : d.ref.source === 'inline' && d.ref.type === lang),
+            : d.ref.source === 'inline' &&
+              d.ref.type === diagramTypeOfFence(lang, key)),
       );
       if (i < 0) return undefined;
       const d = record.diagrams[i];
-      const data = d.png ?? d.svg;
-      if (!data) return undefined;
+      const file = pictureOf(d);
+      if (!file) return undefined;
       used.add(i);
+      const { data, type, ext } = file;
       const hash = sha256Hex(data);
-      const ext = d.png ? 'png' : 'svg';
       const name = `diagram-${hash.slice(0, 8)}.${ext}`;
       if (!upload.some(u => u.name === name)) {
         upload.push({
           name,
-          type: d.png ? 'image/png' : 'image/svg+xml',
+          type,
           data,
           comment: `sha256:${hash}`,
         });

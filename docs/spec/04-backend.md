@@ -227,14 +227,15 @@ export interface AuthoringRequest {
   4. the resolved settings
   5. the space allowlist
 
-  It MUST then build a `PublishableRecord` with pre-rendered diagrams and call the publisher. A record whose entity has no repository visibility counts as `private`. Until a renderer draws diagrams on the server, the record carries none and the publisher shows their source (CONF-PUB-7). `publish_state.content_hash` is the `publishContentHash` of what was sent and `source_hash` the entity's `content-hash` annotation.
+  It MUST then build a `PublishableRecord` with pre-rendered diagrams and call the publisher. A record whose entity has no repository visibility counts as `private`. The diagrams are built from where the record is (BE-DIA-8); one without an image is published as its source (CONF-PUB-8). `publish_state.content_hash` is the `publishContentHash` of what was sent and `source_hash` the entity's `content-hash` annotation.
 
 - **BE-PUB-2** MUST upsert `publish_state` and audit `record-publish` with the result.
 - **BE-PUB-3** MUST, in auto mode, run `autoPublishJob` on the publisher's schedule (`decisionRecords.publishers.<id>.schedule`, a Backstage schedule: cron or frequency; every 10 minutes when it is not set). The job publishes the decision entities whose `content-hash` annotation differs from `publish_state.source_hash` and whose mode is `auto` (repository config, else org unit, else publisher), through `p-limit(concurrency)`.
 - **BE-PUB-4** MUST retry with exponential backoff (3 attempts). After the final failure, it adds warning `PUBLISH_FAILED`.
-- **BE-PUB-5** MUST let the person publishing choose where to publish: `POST /publish/:target` takes `{ orgs?: Array<{ org: string, space?: string }>, space?: string }`. It publishes every record of each chosen org unit and its descendants, to the first of: the org's own `space` in the request, the request's `space`, the org unit's configured space, the publisher's `defaultSpace`. A space that is not on the publisher's allowlist MUST be refused with 400 before anything is sent, so one request can publish one or many orgs to one or many spaces.
+- **BE-PUB-5** MUST let the person publishing choose where to publish: `POST /publish/:target` takes `{ orgs?: Array<{ org: string, space?: string, parent?: string }>, space?: string, parent?: string }`. It publishes every record of each chosen org unit and its descendants, to the first of: the org's own `space` in the request, the request's `space`, the org unit's configured space, the publisher's `defaultSpace`. A space that is not on the publisher's allowlist MUST be refused with 400 before anything is sent, so one request can publish one or many orgs to one or many spaces.
 - **BE-PUB-6** MUST serve `GET /publish/targets` for the picker: the publishers, each with its allowed spaces, default space, mode and schedule, and the org units with the space and mode they resolve to. It MUST NOT return a credential, and only to a caller with `record.publish`.
 - **BE-PUB-7** MUST publish at most `concurrency` records at a time per publisher, so one request cannot use up the target's rate limit.
+- **BE-PUB-8** MUST choose where a record goes from the nearest org unit that says, walking from its own unit up: `decisionRecords.publishers.<id>.orgs.<unit>` in app-config, else the unit's own settings, each of `space` and `parentPageId`. The space is the request's, else the repository's, else the nearest unit's, else `defaultSpace`. The parent page is the request's `parent` (top level, or per org), else the repository's `parentPageId`, else the nearest unit's whose space is the one being published to. A parent page declared for a unit stands for it: the page tree below it starts with that unit's children. A page already published is not moved.
 
 #### Tests
 
@@ -244,6 +245,10 @@ export interface AuthoringRequest {
 - [x] **T-BE-PUB-4** one request publishes two orgs to two spaces; the request's space, the org's space and the default are used in that order; a space off the allowlist is a 400 and nothing is sent (BE-PUB-5)
 - [x] **T-BE-PUB-5** the targets endpoint lists spaces, modes and the orgs' resolved spaces, needs `record.publish`, and has no credential (BE-PUB-6)
 - [x] **T-BE-PUB-6** no more than `concurrency` publishes run at once (BE-PUB-7)
+- [x] **T-BE-PUB-7** the record carries the images of its diagrams (BE-PUB-1)
+- [x] **T-BE-PUB-8** a renderer a module registered draws a diagram (BE-DIA-8)
+- [x] **T-BE-PUB-9** sub-orgs inherit a space and a parent page, and the levels the parent stands for are not made again (BE-PUB-8)
+- [x] **T-BE-PUB-10** the request can name the parent page (BE-PUB-8)
 
 ### 4.8 Diagrams (ADR016)
 
@@ -259,6 +264,7 @@ export interface AuthoringRequest {
 
   The cache key is `sha256(type + rendererLibraryVersion + source)`. Each render step uses `AbortSignal.timeout(LIMITS.renderTimeoutMs)`.
 
+- **BE-DIA-8** MUST, when publishing, give every diagram of the record, in order: a repository PNG, JPEG, GIF or WebP as it is; a repository SVG sanitised (BE-DIA-2); anything else (a fenced block, or a source file such as `.puml`) drawn by the first registered renderer that supports its type, as PNG, or as sanitised SVG when the renderer has no PNG. A rendered image is cached for a day by `sha256(renderer id + type + source)`. A diagram that cannot be read or drawn has no image, a warning is logged, and publishing goes on.
 - **BE-DIA-2** MUST sanitise every SVG before caching or returning it, with `sanitizeSvg(svg, DOMPurify(new JSDOM("").window))` from SPEC-01 (COM-SVG-\*). The jsdom window is created once per process and reused.
 - **BE-DIA-3** MUST obtain renderers only from `decisionRenderersExtensionPoint`. The core backend ships none. When no registered renderer supports a tier-2 type, it returns 404 `{ reason: "renderer-not-configured" }`.
 - **BE-DIA-4** MUST make `fetchAsset` reject any path that escapes the repo root, any extension outside the allowlist, and any file over 5 MB.
@@ -277,9 +283,12 @@ export interface AuthoringRequest {
 - [ ] **T-BE-DIA-1** cache order and timeout (BE-DIA-1)
 - [ ] **T-BE-DIA-2** an XSS SVG corpus comes out sanitised (BE-DIA-2)
 - [ ] **T-BE-DIA-3** public renderer refused, then allowed by flag (BE-DIA-3)
-- [ ] **T-BE-DIA-4** traversal, bad extension and size limit (BE-DIA-4)
+- [x] **T-BE-DIA-4** traversal, bad extension and size limit (BE-DIA-4)
 - [ ] **T-BE-DIA-5** Node render for Graphviz, Nomnoml and Vega; mermaid → 404 client-rendered (BE-DIA-1, BE-DIA-5)
 - [ ] **T-BE-DIA-7** `GET /settings/diagrams` returns the configured `client.disabled` list (BE-DIA-6)
+- [x] **T-BE-DIA-8** repository images are used as they are, and SVG is sanitised (BE-DIA-8, BE-DIA-2)
+- [x] **T-BE-DIA-9** inline and file diagrams are drawn as PNG, or SVG when there is none (BE-DIA-8)
+- [x] **T-BE-DIA-10** what cannot be read or drawn has no image, and an oversize source or image is refused (BE-DIA-8)
 - [ ] **T-BE-DIA-6** upload: no permission → 403, hash mismatch → 409, oversize → 413, an XSS SVG is stored sanitised, audit event written (BE-DIA-7)
 
 ### 4.9 Optional renderer module (`plugin-decision-records-backend-module-diagram-renderer`, ADR019)
@@ -287,15 +296,16 @@ export interface AuthoringRequest {
 #### Rules
 
 - **BE-RMOD-1** MUST be a separate `backend-plugin-module` (pluginId `decision-records`) that registers one `DiagramRenderer` per configured renderer through `decisionRenderersExtensionPoint`.
-- **BE-RMOD-2** MUST call the renderer over `fetch`: Kroki uses `POST {url}/{type}/{format}` with a plain-text body, and the PlantUML server uses `POST {url}/{format}`. It MUST NOT use a vendor SDK.
+- **BE-RMOD-2** MUST call the renderer over `fetch`: Kroki uses `POST {url}/{type}/{format}` with a plain-text body (draw.io is its `diagramsnet` type), and the PlantUML server uses `POST {url}/{format}`. It MUST NOT use a vendor SDK.
 - **BE-RMOD-3** MUST refuse to register a renderer whose URL is a public host (`kroki.io`, `plantuml.com`, `*.diagrams.net`) unless `allowPublicRenderer: true` is set, and MUST log the refusal at startup.
 - **BE-RMOD-4** MUST cap the response size at `LIMITS.diagramOutputBytes` and abort on timeout.
 
 #### Tests
 
-- [ ] **T-BE-RMOD-1** Kroki and PlantUML request shapes against msw (BE-RMOD-1, BE-RMOD-2)
-- [ ] **T-BE-RMOD-2** a public host is refused, then allowed by the flag (BE-RMOD-3)
-- [ ] **T-BE-RMOD-3** an oversize response or a timeout aborts (BE-RMOD-4)
+- [x] **T-BE-RMOD-1** Kroki and PlantUML request shapes against msw (BE-RMOD-1, BE-RMOD-2)
+- [x] **T-BE-RMOD-2** a public host is refused, then allowed by the flag (BE-RMOD-3)
+- [x] **T-BE-RMOD-3** an oversize response or a timeout aborts (BE-RMOD-4)
+- [x] **T-BE-RMOD-4** each configured renderer is registered with the backend (BE-RMOD-1)
 
 ## 5. REST API (`/api/decision-records`)
 

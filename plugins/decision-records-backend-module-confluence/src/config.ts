@@ -1,5 +1,6 @@
 import type { Config } from '@backstage/config';
 import { InputError } from '@backstage/errors';
+import { DIAGRAM_TYPES } from '@gpachnanda/plugin-decision-records-common';
 import { z } from 'zod';
 
 /** How the module signs in. The secret never leaves this object (NODE-SEC-1). */
@@ -23,10 +24,16 @@ export interface ConfluenceSettings {
   onDrift: 'overwrite-and-audit' | 'stop';
   lockEdits: boolean;
   useDrawioMacro: boolean;
+  diagramMacros?: Partial<
+    Record<string, { name: string; parameters?: Record<string, string> }>
+  >;
   concurrency: number;
 }
 
 const spaceKey = z.string().regex(/^[A-Za-z0-9~_-]{1,255}$/);
+
+/** A macro or parameter name goes into the page unescaped, so it is limited to plain characters. */
+const macroName = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
 
 const schema = z
   .object({
@@ -55,6 +62,31 @@ const schema = z
     lockEdits: z.boolean().default(false),
     useDrawioMacro: z.boolean().default(false),
     concurrency: z.number().int().min(1).max(10).default(2),
+    diagramMacros: z
+      .partialRecord(
+        z.enum(DIAGRAM_TYPES),
+        z
+          .object({
+            name: macroName,
+            parameters: z.record(macroName, z.string()).optional(),
+          })
+          .strict(),
+      )
+      .optional(),
+    orgs: z
+      .record(
+        z.string(),
+        z
+          .object({
+            space: spaceKey.optional(),
+            parentPageId: z
+              .string()
+              .regex(/^\d{1,20}$/)
+              .optional(),
+          })
+          .strict(),
+      )
+      .optional(),
   })
   .strict();
 
@@ -122,6 +154,13 @@ export function confluenceSettingsFromConfig(
       'decisionRecords.publishers.confluence.defaultSpace must be one of allowedSpaces',
     );
   }
+  for (const [org, to] of Object.entries(c.orgs ?? {})) {
+    if (to.space && !c.allowedSpaces.includes(to.space)) {
+      throw new InputError(
+        `decisionRecords.publishers.confluence.orgs.${org}.space must be one of allowedSpaces`,
+      );
+    }
+  }
   return {
     enabled: c.enabled,
     baseUrl: trimSlashes(c.baseUrl),
@@ -137,6 +176,7 @@ export function confluenceSettingsFromConfig(
     onDrift: c.onDrift,
     lockEdits: c.lockEdits,
     useDrawioMacro: c.useDrawioMacro,
+    diagramMacros: c.diagramMacros,
     concurrency: c.concurrency,
   };
 }

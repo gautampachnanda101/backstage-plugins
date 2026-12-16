@@ -19,6 +19,7 @@ export interface OrgUnitSettings {
     enabled?: boolean;
     mode?: 'auto' | 'manual';
     allowPrivate?: boolean;
+    parentPageId?: string;
   };
 }
 

@@ -44,6 +44,8 @@ decisionRecords:
       schedule: { cron: '0 * * * *' }  # when mode is auto: a Backstage schedule (cron or frequency); default every 10 minutes
       labels: [architecture-decision, backstage-managed]   # added to every page, next to the record's tags
       pageTree: '{org}/{subOrg}/{repo}' # placeholders: {org} {subOrg} {team} {repo} {kind}
+      orgs:                            # where an org unit's records go (BE-PUB-8)
+        acme: { space: ARCH, parentPageId: '327682' }
       titlePattern: '{KIND}-{number} {title}'
       onDrift: overwrite-and-audit     # overwrite-and-audit | stop
       lockEdits: false                 # restrict page edits to the service account
@@ -72,7 +74,7 @@ decisionRecords:
   - `onDrift: stop` → return `refused` with reason `drift`, and add warning `DRIFT_DETECTED`
 - **CONF-PUB-6** MUST, for `private` records, apply view restrictions mirroring the repo's read principals **on create**, and verify them **on every update**. Confluence restricts by group id, so the groups (`target.readGroups`, by name) are looked up by exact name first. A private record with no groups, or a group that is not found, is `refused`. On create the page is made with a placeholder body, restricted, checked, and only then given its content, so the content is never readable by anyone wider. If the restrictions are missing or wider (any other group, or any user but the service account), return `refused` with reason `restriction`, and add `RESTRICTION_CHECK_FAILED` (fail closed).
 - **CONF-PUB-7** MUST apply edit restrictions limited to the service account when `lockEdits` is true.
-- **CONF-PUB-8** MUST attach every diagram image available from `DiagramService` (repo images, Node renders, browser-uploaded SVGs, tier-2 renders), de-duplicated by hash: skip it when an attachment of that name already has the same hash in its comment. An attachment is named `diagram-<first 8 hex of the hash>.<png|svg>` (the png when there is one), its comment is `sha256:<hash>`, and an inline diagram is matched to its fenced block by type, in order, and an image by its path. A diagram with no image yet MUST be published as a `code` macro holding the source, plus a "View diagram in Backstage" link.
+- **CONF-PUB-8** MUST attach every diagram image available from `DiagramService` (repo images, and renders from registered renderers, BE-DIA-8), de-duplicated by hash: skip it when an attachment of that name already has the same hash in its comment. An attachment is named `diagram-<first 8 hex of the hash>.<png|svg>` (the png when there is one; a JPEG, GIF or WebP from the repository keeps its format), its comment is `sha256:<hash>`, and an inline diagram is matched to its fenced block or `@startuml` block by diagram type (`puml` is PlantUML, `dot` is Graphviz), in order, and an image by its path. A diagram with no image yet MUST be published as a `code` macro holding the source, plus a "View diagram in Backstage" link.
 - **CONF-PUB-9** MUST set the page labels from the configured `labels` and the tags, normalised to `[a-z0-9-_]` with at most 50 characters each, without duplicates.
 - **CONF-PUB-10** MUST store `contentHash` and `gitSha` as page properties.
 - **CONF-PUB-11** MUST make `retire()` update the page with a "This decision is superseded/removed" banner and never delete it.
@@ -101,6 +103,11 @@ decisionRecords:
 - [x] **T-CONF-PUB-7** attachment de-duplication, and a missing image falls back to code plus link (CONF-PUB-8)
 - [x] **T-CONF-PUB-8** retire never calls DELETE (CONF-PUB-11)
 - [x] **T-CONF-PUB-9** two records of a new repository published at once make one parent tree (CONF-PUB-3)
+- [x] **T-CONF-PUB-10** fence aliases and `@startuml` blocks get their image (CONF-PUB-8)
+- [x] **T-CONF-PUB-11** a JPEG, GIF or WebP is attached with its own type (CONF-PUB-8)
+- [x] **T-CONF-RND-5** a configured type uses its app macro (CONF-RND-7)
+- [x] **T-CONF-CFG-18** unknown types and unsafe names are refused (CONF-RND-7)
+- [x] **T-CONF-CFG-17** an org destination needs an allowlisted space and a page id (BE-PUB-8)
 
 ### Rate limits
 
@@ -122,6 +129,7 @@ Confluence Cloud limits how much each app or account may call, and answers an ex
 - **CONF-RND-2** MUST XML-escape every text node, so `<ac:…>`, `{html}` and wiki markup in repo content come out as literal text.
 - **CONF-RND-3** MUST emit only these macros: `status` (lozenge, colour from the status **category**), `info` (the "Source of truth is git" banner with the Backstage link), `toc`, `code` (language from the fence), and `drawio` when `useDrawioMacro` is on.
 - **CONF-RND-4** MUST allow only the link schemes `http`, `https` and `mailto`. Images MUST come from attachments only.
+- **CONF-RND-7** MUST, for a diagram type named in `diagramMacros`, write the configured app macro (its name and parameters) with the diagram source as a plain-text body instead of an image or a code block. It is the one exception to CONF-RND-3. It works only with an app whose macro reads its source from its body. Names are limited to letters, digits, `_` and `-`.
 - **CONF-RND-5** MUST render tables with `<th>` header cells, give every image an `ac:alt` from the diagram alt (or the generated alt, ADR017), and keep heading levels re-based under the page title.
 - **CONF-RND-6** MUST place a metadata table at the top with these rows: status label, owner, deciders, date, repo link, Backstage link.
 

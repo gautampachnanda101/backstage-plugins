@@ -1,6 +1,6 @@
 import type { Code, Image, Link, Parent, Root } from 'mdast';
 import { DiagramRef, DiagramType } from '../kinds/entityTypes';
-import { nodeText, walk } from './ast';
+import { type AnyNode, nodeText, walk } from './ast';
 
 const FENCE: Record<string, DiagramType> = {
   mermaid: 'mermaid',
@@ -49,6 +49,14 @@ function refine(type: DiagramType, source: string): DiagramType {
   return type === 'plantuml' && /!include\s*<C4|C4_/.test(source)
     ? 'c4plantuml'
     : type;
+}
+
+export function fenceType(
+  lang: string,
+  source: string,
+): DiagramType | undefined {
+  const type = FENCE[lang.toLowerCase()];
+  return type && refine(type, source);
 }
 
 function uniq(list: string[]): string[] {
@@ -131,63 +139,83 @@ function caption(parent: Parent, index: number): string | undefined {
   return /^Figure\b/.test(text) ? text : undefined;
 }
 
-export function extractDiagrams(root: Root): {
+/** A diagram written in the record, with its caption as the text alternative. */
+function inline(
+  type: DiagramType,
+  source: string,
+  parent: Parent,
+  index: number,
+  view?: string,
+): DiagramRef {
+  const alt = caption(parent, index);
+  return {
+    type,
+    source: 'inline',
+    ...(alt ? { alt } : {}),
+    ...(view ? { view } : {}),
+    labels: extractLabels(type, source),
+  };
+}
+
+/** A diagram kept in a file the record points at. */
+function fromFile(url: string, alt: string | null | undefined) {
+  const hit = fromUrl(url);
+  return (
+    hit && {
+      type: hit.type,
+      source: 'path' as const,
+      path: hit.path,
+      ...(alt ? { alt } : {}),
+      ...(hit.view ? { view: hit.view } : {}),
+    }
+  );
+}
+
+/** The diagram a node holds, if any; `source` is set when the record holds its text. */
+function diagramAt(
+  node: AnyNode,
+  parent: Parent,
+  index: number,
+): { ref: DiagramRef; source?: string } | undefined {
+  if (node.type === 'code') {
+    const code = node as Code;
+    const type = fenceType(code.lang ?? '', code.value);
+    if (!type) return undefined;
+    const view = /(?:^|\s)view=(\S+)/.exec(code.meta ?? '')?.[1];
+    return {
+      ref: inline(type, code.value, parent, index, view),
+      source: code.value,
+    };
+  }
+  if (node.type === 'paragraph') {
+    const text = nodeText(node);
+    if (!text.trim().startsWith('@startuml')) return undefined;
+    const type = refine('plantuml', text);
+    return { ref: inline(type, text, parent, index), source: text };
+  }
+  if (node.type === 'image') {
+    const ref = fromFile((node as Image).url, (node as Image).alt);
+    return ref && { ref };
+  }
+  if (node.type !== 'link') return undefined;
+  const ref = fromFile((node as Link).url, nodeText(node).trim());
+  return ref && { ref };
+}
+
+export function extractDiagrams(
+  root: Root,
+  sources?: Map<DiagramRef, string>,
+): {
   diagrams: DiagramRef[];
   total: number;
 } {
   const all: DiagramRef[] = [];
   for (const { node, parent, index } of walk(root)) {
-    if (node.type === 'code') {
-      const code = node as Code;
-      const type = code.lang ? FENCE[code.lang.toLowerCase()] : undefined;
-      if (!type) continue;
-      const view = /(?:^|\s)view=(\S+)/.exec(code.meta ?? '')?.[1];
-      const t = refine(type, code.value);
-      const alt = caption(parent!, index!); // code nodes always have a parent
-      all.push({
-        type: t,
-        source: 'inline',
-        ...(alt ? { alt } : {}),
-        ...(view ? { view } : {}),
-        labels: extractLabels(t, code.value),
-      });
-    } else if (
-      node.type === 'paragraph' &&
-      /^@startuml/.test(nodeText(node).trim())
-    ) {
-      const text = nodeText(node);
-      const t = refine('plantuml', text);
-      const alt = caption(parent!, index!); // paragraphs always have a parent
-      all.push({
-        type: t,
-        source: 'inline',
-        ...(alt ? { alt } : {}),
-        labels: extractLabels(t, text),
-      });
-    } else if (node.type === 'image') {
-      const img = node as Image;
-      const hit = fromUrl(img.url);
-      if (hit)
-        all.push({
-          type: hit.type,
-          source: 'path',
-          path: hit.path,
-          ...(img.alt ? { alt: img.alt } : {}),
-          ...(hit.view ? { view: hit.view } : {}),
-        });
-    } else if (node.type === 'link') {
-      const link = node as Link;
-      const hit = fromUrl(link.url);
-      const text = nodeText(link).trim();
-      if (hit)
-        all.push({
-          type: hit.type,
-          source: 'path',
-          path: hit.path,
-          ...(text ? { alt: text } : {}),
-          ...(hit.view ? { view: hit.view } : {}),
-        });
-    }
+    // only the root has no parent, and it is never a diagram
+    const found = diagramAt(node, parent!, index!);
+    if (!found) continue;
+    if (found.source !== undefined) sources?.set(found.ref, found.source);
+    all.push(found.ref);
   }
   return { diagrams: all.slice(0, 50), total: all.length };
 }

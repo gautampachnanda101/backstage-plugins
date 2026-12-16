@@ -21,7 +21,8 @@
       "@gpachnanda/plugin-decision-records-node",
       "@gpachnanda/plugin-catalog-backend-module-decision-records",
       "@gpachnanda/plugin-tech-insights-backend-module-decision-records",
-      "@gpachnanda/plugin-decision-records-backend-module-confluence"
+      "@gpachnanda/plugin-decision-records-backend-module-confluence",
+      "@gpachnanda/plugin-decision-records-backend-module-diagram-renderer"
     ]
   },
   "publishConfig": {
@@ -59,6 +60,7 @@
     "@backstage/errors": "^1.4.0",
     "@gpachnanda/plugin-decision-records-common": "workspace:^",
     "@gpachnanda/plugin-decision-records-node": "workspace:^",
+    "mdast-util-to-string": "^4.0.0",
     "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.0",
     "remark-parse": "^11.0.0",

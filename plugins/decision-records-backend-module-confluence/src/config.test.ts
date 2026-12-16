@@ -145,3 +145,59 @@ describe('confluenceSettingsFromConfig', () => {
     expect(message).not.toContain('tok');
   });
 });
+
+describe('org destinations', () => {
+  const readOrgs = (orgs: Record<string, Record<string, string>>) =>
+    confluenceSettingsFromConfig(
+      new ConfigReader({
+        decisionRecords: {
+          publishers: {
+            confluence: {
+              baseUrl: 'https://x.atlassian.net/wiki',
+              auth: { cloud: { email: 'a@b.c', apiToken: 't' } },
+              allowedSpaces: ['ARCH'],
+              orgs,
+            },
+          },
+        },
+      }),
+    );
+
+  it('T-CONF-CFG-17 accepts a space on the allowlist and a parent page id, and refuses another space', () => {
+    expect(
+      readOrgs({ acme: { space: 'ARCH', parentPageId: '327682' } }),
+    ).toBeDefined();
+    expect(() => readOrgs({ acme: { space: 'HR' } })).toThrow(
+      'orgs.acme.space must be one of allowedSpaces',
+    );
+    expect(() => readOrgs({ acme: { parentPageId: 'Acme' } })).toThrow('orgs');
+  });
+});
+
+describe('diagram macros', () => {
+  const readMacros = (diagramMacros: Record<string, Record<string, string>>) =>
+    confluenceSettingsFromConfig(
+      new ConfigReader({
+        decisionRecords: {
+          publishers: {
+            confluence: {
+              baseUrl: 'https://x.atlassian.net/wiki',
+              auth: { cloud: { email: 'a@b.c', apiToken: 't' } },
+              allowedSpaces: ['ARCH'],
+              diagramMacros,
+            },
+          },
+        },
+      }),
+    );
+
+  it('T-CONF-CFG-18 takes a macro per diagram type and refuses an unknown type or an unsafe name', () => {
+    expect(
+      readMacros({ mermaid: { name: 'mermaid-cloud' } })?.diagramMacros,
+    ).toEqual({ mermaid: { name: 'mermaid-cloud' } });
+    expect(() => readMacros({ visio: { name: 'v' } })).toThrow('diagramMacros');
+    expect(() => readMacros({ mermaid: { name: 'a"><b' } })).toThrow(
+      'diagramMacros',
+    );
+  });
+});

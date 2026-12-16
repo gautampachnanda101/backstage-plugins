@@ -17,7 +17,16 @@ export interface PublishableRecord {
   sourceUrl: string;
   gitSha: string;
   markdown: string;
-  diagrams: { ref: DiagramRef; svg?: Buffer; png?: Buffer }[];
+  diagrams: {
+    ref: DiagramRef;
+    svg?: Buffer;
+    png?: Buffer;
+    /** a picture kept in the repository in another format */
+    image?: {
+      data: Buffer;
+      contentType: 'image/jpeg' | 'image/gif' | 'image/webp';
+    };
+  }[];
   tags: string[];
   owner?: string;
   deciders: string[];
