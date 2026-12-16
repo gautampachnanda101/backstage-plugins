@@ -31,10 +31,10 @@ PACKAGES=(
   plugin-search-backend-module-decision-records
 )
 DRY=0
-[[ "${1:-}" = "--dry-run" ]] && DRY=1
+[[ "${1:-}" == "--dry-run" ]] && DRY=1
 
 if ! command -v npm >/dev/null; then echo "npm is not on your PATH" >&2; exit 1; fi
-if [[ "$DRY" = 0 ]]; then
+if [[ "$DRY" == 0 ]]; then
   if ! who=$(npm whoami 2>/dev/null); then
     echo "You are not logged in to npm. Run 'npm login' first, then run this script again." >&2
     exit 1
@@ -65,9 +65,9 @@ for p in "${PACKAGES[@]}"; do
   echo "packed $name@$version"
 done
 
-if [[ "${#TODO[@]}" = 0 ]]; then echo "Nothing to publish."; exit 0; fi
+if [[ "${#TODO[@]}" == 0 ]]; then echo "Nothing to publish."; exit 0; fi
 
-if [[ "$DRY" = 1 ]]; then
+if [[ "$DRY" == 1 ]]; then
   for t in "${TODO[@]}"; do npm publish "$OUT/${t%%:*}.tgz" --dry-run --access public >/dev/null && echo "dry run ok: ${t#*:}"; done
   echo "Dry run finished. Nothing was published."
   exit 0
@@ -77,7 +77,7 @@ echo
 echo "About to publish, in this order:"
 for t in "${TODO[@]}"; do echo "  ${t#*:}"; done
 read -r -p "Publish these to npmjs.com as $who? A published version can never be reused. [y/N] " ok
-[[ "$ok" = "y" ]] || { echo "Cancelled. Nothing was published."; exit 1; }
+[[ "$ok" == "y" ]] || { echo "Cancelled. Nothing was published."; exit 1; }
 
 for t in "${TODO[@]}"; do
   npm publish "$OUT/${t%%:*}.tgz" --access public

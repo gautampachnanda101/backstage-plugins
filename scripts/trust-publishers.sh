@@ -25,11 +25,11 @@ PACKAGES=(
   plugin-search-backend-module-decision-records
 )
 DRY=()
-[[ "${1:-}" = "--dry-run" ]] && DRY=(--dry-run)
+[[ "${1:-}" == "--dry-run" ]] && DRY=(--dry-run)
 
 command -v asdf >/dev/null && export PATH="$HOME/.asdf/shims:$PATH"
 npm trust --help >/dev/null 2>&1 || { echo "This npm has no 'npm trust'. Upgrade npm (11.10 or later)." >&2; exit 1; }
-if [[ "${#DRY[@]}" = 0 ]]; then
+if [[ "${#DRY[@]}" == 0 ]]; then
   who=$(npm whoami 2>/dev/null) || { echo "You are not logged in to npm. Run 'npm login' first." >&2; exit 1; }
   echo "Logged in to npm as: $who"
 fi
@@ -49,6 +49,6 @@ for p in "${PACKAGES[@]}"; do
   fi
 done
 
-[[ "$fail" = 0 ]] || { echo "Some packages failed. Fix them and run this again; finished ones are skipped." >&2; exit 1; }
+[[ "$fail" == 0 ]] || { echo "Some packages failed. Fix them and run this again; finished ones are skipped." >&2; exit 1; }
 echo
 echo "Done. Re-run the failed Release job on GitHub, or merge a version bump, and the workflow publishes with no token."
