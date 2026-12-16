@@ -162,7 +162,7 @@ function namesPart(part: string, name: string): boolean {
 
 /** The version an asset states, else the one its name ends with, such as `TLSv1.1`. */
 const versionOf = (asset: CryptoAsset) =>
-  asset.version ?? /(?:v| )(\d+(?:\.\d+)*)$/i.exec(asset.name)?.[1];
+  asset.version ?? /[v ](\d+(?:\.\d+)*)$/i.exec(asset.name)?.[1];
 
 /** True when version `a` is lower than `b`, comparing number by number. */
 function below(a: string, b: string): boolean {

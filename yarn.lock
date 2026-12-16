@@ -6122,7 +6122,7 @@ __metadata:
   resolution: "@gpachnanda/plugin-cbom-common@workspace:plugins/cbom-common"
   dependencies:
     "@backstage/cli": "npm:^0.36.8"
-    zod: "npm:^3.25.0"
+    zod: "npm:^4.6.6"
   languageName: unknown
   linkType: soft
 

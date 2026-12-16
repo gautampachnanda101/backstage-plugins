@@ -84,41 +84,23 @@ export function parseCbom(input: unknown): Cbom;
 export const ruleSchema: z.ZodObject<
   {
     status: z.ZodString;
-    names: z.ZodOptional<z.ZodArray<z.ZodString, 'many'>>;
+    names: z.ZodOptional<z.ZodArray<z.ZodString>>;
     assetTypes: z.ZodOptional<
       z.ZodArray<
-        z.ZodEnum<['algorithm', 'certificate', 'protocol', 'key', 'other']>,
-        'many'
+        z.ZodEnum<{
+          key: 'key';
+          other: 'other';
+          certificate: 'certificate';
+          protocol: 'protocol';
+          algorithm: 'algorithm';
+        }>
       >
     >;
-    primitives: z.ZodOptional<z.ZodArray<z.ZodString, 'many'>>;
-    modes: z.ZodOptional<z.ZodArray<z.ZodString, 'many'>>;
+    primitives: z.ZodOptional<z.ZodArray<z.ZodString>>;
+    modes: z.ZodOptional<z.ZodArray<z.ZodString>>;
     maxQuantumLevel: z.ZodOptional<z.ZodNumber>;
     versionBelow: z.ZodOptional<z.ZodString>;
   },
-  'strict',
-  z.ZodTypeAny,
-  {
-    status: string;
-    names?: string[] | undefined;
-    assetTypes?:
-      | ('key' | 'other' | 'certificate' | 'protocol' | 'algorithm')[]
-      | undefined;
-    primitives?: string[] | undefined;
-    modes?: string[] | undefined;
-    maxQuantumLevel?: number | undefined;
-    versionBelow?: string | undefined;
-  },
-  {
-    status: string;
-    names?: string[] | undefined;
-    assetTypes?:
-      | ('key' | 'other' | 'certificate' | 'protocol' | 'algorithm')[]
-      | undefined;
-    primitives?: string[] | undefined;
-    modes?: string[] | undefined;
-    maxQuantumLevel?: number | undefined;
-    versionBelow?: string | undefined;
-  }
+  z.core.$strict
 >;
 ```
