@@ -6117,7 +6117,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@gpachnanda/plugin-decision-records-backend-module-confluence@workspace:plugins/decision-records-backend-module-confluence":
+"@gpachnanda/plugin-decision-records-backend-module-confluence@workspace:^, @gpachnanda/plugin-decision-records-backend-module-confluence@workspace:plugins/decision-records-backend-module-confluence":
   version: 0.0.0-use.local
   resolution: "@gpachnanda/plugin-decision-records-backend-module-confluence@workspace:plugins/decision-records-backend-module-confluence"
   dependencies:
@@ -15524,6 +15524,7 @@ __metadata:
     "@backstage/plugin-techdocs-backend": "npm:^2.4.3"
     "@gpachnanda/plugin-catalog-backend-module-decision-records": "workspace:^"
     "@gpachnanda/plugin-decision-records-backend": "workspace:^"
+    "@gpachnanda/plugin-decision-records-backend-module-confluence": "workspace:^"
     "@gpachnanda/plugin-decision-records-common": "workspace:^"
     "@gpachnanda/plugin-decision-records-node": "workspace:^"
     "@gpachnanda/plugin-org-units-backend": "workspace:^"

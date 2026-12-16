@@ -533,9 +533,9 @@ describe('attentionRows for components and services', () => {
     expect(
       run({ components, repositories }, 'component', 'checks').considered,
     ).toBe(2);
-    expect(run({ components: [], repositories }, 'service', 'checks')).toMatchObject(
-      { considered: 0, total: 0 },
-    );
+    expect(
+      run({ components: [], repositories }, 'service', 'checks'),
+    ).toMatchObject({ considered: 0, total: 0 });
     expect(
       run(
         { components, repositories },

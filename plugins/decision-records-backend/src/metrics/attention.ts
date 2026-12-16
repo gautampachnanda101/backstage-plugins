@@ -331,7 +331,9 @@ function recordCandidates(
         o.healthTexts,
       );
       return {
-        ref: `${o.kind}:${r.metadata.namespace ?? 'default'}/${r.metadata.name}`,
+        ref: `${o.kind}:${r.metadata.namespace ?? 'default'}/${
+          r.metadata.name
+        }`,
         kind: o.kind,
         title: r.metadata.title ?? r.metadata.name,
         score: health.score,

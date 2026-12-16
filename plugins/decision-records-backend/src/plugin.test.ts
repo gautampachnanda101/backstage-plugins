@@ -5,10 +5,15 @@ import {
 } from '@backstage/backend-test-utils';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import {
+  coreServices,
   createBackendModule,
   createServiceFactory,
 } from '@backstage/backend-plugin-api';
-import { decisionAuthoringScmExtensionPoint } from '@gpachnanda/plugin-decision-records-node';
+import {
+  decisionPublishersExtensionPoint,
+  decisionAuthoringScmExtensionPoint,
+  type PublishResult,
+} from '@gpachnanda/plugin-decision-records-node';
 import request from 'supertest';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -741,5 +746,138 @@ describe('decisionRecordsPlugin', () => {
       const { api } = await bootAuthoring({ mode: 'readonly' });
       expect((await post(api, body())).status).toBe(403);
     });
+  });
+});
+
+describe('decisionRecordsPlugin publishing', () => {
+  // whether a source control provider handles the repository host; if none does it is taken to be GitHub
+  let knownHost = true;
+  const location = 'url:https://github.com/acme/pay/blob/main/docs/adr/1.md';
+  const record = {
+    ...adr,
+    metadata: {
+      name: 'a1',
+      annotations: {
+        'decisions.backstage.io/source-location': location,
+        'backstage.io/managed-by-location': location,
+        'decisions.backstage.io/repo': 'github.com/acme/pay',
+        'decisions.backstage.io/content-hash': 'h1',
+      },
+    },
+  };
+
+  async function start(
+    confluence: Record<string, unknown>,
+    answer: () => Promise<PublishResult> = async () => ({
+      status: 'published',
+      externalId: '1',
+      version: 1,
+    }),
+  ) {
+    const publish = jest.fn(answer);
+    const { server } = await startTestBackend({
+      features: [
+        decisionRecordsPlugin,
+        createBackendModule({
+          pluginId: 'decision-records',
+          moduleId: 'test-publisher',
+          register(env) {
+            env.registerInit({
+              deps: {
+                publishers: decisionPublishersExtensionPoint,
+                scm: decisionAuthoringScmExtensionPoint,
+              },
+              async init({ publishers, scm }) {
+                publishers.addPublisher({ id: 'confluence', publish });
+                scm.addScmProvider({
+                  type: 'github',
+                  supports: () => knownHost,
+                } as never);
+              },
+            });
+          },
+        }),
+        mockServices.rootConfig.factory({
+          data: {
+            decisionRecords: {
+              publishers: {
+                confluence: {
+                  enabled: true,
+                  allowedSpaces: ['ARCH'],
+                  defaultSpace: 'ARCH',
+                  ...confluence,
+                },
+              },
+            },
+          },
+        }),
+        createServiceFactory({
+          service: coreServices.urlReader,
+          deps: {},
+          factory: () =>
+            ({
+              readUrl: async () => ({
+                buffer: async () => Buffer.from('# Hello'),
+              }),
+            } as never),
+        }),
+        createServiceFactory({
+          service: catalogServiceRef,
+          deps: {},
+          factory: () =>
+            ({
+              queryEntities: async () => ({ items: [], pageInfo: {} }),
+              getEntityByRef: async () => record,
+              getEntities: async () => ({ items: [record] }),
+            } as never),
+        }),
+      ],
+    });
+    return { server, publish };
+  }
+
+  it('T-BE-PUB-1 publishes a record through a publisher a module registered', async () => {
+    const { server, publish } = await start({});
+    const out = await request(server)
+      .post('/api/decision-records/records/adr/default/a1/publish/confluence')
+      .set('Authorization', mockCredentials.user.header())
+      .send({});
+    expect(out.body).toMatchObject({ status: 'published', externalId: '1' });
+    expect(publish).toHaveBeenCalledWith(
+      expect.objectContaining({ markdown: '# Hello', visibility: 'private' }),
+      expect.anything(),
+      undefined,
+    );
+  });
+
+  it('T-BE-PUB-3 retries a failing publisher and then warns, and lists the targets', async () => {
+    knownHost = false;
+    const { server, publish } = await start({}, async () => ({
+      status: 'failed',
+    }));
+    const user = mockCredentials.user.header();
+    const out = await request(server)
+      .post('/api/decision-records/records/adr/default/a1/publish/confluence')
+      .set('Authorization', user)
+      .send({});
+    expect(out.body.warnings).toEqual(['PUBLISH_FAILED']);
+    expect(publish).toHaveBeenCalledTimes(3);
+    const targets = await request(server)
+      .get('/api/decision-records/publish/targets')
+      .set('Authorization', user);
+    expect(targets.body.publishers[0].id).toBe('confluence');
+  });
+
+  it("T-BE-PUB-2 runs the automatic publish on the publisher's schedule", async () => {
+    const { publish } = await start({
+      mode: 'auto',
+      schedule: {
+        frequency: { seconds: 1 },
+        timeout: { seconds: 30 },
+      },
+    });
+    for (let i = 0; i < 100 && publish.mock.calls.length === 0; i++)
+      await new Promise(r => setTimeout(r, 100));
+    expect(publish).toHaveBeenCalled();
   });
 });

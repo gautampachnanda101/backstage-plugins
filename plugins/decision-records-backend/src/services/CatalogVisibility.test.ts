@@ -8,7 +8,9 @@ const service = { principal: { type: 'service', subject: 'x' } } as any;
 const catalogOf = (visible: string[]) => {
   const getEntitiesByRefs = jest.fn(
     async (req: { entityRefs: string[] }, _o: unknown) => ({
-      items: req.entityRefs.map(r => (visible.includes(r) ? { kind: 'ADR' } : undefined)),
+      items: req.entityRefs.map(r =>
+        visible.includes(r) ? { kind: 'ADR' } : undefined,
+      ),
     }),
   );
   return { getEntitiesByRefs };
@@ -36,7 +38,9 @@ describe('CatalogVisibility', () => {
 
   it('T-BE-VIS-1 trusts a service caller with everything and does not ask the catalog', async () => {
     const catalog = catalogOf([]);
-    const seen = await new CatalogVisibility(catalog).visible(service, ['adr:default/a']);
+    const seen = await new CatalogVisibility(catalog).visible(service, [
+      'adr:default/a',
+    ]);
     expect([...seen]).toEqual(['adr:default/a']);
     expect(catalog.getEntitiesByRefs).not.toHaveBeenCalled();
   });
@@ -46,7 +50,9 @@ describe('CatalogVisibility', () => {
     const catalog = catalogOf(refs);
     const vis = new CatalogVisibility(catalog, { chunk: 3 });
     expect((await vis.visible(user('user:default/ann'), refs)).size).toBe(7);
-    expect(catalog.getEntitiesByRefs.mock.calls.map(c => c[0].entityRefs.length)).toEqual([3, 3, 1]);
+    expect(
+      catalog.getEntitiesByRefs.mock.calls.map(c => c[0].entityRefs.length),
+    ).toEqual([3, 3, 1]);
   });
 
   it('T-BE-VIS-3 remembers a caller answers for a short time, asks only what it has not asked, and asks again when the time is up', async () => {
@@ -56,10 +62,9 @@ describe('CatalogVisibility', () => {
     const ann = user('user:default/ann');
     await vis.visible(ann, ['adr:default/a']);
     await vis.visible(ann, ['adr:default/a', 'adr:default/b']);
-    expect(catalog.getEntitiesByRefs.mock.calls.map(c => c[0].entityRefs)).toEqual([
-      ['adr:default/a'],
-      ['adr:default/b'],
-    ]);
+    expect(
+      catalog.getEntitiesByRefs.mock.calls.map(c => c[0].entityRefs),
+    ).toEqual([['adr:default/a'], ['adr:default/b']]);
     now = 2000;
     await vis.visible(ann, ['adr:default/a']);
     expect(catalog.getEntitiesByRefs).toHaveBeenCalledTimes(3);
@@ -83,9 +88,15 @@ describe('CatalogVisibility', () => {
   });
 
   it('T-BE-VIS-4 fails the request when the catalog fails, and never answers "everything"', async () => {
-    const catalog = { getEntitiesByRefs: jest.fn(async () => { throw new Error('catalog down'); }) };
+    const catalog = {
+      getEntitiesByRefs: jest.fn(async () => {
+        throw new Error('catalog down');
+      }),
+    };
     await expect(
-      new CatalogVisibility(catalog as any).visible(user('user:default/ann'), ['adr:default/a']),
+      new CatalogVisibility(catalog as any).visible(user('user:default/ann'), [
+        'adr:default/a',
+      ]),
     ).rejects.toThrow('catalog down');
   });
 });

@@ -180,8 +180,8 @@ describe('LocalScmProvider', () => {
     );
   });
 
-  it('T-SCM-LOC-2 visibility is public, metadata comes from .repo.json', async () => {
-    expect(await provider.getVisibility(repo)).toBe('public');
+  it('T-SCM-LOC-2 visibility is private unless configured, metadata comes from .repo.json', async () => {
+    expect(await provider.getVisibility(repo)).toBe('private');
     expect(await provider.getRepoMetadata(repo)).toEqual({
       topics: [],
       archived: false,
