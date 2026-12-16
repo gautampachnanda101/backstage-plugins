@@ -40,7 +40,9 @@ decisionRecords:
         # oauth: { clientId, clientSecret }     # 3LO app alternative
       allowedSpaces: [PAY, ARCH, PLAT]
       defaultSpace: ARCH
-      mode: auto                       # auto | manual (manual publish is always allowed)
+      mode: auto                       # auto = on the schedule below | manual (manual publish is always allowed)
+      schedule: { cron: '0 * * * *' }  # when mode is auto: a Backstage schedule (cron or frequency); default every 10 minutes
+      labels: [architecture-decision, backstage-managed]   # added to every page, next to the record's tags
       pageTree: '{org}/{subOrg}/{repo}' # placeholders: {org} {subOrg} {team} {repo} {kind}
       titlePattern: '{KIND}-{number} {title}'
       onDrift: overwrite-and-audit     # overwrite-and-audit | stop
@@ -53,48 +55,63 @@ decisionRecords:
 
 - **CONF-CFG-1** MUST validate the config with zod, and refuse to start the module when `allowedSpaces` is empty while `enabled` is true.
 - **CONF-CFG-2** MUST mark `apiToken`, `pat` and `clientSecret` with `@visibility secret`.
+- **CONF-CFG-3** MUST let the publishing trigger be chosen: `mode: auto` publishes the records that changed on `schedule` (a Backstage schedule: `cron` or `frequency`; default every 10 minutes), and `mode: manual` publishes only when someone asks. An org unit can set its own `mode` and `space` (SPEC-02), so one org can follow the schedule while another is published by hand, and each org's records go to its own space. A person publishing by hand can also choose the space, from `allowedSpaces` only (BE-PUB-5).
+- **CONF-CFG-4** MUST refuse to start the module with `deployment: datacenter` and say that Data Center is not supported yet. This module publishes to Confluence Cloud only until the Data Center endpoints are built and tested.
+- **CONF-CFG-5** MUST refuse a `baseUrl` that is not https (plain http is allowed for `localhost`, for tests), a `defaultSpace` that is not in `allowedSpaces`, credentials that do not match `deployment`, and a space key that is not a plain key, and its errors MUST NOT contain a credential.
 
 ## 2. Publish algorithm
 
 ### Rules
 
-- **CONF-PUB-1** MUST return `refused` when the kill switch is off, the space is not allowlisted, or the record is `private` and `allowPrivate` is false.
+- **CONF-PUB-1** MUST return `refused` when the kill switch is off (reason `disabled`), no space is named and there is no `defaultSpace` (`no-space`), the space is not allowlisted (`space-not-allowed`) or does not exist (`space-not-found`), or the record is `private` and `allowPrivate` is false (`private`). An error from Confluence MUST be a `failed` result with the status in its reason, never an exception and never a credential.
 - **CONF-PUB-2** MUST return `skipped-unchanged` when `previous.contentHash === record.contentHash`, without calling Confluence.
-- **CONF-PUB-3** MUST resolve the parent chain from `pageTree`, creating missing parent pages. Parent titles are the org path segments, and parents are cached by (space, path) for 1 hour.
+- **CONF-PUB-3** MUST resolve the parent chain from `pageTree`, creating missing parent pages. Parent titles are the org path segments, and parents are cached by (space, path) for 1 hour. A page title is unique in a space, so when a parent or a record page cannot be created because its title is taken, the title is made unique by adding its place in the tree (parents) or the repo and then the whole path (records), never by failing.
 - **CONF-PUB-4** MUST create the page when there is no `previous`. Otherwise it MUST update it with `version.number = current + 1`.
 - **CONF-PUB-5** MUST, before an update, compare the live page version with `previous.version`. If they differ (drift):
   - `onDrift: overwrite-and-audit` → continue and audit `DRIFT_DETECTED`
   - `onDrift: stop` → return `refused` with reason `drift`, and add warning `DRIFT_DETECTED`
-- **CONF-PUB-6** MUST, for `private` records, apply view restrictions mirroring the repo's read principals (the groups are mapped by name) **on create**, and verify them **on every update**. If they are missing or wider, return `refused` with reason `restriction`, and add `RESTRICTION_CHECK_FAILED` (fail closed).
+- **CONF-PUB-6** MUST, for `private` records, apply view restrictions mirroring the repo's read principals **on create**, and verify them **on every update**. Confluence restricts by group id, so the groups (`target.readGroups`, by name) are looked up by exact name first. A private record with no groups, or a group that is not found, is `refused`. On create the page is made with a placeholder body, restricted, checked, and only then given its content, so the content is never readable by anyone wider. If the restrictions are missing or wider (any other group, or any user but the service account), return `refused` with reason `restriction`, and add `RESTRICTION_CHECK_FAILED` (fail closed).
 - **CONF-PUB-7** MUST apply edit restrictions limited to the service account when `lockEdits` is true.
-- **CONF-PUB-8** MUST attach every diagram image available from `DiagramService` (repo images, Node renders, browser-uploaded SVGs, tier-2 renders), de-duplicated by hash: skip it when the attachment comment holds the same hash. A diagram with no image yet MUST be published as a `code` macro holding the source, plus a "View diagram in Backstage" link.
-- **CONF-PUB-9** MUST set the page labels from the tags, normalised to `[a-z0-9-_]` with at most 50 characters each.
+- **CONF-PUB-8** MUST attach every diagram image available from `DiagramService` (repo images, Node renders, browser-uploaded SVGs, tier-2 renders), de-duplicated by hash: skip it when an attachment of that name already has the same hash in its comment. An attachment is named `diagram-<first 8 hex of the hash>.<png|svg>` (the png when there is one), its comment is `sha256:<hash>`, and an inline diagram is matched to its fenced block by type, in order, and an image by its path. A diagram with no image yet MUST be published as a `code` macro holding the source, plus a "View diagram in Backstage" link.
+- **CONF-PUB-9** MUST set the page labels from the configured `labels` and the tags, normalised to `[a-z0-9-_]` with at most 50 characters each, without duplicates.
 - **CONF-PUB-10** MUST store `contentHash` and `gitSha` as page properties.
 - **CONF-PUB-11** MUST make `retire()` update the page with a "This decision is superseded/removed" banner and never delete it.
 
 ### Endpoints (Cloud v2 first, v1 where v2 lacks the feature; verify before use, SCM-ALL-9 applies)
 
-| Need            | Cloud                                                                                     | Data Center                             |
-| --------------- | ----------------------------------------------------------------------------------------- | --------------------------------------- |
-| space id        | `GET /api/v2/spaces?keys=KEY`                                                             | `GET /rest/api/space/KEY`               |
-| find child page | `GET /api/v2/pages/{id}/children`                                                         | `GET /rest/api/content/{id}/child/page` |
-| create page     | `POST /api/v2/pages` `{spaceId, parentId, title, body:{representation:'storage', value}}` | `POST /rest/api/content`                |
-| update page     | `PUT /api/v2/pages/{id}` with `version.number`                                            | `PUT /rest/api/content/{id}`            |
-| properties      | `POST/PUT /api/v2/pages/{id}/properties`                                                  | `/rest/api/content/{id}/property`       |
-| labels          | `POST /rest/api/content/{id}/label`                                                       | same                                    |
-| restrictions    | `PUT /rest/api/content/{id}/restriction`                                                  | same                                    |
-| attachments     | `PUT /rest/api/content/{id}/child/attachment` with `X-Atlassian-Token: no-check`          | same                                    |
+| Need            | Cloud                                                                                                                                                                                                                       | Data Center                             |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| space id        | `GET /api/v2/spaces?keys=KEY`                                                                                                                                                                                               | `GET /rest/api/space/KEY`               |
+| find child page | `GET /api/v2/pages/{id}/children` (follow `_links.next`, `limit` up to 250)                                                                                                                                                 | `GET /rest/api/content/{id}/child/page` |
+| create page     | `POST /api/v2/pages` `{spaceId, parentId, title, body:{representation:'storage', value}}`                                                                                                                                   | `POST /rest/api/content`                |
+| update page     | `PUT /api/v2/pages/{id}` with `version.number`                                                                                                                                                                              | `PUT /rest/api/content/{id}`            |
+| properties      | `POST/PUT /api/v2/pages/{id}/properties`                                                                                                                                                                                    | `/rest/api/content/{id}/property`       |
+| labels          | `POST /rest/api/content/{id}/label`                                                                                                                                                                                         | same                                    |
+| restrictions    | `PUT /rest/api/content/{id}/restriction`, read with `GET .../restriction/byOperation/read`; groups are sent as `{type:'group', id}` and found with `GET /rest/api/group/picker?query=NAME`                                  | same                                    |
+| attachments     | `PUT /rest/api/content/{id}/child/attachment` (multipart `file`, `comment`, `minorEdit`) with `X-Atlassian-Token: no-check`; list with `GET /api/v2/pages/{id}/attachments` (it has `comment`; the v1 API cannot list them) | same                                    |
 
 ### Tests (msw Confluence mock)
 
-- [ ] **T-CONF-PUB-1** each refusal reason (CONF-PUB-1)
-- [ ] **T-CONF-PUB-2** unchanged content makes zero HTTP calls (CONF-PUB-2)
-- [ ] **T-CONF-PUB-3** the parent tree is created once and reused (CONF-PUB-3)
-- [ ] **T-CONF-PUB-4** create, then update, with the version incremented (CONF-PUB-4)
-- [ ] **T-CONF-PUB-5** drift under both `onDrift` modes (CONF-PUB-5)
-- [ ] **T-CONF-PUB-6** private record: restrictions applied, then restrictions widened → refused (CONF-PUB-6)
-- [ ] **T-CONF-PUB-7** attachment de-duplication, and a missing image falls back to code plus link (CONF-PUB-8)
-- [ ] **T-CONF-PUB-8** retire never calls DELETE (CONF-PUB-11)
+- [x] **T-CONF-PUB-1** each refusal reason, in order, and none of them calls Confluence (CONF-PUB-1)
+- [x] **T-CONF-PUB-2** unchanged content makes zero HTTP calls (CONF-PUB-2)
+- [x] **T-CONF-PUB-3** the parent tree is created once and reused, found again after the cache expires, put under the org's parent page, and a title that is taken is made unique (CONF-PUB-3)
+- [x] **T-CONF-PUB-4** create, then update, with the version incremented (CONF-PUB-4)
+- [x] **T-CONF-PUB-5** drift under both `onDrift` modes (CONF-PUB-5)
+- [x] **T-CONF-PUB-6** private record: restricted before it has content; then widened, missing or extra restrictions, an unknown group, no group, and restrictions Confluence did not apply → refused (CONF-PUB-6)
+- [x] **T-CONF-PUB-7** attachment de-duplication, and a missing image falls back to code plus link (CONF-PUB-8)
+- [x] **T-CONF-PUB-8** retire never calls DELETE (CONF-PUB-11)
+
+### Rate limits
+
+Confluence Cloud limits how much each app or account may call, and answers an excess with HTTP 429 and a `Retry-After` header.
+
+- **CONF-API-1** MUST, on HTTP 429 (and on 503 with a `Retry-After`), wait for the time in `Retry-After` (seconds or a date; 2, 4, 8 seconds when it is missing; never more than 60 seconds) and send the same request again, at most 3 times. After that it MUST fail with the status and no credential. It MUST NOT send a request faster to catch up, and publishing MUST stay within the `concurrency` setting (BE-PUB-7).
+- **CONF-API-2** MUST keep the calls few: an unchanged record makes none (CONF-PUB-2), a space, a parent page and the account are looked up once and kept, and an attachment that is already there is not uploaded again (CONF-PUB-8).
+
+#### Tests
+
+- [x] **T-CONF-API-1** a 429 is retried after its `Retry-After` (a number of seconds, a date, or none), at most 3 times, and then fails; a wait is never over 60 seconds (CONF-API-1)
+- [x] **T-CONF-API-2** a second publish of the same record, and a second record in the same repo, make no repeat lookups (CONF-API-2)
 
 ## 3. Storage-format rendering
 
@@ -109,28 +126,48 @@ decisionRecords:
 
 ### Tests
 
-- [ ] **T-CONF-RND-1** a macro-injection corpus (`<ac:structured-macro>`, `{html}`, `<script>`) renders as escaped text (CONF-RND-1, CONF-RND-2)
-- [ ] **T-CONF-RND-2** the only macros present belong to the allowlist (CONF-RND-3)
-- [ ] **T-CONF-RND-3** `javascript:` links are dropped (CONF-RND-4)
-- [ ] **T-CONF-RND-4** an accessibility snapshot: `th` present, alt present, heading order (CONF-RND-5)
+- [x] **T-CONF-RND-1** a macro-injection corpus (`<ac:structured-macro>`, `{html}`, `<script>`) renders as escaped text (CONF-RND-1, CONF-RND-2)
+- [x] **T-CONF-RND-2** the only macros present belong to the allowlist (CONF-RND-3)
+- [x] **T-CONF-RND-3** `javascript:` links are dropped (CONF-RND-4)
+- [x] **T-CONF-RND-4** an accessibility snapshot: `th` present, alt present, heading order (CONF-RND-5)
 
 ## 4. Connection test
 
 ### Rules
 
-- **CONF-TEST-1** MUST make `testConnection()` verify the token, read access to every allowlisted space, and write permission (a dry-run create in each space). It MUST also report whether the account **has** delete or space-admin permission, which is a warning that ADR015 forbids.
+- **CONF-TEST-1** MUST make `testConnection()` verify the token, read access to every allowlisted space, and write permission on each space, checked with `POST /rest/api/content/{id}/permission/check` on the space's home page. It does not create a page, because ADR015 forbids deleting one afterwards. It MUST also report whether the account **has** delete permission, which is a warning that ADR015 forbids.
+
+### Configuration tests
+
+- [x] **T-CONF-CFG-1** no section → no settings (CONF-CFG-1)
+- [x] **T-CONF-CFG-2** the defaults: off, manual, the page tree and title pattern, the labels (CONF-CFG-1, CONF-CFG-3)
+- [x] **T-CONF-CFG-3** a trailing slash is trimmed, and a Data Center token is read (CONF-CFG-1)
+- [x] **T-CONF-CFG-4** a disabled module may have no allowed spaces (CONF-CFG-1)
+- [x] **T-CONF-CFG-5** the default space must be an allowed space (CONF-CFG-5)
+- [x] **T-CONF-CFG-6** an address that is not https, or not an address, is refused (CONF-CFG-5)
+- [x] **T-CONF-CFG-7** plain http is allowed for localhost (CONF-CFG-5)
+- [x] **T-CONF-CFG-8** credentials must match the deployment (CONF-CFG-5)
+- [x] **T-CONF-CFG-9** a bad space key, mode or concurrency is refused (CONF-CFG-5)
+- [x] **T-CONF-CFG-10** an error never contains the token (CONF-CFG-5)
+- [x] **T-CONF-CFG-11** a section that is not an object is refused and named (CONF-CFG-5)
+- [x] **T-CONF-CFG-12** a schedule and labels are read, so publishing can follow a cron (CONF-CFG-3)
+- [x] **T-CONF-CFG-13** the module registers the publisher when enabled, also without an app address (CONF-CFG-1)
+- [x] **T-CONF-CFG-14** it registers nothing while the section is absent or the kill switch is off (CONF-CFG-1)
+- [x] **T-CONF-CFG-15** a Data Center site stops the start-up with a clear message (CONF-CFG-4)
+- [x] **T-CONF-CFG-16** it signs in with Basic auth and never logs the token (CONF-CFG-5)
 
 ## Additional coverage tests
 
 These tests cover MUST rules that the area test lists above do not.
 
-- [ ] **T-CONF-COV-1** enabled with empty allowedSpaces → module init fails with a clear error (covers CONF-CFG-1)
-- [ ] **T-CONF-COV-2** config schema marks apiToken, pat and clientSecret as secret (covers CONF-CFG-2)
-- [ ] **T-CONF-COV-3** with `lockEdits` the edit restriction contains only the service account (covers CONF-PUB-7)
-- [ ] **T-CONF-COV-4** tags `Event Bus!` and a 60-char tag → labels `event-bus` and a 50-char label (covers CONF-PUB-9)
-- [ ] **T-CONF-COV-5** page properties contain contentHash and gitSha after publish (covers CONF-PUB-10)
-- [ ] **T-CONF-COV-6** rendered page starts with the metadata table rows in the documented order (covers CONF-RND-6)
-- [ ] **T-CONF-COV-7** testConnection reports ok for read/write and warns when the account has delete permission (covers CONF-TEST-1)
+- [x] **T-CONF-COV-1** enabled with empty allowedSpaces → module init fails with a clear error (covers CONF-CFG-1)
+- [x] **T-CONF-COV-2** config schema marks apiToken, pat and clientSecret as secret (covers CONF-CFG-2)
+- [x] **T-CONF-COV-3** with `lockEdits` the edit restriction contains only the service account (covers CONF-PUB-7)
+- [x] **T-CONF-COV-4** tags `Event Bus!` and a 60-char tag → labels `event-bus` and a 50-char label (covers CONF-PUB-9)
+- [x] **T-CONF-COV-5** page properties contain contentHash and gitSha after publish (covers CONF-PUB-10)
+- [x] **T-CONF-COV-6** rendered page starts with the metadata table rows in the documented order (covers CONF-RND-6)
+- [x] **T-CONF-COV-8** a page has the "source of truth is git" banner and a table of contents, and a retired page also has its notice (covers CONF-RND-3)
+- [x] **T-CONF-COV-7** testConnection reports ok for read/write and warns when the account has delete permission (covers CONF-TEST-1)
 
 ## Done when
 

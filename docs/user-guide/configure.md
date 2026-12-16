@@ -345,16 +345,32 @@ decisionRecords:
 
 ### Publishing to Confluence (`decisionRecords.publishers`)
 
-Not available yet. These settings are accepted, and do nothing yet.
+Needs the optional [Confluence module](../../plugins/decision-records-backend-module-confluence/README.md). Records are mirrored to Confluence Cloud; git stays the source of truth. Do not add the module to your backend until the backend registers the publisher extension point: the backend does not yet do that or call the publisher (BE-PUB, milestone M7-T5), so nothing is published until that lands.
 
-| Setting                                               | What it does                                 | Default |
-| ----------------------------------------------------- | -------------------------------------------- | ------- |
-| `decisionRecords.publishers`                          | Groups publisher settings                    |         |
-| `decisionRecords.publishers.confluence`               | Groups the Confluence settings               |         |
-| `decisionRecords.publishers.confluence.enabled`       | Turn publishing on                           | `false` |
-| `decisionRecords.publishers.confluence.mode`          | `auto` or `manual`                           | `auto`  |
-| `decisionRecords.publishers.confluence.allowedSpaces` | The only Confluence spaces records may go to | none    |
-| `decisionRecords.publishers.confluence.defaultSpace`  | The space used when none is chosen           | none    |
+| Setting                                                     | What it does                                                                         | Default                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------- |
+| `decisionRecords.publishers`                                | Groups publisher settings                                                            |                                              |
+| `decisionRecords.publishers.confluence`                     | Groups the Confluence settings                                                       |                                              |
+| `decisionRecords.publishers.confluence.enabled`             | Turn publishing on                                                                   | `false`                                      |
+| `decisionRecords.publishers.confluence.mode`                | `auto` or `manual`                                                                   | `manual`                                     |
+| `decisionRecords.publishers.confluence.allowedSpaces`       | The only Confluence spaces records may go to                                         | none                                         |
+| `decisionRecords.publishers.confluence.defaultSpace`        | The space used when none is chosen                                                   | none                                         |
+| `decisionRecords.publishers.confluence.baseUrl`             | Address of Confluence, for example `https://acme.atlassian.net/wiki`                 | required                                     |
+| `decisionRecords.publishers.confluence.deployment`          | `cloud`. `datacenter` is not supported yet and stops the backend                     | `cloud`                                      |
+| `decisionRecords.publishers.confluence.auth`                | Groups the credentials                                                               |                                              |
+| `decisionRecords.publishers.confluence.auth.cloud`          | The service account for Atlassian Cloud                                              | required                                     |
+| `decisionRecords.publishers.confluence.auth.cloud.email`    | The service account's email                                                          | required                                     |
+| `decisionRecords.publishers.confluence.auth.cloud.apiToken` | Its API token. A secret                                                              | required                                     |
+| `decisionRecords.publishers.confluence.auth.datacenter`     | Reserved for Data Center, which is not supported yet                                 | none                                         |
+| `decisionRecords.publishers.confluence.auth.datacenter.pat` | A personal access token. A secret                                                    | none                                         |
+| `decisionRecords.publishers.confluence.schedule`            | When `auto` mode runs: a Backstage schedule (cron or frequency)                      | every 10 minutes                             |
+| `decisionRecords.publishers.confluence.labels`              | Labels put on every page                                                             | `architecture-decision`, `backstage-managed` |
+| `decisionRecords.publishers.confluence.pageTree`            | Where a page goes under the space: `{org}`, `{subOrg}`, `{team}`, `{repo}`, `{kind}` | `{org}/{subOrg}/{repo}`                      |
+| `decisionRecords.publishers.confluence.titlePattern`        | A page title: `{KIND}`, `{number}`, `{title}`                                        | `{KIND}-{number} {title}`                    |
+| `decisionRecords.publishers.confluence.onDrift`             | When a page was edited in Confluence: `overwrite-and-audit` or `stop`                | `overwrite-and-audit`                        |
+| `decisionRecords.publishers.confluence.lockEdits`           | Only the service account may edit the pages                                          | `false`                                      |
+| `decisionRecords.publishers.confluence.useDrawioMacro`      | Use the draw.io macro for diagrams                                                   | `false`                                      |
+| `decisionRecords.publishers.confluence.concurrency`         | Records published at once (1 to 10)                                                  | `2`                                          |
 
 ### Opening pull requests (`decisionRecords.authoring`)
 

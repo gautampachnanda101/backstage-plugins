@@ -128,12 +128,12 @@ Done when: observable result beyond "tests pass"
 
 ## M7 · Confluence (SPEC-06)
 
-- [ ] **M7-T1 · Config and module wiring.** Spec: CONF-CFG-1, CONF-CFG-2.
-- [ ] **M7-T2 · Storage renderer.** Spec: CONF-RND-1 … CONF-RND-6. Tests: T-CONF-RND-1 … -4.
-- [ ] **M7-T3 · Publish algorithm.** Spec: CONF-PUB-1 … CONF-PUB-11. Tests: T-CONF-PUB-1 … -8.
-- [ ] **M7-T4 · Connection test.** Spec: CONF-TEST-1.
+- [x] **M7-T1 · Config and module wiring.** Spec: CONF-CFG-1, CONF-CFG-2.
+- [x] **M7-T2 · Storage renderer.** Spec: CONF-RND-1 … CONF-RND-6. Tests: T-CONF-RND-1 … -4.
+- [x] **M7-T3 · Publish algorithm.** Spec: CONF-PUB-1 … CONF-PUB-11. Tests: T-CONF-PUB-1 … -8, T-CONF-API-1, -2.
+- [x] **M7-T4 · Connection test.** Spec: CONF-TEST-1.
 - [ ] **M7-T6 · Optional tier-2 renderer module.** Spec: BE-RMOD-1 … BE-RMOD-4. Tests: T-BE-RMOD-1 … -3.
-- [ ] **M7-T5 · PublishService integration.** Spec: BE-PUB-1 … BE-PUB-4. Tests: T-BE-PUB-1 … -3.
+- [ ] **M7-T5 · PublishService integration.** Spec: BE-PUB-1 … BE-PUB-7. Tests: T-BE-PUB-1 … -6.
 
 ## M8 · Search (SPEC-07)
 

@@ -1,0 +1,142 @@
+import type { Config } from '@backstage/config';
+import { InputError } from '@backstage/errors';
+import { z } from 'zod';
+
+/** How the module signs in. The secret never leaves this object (NODE-SEC-1). */
+export type ConfluenceAuth =
+  | { kind: 'cloud'; email: string; apiToken: string }
+  | { kind: 'datacenter'; pat: string };
+
+export interface ConfluenceSettings {
+  enabled: boolean;
+  baseUrl: string;
+  deployment: 'cloud' | 'datacenter';
+  auth: ConfluenceAuth;
+  allowedSpaces: string[];
+  defaultSpace?: string;
+  mode: 'auto' | 'manual';
+  /** Read by the backend's publish job with Backstage's schedule reader; absent means every 10 minutes. */
+  schedule?: unknown;
+  labels: string[];
+  pageTree: string;
+  titlePattern: string;
+  onDrift: 'overwrite-and-audit' | 'stop';
+  lockEdits: boolean;
+  useDrawioMacro: boolean;
+  concurrency: number;
+}
+
+const spaceKey = z.string().regex(/^[A-Za-z0-9~_-]{1,255}$/);
+
+const schema = z
+  .object({
+    enabled: z.boolean().default(false),
+    baseUrl: z.string().url(),
+    deployment: z.enum(['cloud', 'datacenter']).default('cloud'),
+    auth: z.object({
+      cloud: z
+        .object({ email: z.string().min(1), apiToken: z.string().min(1) })
+        .optional(),
+      datacenter: z.object({ pat: z.string().min(1) }).optional(),
+    }),
+    allowedSpaces: z.array(spaceKey),
+    defaultSpace: spaceKey.optional(),
+    mode: z.enum(['auto', 'manual']).default('manual'),
+    schedule: z.unknown().optional(),
+    labels: z
+      .array(z.string().min(1).max(255))
+      .max(20)
+      .default(['architecture-decision', 'backstage-managed']),
+    pageTree: z.string().min(1).default('{org}/{subOrg}/{repo}'),
+    titlePattern: z.string().min(1).default('{KIND}-{number} {title}'),
+    onDrift: z
+      .enum(['overwrite-and-audit', 'stop'])
+      .default('overwrite-and-audit'),
+    lockEdits: z.boolean().default(false),
+    useDrawioMacro: z.boolean().default(false),
+    concurrency: z.number().int().min(1).max(10).default(2),
+  })
+  .strict();
+
+function trimSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end--;
+  return value.slice(0, end);
+}
+
+const isLocal = (u: URL) =>
+  u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+
+function authFor(
+  deployment: 'cloud' | 'datacenter',
+  auth: z.infer<typeof schema>['auth'],
+): ConfluenceAuth {
+  if (deployment === 'cloud') {
+    if (!auth.cloud) {
+      throw new InputError(
+        'decisionRecords.publishers.confluence.auth.cloud (email and apiToken) is required when deployment is cloud',
+      );
+    }
+    return { kind: 'cloud', ...auth.cloud };
+  }
+  if (!auth.datacenter) {
+    throw new InputError(
+      'decisionRecords.publishers.confluence.auth.datacenter (pat) is required when deployment is datacenter',
+    );
+  }
+  return { kind: 'datacenter', ...auth.datacenter };
+}
+
+/**
+ * Reads and validates `decisionRecords.publishers.confluence` (CONF-CFG-1). Returns nothing when the section is
+ * absent. Errors name the setting and never repeat a value, so a token cannot reach a log through them.
+ */
+export function confluenceSettingsFromConfig(
+  config: Config,
+): ConfluenceSettings | undefined {
+  const raw = config.getOptional('decisionRecords.publishers.confluence');
+  if (raw === undefined) return undefined;
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new InputError(
+      `decisionRecords.publishers.confluence.${
+        issue.path.join('.') || 'auth'
+      } is not valid: ${issue.message}`,
+    );
+  }
+  const c = parsed.data;
+  const url = new URL(c.baseUrl);
+  if (url.protocol !== 'https:' && !isLocal(url)) {
+    throw new InputError(
+      'decisionRecords.publishers.confluence.baseUrl must use https',
+    );
+  }
+  if (c.enabled && c.allowedSpaces.length === 0) {
+    throw new InputError(
+      'decisionRecords.publishers.confluence.allowedSpaces must list at least one space while the publisher is enabled',
+    );
+  }
+  if (c.defaultSpace && !c.allowedSpaces.includes(c.defaultSpace)) {
+    throw new InputError(
+      'decisionRecords.publishers.confluence.defaultSpace must be one of allowedSpaces',
+    );
+  }
+  return {
+    enabled: c.enabled,
+    baseUrl: trimSlashes(c.baseUrl),
+    deployment: c.deployment,
+    auth: authFor(c.deployment, c.auth),
+    allowedSpaces: c.allowedSpaces,
+    defaultSpace: c.defaultSpace,
+    mode: c.mode,
+    schedule: c.schedule,
+    labels: c.labels,
+    pageTree: c.pageTree,
+    titlePattern: c.titlePattern,
+    onDrift: c.onDrift,
+    lockEdits: c.lockEdits,
+    useDrawioMacro: c.useDrawioMacro,
+    concurrency: c.concurrency,
+  };
+}

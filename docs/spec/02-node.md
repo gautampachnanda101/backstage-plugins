@@ -329,11 +329,11 @@ export function publishContentHash(
 
 ### Rules
 
-- **NODE-PUB-1** MUST compute `publishContentHash` as `sha256(markdown + sorted diagram hashes + JSON of {title, status.id, tags, owner, deciders})`.
+- **NODE-PUB-1** MUST compute `publishContentHash` as `sha256(markdown + sorted diagram hashes + JSON of {title, status.id, tags, owner, deciders})`. A result MAY carry `warnings` (`DRIFT_DETECTED`, `RESTRICTION_CHECK_FAILED`) for a publish that went ahead.
 
 ### Tests
 
-- [ ] **T-NODE-PUB-1** the hash is stable under diagram reordering, and changes when the title or status changes (NODE-PUB-1)
+- [x] **T-NODE-PUB-1** the hash is stable under diagram reordering, and changes when the title or status changes (NODE-PUB-1)
 
 ## 5. Diagram renderer interface (ADR016)
 

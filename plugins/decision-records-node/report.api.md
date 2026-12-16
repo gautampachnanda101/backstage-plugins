@@ -347,6 +347,11 @@ export interface PublishableRecord {
   visibility: 'public' | 'internal' | 'private';
 }
 
+// @public
+export function publishContentHash(
+  r: Omit<PublishableRecord, 'contentHash'>,
+): string;
+
 // @public (undocumented)
 export interface PublishResult {
   // (undocumented)
@@ -359,6 +364,7 @@ export interface PublishResult {
   status: 'published' | 'skipped-unchanged' | 'refused' | 'failed';
   // (undocumented)
   version?: number;
+  warnings?: Array<'DRIFT_DETECTED' | 'RESTRICTION_CHECK_FAILED'>;
 }
 
 // @public (undocumented)
