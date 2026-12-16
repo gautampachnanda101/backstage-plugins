@@ -44,7 +44,6 @@ const publisher = (
   new ConfluencePublisher({
     settings: settings(over),
     client: new ConfluenceClient(BASE, AUTH),
-    appBaseUrl: 'https://backstage.acme.io',
     ...(now ? { now } : {}),
   });
 
@@ -65,6 +64,7 @@ const record = (over: Partial<PublishableRecord> = {}): PublishableRecord => {
       name: `pay-${n}`,
     },
     sourceUrl: 'https://github.com/acme/pay/blob/main/adr/1.md',
+    backstageUrl: `https://backstage.acme.io/catalog/default/adr/rec-${n}`,
     gitSha: 'sha-1',
     markdown: '# Context\n\nWe need events.',
     diagrams: [],
@@ -585,7 +585,6 @@ describe('ConfluencePublisher', () => {
           throw new Error('socket hang up');
         },
       } as never,
-      appBaseUrl: 'https://b',
     });
     expect(await broken.publish(record(), ps())).toMatchObject({
       status: 'failed',
@@ -740,7 +739,6 @@ describe('ConfluencePublisher', () => {
     const odd = new ConfluencePublisher({
       settings: settings(),
       client: { getSpace: async () => Promise.reject('plain text') } as never,
-      appBaseUrl: 'https://b',
     });
     expect(await odd.publish(record(), ps())).toMatchObject({
       status: 'failed',
@@ -749,7 +747,6 @@ describe('ConfluencePublisher', () => {
     const num = new ConfluencePublisher({
       settings: settings(),
       client: { getSpace: async () => Promise.reject(42) } as never,
-      appBaseUrl: 'https://b',
     });
     expect(await num.publish(record(), ps())).toMatchObject({
       reason: 'unexpected error',
@@ -803,7 +800,6 @@ describe('ConfluencePublisher', () => {
     const bad = new ConfluencePublisher({
       settings: settings(),
       client: new ConfluenceClient(BASE, 'Basic wrong'),
-      appBaseUrl: 'https://b',
     });
     expect((await bad.testConnection!()).ok).toBe(false);
     stub.canDelete = false;
@@ -815,7 +811,6 @@ describe('ConfluencePublisher', () => {
       client: Object.assign(new ConfluenceClient(BASE, AUTH), {
         can: async () => false,
       }),
-      appBaseUrl: 'https://b',
     });
     expect(await noWrite.testConnection!()).toEqual({
       ok: false,

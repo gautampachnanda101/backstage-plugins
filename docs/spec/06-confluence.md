@@ -60,6 +60,7 @@ decisionRecords:
 - **CONF-CFG-3** MUST let the publishing trigger be chosen: `mode: auto` publishes the records that changed on `schedule` (a Backstage schedule: `cron` or `frequency`; default every 10 minutes), and `mode: manual` publishes only when someone asks. An org unit can set its own `mode` and `space` (SPEC-02), so one org can follow the schedule while another is published by hand, and each org's records go to its own space. A person publishing by hand can also choose the space, from `allowedSpaces` only (BE-PUB-5).
 - **CONF-CFG-4** MUST refuse to start the module with `deployment: datacenter` and say that Data Center is not supported yet. This module publishes to Confluence Cloud only until the Data Center endpoints are built and tested.
 - **CONF-CFG-5** MUST refuse a `baseUrl` that is not https (plain http is allowed for `localhost`, for tests), a `defaultSpace` that is not in `allowedSpaces`, credentials that do not match `deployment`, and a space key that is not a plain key, and its errors MUST NOT contain a credential.
+- **CONF-CFG-7** MUST warn at startup when the site is not on this machine and the link back to Backstage (BE-PUB-9) is empty or names `localhost` or `127.0.0.1`.
 
 ## 2. Publish algorithm
 
@@ -67,7 +68,7 @@ decisionRecords:
 
 - **CONF-PUB-1** MUST return `refused` when the kill switch is off (reason `disabled`), no space is named and there is no `defaultSpace` (`no-space`), the space is not allowlisted (`space-not-allowed`) or does not exist (`space-not-found`), or the record is `private` and `allowPrivate` is false (`private`). An error from Confluence MUST be a `failed` result with the status in its reason, never an exception and never a credential.
 - **CONF-PUB-2** MUST return `skipped-unchanged` when `previous.contentHash === record.contentHash`, without calling Confluence.
-- **CONF-PUB-3** MUST resolve the parent chain from `pageTree`, creating missing parent pages. Parent titles are the org path segments, and parents are cached by (space, path) for 1 hour; records published at the same time wait for the same parent instead of each creating one. A page title is unique in a space, so when a parent or a record page cannot be created because its title is taken, the title is made unique by adding its place in the tree (parents) or the repo and then the whole path (records), never by failing.
+- **CONF-PUB-3** MUST resolve the parent chain from `pageTree`, creating missing parent pages. Parent titles are the org path segments, a created parent's body is the `children` macro listing every page beneath it, and parents are cached by (space, path) for 1 hour; records published at the same time wait for the same parent instead of each creating one. A page title is unique in a space, so when a parent or a record page cannot be created because its title is taken, the title is made unique by adding its place in the tree (parents) or the repo and then the whole path (records), never by failing.
 - **CONF-PUB-4** MUST create the page when there is no `previous`. Otherwise it MUST update it with `version.number = current + 1`.
 - **CONF-PUB-5** MUST, before an update, compare the live page version with `previous.version`. If they differ (drift):
   - `onDrift: overwrite-and-audit` → continue and audit `DRIFT_DETECTED`
@@ -106,7 +107,9 @@ decisionRecords:
 - [x] **T-CONF-PUB-10** fence aliases and `@startuml` blocks get their image (CONF-PUB-8)
 - [x] **T-CONF-PUB-11** a JPEG, GIF or WebP is attached with its own type (CONF-PUB-8)
 - [x] **T-CONF-RND-5** a configured type uses its app macro (CONF-RND-7)
+- [x] **T-CONF-RND-8** a folder page lists the pages beneath it (CONF-PUB-3)
 - [x] **T-CONF-CFG-18** unknown types and unsafe names are refused (CONF-RND-7)
+- [x] **T-CONF-CFG-19** the warning for a link only this machine can open (CONF-CFG-7)
 - [x] **T-CONF-CFG-17** an org destination needs an allowlisted space and a page id (BE-PUB-8)
 
 ### Rate limits
@@ -127,7 +130,7 @@ Confluence Cloud limits how much each app or account may call, and answers an ex
 
 - **CONF-RND-1** MUST convert markdown to Confluence storage XHTML with an allowlist renderer built on the mdast. It MUST NOT pass raw HTML through.
 - **CONF-RND-2** MUST XML-escape every text node, so `<ac:…>`, `{html}` and wiki markup in repo content come out as literal text.
-- **CONF-RND-3** MUST emit only these macros: `status` (lozenge, colour from the status **category**), `info` (the "Source of truth is git" banner with the Backstage link), `toc`, `code` (language from the fence), and `drawio` when `useDrawioMacro` is on.
+- **CONF-RND-3** MUST emit only these macros: `status` (lozenge, colour from the status **category**), `info` (the "Source of truth is git" banner with the Backstage link), `toc`, `code` (language from the fence), `drawio` when `useDrawioMacro` is on, and `children` on folder pages (CONF-PUB-3).
 - **CONF-RND-4** MUST allow only the link schemes `http`, `https` and `mailto`. Images MUST come from attachments only.
 - **CONF-RND-7** MUST, for a diagram type named in `diagramMacros`, write the configured app macro (its name and parameters) with the diagram source as a plain-text body instead of an image or a code block. It is the one exception to CONF-RND-3. It works only with an app whose macro reads its source from its body. Names are limited to letters, digits, `_` and `-`.
 - **CONF-RND-5** MUST render tables with `<th>` header cells, give every image an `ac:alt` from the diagram alt (or the generated alt, ADR017), and keep heading levels re-based under the page title.

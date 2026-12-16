@@ -24,6 +24,8 @@ export interface ConfluenceSettings {
   onDrift: 'overwrite-and-audit' | 'stop';
   lockEdits: boolean;
   useDrawioMacro: boolean;
+  /** Where readers reach Backstage, when it is not `app.baseUrl`. */
+  backstageUrl?: string;
   diagramMacros?: Partial<
     Record<string, { name: string; parameters?: Record<string, string> }>
   >;
@@ -61,6 +63,11 @@ const schema = z
       .default('overwrite-and-audit'),
     lockEdits: z.boolean().default(false),
     useDrawioMacro: z.boolean().default(false),
+    backstageUrl: z
+      .string()
+      .url()
+      .regex(/^https?:/)
+      .optional(),
     concurrency: z.number().int().min(1).max(10).default(2),
     diagramMacros: z
       .partialRecord(
@@ -176,6 +183,7 @@ export function confluenceSettingsFromConfig(
     onDrift: c.onDrift,
     lockEdits: c.lockEdits,
     useDrawioMacro: c.useDrawioMacro,
+    backstageUrl: c.backstageUrl,
     diagramMacros: c.diagramMacros,
     concurrency: c.concurrency,
   };

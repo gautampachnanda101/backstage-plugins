@@ -8,6 +8,10 @@ import { ConfluenceClient } from './client';
 import { confluenceSettingsFromConfig } from './config';
 import { ConfluencePublisher } from './publisher';
 
+/** Whether an address is missing or names the machine it is used on. */
+const isThisMachine = (url: string) =>
+  url === '' || /^https?:\/\/(localhost|127\.0\.0\.1)([:/]|$)/.test(url);
+
 /**
  * Adds the Confluence publisher to the decision-records backend (SPEC-06). Add it next to
  * `@gpachnanda/plugin-decision-records-backend`; it does nothing until `decisionRecords.publishers.confluence.enabled`
@@ -46,9 +50,17 @@ export const decisionRecordsModuleConfluence = createBackendModule({
             new ConfluencePublisher({
               settings,
               client: new ConfluenceClient(settings.baseUrl, `Basic ${token}`),
-              appBaseUrl: config.getOptionalString('app.baseUrl') ?? '',
             }),
           );
+          const link =
+            settings.backstageUrl ??
+            config.getOptionalString('app.baseUrl') ??
+            '';
+          if (!isThisMachine(settings.baseUrl) && isThisMachine(link)) {
+            logger.warn(
+              'Published pages will link to an address that only this machine can open. Set app.baseUrl, or decisionRecords.publishers.confluence.backstageUrl, to the address readers use.',
+            );
+          }
           logger.info(
             `Confluence publishing is on: ${settings.allowedSpaces.length} allowed space(s), mode ${settings.mode}.`,
           );

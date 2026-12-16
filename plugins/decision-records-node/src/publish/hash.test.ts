@@ -16,6 +16,7 @@ const record = (over: Partial<Input> = {}): Input => ({
     name: 'pay',
   } as never,
   sourceUrl: 'https://x',
+  backstageUrl: 'https://backstage.acme.io/catalog/default/adr/x',
   gitSha: 'abc',
   markdown: '# Use Kafka',
   diagrams: [
@@ -45,6 +46,7 @@ describe('publishContentHash', () => {
     const base = publishContentHash(record());
     const changed = [
       record({ markdown: '# Other' }),
+      record({ backstageUrl: 'https://elsewhere/catalog/default/adr/x' }),
       record({ title: 'Use Pulsar' }),
       record({
         status: { id: 'rejected', label: 'Rejected', category: 'rejected' },

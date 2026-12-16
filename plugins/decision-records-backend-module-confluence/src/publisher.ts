@@ -14,6 +14,7 @@ import {
 } from './client';
 import type { ConfluenceSettings } from './config';
 import {
+  folderPage,
   renderStorage,
   retireBanner,
   type DiagramImage,
@@ -27,8 +28,6 @@ const MAX_LABEL = 50;
 export interface ConfluencePublisherOptions {
   settings: ConfluenceSettings;
   client: ConfluenceClient;
-  /** The address of this Backstage, for the link back from each page. */
-  appBaseUrl: string;
   now?: () => number;
 }
 
@@ -151,7 +150,7 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       deciders: record.deciders,
       date: record.date,
       repoUrl: record.sourceUrl,
-      backstageUrl: this.backstageUrl(record.entityRef),
+      backstageUrl: record.backstageUrl,
       useDrawioMacro: settings.useDrawioMacro,
       diagramMacros: this.o.settings.diagramMacros,
       diagramImage: this.diagramLookup(record, upload),
@@ -398,12 +397,6 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
     );
   }
 
-  private backstageUrl(entityRef: string): string {
-    const [kind, rest] = entityRef.split(':');
-    const [namespace, name] = rest.split('/');
-    return `${this.o.appBaseUrl}/catalog/${namespace}/${kind}/${name}`;
-  }
-
   private title(record: PublishableRecord): string {
     const number = record.number === undefined ? '' : String(record.number);
     return this.o.settings.titlePattern
@@ -480,8 +473,7 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       c => c.title === segment || c.title === qualified,
     );
     if (found) return found.id;
-    const body =
-      '<p>Decision records published from Backstage. The source of truth is git.</p>';
+    const body = folderPage();
     const make = (title: string) =>
       this.o.client.createPage({ spaceId: space.id, parentId, title, body });
     try {

@@ -304,6 +304,7 @@ export function parseRepoUrl(
 
 // @public (undocumented)
 export interface PublishableRecord {
+  backstageUrl: string;
   // (undocumented)
   contentHash: string;
   // (undocumented)

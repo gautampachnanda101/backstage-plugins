@@ -29,6 +29,14 @@ export interface PublisherConfig {
   concurrency: number;
   /** where an org unit's records go, by unit id (BE-PUB-8) */
   orgs: Record<string, Destination>;
+  /** where readers reach Backstage, for the link on each published page (BE-PUB-9) */
+  backstageUrl: string;
+}
+
+function withoutTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (value[end - 1] === '/') end--;
+  return value.slice(0, end);
 }
 
 export interface Destination {
@@ -61,6 +69,11 @@ export function publisherConfig(config: Config, id: string): PublisherConfig {
     defaultSpace: c?.getOptionalString('defaultSpace'),
     concurrency: c?.getOptionalNumber('concurrency') ?? 2,
     orgs: destinations(c),
+    backstageUrl: withoutTrailingSlashes(
+      c?.getOptionalString('backstageUrl') ??
+        config.getOptionalString('app.baseUrl') ??
+        '',
+    ),
   };
 }
 
@@ -435,7 +448,7 @@ export class PublishService {
         : undefined;
     let record: PublishableRecord;
     try {
-      record = await this.record(credentials, entity, below);
+      record = await this.record(credentials, entity, below, config);
     } catch (e) {
       return { status: 'failed', reason: (e as Error).message };
     }
@@ -498,6 +511,7 @@ export class PublishService {
     credentials: BackstageCredentials,
     entity: Entity,
     lineage: OrgUnit[],
+    { backstageUrl }: PublisherConfig,
   ): Promise<PublishableRecord> {
     const annotations = entity.metadata.annotations ?? {};
     const spec = entity.spec as Record<string, any>;
@@ -527,6 +541,9 @@ export class PublishService {
       orgPath: lineage.map(u => u.name).reverse(),
       repo: { scm: this.o.scmOf(host), host, owner: path.join('/'), name },
       sourceUrl: viewUrl ?? '',
+      backstageUrl: `${backstageUrl}/catalog/${
+        entity.metadata.namespace ?? 'default'
+      }/${kind.toLowerCase()}/${entity.metadata.name}`,
       gitSha: annotations[ANNOTATION_CONTENT_HASH] ?? '',
       markdown,
       diagrams: location ? await this.o.diagrams(markdown, location) : [],

@@ -100,3 +100,19 @@ describe('decisionRecordsModuleConfluence', () => {
     }
   });
 });
+
+describe('the link back to Backstage', () => {
+  it('T-CONF-CFG-19 warns when a real site would get links only this machine can open', async () => {
+    const warned = async (confluence: object, app: object) =>
+      (await boot(confluence, app)).logger.warn.mock.calls.length;
+    const local = { baseUrl: 'http://localhost:3000' };
+    expect(await warned(cloud, local)).toBe(1);
+    expect(await warned(cloud, {})).toBe(1);
+    expect(
+      await warned({ ...cloud, backstageUrl: 'https://b.acme.io' }, local),
+    ).toBe(0);
+    expect(
+      await warned({ ...cloud, baseUrl: 'http://localhost:8090' }, local),
+    ).toBe(0);
+  });
+});

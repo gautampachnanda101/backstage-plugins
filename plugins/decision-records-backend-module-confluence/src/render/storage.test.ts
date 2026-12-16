@@ -1,4 +1,4 @@
-import { renderStorage, type RenderInput } from './storage';
+import { folderPage, renderStorage, type RenderInput } from './storage';
 
 const input = (
   markdown: string,
@@ -265,5 +265,13 @@ describe('app macros', () => {
       '<ac:structured-macro ac:name="dot"><ac:plain-text-body>',
     );
     expect(out).not.toContain('ri:filename');
+  });
+});
+
+describe('folder pages', () => {
+  it('T-CONF-RND-8 lists every page beneath, and nothing else', () => {
+    expect(folderPage()).toBe(
+      '<ac:structured-macro ac:name="children"><ac:parameter ac:name="all">true</ac:parameter></ac:structured-macro>',
+    );
   });
 });

@@ -17,6 +17,7 @@ export function publishContentHash(
     .sort((a, b) => a.localeCompare(b));
   const meta = JSON.stringify({
     title: r.title,
+    link: r.backstageUrl,
     status: r.status.id,
     tags: r.tags,
     owner: r.owner,

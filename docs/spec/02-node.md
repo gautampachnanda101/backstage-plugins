@@ -287,6 +287,7 @@ export interface PublishableRecord {
   orgPath: string[];
   repo: RepoRef;
   sourceUrl: string;
+  backstageUrl: string;
   gitSha: string;
   markdown: string; // frontmatter stripped
   diagrams: {

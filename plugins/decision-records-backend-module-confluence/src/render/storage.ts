@@ -300,6 +300,11 @@ class Renderer {
   }
 }
 
+/** The body of a folder page: the pages beneath it, so it reads as a table of contents (CONF-PUB-3). */
+export function folderPage(): string {
+  return macro('children', { all: 'true' });
+}
+
 /** The notice put at the top of a page whose record is superseded or removed (CONF-PUB-11). */
 export function retireBanner(text: string): string {
   return info(escapeXml(text));

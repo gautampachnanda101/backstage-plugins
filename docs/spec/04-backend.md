@@ -236,6 +236,7 @@ export interface AuthoringRequest {
 - **BE-PUB-6** MUST serve `GET /publish/targets` for the picker: the publishers, each with its allowed spaces, default space, mode and schedule, and the org units with the space and mode they resolve to. It MUST NOT return a credential, and only to a caller with `record.publish`.
 - **BE-PUB-7** MUST publish at most `concurrency` records at a time per publisher, so one request cannot use up the target's rate limit.
 - **BE-PUB-8** MUST choose where a record goes from the nearest org unit that says, walking from its own unit up: `decisionRecords.publishers.<id>.orgs.<unit>` in app-config, else the unit's own settings, each of `space` and `parentPageId`. The space is the request's, else the repository's, else the nearest unit's, else `defaultSpace`. The parent page is the request's `parent` (top level, or per org), else the repository's `parentPageId`, else the nearest unit's whose space is the one being published to. A parent page declared for a unit stands for it: the page tree below it starts with that unit's children. A page already published is not moved.
+- **BE-PUB-9** MUST link each record to `<base>/catalog/<namespace>/<kind>/<name>`, where `<base>` is `decisionRecords.publishers.<id>.backstageUrl`, else `app.baseUrl`. The link is part of `publishContentHash`, so a new address updates the pages at their next publish.
 
 #### Tests
 
@@ -249,6 +250,7 @@ export interface AuthoringRequest {
 - [x] **T-BE-PUB-8** a renderer a module registered draws a diagram (BE-DIA-8)
 - [x] **T-BE-PUB-9** sub-orgs inherit a space and a parent page, and the levels the parent stands for are not made again (BE-PUB-8)
 - [x] **T-BE-PUB-10** the request can name the parent page (BE-PUB-8)
+- [x] **T-BE-PUB-11** the link uses the publisher's `backstageUrl`, else `app.baseUrl` (BE-PUB-9)
 
 ### 4.8 Diagrams (ADR016)
 
