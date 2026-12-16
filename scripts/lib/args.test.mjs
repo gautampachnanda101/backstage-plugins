@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dirArg, fileArg, httpBase, releaseVersion } from './args.mjs';
 
-test('T-TST-ARG-1 a folder argument is made absolute, and one that could be read as an option or is empty is refused', () => {
+test('T-TST-CI-18 a folder argument is made absolute, and one that could be read as an option or is empty is refused', () => {
   assert.equal(dirArg('/app'), '/app');
   assert.match(dirArg('out/app'), /\/out\/app$/);
   assert.equal(dirArg(undefined, '/app'), '/app');
@@ -11,13 +11,13 @@ test('T-TST-ARG-1 a folder argument is made absolute, and one that could be read
   assert.throws(() => dirArg(undefined), /folder/i);
 });
 
-test('T-TST-ARG-2 a file argument must have the expected extension and may not be read as an option', () => {
+test('T-TST-CI-18 a file argument must have the expected extension and may not be read as an option', () => {
   assert.match(fileArg('sbom.json', '.json'), /\/sbom\.json$/);
   for (const bad of ['sbom.txt', '-sbom.json', '', undefined, 'a\0.json'])
     assert.throws(() => fileArg(bad, '.json'), /\.json/, String(bad));
 });
 
-test('T-TST-ARG-3 a release version from the network is a plain version and nothing else', () => {
+test('T-TST-CI-18 a release version from the network is a plain version and nothing else', () => {
   assert.equal(releaseVersion('0.9.4'), '0.9.4');
   assert.equal(releaseVersion('1.58.0-next.2'), '1.58.0-next.2');
   for (const bad of [
@@ -32,7 +32,7 @@ test('T-TST-ARG-3 a release version from the network is a plain version and noth
     assert.throws(() => releaseVersion(bad), /version/i, String(bad));
 });
 
-test('T-TST-ARG-4 a base address is http or https with a host, and comes back without a trailing slash', () => {
+test('T-TST-CI-18 a base address is http or https with a host, and comes back without a trailing slash', () => {
   assert.equal(httpBase('http://localhost:7007/'), 'http://localhost:7007');
   assert.equal(httpBase('http://h:1///'), 'http://h:1');
   assert.equal(
