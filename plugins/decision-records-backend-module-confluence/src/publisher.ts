@@ -82,7 +82,10 @@ const pathOf = (p: string) =>
 export class ConfluencePublisher implements DecisionRecordPublisher {
   readonly id = 'confluence';
   private readonly spaces = new Map<string, ConfluenceSpace>();
-  private readonly parents = new Map<string, { id: string; at: number }>();
+  private readonly parents = new Map<
+    string,
+    { id: Promise<string>; at: number }
+  >();
   private accountId?: string;
 
   constructor(private readonly o: ConfluencePublisherOptions) {}
@@ -432,13 +435,15 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
     for (const segment of this.segments(record)) {
       trail.push(segment);
       const key = `${space.key}|${root}|${trail.join('/')}`;
-      const hit = this.parents.get(key);
-      if (hit && this.now() - hit.at < PARENT_TTL_MS) {
-        parent = hit.id;
-        continue;
+      let hit = this.parents.get(key);
+      if (!hit || this.now() - hit.at >= PARENT_TTL_MS) {
+        // the promise is kept, so records published at the same time wait for one page instead of each making one
+        const id = this.level(space, parent, segment, [...trail]);
+        hit = { id, at: this.now() };
+        this.parents.set(key, hit);
+        id.catch(() => this.parents.delete(key));
       }
-      parent = await this.level(space, parent, segment, trail);
-      this.parents.set(key, { id: parent, at: this.now() });
+      parent = await hit.id;
     }
     return parent;
   }

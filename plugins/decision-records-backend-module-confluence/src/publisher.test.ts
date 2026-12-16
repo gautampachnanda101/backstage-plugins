@@ -183,6 +183,19 @@ describe('ConfluencePublisher', () => {
     ).toHaveLength(1);
   });
 
+  it('T-CONF-PUB-9 records published at the same time share one parent tree', async () => {
+    const p = publisher();
+    const repo = { ...record().repo, name: 'together' };
+    stub.calls = [];
+    const out = await Promise.all([
+      p.publish(record({ repo }), ps()),
+      p.publish(record({ repo }), ps()),
+    ]);
+    expect(out.map(o => o.status)).toEqual(['published', 'published']);
+    const titles = [...stub.pages.values()].map(x => x.title);
+    expect(titles.filter(t => t.startsWith('together'))).toEqual(['together']);
+  });
+
   it('T-CONF-PUB-3 the parent tree is created once and reused, and a clash between two repos is made unique', async () => {
     const p = publisher();
     const a = record({
