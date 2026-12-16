@@ -15,6 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import { dirArg, releaseVersion } from '../lib/args.mjs';
+import { pinCli } from './pins.mjs';
 import {
   applyEdit,
   dropOwnPackages,
@@ -80,6 +81,17 @@ run(
     input: 'app\n',
     stdio: ['pipe', 'inherit', 'inherit'],
   },
+);
+
+// Hold the CLI at the release, whatever newer releases exist (TST-REL-16)
+const appJson = join(appDir, 'package.json');
+writeFileSync(
+  appJson,
+  JSON.stringify(
+    pinCli(JSON.parse(readFileSync(appJson, 'utf8')), manifest),
+    null,
+    2,
+  ),
 );
 
 // Before a release our packages come from the throw-away registry; everything else comes from the default one
