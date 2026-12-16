@@ -23,6 +23,7 @@ PACKAGES=(
   plugin-org-units-common
   plugin-decision-records-backend
   plugin-decision-records-backend-module-confluence
+  plugin-decision-records-backend-module-diagram-renderer
   plugin-org-units-backend
   plugin-catalog-backend-module-decision-records
   plugin-tech-insights-backend-module-decision-records

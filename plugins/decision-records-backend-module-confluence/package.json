@@ -21,7 +21,8 @@
       "@gpachnanda/plugin-decision-records-node",
       "@gpachnanda/plugin-catalog-backend-module-decision-records",
       "@gpachnanda/plugin-tech-insights-backend-module-decision-records",
-      "@gpachnanda/plugin-decision-records-backend-module-confluence"
+      "@gpachnanda/plugin-decision-records-backend-module-confluence",
+      "@gpachnanda/plugin-decision-records-backend-module-diagram-renderer"
     ]
   },
   "publishConfig": {

@@ -296,15 +296,16 @@ export interface AuthoringRequest {
 #### Rules
 
 - **BE-RMOD-1** MUST be a separate `backend-plugin-module` (pluginId `decision-records`) that registers one `DiagramRenderer` per configured renderer through `decisionRenderersExtensionPoint`.
-- **BE-RMOD-2** MUST call the renderer over `fetch`: Kroki uses `POST {url}/{type}/{format}` with a plain-text body, and the PlantUML server uses `POST {url}/{format}`. It MUST NOT use a vendor SDK.
+- **BE-RMOD-2** MUST call the renderer over `fetch`: Kroki uses `POST {url}/{type}/{format}` with a plain-text body (draw.io is its `diagramsnet` type), and the PlantUML server uses `POST {url}/{format}`. It MUST NOT use a vendor SDK.
 - **BE-RMOD-3** MUST refuse to register a renderer whose URL is a public host (`kroki.io`, `plantuml.com`, `*.diagrams.net`) unless `allowPublicRenderer: true` is set, and MUST log the refusal at startup.
 - **BE-RMOD-4** MUST cap the response size at `LIMITS.diagramOutputBytes` and abort on timeout.
 
 #### Tests
 
-- [ ] **T-BE-RMOD-1** Kroki and PlantUML request shapes against msw (BE-RMOD-1, BE-RMOD-2)
-- [ ] **T-BE-RMOD-2** a public host is refused, then allowed by the flag (BE-RMOD-3)
-- [ ] **T-BE-RMOD-3** an oversize response or a timeout aborts (BE-RMOD-4)
+- [x] **T-BE-RMOD-1** Kroki and PlantUML request shapes against msw (BE-RMOD-1, BE-RMOD-2)
+- [x] **T-BE-RMOD-2** a public host is refused, then allowed by the flag (BE-RMOD-3)
+- [x] **T-BE-RMOD-3** an oversize response or a timeout aborts (BE-RMOD-4)
+- [x] **T-BE-RMOD-4** each configured renderer is registered with the backend (BE-RMOD-1)
 
 ## 5. REST API (`/api/decision-records`)
 

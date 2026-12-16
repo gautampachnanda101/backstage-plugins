@@ -6139,6 +6139,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@gpachnanda/plugin-decision-records-backend-module-diagram-renderer@workspace:^, @gpachnanda/plugin-decision-records-backend-module-diagram-renderer@workspace:plugins/decision-records-backend-module-diagram-renderer":
+  version: 0.0.0-use.local
+  resolution: "@gpachnanda/plugin-decision-records-backend-module-diagram-renderer@workspace:plugins/decision-records-backend-module-diagram-renderer"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
+    "@backstage/cli": "npm:^0.36.8"
+    "@backstage/config": "npm:^1.3.11"
+    "@backstage/errors": "npm:^1.4.0"
+    "@gpachnanda/plugin-decision-records-common": "workspace:^"
+    "@gpachnanda/plugin-decision-records-node": "workspace:^"
+    msw: "npm:^2"
+  languageName: unknown
+  linkType: soft
+
 "@gpachnanda/plugin-decision-records-backend@workspace:^, @gpachnanda/plugin-decision-records-backend@workspace:plugins/decision-records-backend":
   version: 0.0.0-use.local
   resolution: "@gpachnanda/plugin-decision-records-backend@workspace:plugins/decision-records-backend"
@@ -15528,6 +15543,7 @@ __metadata:
     "@gpachnanda/plugin-catalog-backend-module-decision-records": "workspace:^"
     "@gpachnanda/plugin-decision-records-backend": "workspace:^"
     "@gpachnanda/plugin-decision-records-backend-module-confluence": "workspace:^"
+    "@gpachnanda/plugin-decision-records-backend-module-diagram-renderer": "workspace:^"
     "@gpachnanda/plugin-decision-records-common": "workspace:^"
     "@gpachnanda/plugin-decision-records-node": "workspace:^"
     "@gpachnanda/plugin-org-units-backend": "workspace:^"

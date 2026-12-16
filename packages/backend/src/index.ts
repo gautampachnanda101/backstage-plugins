@@ -23,6 +23,9 @@ backend.add(
 backend.add(
   import('@gpachnanda/plugin-decision-records-backend-module-confluence'),
 );
+backend.add(
+  import('@gpachnanda/plugin-decision-records-backend-module-diagram-renderer'),
+);
 backend.add(import('@backstage/plugin-techdocs-backend'));
 
 // DevTools: the Backstage version, and the installed versions of the plugins (devTools in app-config.yaml)
