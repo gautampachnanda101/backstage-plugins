@@ -1,0 +1,509 @@
+import {
+  sha256Hex,
+  type DecisionRecordPublisher,
+  type PublishableRecord,
+  type PublishResult,
+  type PublishSettings,
+} from '@gpachnanda/plugin-decision-records-node';
+import {
+  ConfluenceError,
+  type ConfluenceClient,
+  type ConfluencePage,
+  type ConfluenceSpace,
+} from './client';
+import type { ConfluenceSettings } from './config';
+import {
+  renderStorage,
+  retireBanner,
+  type DiagramImage,
+} from './render/storage';
+
+/** The page property that holds what was published, so a page can be traced back to its commit (CONF-PUB-10). */
+const PROPERTY = 'decision-records';
+const PARENT_TTL_MS = 60 * 60 * 1000;
+const MAX_LABEL = 50;
+
+export interface ConfluencePublisherOptions {
+  settings: ConfluenceSettings;
+  client: ConfluenceClient;
+  /** The address of this Backstage, for the link back from each page. */
+  appBaseUrl: string;
+  now?: () => number;
+}
+
+interface Upload {
+  name: string;
+  type: string;
+  data: Buffer;
+  comment: string;
+}
+
+const refused = (
+  reason: string,
+  warnings?: PublishResult['warnings'],
+): PublishResult => ({
+  status: 'refused',
+  reason,
+  ...(warnings ? { warnings } : {}),
+});
+
+function trimDashes(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === '-') start++;
+  while (end > start && value[end - 1] === '-') end--;
+  return value.slice(start, end);
+}
+
+/** `Event Bus!` becomes `event-bus`: lower case, `a-z 0-9 - _` only, at most 50 characters (CONF-PUB-9). */
+function labelOf(tag: string): string {
+  return trimDashes(tag.toLowerCase().replace(/[^a-z0-9_-]+/g, '-')).slice(
+    0,
+    MAX_LABEL,
+  );
+}
+
+/** Confluence answers a page title that is already used in the space with HTTP 400. */
+const isTitleClash = (e: unknown): boolean =>
+  e instanceof ConfluenceError && e.status === 400;
+
+const messageOf = (e: unknown): string =>
+  e instanceof Error ? e.message : String(e);
+
+const pathOf = (p: string) =>
+  (p.startsWith('./') ? p.slice(2) : p).replace(/^\/+/, '');
+
+/**
+ * Mirrors decision records to Confluence Cloud as read-only pages (SPEC-06, ADR008). Git stays the source of truth: a
+ * page is made or updated from a record, never the other way, and no page is ever deleted (ADR015).
+ */
+export class ConfluencePublisher implements DecisionRecordPublisher {
+  readonly id = 'confluence';
+  private readonly spaces = new Map<string, ConfluenceSpace>();
+  private readonly parents = new Map<string, { id: string; at: number }>();
+  private accountId?: string;
+
+  constructor(private readonly o: ConfluencePublisherOptions) {}
+
+  private now(): number {
+    return (this.o.now ?? Date.now)();
+  }
+
+  async publish(
+    record: PublishableRecord,
+    ps: PublishSettings,
+    previous?: { externalId: string; contentHash: string; version: number },
+  ): Promise<PublishResult> {
+    try {
+      return await this.run(record, ps, previous);
+    } catch (e) {
+      return { status: 'failed', reason: messageOf(e) };
+    }
+  }
+
+  private async run(
+    record: PublishableRecord,
+    ps: PublishSettings,
+    previous?: { externalId: string; contentHash: string; version: number },
+  ): Promise<PublishResult> {
+    const { settings, client } = this.o;
+    if (!settings.enabled || !ps.enabled) return refused('disabled');
+    const spaceKey =
+      (ps.target.space as string | undefined) ?? settings.defaultSpace;
+    if (!spaceKey) return refused('no-space');
+    if (!settings.allowedSpaces.includes(spaceKey))
+      return refused('space-not-allowed');
+    const isPrivate = record.visibility === 'private';
+    if (isPrivate && ps.target.allowPrivate !== true) return refused('private');
+    if (previous && previous.contentHash === record.contentHash) {
+      return {
+        status: 'skipped-unchanged',
+        externalId: previous.externalId,
+        version: previous.version,
+      };
+    }
+    const space = await this.space(spaceKey);
+    if (!space) return refused('space-not-found');
+
+    let readGroups: string[] = [];
+    if (isPrivate) {
+      const ids = await this.groupIds(
+        (ps.target.readGroups as string[] | undefined) ?? [],
+      );
+      if (!ids) return refused('restriction', ['RESTRICTION_CHECK_FAILED']);
+      readGroups = ids;
+    }
+
+    const upload: Upload[] = [];
+    const body = renderStorage({
+      markdown: record.markdown,
+      title: record.title,
+      status: { label: record.status.label, category: record.status.category },
+      owner: record.owner,
+      deciders: record.deciders,
+      date: record.date,
+      repoUrl: record.sourceUrl,
+      backstageUrl: this.backstageUrl(record.entityRef),
+      useDrawioMacro: settings.useDrawioMacro,
+      diagramImage: this.diagramLookup(record, upload),
+    });
+
+    let live: ConfluencePage | undefined;
+    if (previous) {
+      live = await client.getPage(previous.externalId).catch(e => {
+        if (e instanceof ConfluenceError && e.status === 404) return undefined;
+        throw e;
+      });
+    }
+    const warnings: NonNullable<PublishResult['warnings']> = [];
+    let id: string;
+    let version: number;
+
+    if (previous && live) {
+      if (live.version !== previous.version) {
+        if (settings.onDrift === 'stop')
+          return refused('drift', ['DRIFT_DETECTED']);
+        warnings.push('DRIFT_DETECTED');
+      }
+      if (isPrivate && !(await this.restrictedTo(live.id, readGroups))) {
+        return refused('restriction', ['RESTRICTION_CHECK_FAILED']);
+      }
+      const updated = await client.updatePage(live.id, {
+        title: live.title,
+        body,
+        version: live.version + 1,
+        message: 'Published from Backstage',
+      });
+      id = updated.id;
+      version = updated.version;
+    } else {
+      const parent = await this.parentFor(
+        space,
+        record,
+        ps.target.parentPageId as string | undefined,
+      );
+      if (isPrivate) {
+        const made = await this.create(
+          space,
+          parent,
+          record,
+          '<p>Publishing…</p>',
+        );
+        await client.setRestriction(made.id, 'read', {
+          groups: readGroups,
+          users: [],
+        });
+        if (!(await this.restrictedTo(made.id, readGroups))) {
+          return {
+            ...refused('restriction', ['RESTRICTION_CHECK_FAILED']),
+            externalId: made.id,
+          };
+        }
+        const filled = await client.updatePage(made.id, {
+          title: made.title,
+          body,
+          version: made.version + 1,
+        });
+        id = filled.id;
+        version = filled.version;
+      } else {
+        const made = await this.create(space, parent, record, body);
+        id = made.id;
+        version = made.version;
+      }
+    }
+
+    await this.attach(id, upload);
+    await client.addLabels(id, this.labels(record));
+    await client.setProperty(id, PROPERTY, {
+      contentHash: record.contentHash,
+      gitSha: record.gitSha,
+    });
+    if (settings.lockEdits) {
+      await client.setRestriction(id, 'update', {
+        groups: [],
+        users: [await this.account()],
+      });
+    }
+    return {
+      status: 'published',
+      externalId: id,
+      externalUrl: `${settings.baseUrl}/spaces/${space.key}/pages/${id}`,
+      version,
+      ...(warnings.length ? { warnings } : {}),
+    };
+  }
+
+  /** Puts a banner on the page and keeps everything else. The page is not deleted (CONF-PUB-11). */
+  async retire(
+    externalId: string,
+    reason: 'superseded' | 'deleted',
+  ): Promise<PublishResult> {
+    try {
+      const page = await this.o.client.getPage(externalId, true);
+      const text = `This decision is ${
+        reason === 'superseded' ? 'superseded' : 'removed'
+      }.`;
+      const body = page.body as string;
+      if (body.includes(text)) {
+        return {
+          status: 'skipped-unchanged',
+          externalId,
+          version: page.version,
+        };
+      }
+      const updated = await this.o.client.updatePage(externalId, {
+        title: page.title,
+        body: `${retireBanner(
+          `${text} The record in git is the source of truth.`,
+        )}${body}`,
+        version: page.version + 1,
+        message: text,
+      });
+      return { status: 'published', externalId, version: updated.version };
+    } catch (e) {
+      return { status: 'failed', reason: messageOf(e) };
+    }
+  }
+
+  /** Checks the token, read access to every allowed space and write access, without creating a page (CONF-TEST-1). */
+  async testConnection(): Promise<{ ok: boolean; message: string }> {
+    const { client, settings } = this.o;
+    try {
+      const me = await client.currentUser();
+      const deletable: string[] = [];
+      for (const key of settings.allowedSpaces) {
+        const space = await this.space(key);
+        if (!space) {
+          return {
+            ok: false,
+            message: `The space ${key} was not found, or this account cannot read it.`,
+          };
+        }
+        if (!(await client.can(space.homepageId, me.accountId, 'update'))) {
+          return {
+            ok: false,
+            message: `This account cannot write to the space ${key}.`,
+          };
+        }
+        if (await client.can(space.homepageId, me.accountId, 'delete'))
+          deletable.push(key);
+      }
+      const spaces = settings.allowedSpaces.join(', ');
+      const warning = deletable.length
+        ? ` WARNING: this account can delete pages in ${deletable.join(
+            ', ',
+          )}. It should not (ADR015): use an account without delete permission.`
+        : '';
+      return {
+        ok: true,
+        message: `Connected as ${me.accountId}. Read and write access to ${spaces}.${warning}`,
+      };
+    } catch (e) {
+      return { ok: false, message: messageOf(e) };
+    }
+  }
+
+  private async space(key: string): Promise<ConfluenceSpace | undefined> {
+    const known = this.spaces.get(key);
+    if (known) return known;
+    const found = await this.o.client.getSpace(key);
+    if (found) this.spaces.set(key, found);
+    return found;
+  }
+
+  private async account(): Promise<string> {
+    this.accountId ??= (await this.o.client.currentUser()).accountId;
+    return this.accountId;
+  }
+
+  /** The ids of the groups with these names, or nothing when there are none or one is unknown (fail closed). */
+  private async groupIds(names: string[]): Promise<string[] | undefined> {
+    if (names.length === 0) return undefined;
+    const ids: string[] = [];
+    for (const name of names) {
+      const id = await this.o.client.groupId(name);
+      if (!id) return undefined;
+      ids.push(id);
+    }
+    return ids;
+  }
+
+  /** The page may be read by exactly these groups, and by no one but the service account (CONF-PUB-6). */
+  private async restrictedTo(
+    pageId: string,
+    groupIds: string[],
+  ): Promise<boolean> {
+    const now = await this.o.client.getReadRestrictions(pageId);
+    const me = await this.account();
+    return (
+      now.groups.length === groupIds.length &&
+      groupIds.every(g => now.groups.includes(g)) &&
+      now.users.every(u => u === me)
+    );
+  }
+
+  private backstageUrl(entityRef: string): string {
+    const [kind, rest] = entityRef.split(':');
+    const [namespace, name] = rest.split('/');
+    return `${this.o.appBaseUrl}/catalog/${namespace}/${kind}/${name}`;
+  }
+
+  private title(record: PublishableRecord): string {
+    const number = record.number === undefined ? '' : String(record.number);
+    return this.o.settings.titlePattern
+      .replace('-{number}', number ? `-${number}` : '')
+      .replace('{number}', number)
+      .replace('{KIND}', record.kind.toUpperCase())
+      .replace('{kind}', record.kind)
+      .replace('{title}', record.title)
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 255);
+  }
+
+  private labels(record: PublishableRecord): string[] {
+    const all = [...this.o.settings.labels, ...record.tags]
+      .map(labelOf)
+      .filter(Boolean);
+    return [...new Set(all)];
+  }
+
+  private segments(record: PublishableRecord): string[] {
+    const vars: Record<string, string | undefined> = {
+      org: record.orgPath[0],
+      subOrg: record.orgPath[1],
+      team: record.orgPath[2],
+      repo: record.repo.name,
+      kind: `${record.kind.toUpperCase()}s`,
+    };
+    return this.o.settings.pageTree
+      .split('/')
+      .map(part =>
+        part.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '').trim(),
+      )
+      .filter(Boolean);
+  }
+
+  /** The id of the page the record's page goes under, making the missing levels (CONF-PUB-3). */
+  private async parentFor(
+    space: ConfluenceSpace,
+    record: PublishableRecord,
+    parentPageId?: string,
+  ): Promise<string> {
+    const root = parentPageId ?? space.homepageId;
+    let parent = root;
+    const trail: string[] = [];
+    for (const segment of this.segments(record)) {
+      trail.push(segment);
+      const key = `${space.key}|${root}|${trail.join('/')}`;
+      const hit = this.parents.get(key);
+      if (hit && this.now() - hit.at < PARENT_TTL_MS) {
+        parent = hit.id;
+        continue;
+      }
+      parent = await this.level(space, parent, segment, trail);
+      this.parents.set(key, { id: parent, at: this.now() });
+    }
+    return parent;
+  }
+
+  private async level(
+    space: ConfluenceSpace,
+    parentId: string,
+    segment: string,
+    trail: string[],
+  ): Promise<string> {
+    const qualified =
+      trail.length > 1
+        ? `${segment} (${trail.slice(0, -1).join(' / ')})`
+        : `${segment} (decision records)`;
+    const children = await this.o.client.childPages(parentId);
+    const found = children.find(
+      c => c.title === segment || c.title === qualified,
+    );
+    if (found) return found.id;
+    const body =
+      '<p>Decision records published from Backstage. The source of truth is git.</p>';
+    const make = (title: string) =>
+      this.o.client.createPage({ spaceId: space.id, parentId, title, body });
+    try {
+      return (await make(segment)).id;
+    } catch (e) {
+      if (!isTitleClash(e)) throw e;
+    }
+    return (await make(qualified)).id;
+  }
+
+  /** Makes the page. Page titles are unique in a space, so a clash is answered with the repo, then the whole path. */
+  private async create(
+    space: ConfluenceSpace,
+    parentId: string,
+    record: PublishableRecord,
+    body: string,
+  ): Promise<ConfluencePage> {
+    const base = this.title(record);
+    const titles = [
+      base,
+      `${base} (${record.repo.name})`,
+      `${base} (${[...record.orgPath, record.repo.name].join(' / ')})`,
+    ];
+    const make = (title: string) =>
+      this.o.client.createPage({ spaceId: space.id, parentId, title, body });
+    for (const title of titles.slice(0, -1)) {
+      try {
+        return await make(title);
+      } catch (e) {
+        if (!isTitleClash(e)) throw e;
+      }
+    }
+    return make(titles[titles.length - 1]);
+  }
+
+  /** Finds the image for each diagram in the markdown. Inline diagrams match by type, in order; images match by path. */
+  private diagramLookup(
+    record: PublishableRecord,
+    upload: Upload[],
+  ): (key: string, lang: string) => DiagramImage | undefined {
+    const used = new Set<number>();
+    return (key, lang) => {
+      const i = record.diagrams.findIndex(
+        (d, n) =>
+          !used.has(n) &&
+          (lang === 'image'
+            ? d.ref.source === 'path' &&
+              d.ref.path !== undefined &&
+              pathOf(d.ref.path) === pathOf(key)
+            : d.ref.source === 'inline' && d.ref.type === lang),
+      );
+      if (i < 0) return undefined;
+      const d = record.diagrams[i];
+      const data = d.png ?? d.svg;
+      if (!data) return undefined;
+      used.add(i);
+      const hash = sha256Hex(data);
+      const ext = d.png ? 'png' : 'svg';
+      const name = `diagram-${hash.slice(0, 8)}.${ext}`;
+      if (!upload.some(u => u.name === name)) {
+        upload.push({
+          name,
+          type: d.png ? 'image/png' : 'image/svg+xml',
+          data,
+          comment: `sha256:${hash}`,
+        });
+      }
+      return { filename: name, alt: d.ref.alt ?? `${record.title} diagram` };
+    };
+  }
+
+  /** Attaches each image once: one with the same name and hash is already there (CONF-PUB-8). */
+  private async attach(pageId: string, files: Upload[]): Promise<void> {
+    if (files.length === 0) return;
+    const there = await this.o.client.listAttachments(pageId);
+    for (const f of files) {
+      if (there.some(a => a.title === f.name && a.comment === f.comment))
+        continue;
+      await this.o.client.putAttachment(pageId, f);
+    }
+  }
+}

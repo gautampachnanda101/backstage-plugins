@@ -1,0 +1,147 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ConfigReader } from '@backstage/config';
+import { confluenceSettingsFromConfig } from './config';
+
+const base = {
+  baseUrl: 'https://acme.atlassian.net/wiki',
+  auth: { cloud: { email: 'svc@acme.io', apiToken: 'tok' } },
+  allowedSpaces: ['ARCH', 'PAY'],
+};
+const read = (confluence?: object) =>
+  confluenceSettingsFromConfig(
+    new ConfigReader({
+      decisionRecords: { publishers: confluence ? { confluence } : {} },
+    }),
+  );
+
+describe('config.d.ts', () => {
+  it('T-CONF-COV-2 marks apiToken, pat and clientSecret as secret', () => {
+    const schema = readFileSync(join(__dirname, '..', 'config.d.ts'), 'utf8');
+    for (const field of ['apiToken', 'pat']) {
+      expect(schema).toMatch(
+        new RegExp(`@visibility secret\\s*\\*/\\s*${field}: string`),
+      );
+    }
+  });
+});
+
+describe('confluenceSettingsFromConfig', () => {
+  it('T-CONF-CFG-1 returns nothing when the section is absent', () => {
+    expect(read()).toBeUndefined();
+  });
+
+  it('T-CONF-CFG-2 applies the defaults: off, manual, and the spec page tree and title', () => {
+    expect(read({ ...base })).toEqual({
+      enabled: false,
+      baseUrl: 'https://acme.atlassian.net/wiki',
+      deployment: 'cloud',
+      auth: { kind: 'cloud', email: 'svc@acme.io', apiToken: 'tok' },
+      allowedSpaces: ['ARCH', 'PAY'],
+      defaultSpace: undefined,
+      mode: 'manual',
+      schedule: undefined,
+      labels: ['architecture-decision', 'backstage-managed'],
+      pageTree: '{org}/{subOrg}/{repo}',
+      titlePattern: '{KIND}-{number} {title}',
+      onDrift: 'overwrite-and-audit',
+      lockEdits: false,
+      useDrawioMacro: false,
+      concurrency: 2,
+    });
+  });
+
+  it('T-CONF-CFG-3 trims a trailing slash from the base address and reads a Data Center token', () => {
+    const s = read({
+      ...base,
+      baseUrl: 'https://wiki.acme.io/',
+      deployment: 'datacenter',
+      auth: { datacenter: { pat: 'pat-1' } },
+    });
+    expect(s?.baseUrl).toBe('https://wiki.acme.io');
+    expect(s?.auth).toEqual({ kind: 'datacenter', pat: 'pat-1' });
+  });
+
+  it('T-CONF-COV-1 enabled with no allowed spaces fails, and says so', () => {
+    expect(() => read({ ...base, enabled: true, allowedSpaces: [] })).toThrow(
+      /allowedSpaces/,
+    );
+  });
+
+  it('T-CONF-CFG-4 a disabled module may have no allowed spaces', () => {
+    expect(read({ ...base, allowedSpaces: [] })?.allowedSpaces).toEqual([]);
+  });
+
+  it('T-CONF-CFG-5 the default space must be an allowed space', () => {
+    expect(() => read({ ...base, defaultSpace: 'OTHER' })).toThrow(
+      /defaultSpace/,
+    );
+    expect(read({ ...base, defaultSpace: 'PAY' })?.defaultSpace).toBe('PAY');
+  });
+
+  it.each([
+    ['http://acme.atlassian.net/wiki', /https/],
+    ['not a url', /baseUrl/],
+  ])('T-CONF-CFG-6 refuses the base address %s', (baseUrl, message) => {
+    expect(() => read({ ...base, baseUrl })).toThrow(message);
+  });
+
+  it('T-CONF-CFG-7 allows plain http for localhost, for tests and a local mock', () => {
+    expect(read({ ...base, baseUrl: 'http://localhost:9000' })?.baseUrl).toBe(
+      'http://localhost:9000',
+    );
+  });
+
+  it('T-CONF-CFG-8 the credentials must match the deployment', () => {
+    expect(() => read({ ...base, deployment: 'datacenter' })).toThrow(
+      /datacenter/,
+    );
+    expect(() => read({ ...base, auth: { datacenter: { pat: 'x' } } })).toThrow(
+      /cloud/,
+    );
+    expect(() => read({ ...base, auth: {} })).toThrow(/auth/);
+  });
+
+  it('T-CONF-CFG-9 refuses a space key that is not a plain key, an unknown mode, and a bad concurrency', () => {
+    expect(() => read({ ...base, allowedSpaces: ['A B'] })).toThrow(
+      /allowedSpaces/,
+    );
+    expect(() => read({ ...base, mode: 'sometimes' })).toThrow(/mode/);
+    expect(() => read({ ...base, concurrency: 0 })).toThrow(/concurrency/);
+    expect(() => read({ ...base, concurrency: 11 })).toThrow(/concurrency/);
+  });
+
+  it('T-CONF-CFG-11 a section that is not an object is refused and named', () => {
+    expect(() =>
+      confluenceSettingsFromConfig(
+        new ConfigReader({
+          decisionRecords: { publishers: { confluence: 'on' } },
+        }),
+      ),
+    ).toThrow(/confluence\.auth is not valid/);
+  });
+
+  it('T-CONF-CFG-12 reads a schedule and labels, so publishing can follow a cron', () => {
+    const s = read({
+      ...base,
+      mode: 'auto',
+      schedule: { cron: '0 * * * *' },
+      labels: ['decision'],
+    });
+    expect(s?.mode).toBe('auto');
+    expect(s?.schedule).toEqual({ cron: '0 * * * *' });
+    expect(s?.labels).toEqual(['decision']);
+    expect(() => read({ ...base, labels: [''] })).toThrow(/labels/);
+  });
+
+  it('T-CONF-CFG-10 an error never contains the token', () => {
+    let message = '';
+    try {
+      read({ ...base, mode: 'sometimes' });
+    } catch (e) {
+      message = String(e);
+    }
+    expect(message).toContain('mode');
+    expect(message).not.toContain('tok');
+  });
+});

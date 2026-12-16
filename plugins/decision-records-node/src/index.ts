@@ -8,4 +8,5 @@ export * from './redact';
 export * from './hashing';
 export * from './limits';
 export * from './publish/types';
+export * from './publish/hash';
 export * from './render/types';

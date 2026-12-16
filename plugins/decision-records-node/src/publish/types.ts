@@ -40,6 +40,8 @@ export interface PublishResult {
   externalUrl?: string;
   version?: number;
   reason?: string;
+  /** Things the caller should record: `DRIFT_DETECTED` (the page was changed outside Backstage) and `RESTRICTION_CHECK_FAILED` (a private record's restrictions are missing or wider than the repo's readers). */
+  warnings?: Array<'DRIFT_DETECTED' | 'RESTRICTION_CHECK_FAILED'>;
 }
 
 /** Mirrors records to an external system (ADR008). @public */

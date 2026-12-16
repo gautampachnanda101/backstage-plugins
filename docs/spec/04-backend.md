@@ -230,14 +230,20 @@ export interface AuthoringRequest {
   It MUST then build a `PublishableRecord` with pre-rendered diagrams and call the publisher.
 
 - **BE-PUB-2** MUST upsert `publish_state` and audit `record-publish` with the result.
-- **BE-PUB-3** MUST, in auto mode, run `autoPublishJob` every 10 minutes. The job publishes the decision entities whose `content-hash` annotation differs from `publish_state.content_hash`, through `p-limit(2)`.
+- **BE-PUB-3** MUST, in auto mode, run `autoPublishJob` on the publisher's schedule (`decisionRecords.publishers.<id>.schedule`, a Backstage schedule: cron or frequency; every 10 minutes when it is not set). The job publishes the decision entities whose `content-hash` annotation differs from `publish_state.content_hash`, through `p-limit(2)`.
 - **BE-PUB-4** MUST retry with exponential backoff (3 attempts). After the final failure, it adds warning `PUBLISH_FAILED`.
+- **BE-PUB-5** MUST let the person publishing choose where to publish: `POST /publish/:target` takes `{ orgs?: Array<{ org: string, space?: string }>, space?: string }`. It publishes every record of each chosen org unit and its descendants, to the first of: the org's own `space` in the request, the request's `space`, the org unit's configured space, the publisher's `defaultSpace`. A space that is not on the publisher's allowlist MUST be refused with 400 before anything is sent, so one request can publish one or many orgs to one or many spaces.
+- **BE-PUB-6** MUST serve `GET /publish/targets` for the picker: the publishers, each with its allowed spaces, default space, mode and schedule, and the org units with the space and mode they resolve to. It MUST NOT return a credential, and only to a caller with `record.publish`.
+- **BE-PUB-7** MUST publish at most `concurrency` records at a time per publisher, so one request cannot use up the target's rate limit.
 
 #### Tests
 
 - [ ] **T-BE-PUB-1** each refusal step in order, then the happy path (BE-PUB-1, BE-PUB-2)
 - [ ] **T-BE-PUB-2** the auto job publishes only changed records (BE-PUB-3)
 - [ ] **T-BE-PUB-3** retry, then warning (BE-PUB-4)
+- [ ] **T-BE-PUB-4** one request publishes two orgs to two spaces; the request's space, the org's space and the default are used in that order; a space off the allowlist is a 400 and nothing is sent (BE-PUB-5)
+- [ ] **T-BE-PUB-5** the targets endpoint lists spaces, modes and the orgs' resolved spaces, needs `record.publish`, and has no credential (BE-PUB-6)
+- [ ] **T-BE-PUB-6** no more than `concurrency` publishes run at once (BE-PUB-7)
 
 ### 4.8 Diagrams (ADR016)
 

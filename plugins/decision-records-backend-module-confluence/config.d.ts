@@ -1,0 +1,54 @@
+export interface Config {
+  decisionRecords?: {
+    publishers?: {
+      /** Mirrors records to Confluence as read-only pages. Git stays the source of truth. */
+      confluence?: {
+        /** Global kill switch. Nothing is published while this is false (default: false). */
+        enabled?: boolean;
+        /** Address of Confluence, for example https://acme.atlassian.net/wiki */
+        baseUrl: string;
+        /** `cloud` or `datacenter` (default: cloud). */
+        deployment?: 'cloud' | 'datacenter';
+        auth: {
+          /** Atlassian Cloud: the service account's email and a scoped API token. */
+          cloud?: {
+            email: string;
+            /** @visibility secret */
+            apiToken: string;
+          };
+          /** Data Center: a personal access token. */
+          datacenter?: {
+            /** @visibility secret */
+            pat: string;
+          };
+        };
+        /** The space keys the module may write to. It never writes anywhere else. */
+        allowedSpaces: string[];
+        /** The space used when an org unit does not name one. It must be in allowedSpaces. */
+        defaultSpace?: string;
+        /** `auto` publishes changed records on the schedule below; `manual` only when someone asks (default: manual). */
+        mode?: 'auto' | 'manual';
+        /**
+         * When `mode` is `auto`, how often changed records are published, as a Backstage schedule: a `cron` expression
+         * or a `frequency` (default: every 10 minutes). An org unit can set its own `mode`, so one org can follow the
+         * schedule while another is published by hand.
+         */
+        schedule?: unknown;
+        /** Labels added to every published page, next to the record's tags (default: architecture-decision, backstage-managed). */
+        labels?: string[];
+        /** Where pages go below the space. Placeholders: {org} {subOrg} {team} {repo} {kind}. */
+        pageTree?: string;
+        /** The page title. Placeholders: {KIND} {kind} {number} {title}. */
+        titlePattern?: string;
+        /** What to do when a page was changed in Confluence: `overwrite-and-audit` or `stop`. */
+        onDrift?: 'overwrite-and-audit' | 'stop';
+        /** Restrict edits of published pages to the service account (default: false). */
+        lockEdits?: boolean;
+        /** Draw diagrams with the draw.io macro (default: false). */
+        useDrawioMacro?: boolean;
+        /** How many pages are published at the same time (default: 2). */
+        concurrency?: number;
+      };
+    };
+  };
+}
