@@ -6,6 +6,28 @@
 import { z } from 'zod';
 
 // @public
+export interface AssetPage {
+  // (undocumented)
+  items: JudgedAsset[];
+  // (undocumented)
+  total: number;
+}
+
+// @public
+export interface AssetQuery {
+  // (undocumented)
+  limit?: number;
+  // (undocumented)
+  offset?: number;
+  // (undocumented)
+  q?: string;
+  // (undocumented)
+  status?: string;
+  // (undocumented)
+  type?: CryptoAssetType;
+}
+
+// @public
 export type AssetRule = z.infer<typeof ruleSchema>;
 
 // @public
@@ -36,6 +58,32 @@ export const CBOM_LIMITS: {
   readonly locations: 20;
   readonly text: 200;
 };
+
+// @public
+export const CBOM_LOCATION_ANNOTATION = 'cbom.backstage.io/location';
+
+// @public
+export type CbomState = 'ok' | 'missing' | 'invalid' | 'error';
+
+// @public
+export interface CbomSummary {
+  // (undocumented)
+  collectedAt?: string;
+  counts: Record<string, number>;
+  // (undocumented)
+  entityRef: string;
+  // (undocumented)
+  message?: string;
+  sourceUrl?: string;
+  // (undocumented)
+  specVersion?: string;
+  // (undocumented)
+  state: CbomState;
+  // (undocumented)
+  total: number;
+  // (undocumented)
+  truncated: boolean;
+}
 
 // @public
 export interface CryptoAsset {
@@ -78,7 +126,41 @@ export const DEFAULT_RULES: AssetRule[];
 export const DEFAULT_STATUSES: AssetStatusDefinition[];
 
 // @public
+export type JudgedAsset = CryptoAsset & {
+  status: string;
+};
+
+// @public
 export function parseCbom(input: unknown): Cbom;
+
+// @public
+export interface Portfolio {
+  // (undocumented)
+  owners: PortfolioOwner[];
+  // (undocumented)
+  statuses: AssetStatusDefinition[];
+}
+
+// @public
+export interface PortfolioComponentPage {
+  // (undocumented)
+  items: CbomSummary[];
+  // (undocumented)
+  total: number;
+}
+
+// @public
+export interface PortfolioOwner {
+  // (undocumented)
+  components: number;
+  // (undocumented)
+  counts: Record<string, number>;
+  // (undocumented)
+  owner: string;
+  // (undocumented)
+  total: number;
+  unreadable: number;
+}
 
 // @public
 export const ruleSchema: z.ZodObject<

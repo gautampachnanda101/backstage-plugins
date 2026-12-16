@@ -495,6 +495,35 @@ orgUnits:
     - { id: payments, name: Payments, type: team, parent: acme }
 ```
 
+## Cryptography (`cbom`)
+
+The `cbom` plugin works without any setting. See [see your cryptography](use.md#see-your-cryptography).
+
+| Setting                      | What it does                                                                                                    | Default                    |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `cbom`                       | Groups the cryptography settings                                                                                |                            |
+| `cbom.defaultPath`           | The file looked for beside a component's source when the component names none                                   | `./cbom.json`              |
+| `cbom.schedule`              | When the files are read                                                                                         | every 30 minutes           |
+| `cbom.schedule.frequency`    | How often: `cbom.schedule.frequency.minutes`, `cbom.schedule.frequency.hours` or `cbom.schedule.frequency.cron` | 30 minutes                 |
+| `cbom.schedule.timeout`      | How long one run may take: `cbom.schedule.timeout.minutes` or `cbom.schedule.timeout.hours`                     | 10 minutes                 |
+| `cbom.schedule.initialDelay` | The wait after startup before the first run, in `cbom.schedule.initialDelay.seconds`                            | 15 seconds                 |
+| `cbom.maxBytes`              | A larger file is not read                                                                                       | 5 MiB                      |
+| `cbom.statuses`              | Your own statuses (`id`, `label`, `rank`; lower is worse). Must keep `not-assessed`                             | the four built-in statuses |
+| `cbom.rules`                 | Your own rules; the first that matches an asset gives its status                                                | the built-in rules         |
+
+A rule names a `status` and any of `names`, `assetTypes`, `primitives`, `modes`, `maxQuantumLevel` and `versionBelow`.
+An asset must meet every condition the rule names:
+
+```yaml
+cbom:
+  rules:
+    - status: deprecated
+      names: [MD5, SHA-1]
+    - status: deprecated
+      names: [TLS]
+      versionBelow: '1.2'
+```
+
 ## Other Backstage settings these plugins rely on
 
 These are not ours, but you need them:

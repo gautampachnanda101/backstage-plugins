@@ -293,6 +293,35 @@ To say which repositories belong to which unit, use `decisionRecords.orgRules` i
 
 The tree is optional. Without the organisation plugins, every record counts for the whole company.
 
+## See your cryptography
+
+A _cryptography bill of materials_ (CBOM) lists the algorithms, protocols, certificates and keys a service uses. The
+`cbom` plugin reads a [CycloneDX](https://cyclonedx.org/capabilities/cbom/) CBOM and adds a **Cryptography** tab to
+every component.
+
+1. Add the packages `@gpachnanda/plugin-cbom` to your app and `@gpachnanda/plugin-cbom-backend` to your backend.
+2. Make the CBOM in your pipeline, for example with [CBOMkit](https://github.com/PQCA/cbomkit).
+3. Put it beside the component's source as `cbom.json`, or say where it is:
+
+```yaml
+metadata:
+  annotations:
+    cbom.backstage.io/location: https://ci.example.com/payments-api/cbom.json
+```
+
+The tab shows how many assets have each status, and lists them worst first. Select an asset to see every place it is
+used.
+
+| Status             | What it means by default                                   |
+| ------------------ | ---------------------------------------------------------- |
+| Deprecated         | Broken or withdrawn, such as MD5, SHA-1, ECB and TLS 1.1   |
+| Quantum-vulnerable | A public-key algorithm a quantum computer is able to break |
+| Not assessed       | No rule matches it                                         |
+| Acceptable         | None of the above                                          |
+
+A status is a first sort, not a security review. Your security team can
+[change the rules](configure.md#cryptography-cbom).
+
 ## Tech Insights (optional)
 
 Tech Insights is a Backstage add-on that shows scorecards: pass or fail checks about your components. If you use it,

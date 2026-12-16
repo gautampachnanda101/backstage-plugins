@@ -282,6 +282,78 @@ const checkout = {
   }),
 };
 
+// CycloneDX CBOMs, as a CI job such as CBOMkit would leave them beside the source (SPEC-12).
+const cryptoAsset = (name, cryptoProperties, ...places) => ({
+  type: 'cryptographic-asset',
+  name,
+  cryptoProperties,
+  evidence: {
+    occurrences: places.map(([location, line]) => ({ location, line })),
+  },
+});
+const algorithm = (name, primitive, extra, ...places) =>
+  cryptoAsset(
+    name,
+    {
+      assetType: 'algorithm',
+      algorithmProperties: { primitive, ...extra },
+    },
+    ...places,
+  );
+const tlsProtocol = (version, ...places) =>
+  cryptoAsset(
+    `TLSv${version}`,
+    { assetType: 'protocol', protocolProperties: { type: 'tls', version } },
+    ...places,
+  );
+const bom = components =>
+  `${JSON.stringify(
+    { bomFormat: 'CycloneDX', specVersion: '1.6', components },
+    null,
+    2,
+  )}\n`;
+
+payments['cbom.json'] = bom([
+  algorithm(
+    'RSA-2048',
+    'signature',
+    { parameterSetIdentifier: '2048', nistQuantumSecurityLevel: 0 },
+    ['src/auth/jwt.ts', 41],
+    ['src/auth/keys.ts', 12],
+  ),
+  algorithm('SHA-1', 'hash', {}, ['src/legacy/checksum.ts', 12]),
+  algorithm('ECDH-P256', 'key-agree', { curve: 'P-256' }, [
+    'deploy/gateway.yaml',
+    22,
+  ]),
+  tlsProtocol('1.1', ['deploy/ingress.yaml', 8]),
+  tlsProtocol('1.3', ['deploy/gateway.yaml', 14]),
+  algorithm(
+    'AES-256-GCM',
+    'ae',
+    { mode: 'gcm', parameterSetIdentifier: '256' },
+    ['src/store/cards.ts', 88],
+  ),
+  algorithm('SHA-384', 'hash', {}, ['src/store/cards.ts', 90]),
+  algorithm('HMAC-SHA256', 'mac', {}, ['src/webhooks/verify.ts', 17]),
+  cryptoAsset(
+    '*.acme.example',
+    {
+      assetType: 'certificate',
+      certificateProperties: { notValidAfter: '2027-01-26T00:00:00Z' },
+    },
+    ['deploy/ingress.yaml', 31],
+  ),
+  algorithm('house-cipher', 'block-cipher', {}, ['src/legacy/obfuscate.ts', 3]),
+]);
+checkout['cbom.json'] = bom([
+  algorithm('AES-256-GCM', 'ae', { mode: 'gcm' }, ['src/session.ts', 9]),
+  algorithm('ECDSA-P256', 'signature', { curve: 'P-256' }, [
+    'src/session.ts',
+    27,
+  ]),
+]);
+
 const day = n => new Date(Date.UTC(2026, 11, 3) - n * 86_400_000).toISOString();
 const activity = (repo, prs) =>
   JSON.stringify(

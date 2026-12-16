@@ -14,7 +14,9 @@ WORKFLOW="release.yml"
 PACKAGES=(
   plugin-decision-records-common
   plugin-decision-records-node
+  plugin-cbom
   plugin-cbom-common
+  plugin-cbom-backend
   plugin-org-units-common
   plugin-decision-records-backend
   plugin-decision-records-backend-module-confluence

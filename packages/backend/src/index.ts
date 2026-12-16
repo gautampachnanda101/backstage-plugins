@@ -57,5 +57,6 @@ backend.add(
   import('@gpachnanda/plugin-catalog-backend-module-decision-records'),
 );
 backend.add(import('@gpachnanda/plugin-decision-records-backend'));
+backend.add(import('@gpachnanda/plugin-cbom-backend'));
 
 backend.start();

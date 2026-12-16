@@ -13,6 +13,8 @@
     "role": "common-library",
     "pluginId": "cbom",
     "pluginPackages": [
+      "@gpachnanda/plugin-cbom",
+      "@gpachnanda/plugin-cbom-backend",
       "@gpachnanda/plugin-cbom-common"
     ]
   },

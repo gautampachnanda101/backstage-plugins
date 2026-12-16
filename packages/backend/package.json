@@ -43,6 +43,7 @@
     "@backstage/plugin-search-backend-module-techdocs": "^0.4.20",
     "@backstage/plugin-techdocs-backend": "^2.4.3",
     "@gpachnanda/plugin-catalog-backend-module-decision-records": "workspace:^",
+    "@gpachnanda/plugin-cbom-backend": "workspace:^",
     "@gpachnanda/plugin-decision-records-backend": "workspace:^",
     "@gpachnanda/plugin-decision-records-backend-module-confluence": "workspace:^",
     "@gpachnanda/plugin-decision-records-backend-module-diagram-renderer": "workspace:^",
