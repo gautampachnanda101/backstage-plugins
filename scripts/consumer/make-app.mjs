@@ -83,12 +83,13 @@ run(
   },
 );
 
-// Hold the CLI at the release, whatever newer releases exist (TST-REL-16)
-const appJson = join(appDir, 'package.json');
+// Hold the CLI at the release, whatever newer releases exist (TST-REL-16). Working inside the app keeps the file's
+// name a constant, so no argument reaches a file path here.
+process.chdir(appDir);
 writeFileSync(
-  appJson,
+  'package.json',
   JSON.stringify(
-    pinCli(JSON.parse(readFileSync(appJson, 'utf8')), manifest),
+    pinCli(JSON.parse(readFileSync('package.json', 'utf8')), manifest),
     null,
     2,
   ),
