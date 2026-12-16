@@ -153,11 +153,28 @@ describe('publisherConfig', () => {
       defaultSpace: undefined,
       concurrency: 2,
       orgs: {},
+      backstageUrl: '',
     });
   });
 });
 
 describe('PublishService', () => {
+  it('T-BE-PUB-11 links each record back to the Backstage address readers use', async () => {
+    const { service, calls } = await setup([entity('a')], {
+      settings: { backstageUrl: 'https://decisions.acme.io/' },
+    });
+    await service.publishRecord(user, 'confluence', 'adr:default/a');
+    expect(calls[0].record.backstageUrl).toBe(
+      'https://decisions.acme.io/catalog/default/adr/a',
+    );
+    expect(
+      publisherConfig(
+        new ConfigReader({ app: { baseUrl: 'https://app.acme.io' } }),
+        'confluence',
+      ).backstageUrl,
+    ).toBe('https://app.acme.io');
+  });
+
   it('T-BE-PUB-7 sends the images of the record’s diagrams, drawn from where the record is', async () => {
     const located = entity('a');
     located.metadata.annotations!['decisions.backstage.io/source-location'] =

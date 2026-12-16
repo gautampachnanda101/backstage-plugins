@@ -15,6 +15,8 @@ export interface PublishableRecord {
   orgPath: string[];
   repo: RepoRef;
   sourceUrl: string;
+  /** the record's page in Backstage, at the address readers use */
+  backstageUrl: string;
   gitSha: string;
   markdown: string;
   diagrams: {

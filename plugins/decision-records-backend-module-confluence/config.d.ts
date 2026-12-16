@@ -47,6 +47,11 @@ export interface Config {
         /** Draw diagrams with the draw.io macro (default: false). */
         useDrawioMacro?: boolean;
         /**
+         * Where readers reach Backstage, for the link on each published page (default: `app.baseUrl`).
+         * @visibility backend
+         */
+        backstageUrl?: string;
+        /**
          * Diagram types drawn by a Confluence app instead of as an attached image: the app's macro is given the
          * diagram source as its body. Keys are diagram types such as `mermaid` or `plantuml`.
          */
