@@ -90,6 +90,19 @@ const messageOf = (e: unknown): string => {
 const pathOf = (p: string) =>
   (p.startsWith('./') ? p.slice(2) : p).replace(/^\/+/, '');
 
+interface Placement {
+  record: PublishableRecord;
+  parent: string;
+  body: string;
+}
+
+/** A page that was written; `placed` when it is new, moved or renamed. */
+interface Written {
+  id: string;
+  version: number;
+  placed: boolean;
+}
+
 /**
  * Mirrors decision records to Confluence Cloud as read-only pages (SPEC-06, ADR008). Git stays the source of truth: a
  * page is made or updated from a record, never the other way, and no page is ever deleted (ADR015).
@@ -102,8 +115,15 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
     { id: Promise<string>; at: number }
   >();
   private accountId?: string;
+  /** one reordering at a time under each parent, so two pages do not move past each other */
+  private readonly ordering = new Map<string, Promise<void>>();
 
   constructor(private readonly o: ConfluencePublisherOptions) {}
+
+  get layoutKey(): string {
+    const { pageTree, titlePattern, numberWidth } = this.o.settings;
+    return JSON.stringify([pageTree, titlePattern, numberWidth]);
+  }
 
   private now(): number {
     return (this.o.now ?? Date.now)();
@@ -164,12 +184,29 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
         })
       : undefined;
     const warnings: NonNullable<PublishResult['warnings']> = [];
+    const parent = await this.parentFor(
+      space,
+      record,
+      ps.target.parentPageId as string | undefined,
+    );
     const written =
       previous && live
-        ? await this.update(live, previous.version, body, readGroups, warnings)
-        : await this.createNew(space, record, ps, body, readGroups);
+        ? await this.update(
+            live,
+            previous.version,
+            { record, parent, body },
+            readGroups,
+            warnings,
+          )
+        : await this.createNew(space, parent, record, body, readGroups);
     if ('status' in written) return written;
-    const { id, version } = written;
+    const { id } = written;
+    let { version } = written;
+    if (written.placed) {
+      await this.order(parent, id);
+      // moving a page can raise its version, and the next publish compares it
+      version = (await client.getPage(id)).version;
+    }
 
     await this.attach(id, upload);
     await client.addLabels(id, this.labels(record));
@@ -227,10 +264,10 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
   private async update(
     live: ConfluencePage,
     publishedVersion: number,
-    body: string,
+    { record, parent, body }: Placement,
     readGroups: string[],
     warnings: NonNullable<PublishResult['warnings']>,
-  ): Promise<{ id: string; version: number } | PublishResult> {
+  ): Promise<Written | PublishResult> {
     if (live.version !== publishedVersion) {
       if (this.o.settings.onDrift === 'stop')
         return refused('drift', ['DRIFT_DETECTED']);
@@ -242,32 +279,34 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
     ) {
       return refused('restriction', ['RESTRICTION_CHECK_FAILED']);
     }
-    const updated = await this.o.client.updatePage(live.id, {
-      title: live.title,
-      body,
-      version: live.version + 1,
-      message: 'Published from Backstage',
-    });
-    return { id: updated.id, version: updated.version };
+    const updated = await this.titled(record, title =>
+      this.o.client.updatePage(live.id, {
+        title,
+        parentId: parent,
+        body,
+        version: live.version + 1,
+        message: 'Published from Backstage',
+      }),
+    );
+    return {
+      id: updated.id,
+      version: updated.version,
+      placed: live.parentId !== parent || live.title !== updated.title,
+    };
   }
 
   /** Creates a page. A private one is created with a placeholder, restricted, checked, and only then filled (CONF-PUB-6). */
   private async createNew(
     space: ConfluenceSpace,
+    parent: string,
     record: PublishableRecord,
-    ps: PublishSettings,
     body: string,
     readGroups: string[],
-  ): Promise<{ id: string; version: number } | PublishResult> {
+  ): Promise<Written | PublishResult> {
     const { client } = this.o;
-    const parent = await this.parentFor(
-      space,
-      record,
-      ps.target.parentPageId as string | undefined,
-    );
     if (record.visibility !== 'private') {
       const made = await this.create(space, parent, record, body);
-      return { id: made.id, version: made.version };
+      return { id: made.id, version: made.version, placed: true };
     }
     const made = await this.create(space, parent, record, '<p>Publishing…</p>');
     await client.setRestriction(made.id, 'read', {
@@ -285,7 +324,7 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       body,
       version: made.version + 1,
     });
-    return { id: filled.id, version: filled.version };
+    return { id: filled.id, version: filled.version, placed: true };
   }
 
   /** Puts a banner on the page and keeps everything else. The page is not deleted (CONF-PUB-11). */
@@ -398,8 +437,18 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
   }
 
   private title(record: PublishableRecord): string {
-    const number = record.number === undefined ? '' : String(record.number);
+    const number =
+      record.number === undefined
+        ? ''
+        : String(record.number).padStart(this.o.settings.numberWidth, '0');
+    // only a shared repository needs the unit to tell its records apart
+    const unit =
+      record.location === 'central'
+        ? (record.unit ?? '').trim().replace(/\s+/g, '-').toUpperCase()
+        : '';
     return this.o.settings.titlePattern
+      .replace('{unit}-', unit ? `${unit}-` : '')
+      .replace('{unit}', unit)
       .replace('-{number}', number ? `-${number}` : '')
       .replace('{number}', number)
       .replace('{KIND}', record.kind.toUpperCase())
@@ -422,7 +471,7 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       org: record.orgPath[0],
       subOrg: record.orgPath[1],
       team: record.orgPath[2],
-      repo: record.repo.name,
+      repo: record.location === 'central' ? undefined : record.repo.name,
       kind: `${record.kind.toUpperCase()}s`,
     };
     return this.o.settings.pageTree
@@ -484,12 +533,22 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
     return (await make(qualified)).id;
   }
 
-  /** Makes the page. Page titles are unique in a space, so a clash is answered with the repo, then the whole path. */
-  private async create(
+  /** Makes the page. */
+  private create(
     space: ConfluenceSpace,
     parentId: string,
     record: PublishableRecord,
     body: string,
+  ): Promise<ConfluencePage> {
+    return this.titled(record, title =>
+      this.o.client.createPage({ spaceId: space.id, parentId, title, body }),
+    );
+  }
+
+  /** Page titles are unique in a space, so a clash is answered with the repo, then the whole path. */
+  private async titled(
+    record: PublishableRecord,
+    write: (title: string) => Promise<ConfluencePage>,
   ): Promise<ConfluencePage> {
     const base = this.title(record);
     const titles = [
@@ -497,16 +556,34 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       `${base} (${record.repo.name})`,
       `${base} (${[...record.orgPath, record.repo.name].join(' / ')})`,
     ];
-    const make = (title: string) =>
-      this.o.client.createPage({ spaceId: space.id, parentId, title, body });
     for (const title of titles.slice(0, -1)) {
       try {
-        return await make(title);
+        return await write(title);
       } catch (e) {
         if (!isTitleClash(e)) throw e;
       }
     }
-    return make(titles.at(-1) as string);
+    return write(titles.at(-1) as string);
+  }
+
+  /** Puts the page before the first sibling whose title sorts after its own (CONF-PUB-14). */
+  private order(parentId: string, id: string): Promise<void> {
+    const turn = async () => {
+      const siblings = await this.o.client.childPages(parentId);
+      const mine = siblings.find(s => s.id === id)!;
+      const rest = siblings.filter(s => s.id !== id);
+      const next = rest.find(s => s.title.localeCompare(mine.title) > 0);
+      const at = siblings.indexOf(mine);
+      if (next && siblings[at + 1]?.id !== next.id) {
+        await this.o.client.movePageBefore(id, next.id);
+      }
+    };
+    const run = (this.ordering.get(parentId) ?? Promise.resolve()).then(turn);
+    this.ordering.set(
+      parentId,
+      run.catch(() => {}),
+    );
+    return run;
   }
 
   /** Finds the image for each diagram in the markdown. Inline diagrams match by type, in order; images match by path. */

@@ -35,6 +35,7 @@ describe('ConfluenceClient', () => {
     expect(made).toMatchObject({ title: 'T', version: 1 });
     expect(await c.getPage(made.id)).toEqual({
       id: made.id,
+      parentId: '100',
       title: 'T',
       version: 1,
       body: undefined,

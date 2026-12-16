@@ -21,6 +21,8 @@ export interface ConfluenceSettings {
   labels: string[];
   pageTree: string;
   titlePattern: string;
+  /** digits a record number is padded to, so titles sort in number order */
+  numberWidth: number;
   onDrift: 'overwrite-and-audit' | 'stop';
   lockEdits: boolean;
   useDrawioMacro: boolean;
@@ -56,8 +58,9 @@ const schema = z
       .array(z.string().min(1).max(255))
       .max(20)
       .default(['architecture-decision', 'backstage-managed']),
-    pageTree: z.string().min(1).default('{org}/{subOrg}/{repo}'),
-    titlePattern: z.string().min(1).default('{KIND}-{number} {title}'),
+    pageTree: z.string().min(1).default('{org}/{subOrg}/{team}/{repo}'),
+    titlePattern: z.string().min(1).default('{unit}-{KIND}-{number} {title}'),
+    numberWidth: z.number().int().min(1).max(10).default(4),
     onDrift: z
       .enum(['overwrite-and-audit', 'stop'])
       .default('overwrite-and-audit'),
@@ -180,6 +183,7 @@ export function confluenceSettingsFromConfig(
     labels: c.labels,
     pageTree: c.pageTree,
     titlePattern: c.titlePattern,
+    numberWidth: c.numberWidth,
     onDrift: c.onDrift,
     lockEdits: c.lockEdits,
     useDrawioMacro: c.useDrawioMacro,

@@ -63,6 +63,7 @@ export const decisionPublishersExtensionPoint: ExtensionPoint<DecisionPublishers
 export interface DecisionRecordPublisher {
   // (undocumented)
   readonly id: string;
+  readonly layoutKey?: string;
   // (undocumented)
   publish(
     record: PublishableRecord,
@@ -327,6 +328,7 @@ export interface PublishableRecord {
   gitSha: string;
   // (undocumented)
   kind: DecisionKind;
+  location: 'central' | 'service';
   // (undocumented)
   markdown: string;
   // (undocumented)
@@ -349,6 +351,7 @@ export interface PublishableRecord {
   tags: string[];
   // (undocumented)
   title: string;
+  unit?: string;
   // (undocumented)
   visibility: 'public' | 'internal' | 'private';
 }
@@ -356,6 +359,7 @@ export interface PublishableRecord {
 // @public
 export function publishContentHash(
   r: Omit<PublishableRecord, 'contentHash'>,
+  layout?: string,
 ): string;
 
 // @public (undocumented)

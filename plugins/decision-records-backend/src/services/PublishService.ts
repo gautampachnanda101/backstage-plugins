@@ -448,7 +448,11 @@ export class PublishService {
         : undefined;
     let record: PublishableRecord;
     try {
-      record = await this.record(credentials, entity, below, config);
+      record = await this.record(credentials, entity, below, config, {
+        unit: lineage[0]?.name,
+        // a new layout or parent page publishes the record again, so its page moves
+        layout: JSON.stringify([publisher.layoutKey, under?.parentPageId]),
+      });
     } catch (e) {
       return { status: 'failed', reason: (e as Error).message };
     }
@@ -512,6 +516,7 @@ export class PublishService {
     entity: Entity,
     lineage: OrgUnit[],
     { backstageUrl }: PublisherConfig,
+    { unit, layout }: { unit?: string; layout: string },
   ): Promise<PublishableRecord> {
     const annotations = entity.metadata.annotations ?? {};
     const spec = entity.spec as Record<string, any>;
@@ -539,6 +544,8 @@ export class PublishService {
         category: spec.statusCategory,
       },
       orgPath: lineage.map(u => u.name).reverse(),
+      location: (spec.location ?? 'service') as PublishableRecord['location'],
+      unit,
       repo: { scm: this.o.scmOf(host), host, owner: path.join('/'), name },
       sourceUrl: viewUrl ?? '',
       backstageUrl: `${backstageUrl}/catalog/${
@@ -554,6 +561,6 @@ export class PublishService {
       visibility: (annotations[ANNOTATION_REPO_VISIBILITY] ??
         'private') as PublishableRecord['visibility'],
     };
-    return { ...record, contentHash: publishContentHash(record) };
+    return { ...record, contentHash: publishContentHash(record, layout) };
   }
 }

@@ -159,6 +159,30 @@ describe('publisherConfig', () => {
 });
 
 describe('PublishService', () => {
+  it('T-BE-PUB-12 sends the owning unit and the kind of repository, and publishes again when the layout changes', async () => {
+    const central = entity('a', 'pay');
+    central.spec!.location = 'central';
+    let layoutKey = 'one';
+    const sent: PublishableRecord[] = [];
+    const { service } = await setup([central], {
+      publisher: () => ({
+        id: 'confluence',
+        get layoutKey() {
+          return layoutKey;
+        },
+        publish: async record => {
+          sent.push(record);
+          return { status: 'published', externalId: 'p', version: 1 };
+        },
+      }),
+    });
+    await service.publishRecord(user, 'confluence', 'adr:default/a');
+    layoutKey = 'two';
+    await service.publishRecord(user, 'confluence', 'adr:default/a');
+    expect(sent[0]).toMatchObject({ location: 'central', unit: 'Payments' });
+    expect(sent[1].contentHash).not.toBe(sent[0].contentHash);
+  });
+
   it('T-BE-PUB-11 links each record back to the Backstage address readers use', async () => {
     const { service, calls } = await setup([entity('a')], {
       settings: { backstageUrl: 'https://decisions.acme.io/' },

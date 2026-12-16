@@ -13,6 +13,10 @@ export interface PublishableRecord {
   number?: number;
   status: { id: string; label: string; category: StatusCategory };
   orgPath: string[];
+  /** `central` for a repository that holds records of several units; `service` for one that belongs to a service */
+  location: 'central' | 'service';
+  /** the name of the unit that owns the record, also when a parent page stands for it in `orgPath` */
+  unit?: string;
   repo: RepoRef;
   sourceUrl: string;
   /** the record's page in Backstage, at the address readers use */
@@ -60,6 +64,8 @@ export interface PublishResult {
 /** Mirrors records to an external system (ADR008). @public */
 export interface DecisionRecordPublisher {
   readonly id: string;
+  /** what decides where a page goes and what it is called; a change publishes every record again */
+  readonly layoutKey?: string;
   publish(
     record: PublishableRecord,
     settings: PublishSettings,

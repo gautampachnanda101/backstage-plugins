@@ -43,10 +43,11 @@ decisionRecords:
       mode: auto                       # auto = on the schedule below | manual (manual publish is always allowed)
       schedule: { cron: '0 * * * *' }  # when mode is auto: a Backstage schedule (cron or frequency); default every 10 minutes
       labels: [architecture-decision, backstage-managed]   # added to every page, next to the record's tags
-      pageTree: '{org}/{subOrg}/{repo}' # placeholders: {org} {subOrg} {team} {repo} {kind}
+      pageTree: '{org}/{subOrg}/{team}/{repo}' # placeholders: {org} {subOrg} {team} {repo} {kind}
       orgs:                            # where an org unit's records go (BE-PUB-8)
         acme: { space: ARCH, parentPageId: '327682' }
-      titlePattern: '{KIND}-{number} {title}'
+      titlePattern: '{unit}-{KIND}-{number} {title}' # also {kind}
+      numberWidth: 4                   # digits a number is padded to (CONF-PUB-12)
       onDrift: overwrite-and-audit     # overwrite-and-audit | stop
       lockEdits: false                 # restrict page edits to the service account
       useDrawioMacro: false            # ADR016 optional draw.io macro
@@ -68,7 +69,7 @@ decisionRecords:
 
 - **CONF-PUB-1** MUST return `refused` when the kill switch is off (reason `disabled`), no space is named and there is no `defaultSpace` (`no-space`), the space is not allowlisted (`space-not-allowed`) or does not exist (`space-not-found`), or the record is `private` and `allowPrivate` is false (`private`). An error from Confluence MUST be a `failed` result with the status in its reason, never an exception and never a credential.
 - **CONF-PUB-2** MUST return `skipped-unchanged` when `previous.contentHash === record.contentHash`, without calling Confluence.
-- **CONF-PUB-3** MUST resolve the parent chain from `pageTree`, creating missing parent pages. Parent titles are the org path segments, a created parent's body is the `children` macro listing every page beneath it, and parents are cached by (space, path) for 1 hour; records published at the same time wait for the same parent instead of each creating one. A page title is unique in a space, so when a parent or a record page cannot be created because its title is taken, the title is made unique by adding its place in the tree (parents) or the repo and then the whole path (records), never by failing.
+- **CONF-PUB-3** MUST resolve the parent chain from `pageTree`, creating missing parent pages. Parent titles are the org path segments and, for a repository that belongs to one service, its name. A `central` repository (SPEC-02) has no level of its own, so `{repo}` is empty and its records sit under the unit that owns them. A created parent's body is the `children` macro listing every page beneath it, and parents are cached by (space, path) for 1 hour; records published at the same time wait for the same parent instead of each creating one. A page title is unique in a space, so when a parent or a record page cannot be created because its title is taken, the title is made unique by adding its place in the tree (parents) or the repo and then the whole path (records), never by failing.
 - **CONF-PUB-4** MUST create the page when there is no `previous`. Otherwise it MUST update it with `version.number = current + 1`.
 - **CONF-PUB-5** MUST, before an update, compare the live page version with `previous.version`. If they differ (drift):
   - `onDrift: overwrite-and-audit` → continue and audit `DRIFT_DETECTED`
@@ -79,6 +80,9 @@ decisionRecords:
 - **CONF-PUB-9** MUST set the page labels from the configured `labels` and the tags, normalised to `[a-z0-9-_]` with at most 50 characters each, without duplicates.
 - **CONF-PUB-10** MUST store `contentHash` and `gitSha` as page properties.
 - **CONF-PUB-11** MUST make `retire()` update the page with a "This decision is superseded/removed" banner and never delete it.
+- **CONF-PUB-12** MUST title a page from `titlePattern`. `{number}` is padded with zeros to `numberWidth` digits. `{unit}` is the name of the owning unit, upper-cased with `-` for spaces, for a record of a `central` repository, and empty otherwise; an empty `{unit}-` is dropped. So two units' records with the same number can be told apart, and a service's own records stay short.
+- **CONF-PUB-13** MUST, on an update, put the page where a new one would go and give it the title a new one would get, so that a change of layout, ownership or parent page moves the pages already published. It never deletes the folder pages left empty (CONF-PUB-11, ADR015). A change of layout publishes every record again (NODE-PUB-1), at the next manual publish.
+- **CONF-PUB-14** MUST keep the pages under one parent in title order: a page that is new, moved or renamed is put before the first sibling whose title sorts after its own, one at a time under each parent. It then reads the page's version again, for the drift check.
 
 ### Endpoints (Cloud v2 first, v1 where v2 lacks the feature; verify before use, SCM-ALL-9 applies)
 
@@ -88,6 +92,7 @@ decisionRecords:
 | find child page | `GET /api/v2/pages/{id}/children` (follow `_links.next`, `limit` up to 250)                                                                                                                                                 | `GET /rest/api/content/{id}/child/page` |
 | create page     | `POST /api/v2/pages` `{spaceId, parentId, title, body:{representation:'storage', value}}`                                                                                                                                   | `POST /rest/api/content`                |
 | update page     | `PUT /api/v2/pages/{id}` with `version.number`                                                                                                                                                                              | `PUT /rest/api/content/{id}`            |
+| move page       | `PUT /rest/api/content/{id}/move/before/{targetId}`                                                                                                                                                                         | same                                    |
 | properties      | `POST/PUT /api/v2/pages/{id}/properties`                                                                                                                                                                                    | `/rest/api/content/{id}/property`       |
 | labels          | `POST /rest/api/content/{id}/label`                                                                                                                                                                                         | same                                    |
 | restrictions    | `PUT /rest/api/content/{id}/restriction`, read with `GET .../restriction/byOperation/read`; groups are sent as `{type:'group', id}` and found with `GET /rest/api/group/picker?query=NAME`                                  | same                                    |
@@ -106,6 +111,9 @@ decisionRecords:
 - [x] **T-CONF-PUB-9** two records of a new repository published at once make one parent tree (CONF-PUB-3)
 - [x] **T-CONF-PUB-10** fence aliases and `@startuml` blocks get their image (CONF-PUB-8)
 - [x] **T-CONF-PUB-11** a JPEG, GIF or WebP is attached with its own type (CONF-PUB-8)
+- [x] **T-CONF-PUB-12** a central repository has no folder of its own and names the unit and padded number in the title; a service's does not (CONF-PUB-3, CONF-PUB-12)
+- [x] **T-CONF-PUB-13** a page published before moves and takes its new title when the layout changes (CONF-PUB-13)
+- [x] **T-CONF-PUB-14** pages under one parent are in title order, also when published together (CONF-PUB-14)
 - [x] **T-CONF-RND-5** a configured type uses its app macro (CONF-RND-7)
 - [x] **T-CONF-RND-8** a folder page lists the pages beneath it (CONF-PUB-3)
 - [x] **T-CONF-CFG-18** unknown types and unsafe names are refused (CONF-RND-7)
@@ -117,7 +125,7 @@ decisionRecords:
 Confluence Cloud limits how much each app or account may call, and answers an excess with HTTP 429 and a `Retry-After` header.
 
 - **CONF-API-1** MUST, on HTTP 429 (and on 503 with a `Retry-After`), wait for the time in `Retry-After` (seconds or a date; 2, 4, 8 seconds when it is missing; never more than 60 seconds) and send the same request again, at most 3 times. After that it MUST fail with the status and no credential. It MUST NOT send a request faster to catch up, and publishing MUST stay within the `concurrency` setting (BE-PUB-7).
-- **CONF-API-2** MUST keep the calls few: an unchanged record makes none (CONF-PUB-2), a space, a parent page and the account are looked up once and kept, and an attachment that is already there is not uploaded again (CONF-PUB-8).
+- **CONF-API-2** MUST keep the calls few: an unchanged record makes none (CONF-PUB-2), a new or moved page reads its siblings once to take its place (CONF-PUB-14), a space, a parent page and the account are looked up once and kept, and an attachment that is already there is not uploaded again (CONF-PUB-8).
 
 #### Tests
 

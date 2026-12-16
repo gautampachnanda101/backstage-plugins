@@ -13,6 +13,8 @@ export interface StubPage {
   title: string;
   body: string;
   version: number;
+  /** where the page is among its siblings, lowest first */
+  position: number;
   props: Map<string, { id: string; value: unknown; version: number }>;
   labels: Set<string>;
   read: { groups: string[]; users: string[] };
@@ -59,6 +61,7 @@ export class ConfluenceStub {
       title: p.title,
       body: p.body ?? '',
       version: 1,
+      position: this.pages.size,
       props: new Map(),
       labels: new Set(),
       read: { groups: [], users: [] },
@@ -118,6 +121,7 @@ export class ConfluenceStub {
         HttpResponse.json({
           results: [...this.pages.values()]
             .filter(p => p.parentId === params.id)
+            .sort((a, b) => a.position - b.position)
             .map(p => ({ id: p.id, title: p.title })),
         }),
       ),
@@ -155,6 +159,7 @@ export class ConfluenceStub {
         return HttpResponse.json({
           id: p.id,
           title: p.title,
+          parentId: p.parentId,
           version: { number: p.version },
           ...(withBody ? { body: { storage: { value: p.body } } } : {}),
         });
@@ -168,6 +173,20 @@ export class ConfluenceStub {
             { status: 409 },
           );
         }
+        const taken = [...this.pages.values()].some(
+          o => o !== p && o.spaceId === p.spaceId && o.title === b.title,
+        );
+        if (taken) {
+          return HttpResponse.json(
+            {
+              errors: [
+                { status: 400, title: 'A page with this title already exists' },
+              ],
+            },
+            { status: 400 },
+          );
+        }
+        if (b.parentId) p.parentId = b.parentId;
         p.title = b.title;
         p.body = b.body.value;
         p.version = b.version.number;
@@ -304,6 +323,17 @@ export class ConfluenceStub {
             },
           ];
           return HttpResponse.json({});
+        },
+      ),
+      api(
+        'put',
+        '/rest/api/content/:id/move/before/:target',
+        ({ params }: any) => {
+          const p = this.page(params.id)!;
+          const target = this.page(params.target)!;
+          p.parentId = target.parentId;
+          p.position = target.position - 0.001;
+          return HttpResponse.json({ pageId: p.id });
         },
       ),
       api('get', '/rest/api/group/picker', ({ request }: any) => {

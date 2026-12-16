@@ -49,7 +49,7 @@ Every setting is checked when the backend starts, and an error names the setting
 
 ## What it does
 
-- **Where a page goes.** Each record becomes a page under a tree built from `pageTree` (by default organisation, sub-organisation, repository), below the space's home page or the `parentPageId` you give. A title that is already taken gets the repository added to it.
+- **Where a page goes.** Each record becomes a page under a tree built from `pageTree` (by default organisation, sub-organisation, team, and the repository when it belongs to one service), below the space's home page or the `parentPageId` you give. A title that is already taken gets the repository added to it.
 - **What a page holds.** A table of status, owner, deciders, date and links, a banner that says git is the source, a table of contents and the text of the record. Only safe elements are written: raw HTML is escaped, and links are limited to `http`, `https` and `mailto`. A diagram is attached as an image, with the source in a code block as a fallback.
 - **Labels and properties.** Each page gets the labels in `labels` and the record's tags, and a page property `decision-records` that holds the content hash and the git commit.
 - **When it publishes.** Manually, from the publish API, or on a schedule for the organisation units whose `mode` is `auto`. A record that has not changed makes no call to Confluence.

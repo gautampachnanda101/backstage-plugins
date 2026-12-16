@@ -285,6 +285,8 @@ export interface PublishableRecord {
   number?: number;
   status: { id: string; label: string; category: StatusCategory };
   orgPath: string[];
+  location: 'central' | 'service'; // a shared repository, or one that belongs to a service
+  unit?: string; // the name of the owning unit, also when a parent page stands for it in orgPath
   repo: RepoRef;
   sourceUrl: string;
   backstageUrl: string;
@@ -320,6 +322,7 @@ export interface PublishResult {
 }
 export interface DecisionRecordPublisher {
   readonly id: string;
+  readonly layoutKey?: string; // what decides where a page goes and what it is called
   publish(
     record: PublishableRecord,
     settings: PublishSettings,
@@ -338,11 +341,11 @@ export function publishContentHash(
 
 ### Rules
 
-- **NODE-PUB-1** MUST compute `publishContentHash` as `sha256(markdown + sorted diagram hashes + JSON of {title, status.id, tags, owner, deciders})`. A result MAY carry `warnings` (`DRIFT_DETECTED`, `RESTRICTION_CHECK_FAILED`) for a publish that went ahead.
+- **NODE-PUB-1** MUST compute `publishContentHash` as `sha256(markdown + sorted diagram hashes + JSON of {title, the Backstage link, status.id, tags, owner, deciders, and where it goes: location, unit, orgPath and the layout})`, where the layout is what the backend passes: the publisher's `layoutKey` and the parent page, so that either one changing moves the page. A result MAY carry `warnings` (`DRIFT_DETECTED`, `RESTRICTION_CHECK_FAILED`) for a publish that went ahead.
 
 ### Tests
 
-- [x] **T-NODE-PUB-1** the hash is stable under diagram reordering, and changes when the title or status changes (NODE-PUB-1)
+- [x] **T-NODE-PUB-1** the hash is stable under diagram reordering, and changes when the title, status, unit, org path, location or layout changes (NODE-PUB-1)
 
 ## 5. Diagram renderer interface (ADR016)
 
