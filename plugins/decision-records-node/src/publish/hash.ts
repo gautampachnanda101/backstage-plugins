@@ -13,7 +13,7 @@ export function publishContentHash(
   r: Omit<PublishableRecord, 'contentHash'>,
 ): string {
   const diagrams = r.diagrams
-    .map(d => sha256Hex(d.png ?? d.svg ?? ''))
+    .map(d => sha256Hex(d.png ?? d.svg ?? d.image?.data ?? ''))
     .sort((a, b) => a.localeCompare(b));
   const meta = JSON.stringify({
     title: r.title,

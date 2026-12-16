@@ -66,6 +66,11 @@ export interface PublishServiceOptions {
     namespace: string,
     name: string,
   ) => Promise<{ markdown: string; viewUrl?: string }>;
+  /** the images of the diagrams in a record that lives at `location` (CONF-PUB-8) */
+  diagrams: (
+    markdown: string,
+    location: string,
+  ) => Promise<PublishableRecord['diagrams']>;
   units: () => Promise<OrgUnit[]>;
   lifecycles: LifecycleRegistry;
   scmOf: (host: string) => RepoRef['scm'];
@@ -418,6 +423,7 @@ export class PublishService {
     const status = this.o.lifecycles
       .get(spec.lifecycle)
       ?.statuses.find(s => s.id === spec.status);
+    const location = annotations['decisions.backstage.io/source-location'];
     const record = {
       entityRef: refOf(entity),
       kind,
@@ -433,8 +439,7 @@ export class PublishService {
       sourceUrl: viewUrl ?? '',
       gitSha: annotations[ANNOTATION_CONTENT_HASH] ?? '',
       markdown,
-      // diagrams are not drawn on the server yet, so the publisher shows their source (CONF-PUB-7)
-      diagrams: [],
+      diagrams: location ? await this.o.diagrams(markdown, location) : [],
       tags: entity.metadata.tags ?? [],
       owner: spec.owner as string | undefined,
       deciders: (spec.deciders as string[] | undefined) ?? [],

@@ -209,8 +209,24 @@ export interface DiagramRendererInfo {
   type: DiagramType;
 }
 
+// @public
+export interface DiagramSource {
+  // (undocumented)
+  ref: DiagramRef;
+  source?: string;
+}
+
+// @public
+export function diagramSources(markdown: string): DiagramSource[];
+
 // @public (undocumented)
 export type DiagramType = (typeof DIAGRAM_TYPES)[number];
+
+// @public
+export function diagramTypeOfFence(
+  lang: string,
+  source: string,
+): DiagramType | undefined;
 
 // @public
 export function dirname(p: string): string;

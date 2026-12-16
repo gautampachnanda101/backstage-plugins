@@ -289,7 +289,15 @@ export interface PublishableRecord {
   sourceUrl: string;
   gitSha: string;
   markdown: string; // frontmatter stripped
-  diagrams: { ref: DiagramRef; svg?: Buffer; png?: Buffer }[];
+  diagrams: {
+    ref: DiagramRef;
+    svg?: Buffer;
+    png?: Buffer;
+    image?: {
+      data: Buffer;
+      contentType: 'image/jpeg' | 'image/gif' | 'image/webp';
+    };
+  }[];
   tags: string[];
   owner?: string;
   deciders: string[];

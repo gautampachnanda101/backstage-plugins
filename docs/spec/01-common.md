@@ -631,6 +631,7 @@ export function parseRecord(input: ParseInput): ParsedRecord; // pure; never thr
 ### Rules: text
 
 - **COM-PARSE-27** MUST build `bodyText` from all text nodes, excluding code (but including diagram labels), with whitespace collapsed and a 100 KB cap.
+- **COM-PARSE-28** MUST give a publisher every diagram with its source: `diagramSources(markdown)` returns `{ ref, source? }` in document order (`source` for inline diagrams only), and `diagramTypeOfFence(lang, source)` names the diagram type of a fenced block, or nothing for ordinary code.
 
 ### Examples
 
@@ -926,6 +927,8 @@ decisionRecords:
 - [x] **T-COM-RULE-1**, **T-COM-RULE-2**, **T-COM-RULE-3**, **T-COM-RULE-4**, **T-COM-RULE-5**, **T-COM-RULE-6**, **T-COM-RULE-7** each check kind, validation, and the bounded text (COM-RULE-1, COM-RULE-2, COM-RULE-3)
 - [x] **T-COM-POL-1**, **T-COM-POL-2**, **T-COM-POL-3**, **T-COM-POL-4** layering, other kinds and types, switching a check on and off, validation (COM-POL-1, COM-POL-2)
 - [x] **T-COM-PARSE-34**, **T-COM-PARSE-35**, **T-COM-PARSE-36**, **T-COM-PARSE-37** template rules, disabled checks, types and `defaultType` (COM-POL-3, COM-POL-4, COM-TPL-5)
+- [x] **T-COM-PARSE-16** each inline diagram comes with its source, in document order (COM-PARSE-28)
+- [x] **T-COM-PARSE-17** a fence is named by its language and source (COM-PARSE-28)
 
 ## 15. File-name patterns (ADR022)
 

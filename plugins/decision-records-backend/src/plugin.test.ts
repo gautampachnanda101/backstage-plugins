@@ -11,6 +11,7 @@ import {
 } from '@backstage/backend-plugin-api';
 import {
   decisionPublishersExtensionPoint,
+  decisionRenderersExtensionPoint,
   decisionAuthoringScmExtensionPoint,
   type PublishResult,
 } from '@gpachnanda/plugin-decision-records-node';
@@ -74,6 +75,8 @@ async function boot(extra: Record<string, unknown> = {}) {
     ],
   });
 }
+
+let recordText = '# Hello';
 
 describe('decisionRecordsPlugin', () => {
   it('T-BE-PLUG-1 boots, migrates, and reads the org tree from the org-units plugin', async () => {
@@ -785,10 +788,16 @@ describe('decisionRecordsPlugin publishing', () => {
             env.registerInit({
               deps: {
                 publishers: decisionPublishersExtensionPoint,
+                renderers: decisionRenderersExtensionPoint,
                 scm: decisionAuthoringScmExtensionPoint,
               },
-              async init({ publishers, scm }) {
+              async init({ publishers, scm, renderers }) {
                 publishers.addPublisher({ id: 'confluence', publish });
+                renderers.addRenderer({
+                  id: 'test',
+                  supports: () => true,
+                  render: async () => Buffer.from('drawn'),
+                });
                 scm.addScmProvider({
                   type: 'github',
                   supports: () => knownHost,
@@ -817,7 +826,7 @@ describe('decisionRecordsPlugin publishing', () => {
           factory: () =>
             ({
               readUrl: async () => ({
-                buffer: async () => Buffer.from('# Hello'),
+                buffer: async () => Buffer.from(recordText),
               }),
             } as never),
         }),
@@ -835,6 +844,19 @@ describe('decisionRecordsPlugin publishing', () => {
     });
     return { server, publish };
   }
+
+  it('T-BE-PUB-8 draws a diagram with a renderer a module registered', async () => {
+    recordText = '```mermaid\ngraph TD\n```';
+    const { server, publish } = await start({});
+    await request(server)
+      .post('/api/decision-records/records/adr/default/a1/publish/confluence')
+      .set('Authorization', mockCredentials.user.header())
+      .send({});
+    recordText = '# Hello';
+    expect((publish.mock.calls[0] as unknown[])[0]).toMatchObject({
+      diagrams: [{ png: Buffer.from('drawn') }],
+    });
+  });
 
   it('T-BE-PUB-1 publishes a record through a publisher a module registered', async () => {
     const { server, publish } = await start({});

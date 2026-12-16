@@ -29,7 +29,9 @@ import {
   ScmProviderRegistry,
   decisionAuthoringScmExtensionPoint,
   decisionPublishersExtensionPoint,
+  decisionRenderersExtensionPoint,
   type DecisionRecordPublisher,
+  type DiagramRenderer,
   fileUrl,
   parseRepoUrl,
 } from '@gpachnanda/plugin-decision-records-node';
@@ -53,8 +55,12 @@ import { OrgUnitsClient } from './services/OrgUnitsClient';
 import { SavedSearchService } from './services/SavedSearchService';
 import { RecordBodyService } from './services/RecordBodyService';
 import { CatalogVisibility } from './services/CatalogVisibility';
+import { createAssetReader } from './services/assetReader';
 import { createBodyReader } from './services/bodyReader';
+import { DiagramService } from './services/DiagramService';
 import { ScmUsageStore } from './services/scmUsage';
+
+const RENDER_CACHE_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Backend for the decision-records plugin: org units, templates, lifecycles and health and adoption metrics.
@@ -73,6 +79,13 @@ export const decisionRecordsPlugin = createBackendPlugin({
     env.registerExtensionPoint(decisionPublishersExtensionPoint, {
       addPublisher: p => {
         publishers.set(p.id, p);
+      },
+    });
+    // Renderer modules (Kroki ...) add themselves here; without one, diagrams are published as source.
+    const renderers: DiagramRenderer[] = [];
+    env.registerExtensionPoint(decisionRenderersExtensionPoint, {
+      addRenderer: r => {
+        renderers.push(r);
       },
     });
     env.registerInit({
@@ -202,7 +215,19 @@ export const decisionRecordsPlugin = createBackendPlugin({
           credentials: () => auth.getOwnServiceCredentials(),
         });
 
+        const diagrams = new DiagramService({
+          renderers: () => renderers,
+          asset: createAssetReader({ urlReader: urlReader as never, local }),
+          logger,
+          cache: {
+            get: async key => (await cache.get(key)) as string | undefined,
+            set: async (key, value) => {
+              await cache.set(key, value, { ttl: RENDER_CACHE_MS });
+            },
+          },
+        });
         const publishing = new PublishService({
+          diagrams: (markdown, location) => diagrams.build(markdown, location),
           publisher: id => publishers.get(id),
           publisherIds: () => [...publishers.keys()],
           config: id => publisherConfig(config, id),

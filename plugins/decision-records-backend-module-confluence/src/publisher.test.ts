@@ -693,6 +693,49 @@ describe('ConfluencePublisher', () => {
     expect(page.body).toContain('View diagram in Backstage');
   });
 
+  it('T-CONF-PUB-10 matches a fence by the diagram type it stands for, and an @startuml block', async () => {
+    const r = record({
+      markdown:
+        '```puml\nA -> B\n```\n\n```dot\ndigraph {}\n```\n\n@startuml\nB -> C\n@enduml',
+      diagrams: [
+        { ref: { type: 'plantuml', source: 'inline' }, png: Buffer.from('1') },
+        { ref: { type: 'graphviz', source: 'inline' }, png: Buffer.from('2') },
+        { ref: { type: 'plantuml', source: 'inline' }, png: Buffer.from('3') },
+      ],
+    });
+    const out = await publisher().publish(r, ps());
+    const page = stub.pages.get(out.externalId!)!;
+    expect(page.attachments).toHaveLength(3);
+    expect(page.body).not.toContain('@startuml');
+    expect(page.body).not.toContain('ac:name="code"');
+  });
+
+  it('T-CONF-PUB-11 attaches a jpeg, gif or webp image from the repository with its own type', async () => {
+    const r = record({
+      markdown: '![a](a.jpg)\n\n![b](b.gif)\n\n![c](c.webp)',
+      diagrams: (['jpeg', 'gif', 'webp'] as const).map((type, i) => ({
+        ref: {
+          type: 'image' as const,
+          source: 'path' as const,
+          path: ['a.jpg', 'b.gif', 'c.webp'][i],
+        },
+        image: {
+          data: Buffer.from(type),
+          contentType: `image/${type}` as const,
+        },
+      })),
+    });
+    const out = await publisher().publish(r, ps());
+    const titles = stub.pages
+      .get(out.externalId!)!
+      .attachments.map(a => a.title);
+    expect(titles.map(title => title.split('.')[1]).sort()).toEqual([
+      'gif',
+      'jpg',
+      'webp',
+    ]);
+  });
+
   it('a thrown value that is not an error is still reported as a failed result', async () => {
     const odd = new ConfluencePublisher({
       settings: settings(),

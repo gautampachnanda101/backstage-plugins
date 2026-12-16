@@ -72,7 +72,7 @@ decisionRecords:
   - `onDrift: stop` → return `refused` with reason `drift`, and add warning `DRIFT_DETECTED`
 - **CONF-PUB-6** MUST, for `private` records, apply view restrictions mirroring the repo's read principals **on create**, and verify them **on every update**. Confluence restricts by group id, so the groups (`target.readGroups`, by name) are looked up by exact name first. A private record with no groups, or a group that is not found, is `refused`. On create the page is made with a placeholder body, restricted, checked, and only then given its content, so the content is never readable by anyone wider. If the restrictions are missing or wider (any other group, or any user but the service account), return `refused` with reason `restriction`, and add `RESTRICTION_CHECK_FAILED` (fail closed).
 - **CONF-PUB-7** MUST apply edit restrictions limited to the service account when `lockEdits` is true.
-- **CONF-PUB-8** MUST attach every diagram image available from `DiagramService` (repo images, Node renders, browser-uploaded SVGs, tier-2 renders), de-duplicated by hash: skip it when an attachment of that name already has the same hash in its comment. An attachment is named `diagram-<first 8 hex of the hash>.<png|svg>` (the png when there is one), its comment is `sha256:<hash>`, and an inline diagram is matched to its fenced block by type, in order, and an image by its path. A diagram with no image yet MUST be published as a `code` macro holding the source, plus a "View diagram in Backstage" link.
+- **CONF-PUB-8** MUST attach every diagram image available from `DiagramService` (repo images, and renders from registered renderers, BE-DIA-8), de-duplicated by hash: skip it when an attachment of that name already has the same hash in its comment. An attachment is named `diagram-<first 8 hex of the hash>.<png|svg>` (the png when there is one; a JPEG, GIF or WebP from the repository keeps its format), its comment is `sha256:<hash>`, and an inline diagram is matched to its fenced block or `@startuml` block by diagram type (`puml` is PlantUML, `dot` is Graphviz), in order, and an image by its path. A diagram with no image yet MUST be published as a `code` macro holding the source, plus a "View diagram in Backstage" link.
 - **CONF-PUB-9** MUST set the page labels from the configured `labels` and the tags, normalised to `[a-z0-9-_]` with at most 50 characters each, without duplicates.
 - **CONF-PUB-10** MUST store `contentHash` and `gitSha` as page properties.
 - **CONF-PUB-11** MUST make `retire()` update the page with a "This decision is superseded/removed" banner and never delete it.
@@ -101,6 +101,8 @@ decisionRecords:
 - [x] **T-CONF-PUB-7** attachment de-duplication, and a missing image falls back to code plus link (CONF-PUB-8)
 - [x] **T-CONF-PUB-8** retire never calls DELETE (CONF-PUB-11)
 - [x] **T-CONF-PUB-9** two records of a new repository published at once make one parent tree (CONF-PUB-3)
+- [x] **T-CONF-PUB-10** fence aliases and `@startuml` blocks get their image (CONF-PUB-8)
+- [x] **T-CONF-PUB-11** a JPEG, GIF or WebP is attached with its own type (CONF-PUB-8)
 
 ### Rate limits
 

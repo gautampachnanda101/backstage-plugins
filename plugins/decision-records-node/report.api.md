@@ -314,6 +314,10 @@ export interface PublishableRecord {
     ref: DiagramRef;
     svg?: Buffer;
     png?: Buffer;
+    image?: {
+      data: Buffer;
+      contentType: 'image/jpeg' | 'image/gif' | 'image/webp';
+    };
   }[];
   // (undocumented)
   entityRef: string;

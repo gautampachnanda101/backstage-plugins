@@ -127,6 +127,7 @@ async function setup(
       markdown: `# ${name}`,
       viewUrl: `https://git/${name}`,
     }),
+    diagrams: async () => [],
     units: async () => units,
     lifecycles: new LifecycleRegistry(),
     scmOf: () => 'github',
@@ -156,6 +157,27 @@ describe('publisherConfig', () => {
 });
 
 describe('PublishService', () => {
+  it('T-BE-PUB-7 sends the images of the record’s diagrams, drawn from where the record is', async () => {
+    const located = entity('a');
+    located.metadata.annotations!['decisions.backstage.io/source-location'] =
+      'url:https://github.com/acme/a/blob/main/a.md';
+    const asked: string[][] = [];
+    const png = Buffer.from('p');
+    const { service, calls } = await setup([located, entity('b')], {
+      diagrams: async (markdown, location) => {
+        asked.push([markdown, location]);
+        return [{ ref: { type: 'mermaid', source: 'inline' }, png }];
+      },
+    });
+    await service.publishRecord(user, 'confluence', 'adr:default/a');
+    await service.publishRecord(user, 'confluence', 'adr:default/b');
+    expect(asked).toEqual([
+      ['# a', 'url:https://github.com/acme/a/blob/main/a.md'],
+    ]);
+    expect(calls[0].record.diagrams[0].png).toBe(png);
+    expect(calls[1].record.diagrams).toEqual([]);
+  });
+
   it('T-BE-PUB-1 refuses a publisher that is off or unknown, a space off the list and a record the caller cannot read', async () => {
     const off = await setup([entity('a')], { settings: { enabled: false } });
     await expect(

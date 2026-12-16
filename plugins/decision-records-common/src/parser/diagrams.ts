@@ -51,6 +51,14 @@ function refine(type: DiagramType, source: string): DiagramType {
     : type;
 }
 
+export function fenceType(
+  lang: string,
+  source: string,
+): DiagramType | undefined {
+  const type = FENCE[lang.toLowerCase()];
+  return type && refine(type, source);
+}
+
 function uniq(list: string[]): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -131,7 +139,10 @@ function caption(parent: Parent, index: number): string | undefined {
   return /^Figure\b/.test(text) ? text : undefined;
 }
 
-export function extractDiagrams(root: Root): {
+export function extractDiagrams(
+  root: Root,
+  sources?: Map<DiagramRef, string>,
+): {
   diagrams: DiagramRef[];
   total: number;
 } {
@@ -139,18 +150,19 @@ export function extractDiagrams(root: Root): {
   for (const { node, parent, index } of walk(root)) {
     if (node.type === 'code') {
       const code = node as Code;
-      const type = code.lang ? FENCE[code.lang.toLowerCase()] : undefined;
-      if (!type) continue;
+      const t = fenceType(code.lang ?? '', code.value);
+      if (!t) continue;
       const view = /(?:^|\s)view=(\S+)/.exec(code.meta ?? '')?.[1];
-      const t = refine(type, code.value);
       const alt = caption(parent!, index!); // code nodes always have a parent
-      all.push({
+      const ref: DiagramRef = {
         type: t,
         source: 'inline',
         ...(alt ? { alt } : {}),
         ...(view ? { view } : {}),
         labels: extractLabels(t, code.value),
-      });
+      };
+      sources?.set(ref, code.value);
+      all.push(ref);
     } else if (
       node.type === 'paragraph' &&
       /^@startuml/.test(nodeText(node).trim())
@@ -158,12 +170,14 @@ export function extractDiagrams(root: Root): {
       const text = nodeText(node);
       const t = refine('plantuml', text);
       const alt = caption(parent!, index!); // paragraphs always have a parent
-      all.push({
+      const ref: DiagramRef = {
         type: t,
         source: 'inline',
         ...(alt ? { alt } : {}),
         labels: extractLabels(t, text),
-      });
+      };
+      sources?.set(ref, text);
+      all.push(ref);
     } else if (node.type === 'image') {
       const img = node as Image;
       const hit = fromUrl(img.url);

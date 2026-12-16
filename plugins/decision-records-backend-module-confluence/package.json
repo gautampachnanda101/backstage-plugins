@@ -59,6 +59,7 @@
     "@backstage/errors": "^1.4.0",
     "@gpachnanda/plugin-decision-records-common": "workspace:^",
     "@gpachnanda/plugin-decision-records-node": "workspace:^",
+    "mdast-util-to-string": "^4.0.0",
     "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.0",
     "remark-parse": "^11.0.0",

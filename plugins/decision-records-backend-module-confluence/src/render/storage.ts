@@ -1,5 +1,6 @@
 import type { Content, Parent, Root, RootContent, TableRow } from 'mdast';
-import { DIAGRAM_TYPES } from '@gpachnanda/plugin-decision-records-common';
+import { diagramTypeOfFence } from '@gpachnanda/plugin-decision-records-common';
+import { toString } from 'mdast-util-to-string';
 import remarkFrontmatter from 'remark-frontmatter';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
@@ -135,8 +136,6 @@ function cdata(text: string): string {
   return `<![CDATA[${text.replaceAll(']]>', ']]]]><![CDATA[>')}]]>`;
 }
 
-const DIAGRAM_LANGS = new Set<string>(DIAGRAM_TYPES);
-
 class Renderer {
   private readonly definitions = new Map<string, string>();
 
@@ -168,7 +167,12 @@ class Renderer {
       const level = Math.min(n.depth + 1, 6);
       return `<h${level}>${this.inline(n)}</h${level}>`;
     },
-    paragraph: n => `<p>${this.inline(n)}</p>`,
+    paragraph: n => {
+      const text = toString(n);
+      return text.trim().startsWith('@startuml')
+        ? this.code(text, 'plantuml')
+        : `<p>${this.inline(n)}</p>`;
+    },
     blockquote: n => `<blockquote>${this.blocks(n)}</blockquote>`,
     list: n => {
       const tag = n.ordered ? 'ol' : 'ul';
@@ -221,8 +225,7 @@ class Renderer {
       lang ? { language: lang } : {},
       `<ac:plain-text-body>${cdata(source)}</ac:plain-text-body>`,
     );
-    const isDiagram = DIAGRAM_LANGS.has(lang);
-    return isDiagram
+    return diagramTypeOfFence(lang, source)
       ? `${code}<p>${link(
           this.input.backstageUrl,
           'View diagram in Backstage',
