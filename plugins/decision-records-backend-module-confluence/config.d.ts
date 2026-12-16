@@ -40,6 +40,8 @@ export interface Config {
         pageTree?: string;
         /** The page title. Placeholders: {KIND} {kind} {number} {title}. */
         titlePattern?: string;
+        /** Digits a record number is padded to in titles. Default 4. */
+        numberWidth?: number;
         /** What to do when a page was changed in Confluence: `overwrite-and-audit` or `stop`. */
         onDrift?: 'overwrite-and-audit' | 'stop';
         /** Restrict edits of published pages to the service account (default: false). */

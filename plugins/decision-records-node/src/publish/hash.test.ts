@@ -9,6 +9,7 @@ const record = (over: Partial<Input> = {}): Input => ({
   title: 'Use Kafka',
   status: { id: 'accepted', label: 'Accepted', category: 'accepted' },
   orgPath: ['acme'],
+  location: 'service',
   repo: {
     type: 'github',
     host: 'github.com',
@@ -59,7 +60,7 @@ describe('publishContentHash', () => {
           { ref: { type: 'd2', source: 'inline' }, svg: Buffer.from('x') },
         ],
       }),
-    ].map(publishContentHash);
+    ].map(r => publishContentHash(r));
     for (const h of changed) expect(h).not.toBe(base);
     expect(new Set(changed).size).toBe(changed.length);
   });
@@ -76,6 +77,18 @@ describe('publishContentHash', () => {
         }),
       ),
     ).toBe(base);
+  });
+
+  it('T-NODE-PUB-1 changes when the record moves or the publisher lays pages out differently', () => {
+    const base = publishContentHash(record());
+    for (const over of [
+      { location: 'central' as const },
+      { unit: 'Payments' },
+      { orgPath: ['acme', 'fintech'] },
+    ]) {
+      expect(publishContentHash(record(over))).not.toBe(base);
+    }
+    expect(publishContentHash(record(), 'other')).not.toBe(base);
   });
 
   it('T-NODE-PUB-1 a diagram with no image hashes as empty, and a png wins over an svg', () => {

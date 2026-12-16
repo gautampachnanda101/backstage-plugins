@@ -7,6 +7,7 @@ export class ConfluenceError extends Error {
 }
 
 export interface ConfluencePage {
+  parentId?: string;
   id: string;
   title: string;
   version: number;
@@ -163,6 +164,11 @@ export class ConfluenceClient {
     return r.map(p => ({ id: p.id, title: p.title }));
   }
 
+  /** Puts a page just before another one, under the same parent. */
+  async movePageBefore(id: string, targetId: string): Promise<void> {
+    await this.call('PUT', `/rest/api/content/${id}/move/before/${targetId}`);
+  }
+
   async getPage(id: string, withBody = false): Promise<ConfluencePage> {
     const p = await this.call('GET', `/api/v2/pages/${id}`, {
       query: withBody ? { 'body-format': 'storage' } : {},
@@ -172,6 +178,7 @@ export class ConfluenceClient {
       title: p.title,
       version: p.version.number,
       body: p.body?.storage?.value,
+      parentId: p.parentId,
     };
   }
 
@@ -195,13 +202,20 @@ export class ConfluenceClient {
 
   async updatePage(
     id: string,
-    page: { title: string; body: string; version: number; message?: string },
+    page: {
+      title: string;
+      body: string;
+      version: number;
+      message?: string;
+      parentId?: string;
+    },
   ): Promise<ConfluencePage> {
     const p = await this.call('PUT', `/api/v2/pages/${id}`, {
       json: {
         id,
         status: 'current',
         title: page.title,
+        parentId: page.parentId,
         body: { representation: 'storage', value: page.body },
         version: { number: page.version, message: page.message },
       },

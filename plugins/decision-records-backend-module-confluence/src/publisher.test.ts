@@ -30,6 +30,7 @@ const settings = (
   labels: ['architecture-decision', 'backstage-managed'],
   pageTree: '{org}/{subOrg}/{repo}',
   titlePattern: '{KIND}-{number} {title}',
+  numberWidth: 1,
   onDrift: 'overwrite-and-audit',
   lockEdits: false,
   useDrawioMacro: false,
@@ -57,6 +58,8 @@ const record = (over: Partial<PublishableRecord> = {}): PublishableRecord => {
     number: n,
     status: { id: 'accepted', label: 'Accepted', category: 'accepted' },
     orgPath: ['Acme', 'Payments'],
+    location: 'service',
+    unit: 'Payments',
     repo: {
       scm: 'github',
       host: 'github.com',
@@ -222,7 +225,8 @@ describe('ConfluencePublisher', () => {
         c => c.startsWith('POST /api/v2/pages') && !c.includes('properties'),
       ),
     ).toHaveLength(1);
-    expect(stub.calls.filter(c => c.includes('/children'))).toEqual([]);
+    // the parents are known; the one list read puts the new page in order
+    expect(stub.calls.filter(c => c.includes('/children'))).toHaveLength(1);
   });
 
   it('T-CONF-PUB-3 finds the parents it made before, after a restart and when the cache has expired', async () => {
@@ -311,6 +315,155 @@ describe('ConfluencePublisher', () => {
       ps(),
     );
     expect(stub.pages.get(out.externalId!)!.title).toBe('ADR No number');
+  });
+
+  const titlesUnder = (parent: string) =>
+    [...stub.pages.values()]
+      .filter(p => p.parentId === parent)
+      .sort((a, b) => a.position - b.position)
+      .map(p => p.title);
+  const pageOf = (r: { externalId?: string }) =>
+    stub.pages.get(r.externalId as string)!;
+
+  it('T-CONF-PUB-12 a central repository has no folder of its own and names the unit and padded number in the title', async () => {
+    const p = publisher({
+      pageTree: '{org}/{subOrg}/{team}/{repo}',
+      titlePattern: '{unit}-{KIND}-{number} {title}',
+      numberWidth: 4,
+    });
+    const orgPath = ['Globex', 'Money', 'Cards Core'];
+    const central = await p.publish(
+      record({
+        location: 'central',
+        orgPath,
+        unit: 'Cards Core',
+        number: 7,
+        title: 'Tokenise',
+      }),
+      ps(),
+    );
+    expect(pageOf(central).title).toBe('CARDS-CORE-ADR-0007 Tokenise');
+    expect(stub.pages.get(pageOf(central).parentId!)!.title).toBe('Cards Core');
+
+    const service = await p.publish(
+      record({
+        orgPath,
+        unit: 'Cards Core',
+        number: 7,
+        title: 'Use gRPC',
+        repo: {
+          scm: 'github',
+          host: 'github.com',
+          owner: 'globex',
+          name: 'cards-api',
+        },
+      }),
+      ps(),
+    );
+    expect(pageOf(service).title).toBe('ADR-0007 Use gRPC');
+    expect(stub.pages.get(pageOf(service).parentId!)!.title).toBe('cards-api');
+  });
+
+  it('T-CONF-PUB-13 a page published before moves and takes its new title when the layout changes', async () => {
+    const r = record({
+      location: 'central',
+      orgPath: ['Initech', 'Payroll'],
+      unit: 'Payroll',
+      number: 3,
+      title: 'Pay monthly',
+    });
+    const before = await publisher({ pageTree: '{org}/{repo}' }).publish(
+      { ...r, location: 'service' },
+      ps(),
+    );
+    const after = await publisher({
+      pageTree: '{org}/{subOrg}',
+      titlePattern: '{unit}-{KIND}-{number} {title}',
+      numberWidth: 4,
+    }).publish({ ...r, contentHash: 'moved' }, ps(), {
+      externalId: before.externalId!,
+      contentHash: r.contentHash,
+      version: before.version!,
+    });
+    expect(after.externalId).toBe(before.externalId);
+    expect(pageOf(after).title).toBe('PAYROLL-ADR-0003 Pay monthly');
+    expect(stub.pages.get(pageOf(after).parentId!)!.title).toBe('Payroll');
+    expect(after.version).toBe(pageOf(after).version);
+  });
+
+  it('T-CONF-PUB-14 pages under one parent are kept in title order, even when published together', async () => {
+    const p = publisher({ numberWidth: 4, pageTree: '{org}' });
+    const of = (number: number) =>
+      record({ orgPath: ['Umbrella'], number, title: `Order ${number}` });
+    await p.publish(of(4), ps());
+    const made = await Promise.all(
+      [2, 5, 1, 3].map(x => p.publish(of(x), ps())),
+    );
+    expect(titlesUnder(pageOf(made[0]).parentId!)).toEqual([
+      'ADR-0001 Order 1',
+      'ADR-0002 Order 2',
+      'ADR-0003 Order 3',
+      'ADR-0004 Order 4',
+      'ADR-0005 Order 5',
+    ]);
+  });
+
+  it('T-CONF-PUB-12 a shared record that no unit owns sits at the top, with no unit in its title', async () => {
+    const orphan = await publisher({
+      pageTree: '{org}/{repo}',
+      titlePattern: '{unit}-{KIND}-{number} {title}',
+    }).publish(
+      record({
+        location: 'central',
+        orgPath: [],
+        unit: undefined,
+        number: 2,
+        title: 'Nobody owns this',
+      }),
+      ps(),
+    );
+    expect(pageOf(orphan).title).toBe('ADR-2 Nobody owns this');
+    expect(pageOf(orphan).parentId).toBe('100');
+  });
+
+  it('T-CONF-PUB-13 its layout key follows the tree, the title pattern and the number width', () => {
+    const base = publisher().layoutKey;
+    for (const over of [
+      { pageTree: '{org}' },
+      { titlePattern: '{title}' },
+      { numberWidth: 6 },
+    ]) {
+      expect(publisher(over).layoutKey).not.toBe(base);
+    }
+  });
+
+  it('T-CONF-PUB-13 a new title that is taken is made unique on update too', async () => {
+    const r = record({ title: 'Cache at the edge', number: 1 });
+    const made = await publisher().publish(r, ps());
+    stub.add({ spaceId: '10', parentId: '100', title: 'Cache at the edge' });
+    const renamed = await publisher({ titlePattern: '{title}' }).publish(
+      { ...r, contentHash: 'renamed' },
+      ps(),
+      {
+        externalId: made.externalId!,
+        contentHash: r.contentHash,
+        version: made.version!,
+      },
+    );
+    expect(renamed.status).toBe('published');
+    expect(pageOf(renamed).title).toBe(`Cache at the edge (${r.repo.name})`);
+  });
+
+  it('T-CONF-PUB-14 a failed move fails that publish only, and the next page still takes its place', async () => {
+    const p = publisher({ pageTree: '{org}', numberWidth: 4 });
+    const of = (number: number) =>
+      record({ orgPath: ['Hooli'], number, title: `Step ${number}` });
+    const last = await p.publish(of(9), ps());
+    stub.failWith = { match: /\/move\//, status: 500 };
+    expect((await p.publish(of(2), ps())).status).toBe('failed');
+    stub.failWith = undefined;
+    expect((await p.publish(of(1), ps())).status).toBe('published');
+    expect(titlesUnder(pageOf(last).parentId!)[0]).toBe('ADR-0001 Step 1');
   });
 
   it('T-CONF-PUB-5 drift: overwrite-and-audit continues with a warning, stop refuses', async () => {
