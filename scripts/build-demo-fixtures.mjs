@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { DIAGRAMS, PROMO_REPLACEMENT_SVG } from './demo-diagrams.mjs';
 import { docsFiles } from './demo-docs-files.mjs';
 import { SCOPE_RECORDS } from './demo-scope-records.mjs';
 
@@ -26,7 +27,16 @@ const BODY = {
   out: 'We chose the proposed option because it best fits our operational model, keeps the blast radius small and can be reversed within one release.',
 };
 
-function madr({ title, status, date, deciders, extra = '', fm = {}, diagram }) {
+function madr({
+  title,
+  status,
+  date,
+  deciders,
+  extra = '',
+  fm = {},
+  diagram,
+  examples = [],
+}) {
   const front = { status, date, 'decision-makers': deciders, ...fm };
   const yaml = Object.entries(front)
     .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
@@ -37,9 +47,9 @@ function madr({ title, status, date, deciders, extra = '', fm = {}, diagram }) {
     BODY.opts
   }\n\n## Decision Outcome\n\n${BODY.out}\n${
     diagram ? `\n### Architecture\n\n\`\`\`mermaid\n${diagram}\n\`\`\`\n` : ''
-  }`;
+  }${examples.map(e => DIAGRAMS[e]).join('')}`;
 }
-function rfc({ title, status, date, fm = {}, diagram }) {
+function rfc({ title, status, date, fm = {}, diagram, examples = [] }) {
   const front = { status, date, ...fm };
   const yaml = Object.entries(front)
     .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
@@ -48,9 +58,11 @@ function rfc({ title, status, date, fm = {}, diagram }) {
     BODY.ctx
   }\n\n## Motivation\n\nToday teams solve this independently, which costs time and produces inconsistent results across the organisation.\n\n## Detailed design\n\n${
     BODY.out
-  }\n${
-    diagram ? `\n\`\`\`mermaid\n${diagram}\n\`\`\`\n` : ''
-  }\n## Drawbacks\n\nIt adds a shared dependency that needs an owner and a migration plan.\n\n## Alternatives\n\n${
+  }\n${diagram ? `\n\`\`\`mermaid\n${diagram}\n\`\`\`\n` : ''}${examples
+    .map(e => DIAGRAMS[e])
+    .join(
+      '',
+    )}\n## Drawbacks\n\nIt adds a shared dependency that needs an owner and a migration plan.\n\n## Alternatives\n\n${
     BODY.opts
   }\n\n## Unresolved questions\n\nWho owns the rollout, and how do we measure success after the first quarter?\n`;
 }
@@ -160,6 +172,7 @@ records:
   }),
   'decisions/fintech/checkout/0001-server-side-render-the-cart.md': madr({
     title: 'Server-side render the cart',
+    examples: ['classes'],
     status: 'accepted',
     date: '2026-05-08',
     deciders: ['dave'],
@@ -167,11 +180,14 @@ records:
   }),
   'decisions/fintech/checkout/0002-drop-the-legacy-promo-service.md': madr({
     title: 'Drop the legacy promo service',
+    examples: ['image', 'states'],
     status: 'rejected',
     date: '2026-07-14',
     deciders: ['dave', 'erin'],
     fm: { 'decision-for': ['component:default/checkout-web'] },
   }),
+  'decisions/fintech/checkout/images/promo-replacement.svg':
+    PROMO_REPLACEMENT_SVG,
   'decisions/platform/0001-api-gateway-for-all-public-traffic.md': madr({
     title: 'Route all public traffic through an API gateway',
     status: 'accepted',
@@ -198,6 +214,7 @@ records:
   }),
   'decisions/platform/0004-run-kafka-as-the-event-bus.md': madr({
     title: 'Run Kafka as the shared event bus',
+    examples: ['c4'],
     status: 'accepted',
     date: '2026-11-05',
     deciders: ['frank', 'grace'],
@@ -207,6 +224,7 @@ records:
   }),
   'decisions/platform/0003-kafka-or-pulsar.md': madr({
     title: 'Kafka or Pulsar for the event backbone',
+    examples: ['graphviz'],
     status: 'rejected',
     date: '2026-10-21',
     deciders: ['frank'],
@@ -222,11 +240,13 @@ records:
   }),
   'rfcs/0002-event-schema-registry.md': rfc({
     title: 'RFC: A shared event schema registry',
+    examples: ['sequence', 'entities'],
     status: 'accepted',
     date: '2026-05-25',
   }),
   'rfcs/0003-multi-region-active-active.md': rfc({
     title: 'RFC: Multi-region active-active',
+    examples: ['regions', 'chart'],
     status: 'draft',
     date: '2026-11-20',
   }),
