@@ -72,3 +72,22 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+  # CONF-STUB-3: what the publisher sends and the stub answers, against Atlassian's published definitions. Not a
+  # required check, because it depends on a download from Atlassian.
+  confluence-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CONFLUENCE_EXCHANGES: ${{ github.workspace }}/confluence-exchanges.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .tool-versions
+      - run: node .yarn/releases/yarn-4.19.0.cjs install --immutable
+      - run: node .yarn/releases/yarn-4.19.0.cjs test --watchAll=false --coverage=false plugins/decision-records-backend-module-confluence/src/contract
+      - run: curl --fail --silent --show-error --retry 3 --output "$RUNNER_TEMP/v1.json" https://dac-static.atlassian.com/cloud/confluence/swagger.v3.json
+      - run: curl --fail --silent --show-error --retry 3 --output "$RUNNER_TEMP/v2.json" https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json
+      - run: node scripts/check-confluence-contract.mjs "$CONFLUENCE_EXCHANGES" "$RUNNER_TEMP/v1.json" "$RUNNER_TEMP/v2.json"

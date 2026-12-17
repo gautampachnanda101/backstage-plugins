@@ -13,6 +13,19 @@ beforeEach(() => {
 const client = () => new ConfluenceClient(BASE, AUTH);
 
 describe('ConfluenceClient', () => {
+  it('takes an answer with no content as done', async () => {
+    stub.server.use(
+      http.put(
+        `${BASE}/rest/api/content/100/move/before/110`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    await expect(
+      new ConfluenceClient(BASE, AUTH).movePageBefore('100', '110'),
+    ).resolves.toBeUndefined();
+    stub.server.resetHandlers();
+  });
+
   it('reads the signed-in account and a space, and a missing space is undefined', async () => {
     expect(await client().currentUser()).toEqual({ accountId: 'svc-1' });
     expect(await client().getSpace('ARCH')).toEqual({

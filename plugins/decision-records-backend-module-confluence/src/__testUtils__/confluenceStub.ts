@@ -6,6 +6,34 @@ export const AUTH = `Basic ${Buffer.from('svc@acme.io:tok').toString(
   'base64',
 )}`;
 
+/** One request the stub answered, kept so that it can be checked against Atlassian's definitions (CONF-STUB-3). */
+export interface Exchange {
+  method: string;
+  /** below the site, for example /api/v2/pages/100 */
+  path: string;
+  query: Record<string, string>;
+  /** the JSON body, or the field names of a multipart one */
+  body?: unknown;
+  status: number;
+  response?: unknown;
+}
+
+/** A list the older API answers with. */
+const list = (results: unknown[]) => ({
+  results,
+  start: 0,
+  limit: 200,
+  size: results.length,
+  _links: {},
+});
+
+export interface StubOptions {
+  /** the site's address, or the gateway's for a cloud id */
+  base?: string;
+  /** which `Authorization` header is let in (default: the service account's email and token) */
+  authorize?: (header: string | null) => boolean;
+}
+
 export interface StubPage {
   id: string;
   spaceId: string;
@@ -39,8 +67,13 @@ export class ConfluenceStub {
   ignoreRestrictions = false;
   failWith?: { match: RegExp; status: number; body?: string };
   private seq = 1000;
+  readonly exchanges: Exchange[] = [];
+  private readonly base: string;
+  private readonly authorize: (header: string | null) => boolean;
 
-  constructor() {
+  constructor(options: StubOptions = {}) {
+    this.base = options.base ?? BASE;
+    this.authorize = options.authorize ?? (header => header === AUTH);
     for (const s of this.spaces) {
       this.add({ id: s.homepageId, spaceId: s.id, title: `${s.name} home` });
     }
@@ -76,17 +109,38 @@ export class ConfluenceStub {
     return this.pages.get(String(id));
   }
 
-  private handlers() {
+  private async record(request: Request, path: string, response: Response) {
+    const type = request.headers.get('content-type') ?? '';
+    let body: unknown;
+    if (type.startsWith('multipart/')) {
+      body = Object.fromEntries(
+        [...(await request.formData()).keys()].map(k => [k, 'sent']),
+      );
+    } else if (type) {
+      body = await request.json();
+    }
+    this.exchanges.push({
+      method: request.method,
+      path,
+      query: Object.fromEntries(new URL(request.url).searchParams),
+      body,
+      status: response.status,
+      response: await response.clone().json(),
+    });
+  }
+
+  handlers() {
     const api = (
       m: 'get' | 'post' | 'put' | 'delete',
       path: string,
       fn: (a: any) => any,
     ) =>
-      http[m](`${BASE}${path}`, (a: any) => {
+      http[m](`${this.base}${path}`, async (a: any) => {
         const url = new URL(a.request.url);
-        const line = `${a.request.method} ${url.pathname.replace('/wiki', '')}`;
+        const below = url.pathname.slice(new URL(this.base).pathname.length);
+        const line = `${a.request.method} ${below}`;
         this.calls.push(line);
-        if (a.request.headers.get('authorization') !== AUTH) {
+        if (!this.authorize(a.request.headers.get('authorization'))) {
           return HttpResponse.json(
             { message: 'Unauthorized' },
             { status: 401 },
@@ -105,16 +159,20 @@ export class ConfluenceStub {
                 status: this.failWith.status,
               });
         }
-        return fn(a);
+        const sent = a.request.clone();
+        const response = await fn(a);
+        await this.record(sent, below, response);
+        return response;
       });
     return [
       api('get', '/rest/api/user/current', () =>
-        HttpResponse.json({ accountId: 'svc-1' }),
+        HttpResponse.json({ type: 'known', accountId: 'svc-1' }),
       ),
       api('get', '/api/v2/spaces', ({ request }: any) => {
         const key = new URL(request.url).searchParams.get('keys');
         return HttpResponse.json({
           results: this.spaces.filter(s => s.key === key),
+          _links: {},
         });
       }),
       api('get', '/api/v2/pages/:id/children', ({ params }: any) =>
@@ -122,7 +180,13 @@ export class ConfluenceStub {
           results: [...this.pages.values()]
             .filter(p => p.parentId === params.id)
             .sort((a, b) => a.position - b.position)
-            .map(p => ({ id: p.id, title: p.title })),
+            .map(p => ({
+              id: p.id,
+              title: p.title,
+              status: 'current',
+              spaceId: p.spaceId,
+            })),
+          _links: {},
         }),
       ),
       api('post', '/api/v2/pages', async ({ request }: any) => {
@@ -211,6 +275,7 @@ export class ConfluenceStub {
                 },
               ]
             : [],
+          _links: {},
         });
       }),
       api(
@@ -219,12 +284,14 @@ export class ConfluenceStub {
         async ({ params, request }: any) => {
           const p = this.page(params.id)!;
           const b = await request.json();
-          p.props.set(b.key, {
-            id: `prop-${this.seq++}`,
+          const id = String(this.seq++);
+          p.props.set(b.key, { id, value: b.value, version: 1 });
+          return HttpResponse.json({
+            id,
+            key: b.key,
             value: b.value,
-            version: 1,
+            version: { number: 1 },
           });
-          return HttpResponse.json({});
         },
       ),
       api(
@@ -238,7 +305,12 @@ export class ConfluenceStub {
             value: b.value,
             version: b.version.number,
           });
-          return HttpResponse.json({});
+          return HttpResponse.json({
+            id: String(params.pid),
+            key: b.key,
+            value: b.value,
+            version: { number: b.version.number },
+          });
         },
       ),
       api(
@@ -246,8 +318,11 @@ export class ConfluenceStub {
         '/rest/api/content/:id/label',
         async ({ params, request }: any) => {
           const p = this.page(params.id)!;
-          for (const l of await request.json()) p.labels.add(l.name);
-          return HttpResponse.json({});
+          const sent = await request.json();
+          for (const l of sent) p.labels.add(l.name);
+          return HttpResponse.json(
+            list(sent.map((l: any) => ({ ...l, id: l.name, label: l.name }))),
+          );
         },
       ),
       api(
@@ -256,15 +331,21 @@ export class ConfluenceStub {
         ({ params }: any) => {
           const p = this.page(params.id)!;
           return HttpResponse.json({
+            operation: 'read',
             restrictions: {
-              group: {
-                results: p.read.groups.map(id => ({
+              group: list(
+                p.read.groups.map(id => ({
+                  type: 'group',
                   id,
                   name: id.replace('gid-', ''),
                 })),
-              },
-              user: { results: p.read.users.map(accountId => ({ accountId })) },
+              ),
+              user: list(
+                p.read.users.map(accountId => ({ type: 'known', accountId })),
+              ),
             },
+            _expandable: {},
+            _links: {},
           });
         },
       ),
@@ -287,7 +368,7 @@ export class ConfluenceStub {
             if (r.operation === 'read') p.read = who;
             else p.update = who;
           }
-          return new HttpResponse(null, { status: 204 });
+          return HttpResponse.json(list([]));
         },
       ),
       api('get', '/api/v2/pages/:id/attachments', ({ params }: any) => {
@@ -298,6 +379,7 @@ export class ConfluenceStub {
             title: a.title,
             ...(a.comment ? { comment: a.comment } : {}),
           })),
+          _links: {},
         });
       }),
       api(
@@ -322,7 +404,7 @@ export class ConfluenceStub {
               comment: String(form.get('comment')),
             },
           ];
-          return HttpResponse.json({});
+          return HttpResponse.json({ results: [], _links: {} });
         },
       ),
       api(
@@ -338,11 +420,13 @@ export class ConfluenceStub {
       ),
       api('get', '/rest/api/group/picker', ({ request }: any) => {
         const q = new URL(request.url).searchParams.get('query')!;
-        return HttpResponse.json({
-          results: this.groups
-            .filter(g => g.includes(q))
-            .map(name => ({ name, id: `gid-${name}`, type: 'group' })),
-        });
+        return HttpResponse.json(
+          list(
+            this.groups
+              .filter(g => g.includes(q))
+              .map(name => ({ name, id: `gid-${name}`, type: 'group' })),
+          ),
+        );
       }),
       api(
         'post',
@@ -354,6 +438,52 @@ export class ConfluenceStub {
           });
         },
       ),
+    ];
+  }
+}
+
+const TOKEN_ENDPOINT = 'https://auth.atlassian.com/oauth/token';
+
+/**
+ * Atlassian's token endpoint for the client credentials grant (RFC 6749 §4.4): it issues tokens for one client,
+ * refuses a wrong secret, and can withdraw what it has issued.
+ */
+export class OAuthStub {
+  private readonly tokens = new Set<string>();
+  requests = 0;
+
+  constructor(
+    private readonly clientId: string,
+    private readonly clientSecret: string,
+  ) {}
+
+  readonly allows = (header: string | null) =>
+    this.tokens.has(header?.replace(/^Bearer /, '') ?? '');
+
+  revoke() {
+    this.tokens.clear();
+  }
+
+  handlers() {
+    return [
+      http.post(TOKEN_ENDPOINT, async ({ request }) => {
+        this.requests++;
+        const form = new URLSearchParams(await request.text());
+        if (
+          form.get('grant_type') !== 'client_credentials' ||
+          form.get('client_id') !== this.clientId ||
+          form.get('client_secret') !== this.clientSecret
+        ) {
+          return HttpResponse.json({ error: 'access_denied' }, { status: 401 });
+        }
+        const token = `token-${this.requests}`;
+        this.tokens.add(token);
+        return HttpResponse.json({
+          access_token: token,
+          token_type: 'Bearer',
+          expires_in: 3600,
+        });
+      }),
     ];
   }
 }

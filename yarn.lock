@@ -6780,6 +6780,7 @@ __metadata:
     "@techdocs/cli": "npm:1.15.0"
     "@types/jest": "npm:^30.0.0"
     "@types/node": "npm:^24.0.0"
+    ajv: "npm:^8.20.0"
     jest: "npm:^30.0.0"
     jest-environment-jsdom: "npm:^30.0.0"
     jsdom: "npm:^27.1.0"

@@ -150,6 +150,21 @@ The user-consent flow (3LO) is not supported: a scheduled publisher has no user 
 - [x] **T-CONF-CFG-19** the warning for a link only this machine can open (CONF-CFG-7)
 - [x] **T-CONF-CFG-17** an org destination needs an allowlisted space and a page id (BE-PUB-8)
 
+### Stub and contracts
+
+The tests run against a stub of Confluence Cloud and of Atlassian's token endpoint, so no account is needed.
+
+- **CONF-STUB-1** MUST test two instances together, one signed in with an API token and one with an OAuth client through the gateway, and show that each writes only to its own site.
+- **CONF-STUB-2** MUST have the token endpoint stub refuse a wrong client, and let the tests withdraw a token, so that sign-in and renewal run as they would (CONF-AUTH-1, CONF-AUTH-2).
+- **CONF-STUB-3** MUST check, in CI, every request the publisher makes and every answer of the stub in that run against Atlassian's published OpenAPI definitions, downloaded at run time and never committed. The check is not a required one, because it depends on that download.
+
+#### Tests
+
+- [x] **T-CONF-STUB-1** each instance signs in its own way and writes only to its own site (CONF-STUB-1)
+- [x] **T-CONF-STUB-2** a withdrawn token is replaced and the call is sent again (CONF-STUB-2, CONF-AUTH-2)
+- [x] **T-CONF-STUB-3** the run exercises every operation the client uses (CONF-STUB-3)
+- [x] **T-CONF-STUB-4** the check names an unknown operation, parameter, status or field, and a body that does not fit (CONF-STUB-3)
+
 ### Rate limits
 
 Confluence Cloud limits how much each app or account may call, and answers an excess with HTTP 429 and a `Retry-After` header.
