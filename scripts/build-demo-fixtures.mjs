@@ -12,6 +12,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { DIAGRAMS, PROMO_REPLACEMENT_SVG } from './demo-diagrams.mjs';
+import { SHOWCASE_ADR, SHOWCASE_RFC } from './demo-showcase.mjs';
 import { docsFiles } from './demo-docs-files.mjs';
 import { SCOPE_RECORDS } from './demo-scope-records.mjs';
 
@@ -222,6 +223,8 @@ records:
       'decision-for': ['resource:default/event-bus', 'system:default/edge'],
     },
   }),
+  'decisions/fintech/payments/0006-transactional-outbox-for-payment-events.md':
+    SHOWCASE_ADR,
   'decisions/platform/0003-kafka-or-pulsar.md': madr({
     title: 'Kafka or Pulsar for the event backbone',
     examples: ['graphviz'],
@@ -230,6 +233,7 @@ records:
     deciders: ['frank'],
     fm: { 'decision-for': ['system:default/edge'] },
   }),
+  'rfcs/0004-transactional-outbox.md': SHOWCASE_RFC,
   'rfcs/0001-service-mesh.md': rfc({
     title: 'RFC: Adopt a service mesh',
     status: 'review',

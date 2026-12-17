@@ -34,6 +34,7 @@
     "check:pack": "node scripts/check-pack.mjs",
     "demo:prepare": "node scripts/fetch-example-repos.mjs && node scripts/build-demo-fixtures.mjs",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
+    "demo:confluence": "node scripts/confluence-local.mjs",
     "demo:docs": "node scripts/build-demo-docs.mjs",
     "docker:build": "node scripts/image/run.mjs build",
     "docker:demo": "node scripts/image/run.mjs demo",

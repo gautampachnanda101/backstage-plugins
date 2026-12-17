@@ -55,7 +55,9 @@ function setup(over: Partial<CbomApi> = {}, at = '/') {
   return { ...view, asked };
 }
 
-const table = () => screen.findByRole('table', { name: 'Assets' });
+// the first render can take more than the default second while every suite runs at once
+const table = () =>
+  screen.findByRole('table', { name: 'Assets' }, { timeout: 10_000 });
 
 describe('CryptographyTab', () => {
   it('T-CBOM-UI-1 says the posture in tiles, a bar and a sentence', async () => {

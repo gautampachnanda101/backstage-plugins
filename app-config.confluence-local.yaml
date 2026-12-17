@@ -1,0 +1,24 @@
+# Publishing the demo records to the Confluence on this machine (`yarn demo:confluence`), with diagrams drawn by the
+# Kroki in docker/kroki/compose.yaml. No account and no outside service is used:
+#
+#   yarn backstage-cli repo start --config "$PWD/app-config.yaml" --config "$PWD/app-config.confluence-local.yaml"
+#
+# The sign-in values below are the stub's own and open nothing else.
+decisionRecords:
+  diagrams:
+    renderers:
+      - { id: kroki, url: 'http://127.0.0.1:8000' }
+  dev:
+    localRepos:
+      visibility: internal
+  publishers:
+    confluence:
+      enabled: true
+      baseUrl: http://localhost:8099/wiki
+      auth:
+        cloud:
+          email: svc@acme.io
+          apiToken: tok
+      allowedSpaces: [ARCH, PAY]
+      defaultSpace: ARCH
+      mode: manual

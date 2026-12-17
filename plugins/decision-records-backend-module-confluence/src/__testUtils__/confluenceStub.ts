@@ -47,7 +47,14 @@ export interface StubPage {
   labels: Set<string>;
   read: { groups: string[]; users: string[] };
   update: { groups: string[]; users: string[] };
-  attachments: Array<{ id: string; title: string; comment: string }>;
+  attachments: Array<{
+    id: string;
+    title: string;
+    comment: string;
+    /** the file, in base64, and its media type: the local preview shows them */
+    data?: string;
+    type?: string;
+  }>;
 }
 
 /** A stub of Confluence Cloud: it keeps pages in memory and answers the calls the publisher makes. It records every call so tests can count them. */
@@ -396,12 +403,15 @@ export class ConfluenceStub {
           const form = await request.formData();
           const file = form.get('file') as File;
           const rest = p.attachments.filter(a => a.title !== file.name);
+          const data = Buffer.from(await file.arrayBuffer()).toString('base64');
           p.attachments = [
             ...rest,
             {
               id: `att-${this.seq++}`,
               title: file.name,
               comment: String(form.get('comment')),
+              data,
+              type: file.type,
             },
           ];
           return HttpResponse.json(list([]));
@@ -451,11 +461,14 @@ const TOKEN_ENDPOINT = 'https://auth.atlassian.com/oauth/token';
 export class OAuthStub {
   private readonly tokens = new Set<string>();
   requests = 0;
+  // plain fields, so that Node can run this file as it is (scripts/confluence-local.mjs)
+  private readonly clientId: string;
+  private readonly clientSecret: string;
 
-  constructor(
-    private readonly clientId: string,
-    private readonly clientSecret: string,
-  ) {}
+  constructor(clientId: string, clientSecret: string) {
+    this.clientId = clientId;
+    this.clientSecret = clientSecret;
+  }
 
   readonly allows = (header: string | null) =>
     this.tokens.has(header?.replace(/^Bearer /, '') ?? '');

@@ -157,12 +157,15 @@ The tests run against a stub of Confluence Cloud and of Atlassian's token endpoi
 - **CONF-STUB-1** MUST test two instances together, one signed in with an API token and one with an OAuth client through the gateway, and show that each writes only to its own site.
 - **CONF-STUB-2** MUST have the token endpoint stub refuse a wrong client, and let the tests withdraw a token, so that sign-in and renewal run as they would (CONF-AUTH-1, CONF-AUTH-2).
 - **CONF-STUB-3** MUST check, in CI, every request the publisher makes and every answer of the stub in that run against Atlassian's published OpenAPI definitions, downloaded at run time and never committed. The check is not a required one, because it depends on that download.
+- **CONF-STUB-4** MUST offer the same stub as a server on this machine (`yarn demo:confluence`, `127.0.0.1` only), with a plain preview of the published pages that says it is not Confluence's rendering and runs no script from a page. The demo repositories MUST hold at least one detailed RFC and ADR with several kinds of diagram, each with a caption that says the same in words (CNV-A11Y-9).
 
 #### Tests
 
 - [x] **T-CONF-STUB-1** each instance signs in its own way and writes only to its own site (CONF-STUB-1)
 - [x] **T-CONF-STUB-2** a withdrawn token is replaced and the call is sent again (CONF-STUB-2, CONF-AUTH-2)
 - [x] **T-CONF-STUB-3** the run exercises every operation the client uses (CONF-STUB-3)
+- [x] **T-CONF-STUB-5** the preview shows images, code and tables, and marks what only Confluence can draw (CONF-STUB-4)
+- [x] **T-CONF-STUB-6** a page and its image sent over HTTP are shown, with scripts switched off (CONF-STUB-4)
 - [x] **T-CONF-STUB-4** the check names an unknown operation, parameter, status or field, and a body that does not fit (CONF-STUB-3)
 
 ### Rate limits
