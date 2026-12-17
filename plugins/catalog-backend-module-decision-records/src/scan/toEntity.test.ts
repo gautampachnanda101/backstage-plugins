@@ -258,6 +258,16 @@ describe('buildEntity', () => {
     expect(Array.isArray(e.spec.diagrams)).toBe(true);
   });
 
+  it('T-CAT-ENT-1 carries the algorithms a record chose', () => {
+    const p = parseRecord({
+      content: `---\nstatus: accepted\ncrypto: [RSA-2048]\n---\n# T\n`,
+      path: 'docs/adr/0001-x.md',
+      kind: 'ADR',
+      lifecycle: lifecycles.defaultFor('ADR'),
+      registry: templates,
+    });
+    expect(build({ parsed: p }).spec.crypto).toEqual(['RSA-2048']);
+  });
   it('T-CAT-ENT-1 carries consulted and informed people', () => {
     const p = parseRecord({
       content: `---\nstatus: accepted\nconsulted: [a, b]\ninformed: [c]\n---\n# T\n`,

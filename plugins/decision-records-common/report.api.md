@@ -120,6 +120,7 @@ export type DecisionRecordSpec = {
   deciders?: string[];
   consulted?: string[];
   informed?: string[];
+  crypto?: string[];
   supersedes?: string[];
   supersededBy?: string[];
   relatesTo?: string[];
@@ -426,6 +427,7 @@ export interface ParsedRecord {
   completeness: number;
   // (undocumented)
   consulted: string[];
+  crypto: string[];
   // (undocumented)
   date?: string;
   // (undocumented)

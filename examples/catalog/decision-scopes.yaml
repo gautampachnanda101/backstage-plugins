@@ -50,6 +50,7 @@ metadata:
   name: picking-api
   annotations:
     backstage.io/source-location: url:https://github.com/acme/picking-api/tree/main/
+    cbom.backstage.io/location: local://acme/picking-api/cbom.json
     github.com/project-slug: acme/picking-api
 spec:
   {
@@ -65,6 +66,7 @@ metadata:
   name: shipping-api
   annotations:
     backstage.io/source-location: url:https://github.com/acme/shipping-api/tree/main/
+    cbom.backstage.io/location: local://acme/shipping-api/cbom.json
     github.com/project-slug: acme/shipping-api
 spec:
   {
@@ -80,6 +82,7 @@ metadata:
   name: order-service
   annotations:
     backstage.io/source-location: url:https://github.com/acme/order-service/tree/main/
+    cbom.backstage.io/location: local://acme/order-service/cbom.json
     github.com/project-slug: acme/order-service
 spec:
   type: service
@@ -114,6 +117,7 @@ metadata:
   name: label-printer
   annotations:
     backstage.io/source-location: url:https://github.com/acme/warehouse-monorepo/tree/main/apps/label-printer
+    cbom.backstage.io/location: local://acme/warehouse-monorepo/cbom.json
 spec:
   {
     type: service,
@@ -128,6 +132,7 @@ metadata:
   name: ledger
   annotations:
     backstage.io/source-location: url:https://github.com/acme/finance-monorepo/tree/main/services/ledger
+    cbom.backstage.io/location: local://acme/finance-monorepo/cbom.json
 spec:
   {
     type: service,
@@ -142,6 +147,7 @@ metadata:
   name: invoicing
   annotations:
     backstage.io/source-location: url:https://github.com/acme/finance-monorepo/tree/main/services/invoicing
+    cbom.backstage.io/location: local://acme/finance-monorepo/cbom.json
 spec:
   {
     type: service,
@@ -156,6 +162,7 @@ metadata:
   name: reporting
   annotations:
     backstage.io/source-location: url:https://github.com/acme/finance-monorepo/tree/main/services/reporting
+    cbom.backstage.io/location: local://acme/finance-monorepo/cbom.json
 spec:
   {
     type: website,

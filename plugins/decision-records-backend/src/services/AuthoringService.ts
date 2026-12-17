@@ -27,6 +27,8 @@ export interface AuthoringRequest {
   status?: string;
   owner?: string;
   decisionFor?: string[];
+  /** cryptographic algorithms the record chooses */
+  crypto?: string[];
   implementsRfc?: string;
   tags?: string[];
   sections: Record<string, string>;
@@ -81,6 +83,7 @@ function assertPlain(req: AuthoringRequest): void {
   const items: Array<[string, string[] | undefined]> = [
     ['tags', req.tags],
     ['decisionFor', req.decisionFor],
+    ['crypto', req.crypto],
   ];
   for (const [name, value] of single) {
     if (value !== undefined && hasControl(value))
@@ -203,6 +206,7 @@ export class AuthoringService {
         ...(req.decisionFor?.length
           ? [`decision-for: [${req.decisionFor.join(', ')}]`]
           : []),
+        ...(req.crypto?.length ? [`crypto: [${req.crypto.join(', ')}]`] : []),
         ...(req.implementsRfc ? [`implements-rfc: ${req.implementsRfc}`] : []),
         ...(canonical ? [`canonical: ${canonical}`] : []),
         `template: ${template.id}`,

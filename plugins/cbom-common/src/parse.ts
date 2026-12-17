@@ -39,13 +39,15 @@ export interface CryptoAsset {
   version?: string;
   /** of a certificate, as written in the CBOM */
   expires?: string;
-  locations: { path: string; line?: number }[];
+  locations: { path: string; line?: number; use?: string }[];
 }
 
 /** A read CBOM. @public */
 export interface Cbom {
   specVersion?: string;
   assets: CryptoAsset[];
+  /** when the document says it was made */
+  scannedAt?: string;
   /** true when the document held more assets than are kept */
   truncated: boolean;
 }
@@ -91,12 +93,17 @@ const component = z.object({
   components: z.array(z.unknown()).optional().catch(undefined),
 });
 
-const occurrence = z.object({ location: text, line: count });
+const occurrence = z.object({
+  location: text,
+  line: count,
+  additionalContext: text,
+});
 
 const document = z.object({
   bomFormat: z.literal('CycloneDX'),
   specVersion: text,
   components: z.array(z.unknown()).optional(),
+  metadata: part({ timestamp: text }),
 });
 
 /** Drops the fields that have no value. */
@@ -111,10 +118,12 @@ function toAsset(c: z.infer<typeof component>, index: number): CryptoAsset {
   const locations = (c.evidence?.occurrences ?? [])
     .slice(0, CBOM_LIMITS.locations)
     .flatMap(o => {
-      const { location, line } = occurrence.catch({}).parse(o) as z.infer<
-        typeof occurrence
-      >;
-      return location ? [defined({ path: location, line })] : [];
+      const { location, line, additionalContext } = occurrence
+        .catch({})
+        .parse(o) as z.infer<typeof occurrence>;
+      return location
+        ? [defined({ path: location, line, use: additionalContext })]
+        : [];
     });
   return defined({
     id: c['bom-ref'] ?? `asset-${index + 1}`,
@@ -151,5 +160,6 @@ export function parseCbom(input: unknown): Cbom {
     specVersion: read.data.specVersion,
     assets,
     truncated,
+    scannedAt: read.data.metadata?.timestamp,
   });
 }

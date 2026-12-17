@@ -177,6 +177,15 @@ describe('AuthoringService', () => {
     ]);
   });
 
+  it('writes the algorithms a record chooses into its front matter', async () => {
+    const { service, opened } = setup();
+    await service.openPr(request({ crypto: ['RSA-2048'] }), 'user:default/a');
+    expect(opened[0].files[0].content).toContain('crypto: [RSA-2048]');
+    await expect(
+      service.openPr(request({ crypto: ['a]b'] }), 'user:default/a'),
+    ).rejects.toThrow('crypto must not contain');
+  });
+
   it('T-BE-AUTH-1 refuses readonly, and turns db mode into a draft', async () => {
     await expect(
       setup({ mode: 'readonly' }).service.openPr(request(), 'user:default/a'),
