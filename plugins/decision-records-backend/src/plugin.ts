@@ -43,7 +43,11 @@ import { impactFromConfig } from './metrics/impact';
 import { slaFromConfig } from './metrics/sla';
 import { createRouter } from './router/createRouter';
 import { publishRouter } from './router/publishRouter';
-import { PublishService, publisherConfig } from './services/PublishService';
+import {
+  PublishService,
+  configuredPublishers,
+  publisherConfig,
+} from './services/PublishService';
 import { PublishStateStore } from './services/PublishStateStore';
 import { AuthoringService } from './services/AuthoringService';
 import { HEALTH_CHECK_IDS, weightsFromConfig } from './metrics/computeHealth';
@@ -230,6 +234,7 @@ export const decisionRecordsPlugin = createBackendPlugin({
           diagrams: (markdown, location) => diagrams.build(markdown, location),
           publisher: id => publishers.get(id),
           publisherIds: () => [...publishers.keys()],
+          configured: () => configuredPublishers(config),
           config: id => publisherConfig(config, id),
           catalog: catalog as never,
           body: (credentials, kind, namespace, name) =>

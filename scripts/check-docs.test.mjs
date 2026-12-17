@@ -120,6 +120,21 @@ test('T-TST-DOC-3 a declared key that the guide does not mention fails, and so d
   assert.equal(extra.filter(p => /integrations\.github/.test(p)).length, 0);
 });
 
+test('T-TST-DOC-3 follows an interface declared in the same file, once per path', () => {
+  const keys = declaredConfigKeys(`
+    interface Instance { units?: string[]; child?: Instance }
+    export interface Config {
+      publishers?: { one?: Instance; [id: string]: Instance | undefined };
+    }
+  `);
+  assert.deepEqual([...keys].sort(), [
+    'publishers',
+    'publishers.one',
+    'publishers.one.child',
+    'publishers.one.units',
+  ]);
+});
+
 test('T-TST-DOC-3 reads declared keys from a config.d.ts, through arrays, unions and optional members', () => {
   const keys = declaredConfigKeys(`
     export interface Config {

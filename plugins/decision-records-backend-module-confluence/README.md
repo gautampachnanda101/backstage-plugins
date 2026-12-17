@@ -58,6 +58,35 @@ decisionRecords:
 
 Every setting is checked when the backend starts, and an error names the setting but never shows its value. The full list, with defaults, is in `config.d.ts` and in the [configuration guide](../../docs/user-guide/configure.md).
 
+## Several instances
+
+One organisation can publish to more than one Confluence site. Add another entry under `publishers` with its own id and `type: confluence`, and list the org units it serves:
+
+```yaml
+decisionRecords:
+  publishers:
+    confluence: # no `units`, so it takes every record that no other instance lists
+      enabled: true
+      # ...site, credentials and spaces as above
+    confluence-eu:
+      type: confluence
+      units: [payments] # these units and the ones below them, and only here
+      enabled: true
+      baseUrl: https://acme-eu.atlassian.net/wiki
+      auth:
+        cloud:
+          email: svc-decisions@acme.io
+          apiToken: ${CONFLUENCE_EU_TOKEN}
+      allowedSpaces: [PAY]
+      defaultSpace: PAY
+```
+
+- A record goes to the instance that lists its org unit, or the nearest unit above it.
+- A listed unit's records never go to another instance, even while its own instance is switched off.
+- A record in no listed unit goes to the instances with no `units` list. If every instance has a list, it is not published.
+- Settings are not shared between instances: give each one all of its own.
+- To publish by hand, use the instance's id: `POST /publish/confluence-eu`.
+
 ## What it does
 
 - **Where a page goes.** Each record becomes a page under a tree built from `pageTree` (by default organisation, sub-organisation, team, and the repository when it belongs to one service), below the space's home page or the `parentPageId` you give. A title that is already taken gets the repository added to it.

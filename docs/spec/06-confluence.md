@@ -73,6 +73,8 @@ decisionRecords:
 
 - **CONF-CFG-9** MUST publish private records only when `privateRepos.publish` is true (default false), and MUST refuse to start when it is true with `access: groups` and neither `privateRepos.groups` nor any `orgs.<unit>.readGroups` names a group.
 
+- **CONF-CFG-10** MUST register one publisher for `decisionRecords.publishers.confluence` and for every other `decisionRecords.publishers.<id>` with `type: confluence` that is enabled, each under its id with its own site, credentials, spaces, mode and schedule, and MUST name that id in its errors and warnings. An instance may list the org units it serves in `units` (BE-PUB-17); an empty list is refused.
+
 ### Signing in with OAuth
 
 - **CONF-AUTH-1** MUST get an OAuth access token with the client credentials grant from `https://auth.atlassian.com/oauth/token` (form encoded), keep it in memory only until a minute before it expires, and ask once when several calls need it at the same time. A failed request MUST report the status and no credential.
@@ -212,6 +214,8 @@ Confluence Cloud limits how much each app or account may call, and answers an ex
 - [x] **T-CONF-CFG-23** the module gets a token, calls the gateway with it and never logs the secret (CONF-CFG-8, CONF-AUTH-1)
 - [x] **T-CONF-CFG-24** private repositories are off by default (CONF-CFG-9)
 - [x] **T-CONF-CFG-25** turning them on needs named groups, or `access: space` (CONF-CFG-9)
+- [x] **T-CONF-CFG-26** one publisher for each enabled instance, under its own id (CONF-CFG-10)
+- [x] **T-CONF-CFG-27** a wrong instance setting is named by its id (CONF-CFG-10)
 
 ## Additional coverage tests
 

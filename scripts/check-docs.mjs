@@ -41,7 +41,8 @@ function anchorsOf(content) {
   return out;
 }
 
-/** Keys declared by the `Config` interface of a config.d.ts, as dotted paths (arrays and unions are looked through). */
+/** Keys declared by the `Config` interface of a config.d.ts, as dotted paths Arrays, unions and interfaces
+ * declared in the same file are looked through. */
 export function declaredConfigKeys(source) {
   const sf = ts.createSourceFile(
     'config.d.ts',
@@ -51,31 +52,36 @@ export function declaredConfigKeys(source) {
   );
   const keys = new Set();
   const nameOf = m => m.name.getText().replace(/^['"]|['"]$/g, '');
-  const walk = (node, path) => {
-    if (ts.isTypeLiteralNode(node)) {
-      for (const m of node.members) {
-        if (ts.isPropertySignature(m) && m.type) {
-          const p = [...path, nameOf(m)];
-          keys.add(p.join('.'));
-          walk(m.type, p);
-        }
-      }
-    } else if (ts.isArrayTypeNode(node)) walk(node.elementType, path);
-    else if (ts.isParenthesizedTypeNode(node)) walk(node.type, path);
+  const interfaces = new Map();
+  sf.forEachChild(n => {
+    if (ts.isInterfaceDeclaration(n)) interfaces.set(n.name.text, n);
+  });
+  // `seen` stops an interface that refers to itself
+  const walk = (node, path, seen = new Set()) => {
+    if (ts.isTypeReferenceNode(node)) {
+      const name = node.typeName.getText();
+      const target = interfaces.get(name);
+      if (target && !seen.has(name))
+        members(target, path, new Set([...seen, name]));
+    } else if (ts.isTypeLiteralNode(node)) {
+      members(node, path, seen);
+    } else if (ts.isArrayTypeNode(node)) walk(node.elementType, path, seen);
+    else if (ts.isParenthesizedTypeNode(node)) walk(node.type, path, seen);
     else if (ts.isUnionTypeNode(node) || ts.isIntersectionTypeNode(node)) {
-      node.types.forEach(t => walk(t, path));
+      node.types.forEach(t => walk(t, path, seen));
     }
   };
-  sf.forEachChild(n => {
-    if (ts.isInterfaceDeclaration(n) && n.name.text === 'Config') {
-      for (const m of n.members) {
-        if (ts.isPropertySignature(m) && m.type) {
-          keys.add(nameOf(m));
-          walk(m.type, [nameOf(m)]);
-        }
+  function members(node, path, seen) {
+    for (const m of node.members) {
+      if (ts.isPropertySignature(m) && m.type) {
+        const p = [...path, nameOf(m)];
+        keys.add(p.join('.'));
+        walk(m.type, p, seen);
       }
     }
-  });
+  }
+  const config = interfaces.get('Config');
+  if (config) members(config, [], new Set(['Config']));
   return keys;
 }
 

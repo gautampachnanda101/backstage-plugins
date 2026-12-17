@@ -6,7 +6,11 @@ import { InputError } from '@backstage/errors';
 import { decisionPublishersExtensionPoint } from '@gpachnanda/plugin-decision-records-node';
 import { OAuthClientCredentials } from './auth';
 import { ConfluenceClient } from './client';
-import { confluenceSettingsFromConfig, type ConfluenceAuth } from './config';
+import {
+  confluenceInstances,
+  confluenceSettingsFromConfig,
+  type ConfluenceAuth,
+} from './config';
 import { ConfluencePublisher } from './publisher';
 
 const authorizationFor = (
@@ -40,40 +44,45 @@ export const decisionRecordsModuleConfluence = createBackendModule({
       },
       init: ({ config, logger, publishers }) =>
         new Promise<void>(resolve => {
-          const settings = confluenceSettingsFromConfig(config);
-          if (!settings?.enabled) {
+          const on = confluenceInstances(config).flatMap(id => {
+            const settings = confluenceSettingsFromConfig(config, id);
+            return settings?.enabled ? [{ id, settings }] : [];
+          });
+          if (on.length === 0) {
             logger.info(
               'Confluence publishing is off (decisionRecords.publishers.confluence.enabled is not true).',
             );
-            resolve();
-            return;
           }
-          if (settings.auth.kind === 'datacenter') {
-            throw new InputError(
-              'Confluence Data Center is not supported yet: set decisionRecords.publishers.confluence.deployment to cloud.',
+          for (const { id, settings } of on) {
+            const at = `decisionRecords.publishers.${id}`;
+            if (settings.auth.kind === 'datacenter') {
+              throw new InputError(
+                `Confluence Data Center is not supported yet: set ${at}.deployment to cloud.`,
+              );
+            }
+            publishers.addPublisher(
+              new ConfluencePublisher({
+                id,
+                settings,
+                client: new ConfluenceClient(
+                  settings.apiUrl,
+                  authorizationFor(settings.auth),
+                ),
+              }),
+            );
+            const link =
+              settings.backstageUrl ??
+              config.getOptionalString('app.baseUrl') ??
+              '';
+            if (!isThisMachine(settings.baseUrl) && isThisMachine(link)) {
+              logger.warn(
+                `Published pages will link to an address that only this machine can open. Set app.baseUrl, or ${at}.backstageUrl, to the address readers use.`,
+              );
+            }
+            logger.info(
+              `Confluence publishing is on (${id}): ${settings.allowedSpaces.length} allowed space(s), mode ${settings.mode}.`,
             );
           }
-          publishers.addPublisher(
-            new ConfluencePublisher({
-              settings,
-              client: new ConfluenceClient(
-                settings.apiUrl,
-                authorizationFor(settings.auth),
-              ),
-            }),
-          );
-          const link =
-            settings.backstageUrl ??
-            config.getOptionalString('app.baseUrl') ??
-            '';
-          if (!isThisMachine(settings.baseUrl) && isThisMachine(link)) {
-            logger.warn(
-              'Published pages will link to an address that only this machine can open. Set app.baseUrl, or decisionRecords.publishers.confluence.backstageUrl, to the address readers use.',
-            );
-          }
-          logger.info(
-            `Confluence publishing is on: ${settings.allowedSpaces.length} allowed space(s), mode ${settings.mode}.`,
-          );
           resolve();
         }),
     });

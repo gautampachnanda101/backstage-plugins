@@ -26,6 +26,10 @@ Many organisations read decisions in Confluence. Git stays canonical
   unchanged records are skipped.
 - Pages are never deleted. Superseded or removed records get a banner instead.
 
+### Several instances
+
+An organisation may run more than one Confluence site, or keep one unit's records apart. Each instance is its own publisher id with `type: confluence`, so it has its own credentials, schedule, publish state and audit trail, and the single-instance configuration keeps working unchanged. Records are routed by org unit: an instance lists the units it serves and the instances with no list take the rest. A claimed unit's records never fall back to another instance, even while its own is switched off, because a unit is usually kept apart so that its records are not read elsewhere. Choosing by repository or by mirroring every record to every site was not chosen: the first repeats configuration in each repository, and the second cannot keep a unit's records apart.
+
 ## Consequences
 
 - Edits made directly in Confluence are overwritten on the next publish.

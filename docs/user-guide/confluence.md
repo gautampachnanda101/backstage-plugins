@@ -33,3 +33,32 @@ backend.add(
 Publishing stays off until your configuration has a `decisionRecords.publishers.confluence` section. Follow
 [Set up Confluence and configure it](../../plugins/decision-records-backend-module-confluence/README.md#set-up-confluence),
 and see the [settings reference](configure.md) for private repositories and other choices.
+
+## Several instances
+
+One organisation can publish to more than one Confluence site. Add another entry under `publishers` with its own id and `type: confluence`, and list the org units it serves:
+
+```yaml
+decisionRecords:
+  publishers:
+    confluence: # no `units`, so it takes every record that no other instance lists
+      enabled: true
+      # ...site, credentials and spaces as above
+    confluence-eu:
+      type: confluence
+      units: [payments] # these units and the ones below them, and only here
+      enabled: true
+      baseUrl: https://acme-eu.atlassian.net/wiki
+      auth:
+        cloud:
+          email: svc-decisions@acme.io
+          apiToken: ${CONFLUENCE_EU_TOKEN}
+      allowedSpaces: [PAY]
+      defaultSpace: PAY
+```
+
+- A record goes to the instance that lists its org unit, or the nearest unit above it.
+- A listed unit's records never go to another instance, even while its own instance is switched off.
+- A record in no listed unit goes to the instances with no `units` list. If every instance has a list, it is not published.
+- Settings are not shared between instances: give each one all of its own.
+- To publish by hand, use the instance's id: `POST /publish/confluence-eu`.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConfigReader } from '@backstage/config';
-import { confluenceSettingsFromConfig } from './config';
+import { confluenceInstances, confluenceSettingsFromConfig } from './config';
 
 const base = {
   baseUrl: 'https://acme.atlassian.net/wiki',
@@ -274,5 +274,11 @@ describe('private repositories', () => {
     expect(() =>
       read({ ...base, privateRepos: { publish: true, access: 'everyone' } }),
     ).toThrow(/privateRepos/);
+  });
+});
+
+describe('confluenceInstances', () => {
+  it('T-CONF-CFG-26 finds none when no publisher is configured', () => {
+    expect(confluenceInstances(new ConfigReader({}))).toEqual([]);
   });
 });
