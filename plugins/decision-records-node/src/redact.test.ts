@@ -1,4 +1,4 @@
-import { redact, redactError } from './redact';
+import { failureCause, redact, redactError } from './redact';
 import { sha256Hex } from './hashing';
 import { LIMITS } from './limits';
 
@@ -33,6 +33,29 @@ describe('redactError', () => {
     );
     expect(redactError(new Error('x'), ['s3cr3t-token']).cause).toBeUndefined();
     expect(redactError(undefined, ['s3cr3t-token']).message).toBe('undefined');
+  });
+});
+
+describe('failureCause', () => {
+  it('T-NODE-SEC-7 keeps the first line only, so a quoted file is not repeated', () => {
+    expect(
+      failureCause(new Error('bad indentation at line 2:\n\n  secret: x')),
+    ).toBe('bad indentation at line 2:');
+    expect(
+      failureCause(
+        new Error('Unexpected token o, "owner: me" is not valid JSON'),
+      ),
+    ).toBe('Unexpected token o is not valid JSON');
+  });
+
+  it('T-NODE-SEC-7 drops credentials and query strings, and cuts a long message', () => {
+    expect(failureCause('GET https://u:pw@host.io/a?token=abc#x failed')).toBe(
+      'GET https://host.io/a failed',
+    );
+    expect(failureCause('sent Bearer abc.def and Basic Zm9v==')).toBe(
+      'sent Bearer *** and Basic ***',
+    );
+    expect(failureCause('x'.repeat(500))).toHaveLength(200);
   });
 });
 

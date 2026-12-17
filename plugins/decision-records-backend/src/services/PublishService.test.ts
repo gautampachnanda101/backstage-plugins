@@ -81,6 +81,7 @@ async function setup(
   const calls: Call[] = [];
   const audits: Array<[string, string, string]> = [];
   const slept: number[] = [];
+  const warned: string[] = [];
   const answer =
     over.answer ??
     ((c: Call): PublishResult => ({
@@ -132,6 +133,7 @@ async function setup(
     lifecycles: new LifecycleRegistry(),
     scmOf: () => 'github',
     store,
+    logger: { warn: message => warned.push(message) },
     audit: async (ref, target, r) => {
       audits.push([ref, target, r.status]);
     },
@@ -141,7 +143,7 @@ async function setup(
     },
     ...over,
   });
-  return { service, calls, audits, slept, store };
+  return { service, calls, audits, slept, store, warned };
 }
 
 describe('publisherConfig', () => {
@@ -160,6 +162,58 @@ describe('publisherConfig', () => {
 });
 
 describe('PublishService', () => {
+  it('T-BE-PUB-15 one record that cannot be sent fails alone, and the log names it, its file and the cause', async () => {
+    const bad = entity('b', 'pay', {
+      'decisions.backstage.io/publish-confluence': 'not json: secret-content',
+      'decisions.backstage.io/source-location': 'url:https://git/x/b.md',
+    });
+    const { service, warned } = await setup([entity('a', 'pay'), bad]);
+    const { results } = await service.publishMany(user, 'confluence', {});
+    expect(results.map(r => r.status)).toEqual(['published', 'failed']);
+    expect(warned).toHaveLength(1);
+    expect(warned[0]).toContain('adr:default/b (url:https://git/x/b.md)');
+    expect(warned[0]).toContain('confluence: failed:');
+    expect(warned[0]).not.toContain('secret-content');
+  });
+
+  it('T-BE-PUB-15 the scheduled job carries on past such a record, and past an audit that fails', async () => {
+    const bad = entity('a', 'pay', {
+      'decisions.backstage.io/publish-confluence': '{',
+    });
+    const { service, warned } = await setup([bad, entity('b', 'pay')], {
+      audit: async () => {
+        throw new Error('audit is down');
+      },
+    });
+    const { results } = await service.autoPublish(user, 'confluence');
+    expect(results.map(r => r.status)).toEqual(['failed', 'published']);
+    expect(warned.join('\n')).toContain('could not be audited: audit is down');
+  });
+
+  it('T-BE-PUB-16 a refusal is logged once, not on every run, and warnings are logged', async () => {
+    const answers: PublishResult[] = [
+      { status: 'refused', reason: 'private' },
+      { status: 'refused', reason: 'private' },
+      { status: 'refused', reason: 'disabled' },
+      {
+        status: 'published',
+        warnings: ['DIAGRAM_FAILED'],
+        reason: 'd.png (HTTP 400)',
+      },
+    ];
+    const { service, warned } = await setup([entity('a', 'pay')], {
+      answer: () => answers.shift()!,
+    });
+    const send = () =>
+      service.publishRecord(user, 'confluence', 'adr:default/a');
+    await send();
+    await send();
+    await send();
+    expect(warned).toHaveLength(1);
+    await send();
+    expect(warned[1]).toContain('published: d.png (HTTP 400) [DIAGRAM_FAILED]');
+  });
+
   const secret = () =>
     entity('a', 'pay', {
       'decisions.backstage.io/repo-visibility': 'private',

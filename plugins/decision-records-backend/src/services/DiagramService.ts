@@ -1,3 +1,4 @@
+import { failureCause } from '@gpachnanda/plugin-decision-records-node';
 import {
   diagramSources,
   sanitizeSvg,
@@ -66,9 +67,9 @@ export class DiagramService {
         out.push(await this.image(diagram, location));
       } catch (e) {
         this.o.logger.warn(
-          `A ${diagram.ref.type} diagram of ${location} has no image: ${
-            (e as Error).message
-          }`,
+          `A ${
+            diagram.ref.type
+          } diagram of ${location} has no image: ${failureCause(e)}`,
         );
         out.push({ ref: diagram.ref });
       }

@@ -582,6 +582,7 @@ export const LIMITS = {
 
 ### Tests
 
+- [x] **T-NODE-SEC-7** `failureCause` keeps one line and drops credentials, query strings and quoted content
 - [ ] **T-NODE-SEC-1** a token in a URL, an echoed `Authorization` header, and a nested `cause` are all redacted (NODE-SEC-1, NODE-SEC-2)
 
 ## Additional coverage tests

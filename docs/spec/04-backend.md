@@ -241,9 +241,13 @@ export interface AuthoringRequest {
 - **BE-PUB-9** MUST link each record to `<base>/catalog/<namespace>/<kind>/<name>`, where `<base>` is `decisionRecords.publishers.<id>.backstageUrl`, else `app.baseUrl`. The link is part of `publishContentHash`, so a new address updates the pages at their next publish.
 - **BE-PUB-10** MUST give the publisher the record's `location` and the name of its owning unit, and include the publisher's `layoutKey` and the chosen parent page in `publishContentHash`.
 - **BE-PUB-11** MUST send a private record with `allowPrivate: true` only when `decisionRecords.publishers.<id>.privateRepos.publish` is true and neither its org unit nor one above it sets `confluence.allowPrivate: false`. It then sends `access` and `readGroups`: those of the nearest unit that names some (`orgs.<unit>.readGroups`), else `privateRepos.groups`.
+- **BE-PUB-15** MUST keep a failure with its record: whatever throws while one record is sent or audited, the others are still sent, and that record is reported `failed`.
+- **BE-PUB-16** MUST log, for a record that failed, was refused or carries a warning, its ref, its source location, the target and the cause (as `failureCause` writes it). A record refused again is not logged again, and one that is switched off is not logged.
 
 #### Tests
 
+- [x] **T-BE-PUB-15** one record that cannot be sent, or an audit that fails, stops nothing else (BE-PUB-15)
+- [x] **T-BE-PUB-16** failures and warnings are logged with the file and cause, and a repeated refusal once (BE-PUB-16)
 - [x] **T-BE-PUB-1** each refusal step in order, then the happy path (BE-PUB-1, BE-PUB-2)
 - [x] **T-BE-PUB-2** the auto job publishes only changed records (BE-PUB-3)
 - [x] **T-BE-PUB-3** retry, then warning (BE-PUB-4)

@@ -1,3 +1,4 @@
+import { buildEntity } from './toEntity';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -30,6 +31,11 @@ const repo: RepoRef = {
 };
 const adr = (fm: string, title: string, extra = '') =>
   `---\n${fm}\n---\n\n# ${title}\n\n## Context and Problem Statement\n\n${FILL}\n\n## Considered Options\n\n${FILL}\n\n## Decision Outcome\n\n${FILL}\n${extra}`;
+
+jest.mock('./toEntity', () => {
+  const actual = jest.requireActual('./toEntity');
+  return { ...actual, buildEntity: jest.fn(actual.buildEntity) };
+});
 
 describe('scanRepo', () => {
   let root: string;
@@ -603,6 +609,26 @@ location: central
     const r = await scan(deps({ stubs: { ...DEFAULT_STUBS, enabled: false } }));
     expect(r.records).toHaveLength(1);
     expect(r.stubsSkipped).toBe(0);
+  });
+
+  it('T-CAT-SCAN-12 a record that cannot be built is left out alone, and the log names its file and no content', async () => {
+    put('docs/adr/0001-ok.md', adr('status: accepted', 'OK'));
+    put('docs/adr/0002-bad.md', adr('status: accepted', 'BAD'));
+    const real = jest.requireActual('./toEntity').buildEntity;
+    jest.mocked(buildEntity).mockImplementation(input => {
+      if (input.filePath.includes('0002-bad'))
+        throw new Error('cannot build\nsecret text of the file');
+      return real(input);
+    });
+    const d = deps();
+    const warn = jest.spyOn(d.logger, 'warn');
+    const r = await scan(d);
+    jest.mocked(buildEntity).mockImplementation(real);
+    expect(r.records.map(x => x.filePath)).toEqual(['docs/adr/0001-ok.md']);
+    expect(r.fileErrors).toBe(1);
+    const logged = warn.mock.calls.map(c => c[0]).join('\n');
+    expect(logged).toContain('docs/adr/0002-bad.md: cannot build');
+    expect(logged).not.toContain('secret text');
   });
 
   it('T-CAT-SCAN-6 a file that cannot be read is isolated and counted', async () => {

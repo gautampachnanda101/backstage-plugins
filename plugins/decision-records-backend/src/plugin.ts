@@ -262,6 +262,7 @@ export const decisionRecordsPlugin = createBackendPlugin({
               )
             ).map(d => d.result === AuthorizeResult.ALLOW),
           sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
+          logger,
         });
         for (const id of publishers.keys()) {
           const schedule = config.has(

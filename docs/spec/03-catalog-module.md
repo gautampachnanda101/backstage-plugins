@@ -131,6 +131,8 @@ Turn one repo into a set of entities, cheaply, and skip work whenever nothing ha
 - **CAT-SCAN-7** MUST call `store.recordStatusObservation` for each record whose status differs from its last observation.
 - **CAT-SCAN-8** MUST persist `setScanState` with the new SHA, cursor, visibility and `lastScanAt`.
 - **CAT-SCAN-9** MUST, when one file fails, log a redacted error and continue with the other files.
+- **CAT-SCAN-12** MUST, when one record cannot be built into an entity, leave it out alone and count it with the file errors.
+- **CAT-SCAN-13** MUST name the repository, the file and the cause in the log for a file it leaves out, with the cause as `failureCause` writes it: one line, no file content, credential or query string, at most 200 characters.
 - **CAT-SCAN-10** MUST, when the whole repo fails, keep the previous entities and store `lastError`.
 - **CAT-SCAN-11** MUST leave out a redirect stub: a file whose body (after the front matter and a first heading) is at most `decisionRecords.scan.stubs.maxChars` characters (default 400) AND starts with one of `decisionRecords.scan.stubs.patterns` (default: "Moved to ...", "This ... has moved to ...", "This ... has become a proposal"). Both conditions are needed, so a short record that only mentions a move is kept. `enabled: false` turns the check off. A skipped file is counted (`stubsSkipped`) and logged with its path, never silent. A pattern that is not a valid expression, or that repeats a repeated group, MUST fail the configuration and name `decisionRecords.scan.stubs.patterns`.
 
@@ -142,6 +144,7 @@ Turn one repo into a set of entities, cheaply, and skip work whenever nothing ha
 - [ ] **T-CAT-SCAN-4** the same content in two files is parsed once (CAT-SCAN-4)
 - [x] **T-CAT-ACT-1** a pull request with 25 commenters keeps the 20 with the most comments, reviewers and commenters carry their hashes and counts, no `login` appears with `showLogins` false, a login appears with it true, and an entity without them validates (CAT-ACT-1)
 - [ ] **T-CAT-SCAN-5** activity is ingested and status changes are observed (CAT-SCAN-6, CAT-SCAN-7)
+- [x] **T-CAT-SCAN-12** a record that cannot be built is left out alone, and the log names its file and no content (CAT-SCAN-12, CAT-SCAN-13)
 - [ ] **T-CAT-SCAN-6** a single file error is isolated, and a repo error keeps the previous entities (CAT-SCAN-9, CAT-SCAN-10)
 - [ ] **T-CAT-SCAN-11** real redirect files are skipped, counted and logged; short records that mention a move, long ones and empty ones are kept; the limit, patterns and switch come from config; bad patterns are refused (CAT-SCAN-11)
 
