@@ -35,9 +35,11 @@ decisionRecords:
       baseUrl: https://acme.atlassian.net/wiki
       deployment: cloud                # cloud | datacenter
       auth:
-        cloud: { email: svc-decisions@acme.io, apiToken: ${CONFLUENCE_TOKEN} }   # scoped service-account token
+        cloud:
+          cloudId: 11111111-2222-3333-4444-555555555555     # calls go through api.atlassian.com
+          oauth: { clientId: ${CONFLUENCE_CLIENT_ID}, clientSecret: ${CONFLUENCE_CLIENT_SECRET} }
+          # or, instead of oauth:  email: svc-decisions@acme.io, apiToken: ${CONFLUENCE_TOKEN}
         # datacenter: { pat: ${CONFLUENCE_PAT} }
-        # oauth: { clientId, clientSecret }     # 3LO app alternative
       allowedSpaces: [PAY, ARCH, PLAT]
       defaultSpace: ARCH
       mode: auto                       # auto = on the schedule below | manual (manual publish is always allowed)
@@ -62,6 +64,22 @@ decisionRecords:
 - **CONF-CFG-4** MUST refuse to start the module with `deployment: datacenter` and say that Data Center is not supported yet. This module publishes to Confluence Cloud only until the Data Center endpoints are built and tested.
 - **CONF-CFG-5** MUST refuse a `baseUrl` that is not https (plain http is allowed for `localhost`, for tests), a `defaultSpace` that is not in `allowedSpaces`, credentials that do not match `deployment`, and a space key that is not a plain key, and its errors MUST NOT contain a credential.
 - **CONF-CFG-7** MUST warn at startup when the site is not on this machine and the link back to Backstage (BE-PUB-9) is empty or names `localhost` or `127.0.0.1`.
+
+- **CONF-CFG-8** MUST accept exactly one way to sign in to Cloud: `email` with `apiToken`, or `oauth` with `clientId` and `clientSecret`, which also needs `cloudId`. When `cloudId` is set, the API MUST be called at `https://api.atlassian.com/ex/confluence/{cloudId}/wiki` (OAuth tokens and scoped API tokens work only there); links written for readers MUST still use `baseUrl`.
+
+### Signing in with OAuth
+
+- **CONF-AUTH-1** MUST get an OAuth access token with the client credentials grant from `https://auth.atlassian.com/oauth/token` (form encoded), keep it in memory only until a minute before it expires, and ask once when several calls need it at the same time. A failed request MUST report the status and no credential.
+- **CONF-AUTH-2** MUST, when a call with an OAuth token answers 401, get a new token and send the request once more.
+
+The user-consent flow (3LO) is not supported: a scheduled publisher has no user to consent, and its rotating refresh token would have to be stored.
+
+#### Tests
+
+- [x] **T-CONF-AUTH-1** the client id and secret are exchanged for a Bearer token (CONF-AUTH-1)
+- [x] **T-CONF-AUTH-2** the token is reused until it is about to expire, and asked for once by calls made together (CONF-AUTH-1)
+- [x] **T-CONF-AUTH-3** a refused or unusable answer fails with no credential and is not kept (CONF-AUTH-1)
+- [x] **T-CONF-AUTH-4** a 401 gets a new token and retries once (CONF-AUTH-2)
 
 ## 2. Publish algorithm
 
@@ -127,8 +145,11 @@ Confluence Cloud limits how much each app or account may call, and answers an ex
 - **CONF-API-1** MUST, on HTTP 429 (and on 503 with a `Retry-After`), wait for the time in `Retry-After` (seconds or a date; 2, 4, 8 seconds when it is missing; never more than 60 seconds) and send the same request again, at most 3 times. After that it MUST fail with the status and no credential. It MUST NOT send a request faster to catch up, and publishing MUST stay within the `concurrency` setting (BE-PUB-7).
 - **CONF-API-2** MUST keep the calls few: an unchanged record makes none (CONF-PUB-2), a new or moved page reads its siblings once to take its place (CONF-PUB-14), a space, a parent page and the account are looked up once and kept, and an attachment that is already there is not uploaded again (CONF-PUB-8).
 
+- **CONF-API-3** MUST follow a `_links.next` address both from the site (`/wiki/…`) and through the gateway (`/ex/confluence/{cloudId}/wiki/…`).
+
 #### Tests
 
+- [x] **T-CONF-API-3** a next link through the gateway is followed (CONF-API-3)
 - [x] **T-CONF-API-1** a 429 is retried after its `Retry-After` (a number of seconds, a date, or none), at most 3 times, and then fails; a wait is never over 60 seconds (CONF-API-1)
 - [x] **T-CONF-API-2** a second publish of the same record, and a second record in the same repo, make no repeat lookups (CONF-API-2)
 
@@ -175,6 +196,10 @@ Confluence Cloud limits how much each app or account may call, and answers an ex
 - [x] **T-CONF-CFG-14** it registers nothing while the section is absent or the kill switch is off (CONF-CFG-1)
 - [x] **T-CONF-CFG-15** a Data Center site stops the start-up with a clear message (CONF-CFG-4)
 - [x] **T-CONF-CFG-16** it signs in with Basic auth and never logs the token (CONF-CFG-5)
+- [x] **T-CONF-CFG-20** an OAuth client is read, and calls go through the gateway while links keep the site (CONF-CFG-8)
+- [x] **T-CONF-CFG-21** a scoped API token uses the gateway when the cloud id is set (CONF-CFG-8)
+- [x] **T-CONF-CFG-22** half a credential, two credentials, or OAuth without a cloud id is refused (CONF-CFG-8)
+- [x] **T-CONF-CFG-23** the module gets a token, calls the gateway with it and never logs the secret (CONF-CFG-8, CONF-AUTH-1)
 
 ## Additional coverage tests
 

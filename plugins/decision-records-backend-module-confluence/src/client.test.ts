@@ -303,3 +303,50 @@ describe('ConfluenceClient rate limits (T-CONF-API-1)', () => {
     expect(w).toEqual([]);
   });
 });
+
+describe('a token that can be renewed', () => {
+  const user = () =>
+    new Response(JSON.stringify({ accountId: 'a1' }), { status: 200 });
+
+  it('T-CONF-AUTH-4 a 401 gets a new token and sends the request again, once', async () => {
+    let token = 1;
+    const sent: string[] = [];
+    const auth = {
+      header: async () => `Bearer T${token}`,
+      invalidate: () => {
+        token += 1;
+      },
+    };
+    const reply = (ok: string) =>
+      (async (_: URL, init: RequestInit) => {
+        const header = (init.headers as Record<string, string>).Authorization;
+        sent.push(header);
+        return header === ok ? user() : new Response('', { status: 401 });
+      }) as never;
+    await new ConfluenceClient(BASE, auth, reply('Bearer T2')).currentUser();
+    expect(sent).toEqual(['Bearer T1', 'Bearer T2']);
+    sent.length = 0;
+    await expect(
+      new ConfluenceClient(BASE, auth, reply('never')).currentUser(),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(sent).toEqual(['Bearer T2', 'Bearer T3']);
+  });
+
+  it('T-CONF-API-3 follows a next link that comes back through the Atlassian gateway', async () => {
+    const urls: string[] = [];
+    const pages = [
+      {
+        results: [{ id: '1', title: 'A' }],
+        _links: { next: '/ex/confluence/c-1/wiki/api/v2/pages/9/children?c=2' },
+      },
+      { results: [{ id: '2', title: 'B' }] },
+    ];
+    const gateway = 'https://api.atlassian.com/ex/confluence/c-1/wiki';
+    const c = new ConfluenceClient(gateway, 'Bearer t', (async (url: URL) => {
+      urls.push(String(url));
+      return new Response(JSON.stringify(pages.shift()), { status: 200 });
+    }) as never);
+    expect(await c.childPages('9')).toHaveLength(2);
+    expect(urls[1]).toBe(`${gateway}/api/v2/pages/9/children?c=2`);
+  });
+});

@@ -10,11 +10,23 @@ export interface Config {
         /** `cloud` or `datacenter` (default: cloud). */
         deployment?: 'cloud' | 'datacenter';
         auth: {
-          /** Atlassian Cloud: the service account's email and a scoped API token. */
+          /** Atlassian Cloud: either `email` and `apiToken`, or `oauth`. */
           cloud?: {
-            email: string;
+            /**
+             * The site's cloud id. When set, calls go through `api.atlassian.com`, which `oauth` and a scoped API
+             * token need. Find it at `https://your-site.atlassian.net/_edge/tenant_info`.
+             */
+            cloudId?: string;
+            /** The service account's email, with `apiToken`. */
+            email?: string;
             /** @visibility secret */
-            apiToken: string;
+            apiToken?: string;
+            /** A service account's OAuth 2.0 credential (client credentials). */
+            oauth?: {
+              clientId: string;
+              /** @visibility secret */
+              clientSecret: string;
+            };
           };
           /** Data Center: a personal access token. */
           datacenter?: {

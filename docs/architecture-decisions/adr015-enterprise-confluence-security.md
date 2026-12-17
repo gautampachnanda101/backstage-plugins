@@ -26,10 +26,23 @@ ADR008, this ADR wins.
 
 ### 1. Credentials
 
-| Deployment             | Default credential                                                                        | Notes                                                                                                                                                                                                                                                                                   |
-| ---------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Confluence Cloud       | **Atlassian service account** with a **scoped API token**, or an OAuth 2.0 (3LO) app      | Granular scopes only: `read:page:confluence`, `write:page:confluence`, `read:space:confluence`, `write:label:confluence`, `read:content.restrictions:confluence`, `write:content.restrictions:confluence`. No classic unscoped tokens. Token expiry ≤ 1 year, with dual-token rotation. |
-| Confluence Data Center | **Dedicated service user** with a PAT that has an enforced expiry, or OAuth 2.0 (DC 8.x+) | The user is a member of no groups beyond what publishing needs.                                                                                                                                                                                                                         |
+| Deployment             | Default credential                                                                                           | Notes                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Confluence Cloud       | **Atlassian service account** with an **OAuth 2.0 client credentials** credential, or a **scoped API token** | Scopes are listed below the table. No classic unscoped tokens. Token expiry ≤ 1 year, with dual-token rotation. |
+| Confluence Data Center | **Dedicated service user** with a PAT that has an enforced expiry, or OAuth 2.0 (DC 8.x+)                    | The user is a member of no groups beyond what publishing needs.                                                 |
+
+Scopes for the Cloud service account, as Atlassian's API definitions name them
+(not yet verified against a live site): `read:space:confluence`,
+`read:page:confluence`, `write:page:confluence`,
+`read:attachment:confluence`, `write:attachment:confluence`,
+`read:content-details:confluence`, `read:label:confluence`,
+`write:label:confluence`, `write:content.restriction:confluence`,
+`read:group:confluence` and `read:content.permission:confluence`. None of them
+deletes content.
+
+The user-consent flow (OAuth 2.0 3LO) is not used: publishing runs on a
+schedule with no user present, and 3LO's rotating refresh token would have to be
+stored.
 
 - No personal user tokens.
 - Secrets follow the ADR014 rules: supplied through a secret manager, never in
