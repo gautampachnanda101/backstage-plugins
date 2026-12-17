@@ -15,14 +15,14 @@ test.describe('decision records journeys', () => {
       page,
       '/catalog/entities/by-query?filter=kind=adr&limit=1',
     );
-    // 16 from the demo repositories, and 7 from examples/catalog/decision-scopes.yaml
-    expect(adrs.totalItems).toBe(23);
+    // 17 from the demo repositories, and 7 from examples/catalog/decision-scopes.yaml
+    expect(adrs.totalItems).toBe(24);
     const rfcs = await getJson<{ totalItems: number }>(
       page,
       '/catalog/entities/by-query?filter=kind=rfc&limit=1',
     );
-    // 3 from the demo repositories, and 2 from the scope examples
-    expect(rfcs.totalItems).toBe(5);
+    // 4 from the demo repositories, and 2 from the scope examples
+    expect(rfcs.totalItems).toBe(6);
 
     await open(page, '/catalog?filters[kind]=adr');
     await page
