@@ -133,7 +133,7 @@ export function RecordContent() {
   };
   const declared = declaredFile(entity);
   const body = useAsync(
-    async () => (declared ? undefined : api.recordBody(ref)),
+    () => (declared ? Promise.resolve(undefined) : api.recordBody(ref)),
     [api, declared, ref.kind, ref.namespace, ref.name],
   );
   const health = useAsync(

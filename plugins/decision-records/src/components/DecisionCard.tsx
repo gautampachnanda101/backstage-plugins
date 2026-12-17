@@ -19,7 +19,7 @@ export function DecisionCard() {
   };
   const declared = declaredFile(entity);
   const body = useAsync(
-    async () => (declared ? undefined : api.recordBody(ref)),
+    () => (declared ? Promise.resolve(undefined) : api.recordBody(ref)),
     [api, declared, ref.kind, ref.namespace, ref.name],
   );
   const title = entity.metadata.title ?? entity.metadata.name;

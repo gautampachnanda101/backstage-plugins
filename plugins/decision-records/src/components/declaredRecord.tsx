@@ -14,7 +14,7 @@ export function declaredFile(entity: Entity): string | undefined {
 }
 
 /** Says why there is no text, and links to the file when its address is a web address. */
-export function DeclaredNotice({ file }: { file: string }) {
+export function DeclaredNotice({ file }: Readonly<{ file: string }>) {
   return (
     <Notice kind="info">
       This record is declared in the catalog, not read from its file, so its
