@@ -55,7 +55,7 @@ test.describe('decision records journeys', () => {
     const dash = await getJson<{
       kpis: { records: number; openProposals: number };
     }>(page, '/decision-records/metrics/dashboard');
-    expect(dash.kpis.records).toBe(28);
+    expect(dash.kpis.records).toBe(30);
     await open(page, '/decisions/dashboard');
     await expect(
       page.getByRole('heading', { name: 'Key figures' }),

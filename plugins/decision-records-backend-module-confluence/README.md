@@ -87,6 +87,19 @@ decisionRecords:
 - Settings are not shared between instances: give each one all of its own.
 - To publish by hand, use the instance's id: `POST /publish/confluence-eu`.
 
+## Try it without an account
+
+On a checkout of this repository, everything runs on your machine:
+
+```sh
+docker compose -f docker/kroki/compose.yaml up -d   # draws the diagrams
+yarn demo:confluence                                # a stand-in Confluence on http://localhost:8099
+yarn backstage-cli repo start --config "$PWD/app-config.yaml" --config "$PWD/app-config.confluence-local.yaml"
+```
+
+Publish a record, then open <http://localhost:8099/wiki/preview>. The preview shows what arrived; it is not how
+Confluence draws a page. Backstage itself draws Mermaid diagrams in a record, and shows PlantUML and Graphviz as text.
+
 ## What it does
 
 - **Where a page goes.** Each record becomes a page under a tree built from `pageTree` (by default organisation, sub-organisation, team, and the repository when it belongs to one service), below the space's home page or the `parentPageId` you give. A title that is already taken gets the repository added to it.
