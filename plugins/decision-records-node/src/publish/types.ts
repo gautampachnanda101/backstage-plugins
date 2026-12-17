@@ -55,9 +55,12 @@ export interface PublishResult {
   externalUrl?: string;
   version?: number;
   reason?: string;
-  /** Things the caller should record: `DRIFT_DETECTED` (the page was changed outside Backstage) and `RESTRICTION_CHECK_FAILED` (a private record's restrictions are missing or wider than the repo's readers) and `PUBLISH_FAILED` (every attempt failed). */
+  /** Things the caller should record: `DRIFT_DETECTED` (the page was changed outside Backstage) and `RESTRICTION_CHECK_FAILED` (a private record's restrictions are missing or wider than the repo's readers) `PUBLISH_FAILED` (every attempt failed) and `DIAGRAM_FAILED` (the page was published, but an image could not be attached and its source is shown instead). */
   warnings?: Array<
-    'DRIFT_DETECTED' | 'RESTRICTION_CHECK_FAILED' | 'PUBLISH_FAILED'
+    | 'DRIFT_DETECTED'
+    | 'RESTRICTION_CHECK_FAILED'
+    | 'PUBLISH_FAILED'
+    | 'DIAGRAM_FAILED'
   >;
 }
 

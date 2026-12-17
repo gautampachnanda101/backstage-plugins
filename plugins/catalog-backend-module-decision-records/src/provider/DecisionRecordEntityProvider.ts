@@ -1,3 +1,4 @@
+import { failureCause } from '@gpachnanda/plugin-decision-records-node';
 import pLimit from 'p-limit';
 import type {
   DeferredEntity,
@@ -138,14 +139,14 @@ export class DecisionRecordEntityProvider implements EntityProvider {
     try {
       await this.options.beforeRefresh?.();
     } catch (e) {
-      logger.warn(`Refresh preparation failed: ${(e as Error).message}`);
+      logger.warn(`Refresh preparation failed: ${failureCause(e)}`);
     }
     let repos: DiscoveredRepo[];
     let complete: boolean;
     try {
       ({ repos, complete } = await this.options.discover());
     } catch (e) {
-      logger.warn(`Repository discovery failed: ${(e as Error).message}`);
+      logger.warn(`Repository discovery failed: ${failureCause(e)}`);
       return;
     }
     const nameCount = new Map<string, number>();

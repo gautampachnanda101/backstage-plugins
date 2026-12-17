@@ -369,6 +369,8 @@ decisionRecords:
         payments: { readGroups: [payments-team] }
 ```
 
+When a record or a diagram fails, the others carry on. The backend log names the record or file and the cause, never the file's content; search it for `Publishing adr:` or `Skipping`.
+
 With `access: space` no page restriction is added, so everyone who can read the space can read those pages. The groups are the ones you name: they are not copied from the repository's GitHub teams. An org unit can turn publishing off for itself with `confluence.allowPrivate: false`. Turning the setting off later, or changing the groups, does not change pages already published; edit or remove those in Confluence. A change of a repository's visibility is picked up when the repository next changes.
 
 | Setting                                                               | What it does                                                                                                                                | Default                                      |

@@ -679,6 +679,53 @@ describe('ConfluencePublisher', () => {
     ).toEqual([]);
   });
 
+  it('T-CONF-PUB-16 an image Confluence rejects becomes its source on the page; the record is still published', async () => {
+    stub.failWith = { match: /child\/attachment$/, status: 400 };
+    const out = await publisher().publish(
+      record({
+        markdown: '```mermaid\ngraph TD\n  A-->B\n```',
+        diagrams: [
+          {
+            ref: { type: 'mermaid', source: 'inline' },
+            png: Buffer.from('png-bytes'),
+          },
+        ],
+      }),
+      ps(),
+    );
+    stub.failWith = undefined;
+    expect(out).toMatchObject({
+      status: 'published',
+      warnings: ['DIAGRAM_FAILED'],
+    });
+    expect(out.reason).toMatch(/^diagram-[0-9a-f]{8}\.png \(HTTP 400\)$/);
+    const page = stub.pages.get(out.externalId!)!;
+    expect(page.body).not.toContain('ri:filename');
+    expect(page.body).toContain('A-->B');
+    expect(out.version).toBe(page.version);
+  });
+
+  it('T-CONF-PUB-16 an upload that never gets an answer is treated the same', async () => {
+    const put = jest
+      .spyOn(ConfluenceClient.prototype, 'putAttachment')
+      .mockRejectedValueOnce(new Error('socket hang up'));
+    const out = await publisher().publish(
+      record({
+        title: 'No answer',
+        markdown: '```mermaid\ngraph TD\n```',
+        diagrams: [
+          {
+            ref: { type: 'mermaid', source: 'inline' },
+            png: Buffer.from('other-bytes'),
+          },
+        ],
+      }),
+      ps(),
+    );
+    put.mockRestore();
+    expect(out.reason).toContain('(not sent)');
+  });
+
   it('T-CONF-PUB-7 an svg is used when there is no png; a changed image is uploaded again; a diagram with no image falls back to code and a link', async () => {
     const svgOnly = record({
       markdown: '```plantuml\nA -> B\n```\n\n```mermaid\ngraph TD\n```',

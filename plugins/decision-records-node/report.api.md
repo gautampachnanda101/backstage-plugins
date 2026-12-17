@@ -158,6 +158,9 @@ export type DiscoveryTarget =
     };
 
 // @public
+export function failureCause(e: unknown): string;
+
+// @public
 export function fileUrl(
   r: RepoRef,
   ref: string,
@@ -375,7 +378,10 @@ export interface PublishResult {
   // (undocumented)
   version?: number;
   warnings?: Array<
-    'DRIFT_DETECTED' | 'RESTRICTION_CHECK_FAILED' | 'PUBLISH_FAILED'
+    | 'DRIFT_DETECTED'
+    | 'RESTRICTION_CHECK_FAILED'
+    | 'PUBLISH_FAILED'
+    | 'DIAGRAM_FAILED'
   >;
 }
 

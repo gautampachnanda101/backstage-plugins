@@ -28,6 +28,7 @@ import {
   repoKey,
   resolveSettings,
   sha256Hex,
+  failureCause,
 } from '@gpachnanda/plugin-decision-records-node';
 import type { RepoFiles } from '../files/types';
 import { summarizeActivity } from './activitySummary';
@@ -312,7 +313,7 @@ export async function scanRepo(
     } catch (e) {
       fileErrors++;
       deps.logger.warn(
-        `Skipping ${repoKey(repo)}:${filePath}: ${(e as Error).message}`,
+        `Skipping ${repoKey(repo)}:${filePath}: ${failureCause(e)}`,
       );
       return undefined;
     }
@@ -417,7 +418,7 @@ export async function scanRepo(
     );
   } catch (e) {
     deps.logger.warn(
-      `Git activity unavailable for ${repoKey(repo)}: ${(e as Error).message}`,
+      `Git activity unavailable for ${repoKey(repo)}: ${failureCause(e)}`,
     );
   }
 
@@ -429,27 +430,42 @@ export async function scanRepo(
       (await deps.provider.getVisibility(repo).catch(() => 'private' as const)),
   };
 
-  const records: ScannedRecord[] = pending.map(p => ({
-    filePath: p.filePath,
-    frontmatterId: p.parsed.id,
-    canonical: p.parsed.canonical,
-    entity: buildEntity({
-      parsed: p.parsed,
-      settings: p.settings,
-      repo: seenBy,
-      ref,
-      filePath: p.filePath,
-      name: p.name,
-      namespace: deps.namespace,
-      ownerRef: p.ownerRef,
-      orgRef: p.orgRef,
-      publish: config?.publish?.confluence,
-      contentHash: p.contentHash,
-      links: p.links,
-      extraWarnings: p.warnings,
-      activity: activity ? summarizeActivity(activity, p.filePath) : undefined,
-    }),
-  }));
+  // one record that cannot be built is left out; the rest of the repository still arrives (CAT-SCAN-12)
+  const records: ScannedRecord[] = pending.flatMap(p => {
+    try {
+      return [
+        {
+          filePath: p.filePath,
+          frontmatterId: p.parsed.id,
+          canonical: p.parsed.canonical,
+          entity: buildEntity({
+            parsed: p.parsed,
+            settings: p.settings,
+            repo: seenBy,
+            ref,
+            filePath: p.filePath,
+            name: p.name,
+            namespace: deps.namespace,
+            ownerRef: p.ownerRef,
+            orgRef: p.orgRef,
+            publish: config?.publish?.confluence,
+            contentHash: p.contentHash,
+            links: p.links,
+            extraWarnings: p.warnings,
+            activity: activity
+              ? summarizeActivity(activity, p.filePath)
+              : undefined,
+          }),
+        },
+      ];
+    } catch (e) {
+      fileErrors++;
+      deps.logger.warn(
+        `Skipping ${repoKey(repo)}:${p.filePath}: ${failureCause(e)}`,
+      );
+      return [];
+    }
+  });
   return {
     skipped: false,
     headSha,

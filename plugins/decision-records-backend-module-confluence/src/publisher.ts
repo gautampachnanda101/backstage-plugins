@@ -162,20 +162,27 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       readGroups = ids;
     }
 
-    const upload: Upload[] = [];
-    const body = renderStorage({
-      markdown: record.markdown,
-      title: record.title,
-      status: { label: record.status.label, category: record.status.category },
-      owner: record.owner,
-      deciders: record.deciders,
-      date: record.date,
-      repoUrl: record.sourceUrl,
-      backstageUrl: record.backstageUrl,
-      useDrawioMacro: settings.useDrawioMacro,
-      diagramMacros: this.o.settings.diagramMacros,
-      diagramImage: this.diagramLookup(record, upload),
-    });
+    let upload: Upload[] = [];
+    const render = (rejected: ReadonlySet<string> = new Set()) => {
+      upload = [];
+      return renderStorage({
+        markdown: record.markdown,
+        title: record.title,
+        status: {
+          label: record.status.label,
+          category: record.status.category,
+        },
+        owner: record.owner,
+        deciders: record.deciders,
+        date: record.date,
+        repoUrl: record.sourceUrl,
+        backstageUrl: record.backstageUrl,
+        useDrawioMacro: settings.useDrawioMacro,
+        diagramMacros: this.o.settings.diagramMacros,
+        diagramImage: this.diagramLookup(record, upload, rejected),
+      });
+    };
+    const body = render();
 
     const live = previous
       ? await client.getPage(previous.externalId).catch(e => {
@@ -209,7 +216,19 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       version = (await client.getPage(id)).version;
     }
 
-    await this.attach(id, upload);
+    const rejected = await this.attach(id, upload);
+    if (rejected.size) {
+      // show the source instead of a broken image (CONF-PUB-16)
+      const page = await client.getPage(id);
+      version = (
+        await client.updatePage(id, {
+          title: page.title,
+          body: render(new Set(rejected.keys())),
+          version: page.version + 1,
+        })
+      ).version;
+      warnings.push('DIAGRAM_FAILED');
+    }
     await client.addLabels(id, this.labels(record));
     await client.setProperty(id, PROPERTY, {
       contentHash: record.contentHash,
@@ -227,6 +246,7 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       externalUrl: `${settings.baseUrl}/spaces/${space.key}/pages/${id}`,
       version,
       ...(warnings.length ? { warnings } : {}),
+      ...(rejected.size ? { reason: [...rejected.values()].join(', ') } : {}),
     };
   }
 
@@ -592,6 +612,7 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
   private diagramLookup(
     record: PublishableRecord,
     upload: Upload[],
+    rejected: ReadonlySet<string>,
   ): (key: string, lang: string) => DiagramImage | undefined {
     const used = new Set<number>();
     return (key, lang) => {
@@ -613,6 +634,7 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
       const { data, type, ext } = file;
       const hash = sha256Hex(data);
       const name = `diagram-${hash.slice(0, 8)}.${ext}`;
+      if (rejected.has(name)) return undefined;
       if (!upload.some(u => u.name === name)) {
         upload.push({
           name,
@@ -625,14 +647,28 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
     };
   }
 
-  /** Attaches each image once: one with the same name and hash is already there (CONF-PUB-8). */
-  private async attach(pageId: string, files: Upload[]): Promise<void> {
-    if (files.length === 0) return;
+  /**
+   * Attaches each image once: one with the same name and hash is already there (CONF-PUB-8). An image Confluence
+   * will not take is returned with its cause, and the others are still attached.
+   */
+  private async attach(
+    pageId: string,
+    files: Upload[],
+  ): Promise<Map<string, string>> {
+    const rejected = new Map<string, string>();
+    if (files.length === 0) return rejected;
     const there = await this.o.client.listAttachments(pageId);
     for (const f of files) {
       if (there.some(a => a.title === f.name && a.comment === f.comment))
         continue;
-      await this.o.client.putAttachment(pageId, f);
+      try {
+        await this.o.client.putAttachment(pageId, f);
+      } catch (e) {
+        const why =
+          e instanceof ConfluenceError ? `HTTP ${e.status}` : 'not sent';
+        rejected.set(f.name, `${f.name} (${why})`);
+      }
     }
+    return rejected;
   }
 }

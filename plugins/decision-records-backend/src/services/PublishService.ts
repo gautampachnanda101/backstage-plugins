@@ -15,6 +15,7 @@ import {
   PublishResult,
   PublishableRecord,
   RepoRef,
+  failureCause,
   publishContentHash,
 } from '@gpachnanda/plugin-decision-records-node';
 import pLimit from 'p-limit';
@@ -139,6 +140,7 @@ export interface PublishServiceOptions {
     result: PublishResult,
   ) => Promise<void>;
   sleep: (ms: number) => Promise<void>;
+  logger: { warn(message: string): void };
 }
 
 export interface PublishRequest {
@@ -368,11 +370,16 @@ export class PublishService {
     const units = await this.o.units();
     const work: Array<Promise<RecordResult>> = [];
     for (const entity of await this.records(credentials)) {
+      let own: RepoPublish = {};
+      let unreadable = false;
+      try {
+        own = repoPublish(entity);
+      } catch {
+        unreadable = true; // sending it reports why, for this record alone
+      }
       const wanted =
-        repoPublish(entity).mode ??
-        chain(entity, units)[0]?.settings?.confluence?.mode ??
-        mode;
-      if (wanted !== 'auto') continue;
+        own.mode ?? chain(entity, units)[0]?.settings?.confluence?.mode ?? mode;
+      if (wanted !== 'auto' && !unreadable) continue;
       const state = await this.o.store.get(refOf(entity), target);
       const hash = entity.metadata.annotations?.[ANNOTATION_CONTENT_HASH];
       if (state?.sourceHash === hash && state !== undefined) continue;
@@ -436,16 +443,51 @@ export class PublishService {
     }
     return limit(async () => {
       const entityRef = refOf(entity);
-      const result = await this.attempt(
-        credentials,
-        target,
-        entity,
-        units,
-        asked,
-      );
-      await this.o.audit(entityRef, target, result);
+      // whatever goes wrong stays with this record: the others are still sent (BE-PUB-15)
+      let before: string | undefined;
+      let result: PublishResult;
+      try {
+        before = (await this.o.store.get(entityRef, target))?.lastStatus;
+        result = await this.attempt(credentials, target, entity, units, asked);
+      } catch (error) {
+        result = { status: 'failed', reason: failureCause(error) };
+      }
+      this.report(entity, target, result, before);
+      try {
+        await this.o.audit(entityRef, target, result);
+      } catch (error) {
+        this.o.logger.warn(
+          `Publishing ${entityRef} to ${target} could not be audited: ${failureCause(
+            error,
+          )}`,
+        );
+      }
       return { entityRef, ...result };
     });
+  }
+
+  /**
+   * Says which record did not arrive whole, the file it came from and why (BE-PUB-16). A record refused on every
+   * scheduled run is said once, and one that is switched off is not said at all.
+   */
+  private report(
+    entity: Entity,
+    target: string,
+    { status, reason, warnings = [] }: PublishResult,
+    before: string | undefined,
+  ): void {
+    const refusedAnew =
+      status === 'refused' && reason !== 'disabled' && before !== 'refused';
+    if (status !== 'failed' && !refusedAnew && !warnings.length) return;
+    const file =
+      entity.metadata.annotations?.['decisions.backstage.io/source-location'];
+    this.o.logger.warn(
+      `Publishing ${refOf(entity)}${
+        file ? ` (${file})` : ''
+      } to ${target}: ${status}${reason ? `: ${failureCause(reason)}` : ''}${
+        warnings.length ? ` [${warnings.join(', ')}]` : ''
+      }`,
+    );
   }
 
   private async attempt(
@@ -488,7 +530,7 @@ export class PublishService {
         layout: JSON.stringify([publisher.layoutKey, under?.parentPageId]),
       });
     } catch (e) {
-      return { status: 'failed', reason: (e as Error).message };
+      return { status: 'failed', reason: failureCause(e) };
     }
     const settings = {
       enabled: repo.enabled ?? unit?.enabled ?? true,
@@ -534,7 +576,7 @@ export class PublishService {
       try {
         result = await publish();
       } catch (e) {
-        result = { status: 'failed', reason: (e as Error).message };
+        result = { status: 'failed', reason: failureCause(e) };
       }
       if (result.status !== 'failed') return result;
       if (attempt === ATTEMPTS) {
