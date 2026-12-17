@@ -66,6 +66,8 @@ export function applyEdit(content, step) {
 const EXTRAS = {
   'tech-insights': 'docs/user-guide/tech-insights.md',
   search: 'docs/user-guide/search.md',
+  cryptography: 'docs/user-guide/cryptography.md',
+  confluence: 'docs/user-guide/confluence.md',
 };
 
 /** The guide pages for the extras named in `CONSUMER_EXTRAS` (comma separated); none when it is unset. */

@@ -22,14 +22,20 @@ first-class catalog citizens, with an organisation tree of its own. It works end
 | `@gpachnanda/plugin-org-units`                                        | Frontend: the organisation tree, a page with its own sidebar entry         |
 | `@gpachnanda/plugin-org-units-backend`                                | Backend: the tree, its API and database                                    |
 | `@gpachnanda/plugin-org-units-common`                                 | Shared types, permission and validation for org units                      |
+| `@gpachnanda/plugin-decision-records-backend-module-confluence`       | Optional: publishes ADRs and RFCs to Confluence Cloud as read-only pages   |
+| `@gpachnanda/plugin-cbom`                                             | Frontend: a service's cryptography, and the organisation's                 |
+| `@gpachnanda/plugin-cbom-backend`                                     | Backend: collects CycloneDX CBOMs and judges their assets                  |
+| `@gpachnanda/plugin-cbom-common`                                      | CBOM parsing, rules and shared types                                       |
 
 The org-units plugins are independent of decisions (ADR024): install them alone, or with decision records, which reads the tree to roll metrics up.
 
 ## Status
 
-Works: discovery and parsing of ADRs and RFCs from local checkouts and GitHub, catalog entities and relations, the Decisions page (Explore, Dashboard, Attention, Health, Adoption, Engagement and Quality), the record page with the repositories behind a decision and a before and after view, home widgets, Tech Insights checks and repository facts, search for ADRs and RFCs (the text and the words inside diagrams), the organisation tree with permissions, configurable lifecycles, templates, rules and findings.
+Works: discovery and parsing of ADRs and RFCs from local checkouts and GitHub, catalog entities and relations, the Decisions page (Explore, Dashboard, Attention, Health, Adoption, Engagement and Quality), the record page with the repositories behind a decision and a before and after view, home widgets, Tech Insights checks and repository facts, search for ADRs and RFCs (the text and the words inside diagrams), the organisation tree with permissions, configurable lifecycles, templates, rules and findings, publishing to Confluence Cloud (through the backend API, [set up here](plugins/decision-records-backend-module-confluence/README.md)), and cryptography from CycloneDX CBOMs per service and across the organisation, with a dialog that proposes a decision as a pull request.
 
-Not built yet: source control providers for GitLab, Bitbucket and Azure DevOps (GitHub works; other hosts need a provider registered through the extension point); the screen for proposing a decision (the `POST /records/pr` API exists); a screen for Confluence publishing (the backend API publishes); reading catalog `Group` entities as a source of units.
+Not built yet: source control providers for GitLab, Bitbucket and Azure DevOps (GitHub works; other hosts need a provider registered through the extension point); a screen for proposing a decision outside the cryptography tab (the `POST /records/pr` API exists); a screen for Confluence publishing; Confluence Data Center; reading catalog `Group` entities as a source of units.
+
+Know before you deploy: Backstage shows a record to whoever your permission policy allows, and does **not** check who can read its repository. Records of private repositories are therefore visible to signed-in users unless your policy limits them.
 
 ## Quick start
 

@@ -43,9 +43,9 @@ export function builderArgs({ outDir, registry, image }) {
     '-v',
     `${outDir}:/out`,
     ...(registry ? ['-e', `CONSUMER_REGISTRY=${registry}`] : []),
-    // the image has Tech Insights and search too (TST-IMG-8, TST-IMG-11); the consumer test does not ask for them
+    // the image has every optional part (TST-IMG-8, TST-IMG-11, TST-IMG-26)
     '-e',
-    'CONSUMER_EXTRAS=tech-insights,search',
+    'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence',
     image,
     'sh',
     '-ec',

@@ -168,6 +168,16 @@ export async function smoke({
     if (!JSON.stringify(schemas).includes('isStaleOpen'))
       throw new Error('the decision facts are not registered in Tech Insights');
     ok('the decision facts are registered in Tech Insights');
+    // cryptography is in the demo image (TST-IMG-26): the demo's files are read and add up
+    await until(
+      'the demo components to report their cryptography',
+      async () => {
+        const out = await get('/api/cbom/portfolio');
+        return out.owners?.some(o => o.total > 0) || undefined;
+      },
+      { timeoutMs: 3 * 60_000 },
+    );
+    ok('the organisation cryptography page has assets');
   }
   return passed;
 }

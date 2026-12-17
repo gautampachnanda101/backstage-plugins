@@ -76,3 +76,5 @@ Where a number comes from sample data, the page says "Demo data".
 If something goes wrong, start with [troubleshooting](troubleshooting.md). To report a problem or ask for a
 feature, open an issue at
 [github.com/gautampachnanda101/backstage-plugins/issues](https://github.com/gautampachnanda101/backstage-plugins/issues).
+
+Optional parts: [cryptography (CBOM)](cryptography.md) and [publishing to Confluence](confluence.md).

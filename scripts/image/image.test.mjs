@@ -188,7 +188,9 @@ test('T-TST-IMG-7 the signer token may sign with one key and do nothing else', (
 
 test('T-TST-IMG-9 the image builder asks for the Tech Insights steps, and the consumer test does not', async () => {
   const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b:1' });
-  assert.ok(args.includes('CONSUMER_EXTRAS=tech-insights,search'));
+  assert.ok(args.includes(
+      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence',
+    ));
   const { extraGuides } = await import('../consumer/steps.mjs');
   assert.deepEqual(extraGuides(undefined), []);
   assert.deepEqual(extraGuides(''), []);
@@ -361,7 +363,9 @@ test('T-TST-IMG-11 the image carries no secret of ours', () => {
 
 test('T-TST-IMG-12 the builder asks for the search extra, as well as Tech Insights', () => {
   const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b' });
-  assert.ok(args.includes('CONSUMER_EXTRAS=tech-insights,search'));
+  assert.ok(args.includes(
+      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence',
+    ));
 });
 
 test('T-TST-IMG-13 the image is named and tagged by the plugin version and latest, in both registries', () => {
@@ -616,4 +620,30 @@ test('T-TST-IMG-28 the demo writes its pull requests to a folder only the app us
     lines.findIndex((l, i) => i > mk && l === 'USER node') > mk,
     'back to node before the app starts',
   );
+});
+
+test('T-TST-IMG-29 the cryptography and Confluence guide pages have steps that install and switch the plugins on', async () => {
+  const { extractSteps, extraGuides } = await import('../consumer/steps.mjs');
+  for (const [name, packages] of [
+    [
+      'cryptography',
+      ['@gpachnanda/plugin-cbom-backend', '@gpachnanda/plugin-cbom'],
+    ],
+    [
+      'confluence',
+      [
+        '@gpachnanda/plugin-decision-records-backend-module-confluence',
+        '@gpachnanda/plugin-decision-records-backend-module-diagram-renderer',
+      ],
+    ],
+  ]) {
+    const [guide] = extraGuides(name);
+    const steps = extractSteps(
+      readFileSync(new URL(`../../${guide}`, import.meta.url), 'utf8'),
+    );
+    const shell = steps.filter(s => s.type === 'sh').map(s => s.code);
+    for (const pkg of packages)
+      assert.match(shell.join('\n'), new RegExp(`${pkg}(\\s|$)`, 'm'));
+    assert.ok(steps.some(s => s.file === 'packages/backend/src/index.ts'));
+  }
 });
