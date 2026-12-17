@@ -240,6 +240,7 @@ export interface AuthoringRequest {
 - **BE-PUB-8** MUST choose where a record goes from the nearest org unit that says, walking from its own unit up: `decisionRecords.publishers.<id>.orgs.<unit>` in app-config, else the unit's own settings, each of `space` and `parentPageId`. The space is the request's, else the repository's, else the nearest unit's, else `defaultSpace`. The parent page is the request's `parent` (top level, or per org), else the repository's `parentPageId`, else the nearest unit's whose space is the one being published to. A parent page declared for a unit stands for it: the page tree below it starts with that unit's children. A page already published is not moved.
 - **BE-PUB-9** MUST link each record to `<base>/catalog/<namespace>/<kind>/<name>`, where `<base>` is `decisionRecords.publishers.<id>.backstageUrl`, else `app.baseUrl`. The link is part of `publishContentHash`, so a new address updates the pages at their next publish.
 - **BE-PUB-10** MUST give the publisher the record's `location` and the name of its owning unit, and include the publisher's `layoutKey` and the chosen parent page in `publishContentHash`.
+- **BE-PUB-11** MUST send a private record with `allowPrivate: true` only when `decisionRecords.publishers.<id>.privateRepos.publish` is true and neither its org unit nor one above it sets `confluence.allowPrivate: false`. It then sends `access` and `readGroups`: those of the nearest unit that names some (`orgs.<unit>.readGroups`), else `privateRepos.groups`.
 
 #### Tests
 
@@ -254,6 +255,8 @@ export interface AuthoringRequest {
 - [x] **T-BE-PUB-9** sub-orgs inherit a space and a parent page, and the levels the parent stands for are not made again (BE-PUB-8)
 - [x] **T-BE-PUB-10** the request can name the parent page (BE-PUB-8)
 - [x] **T-BE-PUB-11** the link uses the publisher's `backstageUrl`, else `app.baseUrl` (BE-PUB-9)
+- [x] **T-BE-PUB-13** private repositories stay unpublished until the owner turns them on, whatever a unit says (BE-PUB-11)
+- [x] **T-BE-PUB-14** when on, the nearest unit's groups are sent, else the configured ones, and a unit can opt out (BE-PUB-11)
 - [x] **T-BE-PUB-12** the record carries the owning unit and the kind of repository, and a new layout changes its hash (BE-PUB-10)
 
 ### 4.8 Diagrams (ADR016)

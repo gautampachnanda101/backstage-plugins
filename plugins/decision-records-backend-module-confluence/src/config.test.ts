@@ -50,6 +50,7 @@ describe('confluenceSettingsFromConfig', () => {
       lockEdits: false,
       useDrawioMacro: false,
       concurrency: 2,
+      privateRepos: { publish: false, access: 'groups', groups: [] },
     });
   });
 
@@ -244,5 +245,34 @@ describe('OAuth and the Atlassian gateway', () => {
     }
     expect(error).toMatch(message);
     expect(error).not.toContain('very-secret');
+  });
+});
+
+describe('private repositories', () => {
+  it('T-CONF-CFG-24 are off by default', () => {
+    expect(read(base)?.privateRepos).toEqual({
+      publish: false,
+      access: 'groups',
+      groups: [],
+    });
+  });
+
+  it('T-CONF-CFG-25 need somebody to read them: groups, or the space when the owner says so', () => {
+    expect(() => read({ ...base, privateRepos: { publish: true } })).toThrow(
+      /privateRepos.groups/,
+    );
+    for (const ok of [
+      { privateRepos: { publish: true, groups: ['eng'] } },
+      { privateRepos: { publish: true, access: 'space' } },
+      {
+        privateRepos: { publish: true },
+        orgs: { acme: { readGroups: ['acme'] } },
+      },
+    ]) {
+      expect(read({ ...base, ...ok })?.privateRepos.publish).toBe(true);
+    }
+    expect(() =>
+      read({ ...base, privateRepos: { publish: true, access: 'everyone' } }),
+    ).toThrow(/privateRepos/);
   });
 });

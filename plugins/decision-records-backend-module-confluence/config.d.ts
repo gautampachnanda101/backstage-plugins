@@ -77,7 +77,24 @@ export interface Config {
         };
         /** Where an org unit's records go, by unit id; inherited by the units below it. */
         orgs?: {
-          [unit: string]: { space?: string; parentPageId?: string };
+          [unit: string]: {
+            space?: string;
+            parentPageId?: string;
+            /** Confluence groups that may read this unit's private records. */
+            readGroups?: string[];
+          };
+        };
+        /** Records of private repositories. Off unless the owner of this Backstage turns it on. */
+        privateRepos?: {
+          /** Publish them (default: false). */
+          publish?: boolean;
+          /**
+           * Who may then read a page: `groups` restricts each page to the groups named here or by the org unit
+           * (default); `space` adds no restriction, so everyone who can read the space can read the page.
+           */
+          access?: 'groups' | 'space';
+          /** Confluence groups that may read private records, when the org unit names none. */
+          groups?: string[];
         };
         /** How many pages are published at the same time (default: 2). */
         concurrency?: number;

@@ -66,7 +66,7 @@ Every setting is checked when the backend starts, and an error names the setting
 - **When it publishes.** Manually, from the publish API, or on a schedule for the organisation units whose `mode` is `auto`. A record that has not changed makes no call to Confluence.
 - **Where to.** One request can publish one or many organisation units to one or many spaces. The person publishing may choose a space, but only from `allowedSpaces`.
 - **Edits made in Confluence.** If someone edits a page, the next publish notices (a different version than the one published). `onDrift: overwrite-and-audit` replaces the edit and records it, `stop` leaves the page and reports `DRIFT_DETECTED`. `lockEdits: true` makes the page editable only by the service account.
-- **Private records.** A private record is published only when the target sets `allowPrivate` and names the groups that may read it. The page is restricted before its text is written, and the restriction is checked again before every update.
+- **Private records.** Off by default. With `privateRepos.publish: true` each page is restricted to the groups you name (or, with `access: space`, left to the space's permissions). The page is restricted before its text is written, and the restriction is checked again before every update.
 - **Rate limits.** Confluence answers too many calls with HTTP 429. The module waits for the time in `Retry-After` (2, 4, 8 seconds when there is none, never more than 60) and tries again, up to 3 times. It keeps calls few and publishes at most `concurrency` records at a time.
 
 ## Test it

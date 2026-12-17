@@ -31,6 +31,12 @@ export interface PublisherConfig {
   orgs: Record<string, Destination>;
   /** where readers reach Backstage, for the link on each published page (BE-PUB-9) */
   backstageUrl: string;
+  /** whether records of private repositories are sent, and who may then read them (BE-PUB-11) */
+  privateRepos: {
+    publish: boolean;
+    access: 'groups' | 'space';
+    groups: string[];
+  };
 }
 
 function withoutTrailingSlashes(value: string): string {
@@ -42,6 +48,7 @@ function withoutTrailingSlashes(value: string): string {
 export interface Destination {
   space?: string;
   parentPageId?: string;
+  readGroups?: string[];
 }
 
 function destinations(c: Config | undefined): Record<string, Destination> {
@@ -54,6 +61,7 @@ function destinations(c: Config | undefined): Record<string, Destination> {
         {
           space: org.getOptionalString('space'),
           parentPageId: org.getOptionalString('parentPageId'),
+          readGroups: org.getOptionalStringArray('readGroups'),
         },
       ];
     }),
@@ -74,6 +82,14 @@ export function publisherConfig(config: Config, id: string): PublisherConfig {
         config.getOptionalString('app.baseUrl') ??
         '',
     ),
+    privateRepos: {
+      publish: c?.getOptionalBoolean('privateRepos.publish') ?? false,
+      access:
+        c?.getOptionalString('privateRepos.access') === 'space'
+          ? 'space'
+          : 'groups',
+      groups: c?.getOptionalStringArray('privateRepos.groups') ?? [],
+    },
   };
 }
 
@@ -203,6 +219,24 @@ function parentOf(
       return { parentPageId, under: unit.id };
   }
   return undefined;
+}
+
+/**
+ * What the publisher is told about a private repository. The owner's switch decides; a unit, or one above it, can
+ * only turn publishing off for itself. The groups are those of the nearest unit that names some (BE-PUB-11).
+ */
+function privateTarget(lineage: OrgUnit[], config: PublisherConfig) {
+  const optedOut = lineage.some(
+    u => u.settings?.confluence?.allowPrivate === false,
+  );
+  if (!config.privateRepos.publish || optedOut) return { allowPrivate: false };
+  return {
+    allowPrivate: true,
+    access: config.privateRepos.access,
+    readGroups:
+      lineage.map(u => config.orgs[u.id]?.readGroups).find(Boolean) ??
+      config.privateRepos.groups,
+  };
 }
 
 /** A parent page named by the request, else by the repository. */
@@ -462,7 +496,9 @@ export class PublishService {
       target: {
         space,
         parentPageId: under?.parentPageId,
-        allowPrivate: unit?.allowPrivate === true,
+        ...(record.visibility === 'private'
+          ? privateTarget(lineage, config)
+          : { allowPrivate: false }),
       },
     };
     const result = await this.retried(() =>

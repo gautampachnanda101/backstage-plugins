@@ -36,7 +36,14 @@ export interface ConfluenceSettings {
     Record<string, { name: string; parameters?: Record<string, string> }>
   >;
   concurrency: number;
+  privateRepos: {
+    publish: boolean;
+    access: 'groups' | 'space';
+    groups: string[];
+  };
 }
+
+const groupNames = z.array(z.string().min(1).max(255)).max(20);
 
 const spaceKey = z.string().regex(/^[A-Za-z0-9~_-]{1,255}$/);
 
@@ -92,6 +99,14 @@ const schema = z
       .regex(/^https?:/)
       .optional(),
     concurrency: z.number().int().min(1).max(10).default(2),
+    privateRepos: z
+      .object({
+        publish: z.boolean().default(false),
+        access: z.enum(['groups', 'space']).default('groups'),
+        groups: groupNames.default([]),
+      })
+      .strict()
+      .prefault({}),
     diagramMacros: z
       .partialRecord(
         z.enum(DIAGRAM_TYPES),
@@ -113,6 +128,7 @@ const schema = z
               .string()
               .regex(/^\d{1,20}$/)
               .optional(),
+            readGroups: groupNames.min(1).optional(),
           })
           .strict(),
       )
@@ -207,8 +223,16 @@ export function confluenceSettingsFromConfig(
       );
     }
   }
+  const { publish, access, groups } = c.privateRepos;
+  const orgGroups = Object.values(c.orgs ?? {}).some(o => o.readGroups);
+  if (publish && access === 'groups' && groups.length === 0 && !orgGroups) {
+    throw new InputError(
+      'decisionRecords.publishers.confluence.privateRepos.groups (or orgs.<unit>.readGroups) must name who may read private records, unless access is space',
+    );
+  }
   return {
     enabled: c.enabled,
+    privateRepos: c.privateRepos,
     baseUrl: trimSlashes(c.baseUrl),
     apiUrl: c.auth.cloud?.cloudId
       ? `https://api.atlassian.com/ex/confluence/${c.auth.cloud.cloudId}/wiki`

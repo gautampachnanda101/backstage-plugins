@@ -154,11 +154,69 @@ describe('publisherConfig', () => {
       concurrency: 2,
       orgs: {},
       backstageUrl: '',
+      privateRepos: { publish: false, access: 'groups', groups: [] },
     });
   });
 });
 
 describe('PublishService', () => {
+  const secret = () =>
+    entity('a', 'pay', {
+      'decisions.backstage.io/repo-visibility': 'private',
+    });
+  const sentFor = async (settings: object, unitList: OrgUnit[] = units) => {
+    const { service, calls } = await setup([secret()], {
+      settings: settings as Record<string, unknown>,
+      units: async () => unitList,
+    });
+    await service.publishRecord(user, 'confluence', 'adr:default/a');
+    return calls[0].settings.target;
+  };
+
+  it('T-BE-PUB-13 private repositories stay unpublished until the owner turns them on', async () => {
+    expect(await sentFor({})).toEqual({ space: 'PAY', allowPrivate: false });
+    const asking = units.map(u =>
+      u.id === 'pay'
+        ? {
+            ...u,
+            settings: { confluence: { space: 'PAY', allowPrivate: true } },
+          }
+        : u,
+    );
+    expect(await sentFor({}, asking)).toMatchObject({ allowPrivate: false });
+  });
+
+  it('T-BE-PUB-14 when on, sends the groups of the nearest unit, else the configured ones, and a unit can opt out', async () => {
+    const on = { privateRepos: { publish: true, groups: ['all-eng'] } };
+    expect(await sentFor(on)).toEqual({
+      space: 'PAY',
+      allowPrivate: true,
+      access: 'groups',
+      readGroups: ['all-eng'],
+    });
+    expect(
+      await sentFor({
+        ...on,
+        orgs: {
+          pay: { readGroups: ['payments'] },
+          acme: { readGroups: ['acme'] },
+        },
+      }),
+    ).toMatchObject({ readGroups: ['payments'] });
+    expect(
+      await sentFor({ privateRepos: { publish: true, access: 'space' } }),
+    ).toMatchObject({ allowPrivate: true, access: 'space', readGroups: [] });
+    const out = units.map(u =>
+      u.id === 'acme'
+        ? { ...u, settings: { confluence: { allowPrivate: false } } }
+        : u,
+    );
+    expect(await sentFor(on, out)).toEqual({
+      space: 'PAY',
+      allowPrivate: false,
+    });
+  });
+
   it('T-BE-PUB-12 sends the owning unit and the kind of repository, and publishes again when the layout changes', async () => {
     const central = entity('a', 'pay');
     central.spec!.location = 'central';
