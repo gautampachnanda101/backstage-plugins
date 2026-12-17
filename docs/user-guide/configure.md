@@ -355,7 +355,21 @@ Publish with the backend API, as a user who may publish (`record.publish`):
 | `POST /api/decision-records/publish/confluence` with `{"orgs":[{"org":"payments","space":"PAY"}]}` | Publish the records of those units and their descendants; leave out `orgs` for every record |
 | `POST /api/decision-records/records/adr/default/<name>/publish/confluence`                         | Publish one record                                                                          |
 
-A record of a private repository, or of one whose visibility is unknown, is not published. Publishing private records is not supported yet. A change of a repository's visibility is picked up when the repository next changes.
+A record of a private repository, or of one whose visibility is unknown, is not published unless you turn it on:
+
+```yaml
+decisionRecords:
+  publishers:
+    confluence:
+      privateRepos:
+        publish: true
+        access: groups # restrict each page to these Confluence groups
+        groups: [engineering]
+      orgs:
+        payments: { readGroups: [payments-team] }
+```
+
+With `access: space` no page restriction is added, so everyone who can read the space can read those pages. The groups are the ones you name: they are not copied from the repository's GitHub teams. An org unit can turn publishing off for itself with `confluence.allowPrivate: false`. Turning the setting off later, or changing the groups, does not change pages already published; edit or remove those in Confluence. A change of a repository's visibility is picked up when the repository next changes.
 
 | Setting                                                               | What it does                                                                                                                                | Default                                      |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
@@ -377,6 +391,11 @@ A record of a private repository, or of one whose visibility is unknown, is not 
 | `decisionRecords.publishers.confluence.auth.cloud.oauth.clientSecret` | The credential's client secret. A secret                                                                                                    | required                                     |
 | `decisionRecords.publishers.confluence.auth.datacenter`               | Reserved for Data Center, which is not supported yet                                                                                        | none                                         |
 | `decisionRecords.publishers.confluence.auth.datacenter.pat`           | A personal access token. A secret                                                                                                           | none                                         |
+| `decisionRecords.publishers.confluence.privateRepos`                  | Records of private repositories                                                                                                             | off                                          |
+| `decisionRecords.publishers.confluence.privateRepos.publish`          | Publish them                                                                                                                                | `false`                                      |
+| `decisionRecords.publishers.confluence.privateRepos.access`           | Who may read them: `groups` or `space`                                                                                                      | `groups`                                     |
+| `decisionRecords.publishers.confluence.privateRepos.groups`           | Confluence groups that may read them, when the org unit names none                                                                          | none                                         |
+| `decisionRecords.publishers.confluence.orgs.<unit>.readGroups`        | The groups that may read this unit's private records                                                                                        | `privateRepos.groups`                        |
 | `decisionRecords.publishers.confluence.schedule`                      | When `auto` mode runs: a Backstage schedule (cron or frequency)                                                                             | every 10 minutes                             |
 | `decisionRecords.publishers.confluence.labels`                        | Labels put on every page                                                                                                                    | `architecture-decision`, `backstage-managed` |
 | `decisionRecords.publishers.confluence.pageTree`                      | Where a page goes under the space: `{org}`, `{subOrg}`, `{team}`, `{repo}` (empty for a shared repository), `{kind}`                        | `{org}/{subOrg}/{team}/{repo}`               |

@@ -153,7 +153,8 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
     if (!space) return refused('space-not-found');
     const isPrivate = record.visibility === 'private';
     let readGroups: string[] = [];
-    if (isPrivate) {
+    // with `access: space` the owner has said the space's own permissions decide who reads (CONF-PUB-15)
+    if (isPrivate && ps.target.access !== 'space') {
       const ids = await this.groupIds(
         (ps.target.readGroups as string[] | undefined) ?? [],
       );
@@ -304,7 +305,8 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
     readGroups: string[],
   ): Promise<Written | PublishResult> {
     const { client } = this.o;
-    if (record.visibility !== 'private') {
+    // no groups for a private record means the space's permissions decide (CONF-PUB-15)
+    if (record.visibility !== 'private' || readGroups.length === 0) {
       const made = await this.create(space, parent, record, body);
       return { id: made.id, version: made.version, placed: true };
     }

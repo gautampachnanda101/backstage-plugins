@@ -54,6 +54,10 @@ decisionRecords:
       lockEdits: false                 # restrict page edits to the service account
       useDrawioMacro: false            # ADR016 optional draw.io macro
       concurrency: 2
+      privateRepos:                    # records of private repositories
+        publish: false                 # the owner's switch (default: off)
+        access: groups                 # groups: restrict each page | space: the space's permissions decide
+        groups: [engineering]          # when the unit names none (orgs.<unit>.readGroups)
 ```
 
 ### Rules
@@ -66,6 +70,8 @@ decisionRecords:
 - **CONF-CFG-7** MUST warn at startup when the site is not on this machine and the link back to Backstage (BE-PUB-9) is empty or names `localhost` or `127.0.0.1`.
 
 - **CONF-CFG-8** MUST accept exactly one way to sign in to Cloud: `email` with `apiToken`, or `oauth` with `clientId` and `clientSecret`, which also needs `cloudId`. When `cloudId` is set, the API MUST be called at `https://api.atlassian.com/ex/confluence/{cloudId}/wiki` (OAuth tokens and scoped API tokens work only there); links written for readers MUST still use `baseUrl`.
+
+- **CONF-CFG-9** MUST publish private records only when `privateRepos.publish` is true (default false), and MUST refuse to start when it is true with `access: groups` and neither `privateRepos.groups` nor any `orgs.<unit>.readGroups` names a group.
 
 ### Signing in with OAuth
 
@@ -92,7 +98,8 @@ The user-consent flow (3LO) is not supported: a scheduled publisher has no user 
 - **CONF-PUB-5** MUST, before an update, compare the live page version with `previous.version`. If they differ (drift):
   - `onDrift: overwrite-and-audit` → continue and audit `DRIFT_DETECTED`
   - `onDrift: stop` → return `refused` with reason `drift`, and add warning `DRIFT_DETECTED`
-- **CONF-PUB-6** MUST, for `private` records, apply view restrictions mirroring the repo's read principals **on create**, and verify them **on every update**. Confluence restricts by group id, so the groups (`target.readGroups`, by name) are looked up by exact name first. A private record with no groups, or a group that is not found, is `refused`. On create the page is made with a placeholder body, restricted, checked, and only then given its content, so the content is never readable by anyone wider. If the restrictions are missing or wider (any other group, or any user but the service account), return `refused` with reason `restriction`, and add `RESTRICTION_CHECK_FAILED` (fail closed).
+- **CONF-PUB-6** MUST, for `private` records, unless `target.access` is `space`, apply view restrictions for the configured groups (`target.readGroups`) **on create**, and verify them **on every update**. Confluence restricts by group id, so the groups are looked up by exact name first. A private record with no groups, or a group that is not found, is `refused`. On create the page is made with a placeholder body, restricted, checked, and only then given its content, so the content is never readable by anyone wider. If the restrictions are missing or wider (any other group, or any user but the service account), return `refused` with reason `restriction`, and add `RESTRICTION_CHECK_FAILED` (fail closed).
+- **CONF-PUB-15** MUST, when `target.access` is `space`, publish a private record with no page restriction: the owner has said the space's own permissions decide who reads it.
 - **CONF-PUB-7** MUST apply edit restrictions limited to the service account when `lockEdits` is true.
 - **CONF-PUB-8** MUST attach every diagram image available from `DiagramService` (repo images, and renders from registered renderers, BE-DIA-8), de-duplicated by hash: skip it when an attachment of that name already has the same hash in its comment. An attachment is named `diagram-<first 8 hex of the hash>.<png|svg>` (the png when there is one; a JPEG, GIF or WebP from the repository keeps its format), its comment is `sha256:<hash>`, and an inline diagram is matched to its fenced block or `@startuml` block by diagram type (`puml` is PlantUML, `dot` is Graphviz), in order, and an image by its path. A diagram with no image yet MUST be published as a `code` macro holding the source, plus a "View diagram in Backstage" link.
 - **CONF-PUB-9** MUST set the page labels from the configured `labels` and the tags, normalised to `[a-z0-9-_]` with at most 50 characters each, without duplicates.
@@ -124,6 +131,7 @@ The user-consent flow (3LO) is not supported: a scheduled publisher has no user 
 - [x] **T-CONF-PUB-4** create, then update, with the version incremented (CONF-PUB-4)
 - [x] **T-CONF-PUB-5** drift under both `onDrift` modes (CONF-PUB-5)
 - [x] **T-CONF-PUB-6** private record: restricted before it has content; then widened, missing or extra restrictions, an unknown group, no group, and restrictions Confluence did not apply → refused (CONF-PUB-6)
+- [x] **T-CONF-PUB-15** `access: space` publishes a private record without a restriction (CONF-PUB-15)
 - [x] **T-CONF-PUB-7** attachment de-duplication, and a missing image falls back to code plus link (CONF-PUB-8)
 - [x] **T-CONF-PUB-8** retire never calls DELETE (CONF-PUB-11)
 - [x] **T-CONF-PUB-9** two records of a new repository published at once make one parent tree (CONF-PUB-3)
@@ -200,6 +208,8 @@ Confluence Cloud limits how much each app or account may call, and answers an ex
 - [x] **T-CONF-CFG-21** a scoped API token uses the gateway when the cloud id is set (CONF-CFG-8)
 - [x] **T-CONF-CFG-22** half a credential, two credentials, or OAuth without a cloud id is refused (CONF-CFG-8)
 - [x] **T-CONF-CFG-23** the module gets a token, calls the gateway with it and never logs the secret (CONF-CFG-8, CONF-AUTH-1)
+- [x] **T-CONF-CFG-24** private repositories are off by default (CONF-CFG-9)
+- [x] **T-CONF-CFG-25** turning them on needs named groups, or `access: space` (CONF-CFG-9)
 
 ## Additional coverage tests
 

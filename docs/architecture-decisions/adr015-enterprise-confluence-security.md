@@ -63,12 +63,15 @@ stored.
 
 - Records are classified by their **source repo visibility**: `public`,
   `internal` or `private`.
-- `private` records are **not published by default**. To publish them, an org
-  admin must set `allowPrivate: true` for that org and map it to a **restricted
-  target**. Two kinds of restricted target exist:
-  - a restricted space, or
-  - a parent page with view restrictions mirroring the SCM teams that can read
-    the repo.
+- `private` records are **not published by default**. The owner of the Backstage
+  installation turns it on in app-config (`privateRepos.publish`); an org unit
+  can only turn it off for itself. The pages are then limited in one of two
+  ways, which the owner chooses:
+  - **groups** (default): each page is restricted to the Confluence groups named
+    for the org unit, else for the publisher. They are configured, not derived
+    from the repository's SCM teams, so keeping them in step is the owner's job.
+  - **space**: no page restriction, so the space's own permissions decide who
+    reads. For a space that is already restricted.
 - The publisher applies **page restrictions on create and verifies them on
   every update**. If restrictions are found removed or widened, publishing
   stops for that page, an audit event is raised and the health check fails

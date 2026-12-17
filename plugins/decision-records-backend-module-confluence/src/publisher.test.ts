@@ -23,6 +23,7 @@ const settings = (
   enabled: true,
   baseUrl: BASE,
   apiUrl: BASE,
+  privateRepos: { publish: false, access: 'groups', groups: [] },
   deployment: 'cloud',
   auth: { kind: 'cloud', email: 'svc@acme.io', apiToken: 'tok' },
   allowedSpaces: ['ARCH', 'PAY'],
@@ -574,6 +575,16 @@ describe('ConfluencePublisher', () => {
       status: 'refused',
       reason: 'restriction',
     });
+  });
+
+  it('T-CONF-PUB-15 a private record left to the space permissions is published without a page restriction', async () => {
+    stub.calls = [];
+    const out = await publisher().publish(
+      record({ visibility: 'private' }),
+      ps({ allowPrivate: true, access: 'space' }),
+    );
+    expect(out.status).toBe('published');
+    expect(stub.calls.filter(c => c.includes('/restriction'))).toEqual([]);
   });
 
   it('T-CONF-PUB-6 a private record with nobody to read it is refused, and nothing is created', async () => {
