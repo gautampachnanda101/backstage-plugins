@@ -368,7 +368,7 @@ export class ConfluenceStub {
             if (r.operation === 'read') p.read = who;
             else p.update = who;
           }
-          return HttpResponse.json(list([]));
+          return HttpResponse.json({ ...list([]), restrictionsHash: 'hash' });
         },
       ),
       api('get', '/api/v2/pages/:id/attachments', ({ params }: any) => {
@@ -404,7 +404,7 @@ export class ConfluenceStub {
               comment: String(form.get('comment')),
             },
           ];
-          return HttpResponse.json({ results: [], _links: {} });
+          return HttpResponse.json(list([]));
         },
       ),
       api(
