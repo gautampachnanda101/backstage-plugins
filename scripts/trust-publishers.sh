@@ -14,7 +14,6 @@ WORKFLOW="release.yml"
 PACKAGES=(
   plugin-decision-records-common
   plugin-decision-records-node
-  plugin-cbom
   plugin-cbom-common
   plugin-cbom-backend
   plugin-org-units-common
@@ -25,6 +24,7 @@ PACKAGES=(
   plugin-catalog-backend-module-decision-records
   plugin-tech-insights-backend-module-decision-records
   plugin-decision-records
+  plugin-cbom
   plugin-org-units
   plugin-search-backend-module-decision-records
 )
