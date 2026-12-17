@@ -259,7 +259,7 @@ test('T-TST-REL-12 the search guide page installs the module and switches it on,
     read('docker/consumer/Dockerfile'),
     /docs\/user-guide\/search\.md/,
   );
-  assert.match(read('docker/consumer/compose.yaml'), /CONSUMER_EXTRAS: search/);
+  assert.match(read('docker/consumer/compose.yaml'), /CONSUMER_EXTRAS: search,cryptography,confluence/);
   for (const f of ['run', 'released']) {
     assert.match(
       read(`scripts/consumer/${f}.mjs`),
