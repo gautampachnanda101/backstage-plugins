@@ -56,6 +56,10 @@ describe('failureCause', () => {
       'sent Bearer *** and Basic ***',
     );
     expect(failureCause('x'.repeat(500))).toHaveLength(200);
+    const hostile = `, "`.repeat(100_000);
+    const started = Date.now();
+    expect(failureCause(hostile)).toHaveLength(200);
+    expect(Date.now() - started).toBeLessThan(500);
   });
 });
 
