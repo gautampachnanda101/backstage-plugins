@@ -1,6 +1,7 @@
 import { useApi } from '@backstage/core-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { useAsync } from './useAsync';
+import { declaredFile, DeclaredNotice } from './declaredRecord';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { entityPath } from './entityLink';
 import { Markdown } from './Markdown';
@@ -16,9 +17,10 @@ export function DecisionCard() {
     namespace: entity.metadata.namespace ?? 'default',
     name: entity.metadata.name,
   };
+  const declared = declaredFile(entity);
   const body = useAsync(
-    () => api.recordBody(ref),
-    [api, ref.kind, ref.namespace, ref.name],
+    () => (declared ? Promise.resolve(undefined) : api.recordBody(ref)),
+    [api, declared, ref.kind, ref.namespace, ref.name],
   );
   const title = entity.metadata.title ?? entity.metadata.name;
   return (
@@ -31,7 +33,8 @@ export function DecisionCard() {
           )}
         </strong>
       </p>
-      {body.loading && (
+      {declared && <DeclaredNotice file={declared} />}
+      {body.loading && !declared && (
         <Notice kind="info">Loading the record from git…</Notice>
       )}
       {body.error && (

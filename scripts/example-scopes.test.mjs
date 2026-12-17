@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseAllDocuments } from 'yaml';
+import { SCOPE_RECORDS } from './demo-scope-records.mjs';
 
 // The decision-scope examples must stay consistent: the catalog parses, every entity a sample record is for exists,
 // and the catalog covers each combination the guide describes (own repo, monorepo, system, domain, API, no repository).
@@ -52,22 +53,24 @@ test('T-TST-EX-3 sample records cover a component, several components, a system,
   );
 });
 
-test('T-TST-EX-4 the catalog file holds an ADR or RFC for every sample record in the guide, and each names entities that exist', () => {
-  const records = entities.filter(e => e.kind === 'ADR' || e.kind === 'RFC');
-  const inFile = records.map(r =>
-    [...(r.spec.decisionFor ?? [])].sort().join(','),
-  );
-  assert.ok(records.some(r => r.kind === 'RFC'));
-  assert.ok(records.some(r => !r.spec.decisionFor?.length));
-  for (const r of records)
-    for (const u of r.spec.decisionFor ?? [])
-      assert.ok(
-        refs.has(u),
-        `${r.metadata.name} names ${u}, which is not in the file`,
-      );
+test('T-TST-EX-4 there is a record file for every sample record in the guide, and each names entities of the catalog', () => {
+  const inFiles = SCOPE_RECORDS.map(r => [...r.decisionFor].sort().join(','));
+  assert.ok(SCOPE_RECORDS.some(r => r.kind === 'RFC'));
+  assert.ok(SCOPE_RECORDS.some(r => !r.decisionFor.length));
+  for (const r of SCOPE_RECORDS)
+    for (const u of r.decisionFor)
+      assert.ok(refs.has(u), `${r.name} names ${u}, which is not in the file`);
   for (const l of lists)
     assert.ok(
-      inFile.includes([...l].sort().join(',')),
-      `no record in the file is for ${l}`,
+      inFiles.includes([...l].sort().join(',')),
+      `no record file is for ${l}`,
+    );
+  // each path the guide shows is a real record file
+  for (const [, repo, path] of guide.matchAll(
+    /^# acme\/([\w-]+)\s+(\S+\.md)/gm,
+  ))
+    assert.ok(
+      SCOPE_RECORDS.some(r => r.repo === repo && r.path === path),
+      `the guide shows ${repo} ${path}, which is not written`,
     );
 });

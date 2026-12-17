@@ -10,6 +10,19 @@ const entity = {
   spec: { status: 'accepted', date: '2026-03-01' },
 };
 
+const FILE = 'https://github.com/acme/orders/blob/main/docs/adr/0015.md';
+
+const declared = {
+  ...entity,
+  metadata: {
+    name: 'adr-15',
+    annotations: {
+      'backstage.io/managed-by-location': 'file:/app/catalog/scopes.yaml',
+      'decisions.backstage.io/source-location': `url:${FILE}`,
+    },
+  },
+};
+
 describe('DecisionCard', () => {
   it('T-FE-REC-5 shows the decision itself on the Overview, with its status and a link to the full record', async () => {
     const { container } = await renderWith(
@@ -27,6 +40,26 @@ describe('DecisionCard', () => {
     expect(
       screen.getByRole('link', { name: 'Open full record' }),
     ).toHaveAttribute('href', '/catalog/default/adr/adr-1/decision');
+    await expectNoA11yViolations(container);
+  });
+
+  it('T-FE-REC-9 explains a record declared in the catalog, without asking for its text', async () => {
+    const recordBody = jest.fn();
+    const { container } = await renderWith(
+      <EntityProvider entity={declared as never}>
+        <DecisionCard />
+      </EntityProvider>,
+      makeApi({ recordBody }),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'declared in the catalog',
+    );
+    expect(screen.getByRole('link', { name: 'Open the file' })).toHaveAttribute(
+      'href',
+      FILE,
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(recordBody).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });
 
