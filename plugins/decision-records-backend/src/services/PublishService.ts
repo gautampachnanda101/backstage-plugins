@@ -23,6 +23,10 @@ import type { PublishStateStore } from './PublishStateStore';
 
 /** The backend's side of one publisher's settings; the publisher module reads and checks the rest. */
 export interface PublisherConfig {
+  /** the kind of publisher; instances of one kind share out the org units */
+  type: string;
+  /** the org units this instance alone publishes; empty takes those no instance lists */
+  units: string[];
   enabled: boolean;
   mode: 'auto' | 'manual';
   allowedSpaces: string[];
@@ -69,6 +73,10 @@ function destinations(c: Config | undefined): Record<string, Destination> {
   );
 }
 
+/** Every publisher app-config names, whether or not it is switched on or installed. */
+export const configuredPublishers = (config: Config): string[] =>
+  config.getOptionalConfig('decisionRecords.publishers')?.keys() ?? [];
+
 export function publisherConfig(config: Config, id: string): PublisherConfig {
   const c = config.getOptionalConfig(`decisionRecords.publishers.${id}`);
   return {
@@ -83,6 +91,8 @@ export function publisherConfig(config: Config, id: string): PublisherConfig {
         config.getOptionalString('app.baseUrl') ??
         '',
     ),
+    type: c?.getOptionalString('type') ?? id,
+    units: c?.getOptionalStringArray('units') ?? [],
     privateRepos: {
       publish: c?.getOptionalBoolean('privateRepos.publish') ?? false,
       access:
@@ -112,6 +122,8 @@ export interface PublishCatalog {
 export interface PublishServiceOptions {
   publisher: (id: string) => DecisionRecordPublisher | undefined;
   publisherIds: () => string[];
+  /** every publisher app-config names, switched on or not: the units they claim hold either way (BE-PUB-18) */
+  configured: () => string[];
   config: (id: string) => PublisherConfig;
   catalog: PublishCatalog;
   body: (
@@ -258,6 +270,7 @@ function repoPublish(entity: Entity): RepoPublish {
 /** Sends decision records to a publisher and remembers what was sent (SPEC-04 §4.7). */
 export class PublishService {
   private readonly limits = new Map<string, ReturnType<typeof pLimit>>();
+  private readonly unknownUnits = new Set<string>();
 
   constructor(private readonly o: PublishServiceOptions) {}
 
@@ -287,13 +300,20 @@ export class PublishService {
       name: u.name,
       parentId: u.parentId,
       publishers: Object.fromEntries(
-        publishers.map(p => [
-          p.id,
-          {
-            ...destination(u, p.id),
-            mode: u.settings?.confluence?.mode ?? p.mode,
-          },
-        ]),
+        publishers
+          .filter(p =>
+            this.serves(
+              p.id,
+              lineageOf(u.id, units).map(l => l.id),
+            ),
+          )
+          .map(p => [
+            p.id,
+            {
+              ...destination(u, p.id),
+              mode: u.settings?.confluence?.mode ?? p.mode,
+            },
+          ]),
       ),
     }));
     return { publishers, orgs };
@@ -310,7 +330,10 @@ export class PublishService {
     if (!may)
       throw new NotAllowedError(`Missing record.publish on ${entityRef}`);
     const entity = await this.readable(credentials, entityRef);
-    return this.send(credentials, target, entity, await this.o.units(), {
+    const units = await this.o.units();
+    if (!this.servesRecord(target, entity, units))
+      return { entityRef, status: 'refused', reason: 'other-instance' };
+    return this.send(credentials, target, entity, units, {
       space: request.space,
       parent: request.parent,
     });
@@ -330,6 +353,7 @@ export class PublishService {
     }
     const chosen: Array<{ entity: Entity; asked: Asked }> = [];
     for (const entity of await this.records(credentials)) {
+      if (!this.servesRecord(target, entity, units)) continue;
       let asked: Asked = { space: request.space, parent: request.parent };
       if (request.orgs) {
         const match = chain(entity, units)
@@ -368,8 +392,10 @@ export class PublishService {
     const { enabled, mode } = this.o.config(target);
     if (!enabled || !this.o.publisher(target)) return { results: [] };
     const units = await this.o.units();
+    this.warnUnknownUnits(target, units);
     const work: Array<Promise<RecordResult>> = [];
     for (const entity of await this.records(credentials)) {
+      if (!this.servesRecord(target, entity, units)) continue;
       let own: RepoPublish = {};
       let unreadable = false;
       try {
@@ -386,6 +412,44 @@ export class PublishService {
       work.push(this.send(credentials, target, entity, units));
     }
     return { results: await Promise.all(work) };
+  }
+
+  /**
+   * Whether this publisher takes a record of these units, nearest first. The nearest unit that a publisher of the same
+   * type lists belongs to the publishers that list it; a record no listed unit covers belongs to those with no list
+   * (BE-PUB-17, BE-PUB-18).
+   */
+  private serves(target: string, unitIds: string[]): boolean {
+    const mine = this.o.config(target);
+    const claims = this.o
+      .configured()
+      .map(id => ({ id, ...this.o.config(id) }))
+      .filter(c => c.type === mine.type);
+    for (const unit of unitIds) {
+      const owners = claims.filter(c => c.units.includes(unit));
+      if (owners.length) return owners.some(c => c.id === target);
+    }
+    return mine.units.length === 0;
+  }
+
+  /** The record's own unit counts even when the org tree does not know it, so its claim still holds. */
+  private servesRecord(target: string, entity: Entity, units: OrgUnit[]) {
+    const own = (entity.spec?.org as string | undefined)?.split('/').pop();
+    return this.serves(target, [
+      ...(own ? [own] : []),
+      ...chain(entity, units).map(u => u.id),
+    ]);
+  }
+
+  private warnUnknownUnits(target: string, units: OrgUnit[]) {
+    for (const id of this.o.config(target).units) {
+      const key = `${target}/${id}`;
+      if (units.some(u => u.id === id) || this.unknownUnits.has(key)) continue;
+      this.unknownUnits.add(key);
+      this.o.logger.warn(
+        `decisionRecords.publishers.${target}.units names "${id}", which is not an org unit`,
+      );
+    }
   }
 
   /** The kill switch and the space allowlist, before anything is read or sent (BE-PUB-1, BE-PUB-5). */

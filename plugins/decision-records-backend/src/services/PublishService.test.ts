@@ -12,6 +12,7 @@ import { resolve } from 'node:path';
 import {
   PublishService,
   PublishServiceOptions,
+  configuredPublishers,
   publisherConfig,
 } from './PublishService';
 import { PublishStateStore } from './PublishStateStore';
@@ -72,6 +73,7 @@ async function setup(
   over: Partial<Omit<PublishServiceOptions, 'config'>> & {
     answer?: (c: Call) => PublishResult | Promise<PublishResult>;
     settings?: Record<string, unknown>;
+    others?: Record<string, Record<string, unknown>>;
   } = {},
 ) {
   const knex = await databases.init('SQLITE_3');
@@ -99,13 +101,16 @@ async function setup(
           defaultSpace: 'ARCH',
           ...over.settings,
         },
+        ...over.others,
       },
     },
   });
   const store = new PublishStateStore(knex);
+  const ids = ['confluence', ...Object.keys(over.others ?? {})];
   const service = new PublishService({
+    configured: () => ids,
     publisher: id =>
-      id === 'confluence'
+      ids.includes(id)
         ? {
             id,
             publish: async (record, settings, previous) => {
@@ -115,7 +120,7 @@ async function setup(
             },
           }
         : undefined,
-    publisherIds: () => ['confluence'],
+    publisherIds: () => ids,
     config: id => publisherConfig(config, id),
     catalog: {
       getEntityByRef: async ref =>
@@ -146,6 +151,17 @@ async function setup(
   return { service, calls, audits, slept, store, warned };
 }
 
+describe('configuredPublishers', () => {
+  it('T-BE-PUB-18 names every publisher in app-config, and none when there is no section', () => {
+    expect(configuredPublishers(new ConfigReader({}))).toEqual([]);
+    expect(
+      configuredPublishers(
+        new ConfigReader({ decisionRecords: { publishers: { a: {}, b: {} } } }),
+      ),
+    ).toEqual(['a', 'b']);
+  });
+});
+
 describe('publisherConfig', () => {
   it('is off, manual and two at a time when nothing is set', () => {
     expect(publisherConfig(new ConfigReader({}), 'confluence')).toEqual({
@@ -157,6 +173,8 @@ describe('publisherConfig', () => {
       orgs: {},
       backstageUrl: '',
       privateRepos: { publish: false, access: 'groups', groups: [] },
+      type: 'confluence',
+      units: [],
     });
   });
 });
@@ -701,5 +719,107 @@ describe('PublishService', () => {
     const out = await service.publishMany(user, 'confluence', {});
     expect(out.results).toHaveLength(501);
     expect(most).toBe(2);
+  });
+});
+
+describe('PublishService with several instances (BE-PUB-17)', () => {
+  const eu = {
+    type: 'confluence',
+    enabled: true,
+    allowedSpaces: ['ARCH', 'PAY'],
+    defaultSpace: 'ARCH',
+    units: ['pay'],
+  };
+  const records = () => [
+    entity('a', 'pay'),
+    entity('b', 'data'),
+    entity('c'),
+    entity('d', 'acme'),
+  ];
+  const sent = (results: Array<{ entityRef: string }>) =>
+    results.map(r => r.entityRef.slice('adr:default/'.length));
+
+  it('T-BE-PUB-17 an instance that lists units takes only theirs, and the others take the rest', async () => {
+    const { service } = await setup(records(), { others: { eu } });
+    expect(sent((await service.publishMany(user, 'eu', {})).results)).toEqual([
+      'a',
+    ]);
+    expect(
+      sent((await service.publishMany(user, 'confluence', {})).results),
+    ).toEqual(['b', 'c', 'd']);
+  });
+
+  it('T-BE-PUB-17 a claimed record never leaves automatically or by name for another instance', async () => {
+    const { service, calls } = await setup(records(), {
+      others: { eu },
+      settings: { mode: 'auto' },
+    });
+    expect(
+      sent((await service.autoPublish(user, 'confluence')).results),
+    ).toEqual(['b', 'c', 'd']);
+    expect(
+      await service.publishRecord(user, 'confluence', 'adr:default/a'),
+    ).toEqual({
+      entityRef: 'adr:default/a',
+      status: 'refused',
+      reason: 'other-instance',
+    });
+    expect(calls.map(c => c.record.title)).not.toContain('Title a');
+  });
+
+  it('T-BE-PUB-18 a unit claims its descendants, the nearest claim wins, and a switched off instance keeps its claim', async () => {
+    const { service } = await setup(records(), {
+      others: {
+        all: { ...eu, units: ['acme'] },
+        eu: { ...eu, enabled: false },
+      },
+    });
+    expect(sent((await service.publishMany(user, 'all', {})).results)).toEqual([
+      'b',
+      'd',
+    ]);
+    expect(
+      sent((await service.publishMany(user, 'confluence', {})).results),
+    ).toEqual(['c']);
+  });
+
+  it('T-BE-PUB-18 a claim holds when the org tree does not know the unit', async () => {
+    const { service } = await setup(records(), {
+      others: { eu },
+      units: async () => [],
+    });
+    expect(
+      sent((await service.publishMany(user, 'confluence', {})).results),
+    ).toEqual(['b', 'c', 'd']);
+  });
+
+  it('T-BE-PUB-18 another kind of publisher is not affected by the claims', async () => {
+    const { service } = await setup(records(), {
+      others: { eu, wiki: { enabled: true } },
+    });
+    expect(sent((await service.publishMany(user, 'wiki', {})).results)).toEqual(
+      ['a', 'b', 'c', 'd'],
+    );
+  });
+
+  it('T-BE-PUB-19 the targets say which instance serves each unit', async () => {
+    const { service } = await setup([], { others: { eu } });
+    const { orgs } = await service.targets();
+    expect(orgs.map(o => [o.id, Object.keys(o.publishers)])).toEqual([
+      ['acme', ['confluence']],
+      ['pay', ['eu']],
+      ['data', ['confluence']],
+    ]);
+  });
+
+  it('T-BE-PUB-19 a listed unit that does not exist is warned about once', async () => {
+    const { service, warned } = await setup([], {
+      others: { eu: { ...eu, units: ['pya'] } },
+    });
+    await service.autoPublish(user, 'eu');
+    await service.autoPublish(user, 'eu');
+    expect(warned).toEqual([
+      'decisionRecords.publishers.eu.units names "pya", which is not an org unit',
+    ]);
   });
 });

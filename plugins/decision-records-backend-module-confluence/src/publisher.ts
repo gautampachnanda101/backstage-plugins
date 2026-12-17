@@ -28,6 +28,8 @@ const MAX_LABEL = 50;
 export interface ConfluencePublisherOptions {
   settings: ConfluenceSettings;
   client: ConfluenceClient;
+  /** the instance's publisher id (default: confluence) */
+  id?: string;
   now?: () => number;
 }
 
@@ -108,7 +110,7 @@ interface Written {
  * page is made or updated from a record, never the other way, and no page is ever deleted (ADR015).
  */
 export class ConfluencePublisher implements DecisionRecordPublisher {
-  readonly id = 'confluence';
+  readonly id: string;
   private readonly spaces = new Map<string, ConfluenceSpace>();
   private readonly parents = new Map<
     string,
@@ -118,7 +120,9 @@ export class ConfluencePublisher implements DecisionRecordPublisher {
   /** one reordering at a time under each parent, so two pages do not move past each other */
   private readonly ordering = new Map<string, Promise<void>>();
 
-  constructor(private readonly o: ConfluencePublisherOptions) {}
+  constructor(private readonly o: ConfluencePublisherOptions) {
+    this.id = o.id ?? 'confluence';
+  }
 
   get layoutKey(): string {
     const { pageTree, titlePattern, numberWidth } = this.o.settings;

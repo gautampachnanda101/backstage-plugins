@@ -243,11 +243,17 @@ export interface AuthoringRequest {
 - **BE-PUB-11** MUST send a private record with `allowPrivate: true` only when `decisionRecords.publishers.<id>.privateRepos.publish` is true and neither its org unit nor one above it sets `confluence.allowPrivate: false`. It then sends `access` and `readGroups`: those of the nearest unit that names some (`orgs.<unit>.readGroups`), else `privateRepos.groups`.
 - **BE-PUB-15** MUST keep a failure with its record: whatever throws while one record is sent or audited, the others are still sent, and that record is reported `failed`.
 - **BE-PUB-16** MUST log, for a record that failed, was refused or carries a warning, its ref, its source location, the target and the cause (as `failureCause` writes it). A record refused again is not logged again, and one that is switched off is not logged.
+- **BE-PUB-17** MUST, when several publishers of one type are configured (`decisionRecords.publishers.<id>.type`, default the id), send a record only to those that serve it: publishers may list org units in `units`; the nearest unit, from the record's own unit up, that one of them lists belongs to the publishers that list it, and a record that no listed unit covers belongs to those with no list. `publishMany` and `autoPublish` leave the other records out; publishing one of them by name answers `refused` with reason `other-instance`.
+- **BE-PUB-18** MUST hold a unit's claim whether or not the claiming publisher is switched on, and when the org tree does not know the record's unit, so a claimed unit's records never fall back to another instance.
+- **BE-PUB-19** MUST list under each org unit in `GET /publish/targets` only the publishers that serve it, and MUST log, once, a listed unit that is not an org unit.
 
 #### Tests
 
 - [x] **T-BE-PUB-15** one record that cannot be sent, or an audit that fails, stops nothing else (BE-PUB-15)
 - [x] **T-BE-PUB-16** failures and warnings are logged with the file and cause, and a repeated refusal once (BE-PUB-16)
+- [x] **T-BE-PUB-17** a claimed unit's records go to its instance only, on request, in bulk and automatically (BE-PUB-17)
+- [x] **T-BE-PUB-18** claims cover descendants, the nearest wins, they hold when off or unknown, and other types are unaffected (BE-PUB-17, BE-PUB-18)
+- [x] **T-BE-PUB-19** the targets show who serves each unit, and an unknown listed unit is warned about once (BE-PUB-19)
 - [x] **T-BE-PUB-1** each refusal step in order, then the happy path (BE-PUB-1, BE-PUB-2)
 - [x] **T-BE-PUB-2** the auto job publishes only changed records (BE-PUB-3)
 - [x] **T-BE-PUB-3** retry, then warning (BE-PUB-4)

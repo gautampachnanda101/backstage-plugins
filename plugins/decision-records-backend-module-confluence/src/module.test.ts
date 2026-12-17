@@ -7,6 +7,7 @@ import defaultExport from './index';
 const boot = async (
   confluence?: object,
   app: object = { baseUrl: 'https://backstage.acme.io' },
+  others: object = {},
 ) => {
   const addPublisher = jest.fn();
   const logger = mockServices.logger.mock();
@@ -17,7 +18,9 @@ const boot = async (
       mockServices.rootConfig.factory({
         data: {
           app,
-          decisionRecords: { publishers: confluence ? { confluence } : {} },
+          decisionRecords: {
+            publishers: { ...(confluence ? { confluence } : {}), ...others },
+          },
         },
       }),
       logger.factory,
@@ -51,6 +54,26 @@ describe('decisionRecordsModuleConfluence', () => {
     expect(
       (await boot({ ...cloud, enabled: false })).addPublisher,
     ).not.toHaveBeenCalled();
+  });
+
+  it('T-CONF-CFG-26 registers one publisher for each instance, under its own id', async () => {
+    const { addPublisher } = await boot(cloud, undefined, {
+      'confluence-eu': { ...cloud, type: 'confluence', units: ['pay'] },
+      'confluence-off': { ...cloud, type: 'confluence', enabled: false },
+      wiki: { enabled: true },
+    });
+    expect(addPublisher.mock.calls.map(c => c[0].id)).toEqual([
+      'confluence',
+      'confluence-eu',
+    ]);
+  });
+
+  it('T-CONF-CFG-27 names the instance whose settings are wrong', async () => {
+    await expect(
+      boot(undefined, undefined, {
+        'confluence-eu': { ...cloud, type: 'confluence', units: [] },
+      }),
+    ).rejects.toThrow(/decisionRecords\.publishers\.confluence-eu\.units/);
   });
 
   it('T-CONF-COV-1 refuses to start when it is enabled with no allowed space', async () => {
