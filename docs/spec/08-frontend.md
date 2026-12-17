@@ -243,6 +243,7 @@ export interface DecisionRecordsApi {
 - **FE-REC-6** MUST show "Publish to Confluence" only when the user has `record.publish` (`usePermission`). The button enters a busy state, and the result is announced through `aria-live`.
 - **FE-REC-7** MUST show "Decided on" from the record's own `date`; when absent, from git: the merge time of the latest merged pull request that touched the file, else the first commit. The value always names its source in brackets. A proposal shows "not decided yet"; with no date and no git evidence it shows "not recorded" and says what was checked. The git evidence (first commit, latest merged pull request, and the latest merge that had an approval with the number of such reviewed merges) is also listed as facts of its own. "Review by" comes only from the record's `review-by`; when absent the page says so.
 - **FE-REC-8** MUST set a fenced code block apart from the text: padding, a border and a faint surface, all derived from the text colour so they hold in light and dark themes. The block takes focus so the keyboard can scroll it sideways, and is a region named "Code" or "Code: <language>". A `mermaid` fence is a diagram (FE-REC-2) and is not boxed as code.
+- **FE-REC-9** MUST NOT ask the backend for the text of a record that it will refuse to read (BE-API-5): one whose `decisions.backstage.io/source-location` differs from its `backstage.io/managed-by-location`, which is how a record declared by hand in a catalog file looks. The record page and the Overview card say that the record is declared in the catalog and its text is not shown, as information and not as an error, and link to the file (`backstage.io/view-url`, else the source location) when that is a web address.
 
 ### Rules: wizard [`Wizard.dc.html`]
 
@@ -280,6 +281,7 @@ export interface DecisionRecordsApi {
 - [ ] **T-FE-REC-3** the propose dialog offers only allowed transitions (FE-REC-5)
 - [x] **T-FE-REC-7** the decision date falls back to the latest merged pull request, then the first commit, names its source, and says what was checked when nothing is found (FE-REC-7)
 - [ ] **T-FE-REC-8** a fenced block is a focusable, named region with padding, border and surface from the text colour; inline code is not boxed; a mermaid fence is not wrapped in it (covers FE-REC-8)
+- [x] **T-FE-REC-9** a record declared in the catalog is explained on the record page and the card, with a link to its file, without a call for its text (FE-REC-9)
 - [ ] **T-FE-WIZ-1** keyboard-only completion of all 4 steps (FE-WIZ-1 … FE-WIZ-5)
 - [ ] **T-FE-ORG-1** keyboard "Move to…" re-parents the unit (FE-ORG-2)
 

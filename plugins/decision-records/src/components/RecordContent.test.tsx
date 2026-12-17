@@ -180,6 +180,38 @@ describe('RecordContent', () => {
     await expectNoA11yViolations(container);
   });
 
+  it.each([
+    ['https://git.example.com/a.md', 'https://git.example.com/a.md'],
+    ['file:/repo/a.md', undefined],
+  ])(
+    'T-FE-REC-9 explains a record declared in the catalog (%s)',
+    async (location, href) => {
+      const recordBody = jest.fn();
+      const { container } = await view(
+        {
+          apiVersion: 'decisions.backstage.io/v1alpha1',
+          kind: 'ADR',
+          metadata: {
+            name: 'declared',
+            annotations: {
+              'decisions.backstage.io/source-location': `url:${location}`,
+            },
+          },
+          spec: { status: 'accepted' },
+        },
+        makeApi({ recordBody }),
+      );
+      expect(screen.getByText(/declared in the catalog/)).toBeInTheDocument();
+      expect(
+        screen
+          .queryByRole('link', { name: 'Open the file' })
+          ?.getAttribute('href'),
+      ).toBe(href);
+      expect(recordBody).not.toHaveBeenCalled();
+      await expectNoA11yViolations(container);
+    },
+  );
+
   it('copes with a sparse record and with the body or health being unavailable', async () => {
     const sparse = {
       apiVersion: 'decisions.backstage.io/v1alpha1',
