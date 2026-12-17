@@ -1,55 +1,55 @@
 /**
- * The ADRs and RFCs that the scopes example catalog (examples/catalog/decision-scopes.yaml) declares as entities.
- * Each one is backed by a real markdown file in a demo repository, so "Open full record" has something to read.
- * `scripts/build-demo-fixtures.mjs` writes the files. They are outside every folder the scanner reads, so no second
- * entity is made from them.
+ * The ADRs and RFCs of the scopes example (examples/catalog/decision-scopes.yaml, docs/user-guide/link-decisions.md).
+ * `scripts/build-demo-fixtures.mjs` writes each as a file in a demo repository and the scanner reads it from there:
+ * a service's beside its code in docs/adr, the central ones in folders the architecture repository's settings list.
+ * `name` is the entity name the scanner gives it.
  */
 export const SCOPE_RECORDS = [
   {
-    name: 'order-service-adr-7',
+    name: 'order-service-adr-0007',
     kind: 'ADR',
     repo: 'order-service',
-    path: 'docs/scope-examples/adr/0007-use-the-outbox-pattern.md',
+    path: 'docs/adr/0007-use-the-outbox-pattern.md',
     title: 'Use the outbox pattern',
     status: 'accepted',
     date: '2026-02-10',
     decisionFor: ['component:default/order-service'],
   },
   {
-    name: 'order-service-adr-12',
+    name: 'order-service-adr-0012',
     kind: 'ADR',
     repo: 'order-service',
-    path: 'docs/scope-examples/adr/0012-version-the-orders-api.md',
+    path: 'docs/adr/0012-version-the-orders-api.md',
     title: 'Version the orders API',
     status: 'accepted',
     date: '2026-03-18',
     decisionFor: ['api:default/orders-api'],
   },
   {
-    name: 'order-service-adr-15',
+    name: 'order-service-adr-0015',
     kind: 'ADR',
     repo: 'order-service',
-    path: 'docs/scope-examples/adr/0015-orders-database-sharding.md',
+    path: 'docs/adr/0015-orders-database-sharding.md',
     title: 'Orders database sharding',
     status: 'proposed',
     date: '2026-11-20',
     decisionFor: ['resource:default/orders-db'],
   },
   {
-    name: 'arch-adr-2',
+    name: 'architecture-guide-adr-0002',
     kind: 'ADR',
     repo: 'architecture',
-    path: 'docs/scope-examples/adr/0002-use-markdown-for-records.md',
+    path: 'decisions/guide/0002-use-markdown-for-records.md',
     title: 'Use Markdown for records',
     status: 'accepted',
     date: '2025-11-03',
     decisionFor: [],
   },
   {
-    name: 'arch-adr-21',
+    name: 'architecture-guide-adr-0021',
     kind: 'ADR',
     repo: 'architecture',
-    path: 'docs/scope-examples/adr/0021-shared-event-envelope.md',
+    path: 'decisions/guide/0021-shared-event-envelope.md',
     title: 'Shared event envelope',
     status: 'accepted',
     date: '2026-04-07',
@@ -59,20 +59,20 @@ export const SCOPE_RECORDS = [
     ],
   },
   {
-    name: 'arch-adr-30',
+    name: 'architecture-guide-adr-0030',
     kind: 'ADR',
     repo: 'architecture',
-    path: 'docs/scope-examples/adr/0030-ledger-and-invoicing-share-a-money-type.md',
+    path: 'decisions/guide/0030-ledger-and-invoicing-share-a-money-type.md',
     title: 'Ledger and invoicing share a money type',
     status: 'accepted',
     date: '2026-05-12',
     decisionFor: ['component:default/ledger', 'component:default/invoicing'],
   },
   {
-    name: 'arch-adr-40',
+    name: 'architecture-guide-adr-0040',
     kind: 'ADR',
     repo: 'architecture',
-    path: 'docs/scope-examples/adr/0040-retire-the-legacy-erp.md',
+    path: 'decisions/guide/0040-retire-the-legacy-erp.md',
     title: 'Retire the legacy ERP',
     status: 'accepted',
     date: '2026-06-24',
@@ -83,27 +83,23 @@ export const SCOPE_RECORDS = [
     ],
   },
   {
-    name: 'arch-rfc-4',
+    name: 'architecture-guide-rfcs-rfc-0004',
     kind: 'RFC',
     repo: 'architecture',
-    path: 'docs/scope-examples/rfc/0004-fulfilment-event-bus.md',
+    path: 'decisions/guide-rfcs/0004-fulfilment-event-bus.md',
     title: 'Fulfilment event bus',
     status: 'draft',
     date: '2026-09-02',
     decisionFor: ['system:default/fulfilment'],
   },
   {
-    name: 'arch-rfc-9',
+    name: 'architecture-guide-rfcs-rfc-0009',
     kind: 'RFC',
     repo: 'architecture',
-    path: 'docs/scope-examples/rfc/0009-retail-observability.md',
+    path: 'decisions/guide-rfcs/0009-retail-observability.md',
     title: 'Retail observability',
     status: 'accepted',
     date: '2026-10-15',
     decisionFor: ['domain:default/retail'],
   },
 ];
-
-/** Where a record is read from: the address the demo maps to its offline repositories. */
-export const sourceLocation = r =>
-  `url:https://github.com/acme/${r.repo}/blob/main/${r.path}`;

@@ -68,7 +68,7 @@ function rfc({ title, status, date, fm = {}, diagram, examples = [] }) {
   }\n\n## Unresolved questions\n\nWho owns the rollout, and how do we measure success after the first quarter?\n`;
 }
 
-// Files behind the ADR and RFC entities of examples/catalog/decision-scopes.yaml (see demo-scope-records.mjs).
+// The records of the scopes example (see demo-scope-records.mjs).
 const scopeFiles = repo =>
   Object.fromEntries(
     SCOPE_RECORDS.filter(r => r.repo === repo).map(r => {
@@ -95,6 +95,8 @@ records:
   - { id: commerce, kind: ADR, path: decisions/commerce, org: "group:default/fintech", owner: "group:default/fintech", tags: [commerce] }
   - { id: platform, kind: ADR, path: decisions/platform, org: "group:default/infra", owner: "group:default/infra", tags: [platform] }
   - { id: rfcs, kind: RFC, path: rfcs, org: "group:default/platform", owner: "group:default/infra", tags: [platform] }
+  - { id: guide, kind: ADR, path: decisions/guide, tags: [guide] }
+  - { id: guide-rfcs, kind: RFC, path: decisions/guide-rfcs, tags: [guide] }
 `,
   'decisions/fintech/payments/0001-use-postgres-for-the-ledger.md': madr({
     title: 'Use PostgreSQL for the ledger',

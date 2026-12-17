@@ -464,6 +464,8 @@ decisionRecords:
       - https://github.com/acme/architecture
       - https://github.com/acme/payments-api
       - https://github.com/acme/checkout-web
+      # A service that the scopes example is about (docs/user-guide/link-decisions.md).
+      - https://github.com/acme/order-service
       # Real, public repositories. Their layouts are not the defaults, so each gets an inline config
       # (the same schema as .backstage/decisions.yaml; a file in the repo would win).
       - url: https://github.com/backstage/backstage

@@ -5,7 +5,7 @@
 > shows each combination with a record and the catalog it points at.
 
 The catalog for every example is in [examples/catalog/decision-scopes.yaml](../../examples/catalog/decision-scopes.yaml).
-It is a sample to copy from; the demo does not load it.
+The demo loads it, and scans the records shown below from its offline repositories.
 
 **What is built today:** `decision-for` is read from the record, turned into a `decisionFor` relation, and shown on the
 component's decisions card. **What is not built yet:** the step that follows a decision to the repositories behind its
@@ -25,8 +25,8 @@ health belongs to Tech Insights; see [Tech Insights](tech-insights.md).
 
 ## Reading the example records
 
-The catalog file also holds the records themselves, written out the way the catalog module emits them, so you can see
-every field. In plain words:
+The records are markdown files in git; the catalog module makes an ADR or RFC entity from each, so they are not
+declared in the catalog file. The fields of those entities, in plain words:
 
 - `decisions.backstage.io/status` is the word the record uses, such as `proposed` or `accepted`.
 - `decisions.backstage.io/status-category` is the fixed group that word belongs to: open, accepted, rejected, retired
@@ -39,6 +39,9 @@ every field. In plain words:
 - `spec.decisionFor` is what the decision is about. It is empty for a record that names nothing.
 - `lifecycle` and `template` say which set of statuses and which section layout the record follows.
 
+A record that you declare by hand in a catalog file is listed like any other, but its page says that it is declared
+there and links to its file instead of showing the text.
+
 ## The combinations
 
 ### 1. One component, its own repository
@@ -46,7 +49,7 @@ every field. In plain words:
 The record sits in the service's repository and is about that service.
 
 ```yaml
-# acme/order-service  docs/adr/0007-use-outbox-pattern.md
+# acme/order-service  docs/adr/0007-use-the-outbox-pattern.md
 status: accepted
 decision-for: ['component:default/order-service']
 ```
@@ -58,7 +61,7 @@ Finds: `acme/order-service`.
 One decision spans services that live apart.
 
 ```yaml
-# acme/architecture  docs/adr/0021-shared-event-envelope.md   (a central repository)
+# acme/architecture  decisions/guide/0021-shared-event-envelope.md   (a central repository)
 status: accepted
 decision-for:
   ['component:default/picking-api', 'component:default/shipping-api']
@@ -69,7 +72,7 @@ Finds: `acme/picking-api` and `acme/shipping-api`, two repositories.
 ### 3. Several components in one monorepo
 
 ```yaml
-# acme/architecture  docs/adr/0030-ledger-and-invoicing-share-money-type.md
+# acme/architecture  decisions/guide/0030-ledger-and-invoicing-share-a-money-type.md
 status: accepted
 decision-for: ['component:default/ledger', 'component:default/invoicing']
 ```
@@ -80,8 +83,8 @@ the whole monorepo, so they are labelled repo-wide.
 ### 4. A whole system
 
 ```yaml
-# acme/architecture  docs/rfc/0004-fulfilment-event-bus.md
-status: proposed
+# acme/architecture  decisions/guide-rfcs/0004-fulfilment-event-bus.md
+status: draft
 decision-for: ['system:default/fulfilment']
 ```
 
@@ -91,7 +94,7 @@ Finds the components of `fulfilment`: `picking-api`, `shipping-api` (their own r
 ### 5. A whole domain
 
 ```yaml
-# acme/architecture  docs/rfc/0009-retail-observability.md
+# acme/architecture  decisions/guide-rfcs/0009-retail-observability.md
 status: accepted
 decision-for: ['domain:default/retail']
 ```
@@ -112,7 +115,7 @@ Finds the component that provides the API, `order-service`, and so `acme/order-s
 
 ```yaml
 # acme/order-service  docs/adr/0015-orders-database-sharding.md
-status: accepted
+status: proposed
 decision-for: ['resource:default/orders-db']
 ```
 
@@ -121,7 +124,7 @@ A resource has no repository of its own. Finds `acme/order-service` through the 
 ### 8. A mix
 
 ```yaml
-# acme/architecture  docs/adr/0040-retire-legacy-erp.md
+# acme/architecture  decisions/guide/0040-retire-the-legacy-erp.md
 status: accepted
 decision-for:
   [
@@ -136,7 +139,7 @@ decision-for:
 ### 9. No `decision-for`
 
 ```yaml
-# acme/architecture  docs/adr/0002-use-markdown-for-records.md
+# acme/architecture  decisions/guide/0002-use-markdown-for-records.md
 status: accepted
 ```
 

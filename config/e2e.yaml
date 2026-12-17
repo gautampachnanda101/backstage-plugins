@@ -18,3 +18,4 @@ decisionRecords:
       - https://github.com/acme/architecture
       - https://github.com/acme/payments-api
       - https://github.com/acme/checkout-web
+      - https://github.com/acme/order-service

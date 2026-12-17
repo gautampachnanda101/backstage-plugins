@@ -15,7 +15,7 @@ test.describe('decision records journeys', () => {
       page,
       '/catalog/entities/by-query?filter=kind=adr&limit=1',
     );
-    // 17 from the demo repositories, and 7 from examples/catalog/decision-scopes.yaml
+    // 17 from the demo repositories, and 7 of the scopes example (scripts/demo-scope-records.mjs)
     expect(adrs.totalItems).toBe(24);
     const rfcs = await getJson<{ totalItems: number }>(
       page,

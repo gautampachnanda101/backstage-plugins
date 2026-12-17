@@ -1,51 +1,56 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseAllDocuments } from 'yaml';
-import { SCOPE_RECORDS, sourceLocation } from './demo-scope-records.mjs';
+import { parse, parseAllDocuments } from 'yaml';
+import { SCOPE_RECORDS } from './demo-scope-records.mjs';
 
-const entities = parseAllDocuments(
-  readFileSync('examples/catalog/decision-scopes.yaml', 'utf8'),
-)
-  .map(d => d.toJSON())
-  .filter(e => e && (e.kind === 'ADR' || e.kind === 'RFC'));
 const fixtures = readFileSync('scripts/build-demo-fixtures.mjs', 'utf8');
 
-test('T-TST-IMG-25 every ADR and RFC entity of the scopes catalog names the file that holds it', () => {
-  assert.equal(entities.length, SCOPE_RECORDS.length);
-  for (const e of entities) {
-    const r = SCOPE_RECORDS.find(x => x.name === e.metadata.name);
-    assert.ok(r, `${e.metadata.name} has no file`);
-    const a = e.metadata.annotations;
-    assert.equal(
-      a['decisions.backstage.io/source-location'],
-      sourceLocation(r),
-    );
-    assert.equal(a['decisions.backstage.io/repo'], `acme/${r.repo}`);
-    assert.equal(e.metadata.title, r.title);
-    assert.equal(e.kind, r.kind);
-    assert.equal(e.spec.status, r.status);
-    assert.deepEqual(e.spec.decisionFor ?? [], r.decisionFor);
+// the folders the architecture repository's own settings list, by id
+const central = new Map(
+  [...fixtures.matchAll(/\{ id: ([\w-]+), kind: \w+, path: ([\w/-]+),/g)].map(
+    m => [m[2], m[1]],
+  ),
+);
+
+/** The name the scanner gives a record: repository, settings id (none for the default layout), kind, number. */
+const scannedName = r => {
+  const dir = r.path.slice(0, r.path.lastIndexOf('/'));
+  const number = r.path.slice(dir.length + 1).match(/^\d{4}/)?.[0];
+  const id = r.repo === 'architecture' ? `${central.get(dir)}-` : '';
+  return `${r.repo}-${id}${r.kind.toLowerCase()}-${number}`;
+};
+
+test('T-TST-IMG-25 every record of the scopes examples is a file the scanner reads, under the name it gets', () => {
+  assert.equal(SCOPE_RECORDS.length, 9);
+  for (const r of SCOPE_RECORDS) {
+    const dir = r.path.slice(0, r.path.lastIndexOf('/'));
+    if (r.repo === 'architecture')
+      assert.ok(central.has(dir), `${dir} is not in the settings`);
+    else assert.equal(dir, 'docs/adr');
+    assert.equal(r.name, scannedName(r));
+  }
+  assert.match(fixtures, /SCOPE_RECORDS/);
+});
+
+test('T-TST-IMG-25 the demo and the end-to-end run scan the repositories that hold them', () => {
+  for (const file of ['app-config.yaml', 'config/e2e.yaml']) {
+    const repos = parse(
+      readFileSync(file, 'utf8'),
+    ).decisionRecords.discovery.repos.map(r => r.url ?? r);
+    for (const r of SCOPE_RECORDS)
+      assert.ok(
+        repos.includes(`https://github.com/acme/${r.repo}`),
+        `${file} does not scan ${r.repo}`,
+      );
   }
 });
 
-test('T-TST-IMG-25 the fixtures write those files, and keep them out of every folder the scanner reads', () => {
-  assert.match(fixtures, /SCOPE_RECORDS/);
-  // A repository is scanned wherever a catalog component names it as its source location, so no file may be in a
-  // folder that is scanned by default, or in one that the architecture repository's own settings list.
-  const defaults = readFileSync(
-    'plugins/decision-records-common/src/repoConfig/defaults.ts',
-    'utf8',
-  );
-  const scanned = [
-    ...[...defaults.matchAll(/path: '([^']+)'/g)].map(m => m[1]),
-    ...[...fixtures.matchAll(/path: ([a-z/-]+),/g)].map(m => m[1]),
-  ];
-  assert.ok(scanned.length >= 14);
-  for (const r of SCOPE_RECORDS)
-    for (const dir of scanned)
-      assert.ok(
-        !r.path.startsWith(`${dir}/`),
-        `${r.path} is in the scanned folder ${dir}`,
-      );
+test('T-TST-IMG-25 the scopes catalog declares no record itself, so none is there twice', () => {
+  const declared = parseAllDocuments(
+    readFileSync('examples/catalog/decision-scopes.yaml', 'utf8'),
+  )
+    .map(d => d.toJSON())
+    .filter(e => e && (e.kind === 'ADR' || e.kind === 'RFC'));
+  assert.deepEqual(declared, []);
 });
