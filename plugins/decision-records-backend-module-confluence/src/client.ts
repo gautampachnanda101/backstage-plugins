@@ -1,3 +1,5 @@
+import type { Authorizer } from './auth';
+
 /** An error from Confluence. The message names the call and the status, never a credential. */
 export class ConfluenceError extends Error {
   constructor(readonly status: number, message: string) {
@@ -65,7 +67,8 @@ function waitMs(retryAfter: string | null, retry: number): number {
 export class ConfluenceClient {
   constructor(
     private readonly baseUrl: string,
-    private readonly authorization: string,
+    /** A fixed `Authorization` value, or something that renews its token. */
+    private readonly authorization: string | Authorizer,
     private readonly doFetch: typeof fetch = fetch,
     private readonly sleep: (ms: number) => Promise<void> = ms =>
       new Promise(resolve => setTimeout(resolve, ms)),
@@ -98,20 +101,31 @@ export class ConfluenceClient {
     for (const [k, v] of Object.entries(options.query ?? {})) {
       url.searchParams.set(k, v);
     }
-    const res = await this.send(url, {
-      method,
-      headers: {
-        Authorization: this.authorization,
-        Accept: 'application/json',
-        ...(options.json === undefined
-          ? {}
-          : { 'Content-Type': 'application/json' }),
-        ...options.headers,
-      },
-      body:
-        options.form ??
-        (options.json === undefined ? undefined : JSON.stringify(options.json)),
-    });
+    const auth = this.authorization;
+    const attempt = async () =>
+      this.send(url, {
+        method,
+        headers: {
+          Authorization: typeof auth === 'string' ? auth : await auth.header(),
+          Accept: 'application/json',
+          ...(options.json === undefined
+            ? {}
+            : { 'Content-Type': 'application/json' }),
+          ...options.headers,
+        },
+        body:
+          options.form ??
+          (options.json === undefined
+            ? undefined
+            : JSON.stringify(options.json)),
+      });
+    let res = await attempt();
+    // a token can be withdrawn before it expires: get a new one and try once more (CONF-AUTH-2)
+    if (res.status === 401 && typeof auth !== 'string') {
+      await res.arrayBuffer();
+      auth.invalidate();
+      res = await attempt();
+    }
     const text = await res.text();
     if (!res.ok) {
       throw new ConfluenceError(
@@ -136,7 +150,10 @@ export class ConfluenceClient {
       const page: any = await this.call('GET', next, { query: q });
       out.push(...page.results);
       const link: string | undefined = page._links?.next;
-      next = link ? link.replace(/^\/wiki/, '') : undefined;
+      // the link is from the site root, and through the gateway it starts with /ex/confluence/{cloudId}
+      next = link
+        ? link.replace(/^(\/ex\/confluence\/[^/]+)?\/wiki/, '')
+        : undefined;
       q = undefined;
     }
     return out;

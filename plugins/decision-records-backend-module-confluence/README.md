@@ -2,7 +2,7 @@
 
 Publishes ADRs and RFCs from git into Confluence Cloud, so people who work in Confluence can read them. **Git stays the source of truth** (ADR004). The pages are a read-only mirror: change the decision in git and publish again. This module never deletes a page. A record that is superseded or removed gets a banner on its page.
 
-This module is optional. It is off until you turn it on. It supports **Confluence Cloud** with an API token. Confluence Data Center is not supported yet, and the backend refuses to start with `deployment: datacenter`.
+This module is optional. It is off until you turn it on. It supports **Confluence Cloud**, signing in as a service account with OAuth or an API token. Confluence Data Center is not supported yet, and the backend refuses to start with `deployment: datacenter`.
 
 ## Install
 
@@ -20,9 +20,15 @@ Publishing is asked for through the backend API: see the [configuration guide](.
 
 ## Set up Confluence
 
-1. Create a service account (or a dedicated user) that can add pages to the spaces you list below.
-2. Create an API token for it at <https://id.atlassian.com/manage-profile/security/api-tokens>.
-3. Keep the email and the token in your secret store. They reach the app as environment variables. They are never logged, returned or stored by Backstage.
+1. Create a service account at <https://admin.atlassian.com> that can add pages to the spaces you list below.
+2. Give it one credential:
+   - **OAuth 2.0** (recommended): create a client credentials credential, and keep its client id and secret. See [Atlassian's guide](https://support.atlassian.com/user-management/docs/create-oauth-2-0-credential-for-service-accounts/).
+   - **API token**: create a scoped token. See [Atlassian's guide](https://support.atlassian.com/user-management/docs/manage-api-tokens-for-service-accounts/).
+3. Grant these scopes: `read:space:confluence`, `read:page:confluence`, `write:page:confluence`, `read:attachment:confluence`, `write:attachment:confluence`, `read:content-details:confluence`, `read:label:confluence`, `write:label:confluence`, `write:content.restriction:confluence`, `read:group:confluence`, `read:content.permission:confluence`. They come from Atlassian's API definitions and have not been tested against a live site yet, so run the connection test and a first publish before you rely on them.
+4. Find your cloud id at `https://your-site.atlassian.net/_edge/tenant_info`.
+5. Keep the secret in your secret store. It reaches the app as an environment variable. It is never logged, returned or stored by Backstage.
+
+A user's own API token, without scopes, also works: leave `cloudId` out.
 
 ## Configure
 
@@ -35,8 +41,13 @@ decisionRecords:
       deployment: cloud
       auth:
         cloud:
-          email: ${CONFLUENCE_EMAIL}
-          apiToken: ${CONFLUENCE_TOKEN}
+          cloudId: ${CONFLUENCE_CLOUD_ID}
+          oauth:
+            clientId: ${CONFLUENCE_CLIENT_ID}
+            clientSecret: ${CONFLUENCE_CLIENT_SECRET}
+          # or an API token instead of oauth (leave cloudId out for an unscoped token):
+          # email: ${CONFLUENCE_EMAIL}
+          # apiToken: ${CONFLUENCE_TOKEN}
       allowedSpaces: [ARCH, PAY] # records can only go to these spaces
       defaultSpace: ARCH
       mode: manual # or auto, with a schedule

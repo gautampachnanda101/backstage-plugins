@@ -6,11 +6,15 @@ import { z } from 'zod';
 /** How the module signs in. The secret never leaves this object (NODE-SEC-1). */
 export type ConfluenceAuth =
   | { kind: 'cloud'; email: string; apiToken: string }
+  | { kind: 'cloud-oauth'; clientId: string; clientSecret: string }
   | { kind: 'datacenter'; pat: string };
 
 export interface ConfluenceSettings {
   enabled: boolean;
+  /** The site, as readers open it: published pages link here. */
   baseUrl: string;
+  /** Where the API is called: the site, or Atlassian's gateway when a cloud id is set. */
+  apiUrl: string;
   deployment: 'cloud' | 'datacenter';
   auth: ConfluenceAuth;
   allowedSpaces: string[];
@@ -46,7 +50,23 @@ const schema = z
     deployment: z.enum(['cloud', 'datacenter']).default('cloud'),
     auth: z.object({
       cloud: z
-        .object({ email: z.string().min(1), apiToken: z.string().min(1) })
+        .object({
+          // it goes into the API address, so it is limited to plain characters
+          cloudId: z
+            .string()
+            .regex(/^[A-Za-z0-9-]{1,64}$/)
+            .optional(),
+          email: z.string().min(1).optional(),
+          apiToken: z.string().min(1).optional(),
+          oauth: z
+            .object({
+              clientId: z.string().min(1),
+              clientSecret: z.string().min(1),
+            })
+            .strict()
+            .optional(),
+        })
+        .strict()
         .optional(),
       datacenter: z.object({ pat: z.string().min(1) }).optional(),
     }),
@@ -109,17 +129,33 @@ function trimSlashes(value: string): string {
 const isLocal = (u: URL) =>
   u.hostname === 'localhost' || u.hostname === '127.0.0.1';
 
+const CLOUD = 'decisionRecords.publishers.confluence.auth.cloud';
+
+/** One way to sign in to Cloud: an account's email and API token, or an OAuth client (CONF-CFG-8). */
+function cloudAuth(
+  cloud: z.infer<typeof schema>['auth']['cloud'],
+): ConfluenceAuth {
+  const { email, apiToken, oauth, cloudId } = cloud ?? {};
+  if (oauth && !email && !apiToken) {
+    if (!cloudId) {
+      throw new InputError(`${CLOUD}.cloudId is required with oauth`);
+    }
+    return { kind: 'cloud-oauth', ...oauth };
+  }
+  if (!oauth && email && apiToken) {
+    return { kind: 'cloud', email, apiToken };
+  }
+  throw new InputError(
+    `${CLOUD} needs either email and apiToken, or oauth (clientId and clientSecret), when deployment is cloud`,
+  );
+}
+
 function authFor(
   deployment: 'cloud' | 'datacenter',
   auth: z.infer<typeof schema>['auth'],
 ): ConfluenceAuth {
   if (deployment === 'cloud') {
-    if (!auth.cloud) {
-      throw new InputError(
-        'decisionRecords.publishers.confluence.auth.cloud (email and apiToken) is required when deployment is cloud',
-      );
-    }
-    return { kind: 'cloud', ...auth.cloud };
+    return cloudAuth(auth.cloud);
   }
   if (!auth.datacenter) {
     throw new InputError(
@@ -174,6 +210,9 @@ export function confluenceSettingsFromConfig(
   return {
     enabled: c.enabled,
     baseUrl: trimSlashes(c.baseUrl),
+    apiUrl: c.auth.cloud?.cloudId
+      ? `https://api.atlassian.com/ex/confluence/${c.auth.cloud.cloudId}/wiki`
+      : trimSlashes(c.baseUrl),
     deployment: c.deployment,
     auth: authFor(c.deployment, c.auth),
     allowedSpaces: c.allowedSpaces,

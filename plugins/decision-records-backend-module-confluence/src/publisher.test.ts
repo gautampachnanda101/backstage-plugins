@@ -22,6 +22,7 @@ const settings = (
 ): ConfluenceSettings => ({
   enabled: true,
   baseUrl: BASE,
+  apiUrl: BASE,
   deployment: 'cloud',
   auth: { kind: 'cloud', email: 'svc@acme.io', apiToken: 'tok' },
   allowedSpaces: ['ARCH', 'PAY'],

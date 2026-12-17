@@ -101,6 +101,49 @@ describe('decisionRecordsModuleConfluence', () => {
   });
 });
 
+describe('signing in with OAuth', () => {
+  it('T-CONF-CFG-23 gets a token and calls the gateway with it, and never logs the secret', async () => {
+    const calls: Array<{ url: string; headers: Record<string, string> }> = [];
+    const original = global.fetch;
+    global.fetch = (async (url: URL | string, init: RequestInit) => {
+      calls.push({
+        url: String(url),
+        headers: init.headers as Record<string, string>,
+      });
+      return new Response(
+        JSON.stringify({ access_token: 'issued', accountId: 'a1' }),
+        { status: 200 },
+      );
+    }) as never;
+    try {
+      const { addPublisher, logger } = await boot({
+        ...cloud,
+        auth: {
+          cloud: {
+            cloudId: 'c-1',
+            oauth: { clientId: 'id', clientSecret: 'very-secret' },
+          },
+        },
+      });
+      await addPublisher.mock.calls[0][0].testConnection();
+      expect(calls[0].url).toBe('https://auth.atlassian.com/oauth/token');
+      expect(calls[1].url).toBe(
+        'https://api.atlassian.com/ex/confluence/c-1/wiki/rest/api/user/current',
+      );
+      expect(calls[1].headers.Authorization).toBe('Bearer issued');
+      expect(
+        JSON.stringify([
+          ...logger.info.mock.calls,
+          ...logger.warn.mock.calls,
+          ...logger.error.mock.calls,
+        ]),
+      ).not.toContain('very-secret');
+    } finally {
+      global.fetch = original;
+    }
+  });
+});
+
 describe('the link back to Backstage', () => {
   it('T-CONF-CFG-19 warns when a real site would get links only this machine can open', async () => {
     const warned = async (confluence: object, app: object) =>

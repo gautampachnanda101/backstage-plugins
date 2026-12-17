@@ -18,9 +18,9 @@ const read = (confluence?: object) =>
 describe('config.d.ts', () => {
   it('T-CONF-COV-2 marks apiToken, pat and clientSecret as secret', () => {
     const schema = readFileSync(join(__dirname, '..', 'config.d.ts'), 'utf8');
-    for (const field of ['apiToken', 'pat']) {
+    for (const field of ['apiToken', 'pat', 'clientSecret']) {
       expect(schema).toMatch(
-        new RegExp(`@visibility secret\\s*\\*/\\s*${field}: string`),
+        new RegExp(`@visibility secret\\s*\\*/\\s*${field}\\??: string`),
       );
     }
   });
@@ -35,6 +35,7 @@ describe('confluenceSettingsFromConfig', () => {
     expect(read({ ...base })).toEqual({
       enabled: false,
       baseUrl: 'https://acme.atlassian.net/wiki',
+      apiUrl: 'https://acme.atlassian.net/wiki',
       deployment: 'cloud',
       auth: { kind: 'cloud', email: 'svc@acme.io', apiToken: 'tok' },
       allowedSpaces: ['ARCH', 'PAY'],
@@ -200,5 +201,48 @@ describe('diagram macros', () => {
     expect(() => readMacros({ mermaid: { name: 'a"><b' } })).toThrow(
       'diagramMacros',
     );
+  });
+});
+
+describe('OAuth and the Atlassian gateway', () => {
+  const cloudId = '11111111-2222-3333-4444-555555555555';
+  const oauth = { clientId: 'id', clientSecret: 'very-secret' };
+  const readCloud = (cloud: object) => read({ ...base, auth: { cloud } });
+
+  it('T-CONF-CFG-20 reads an OAuth client and sends the calls through the gateway, while links keep the site address', () => {
+    expect(readCloud({ cloudId, oauth })).toMatchObject({
+      baseUrl: 'https://acme.atlassian.net/wiki',
+      apiUrl: `https://api.atlassian.com/ex/confluence/${cloudId}/wiki`,
+      auth: { kind: 'cloud-oauth', ...oauth },
+    });
+  });
+
+  it('T-CONF-CFG-21 a scoped API token goes through the gateway when the cloud id is set, and to the site without it', () => {
+    const token = { email: 'svc@acme.io', apiToken: 'tok' };
+    expect(readCloud({ cloudId, ...token })?.apiUrl).toBe(
+      `https://api.atlassian.com/ex/confluence/${cloudId}/wiki`,
+    );
+    expect(readCloud(token)?.apiUrl).toBe('https://acme.atlassian.net/wiki');
+  });
+
+  it.each([
+    ['OAuth without a cloud id', { oauth }, /cloudId/],
+    [
+      'OAuth and a token together',
+      { cloudId, oauth, email: 'a@b.c', apiToken: 'very-secret' },
+      /either/,
+    ],
+    ['an email without a token', { email: 'a@b.c' }, /either/],
+    ['nothing', {}, /either/],
+    ['a cloud id that is not one', { cloudId: 'a/../b', oauth }, /cloudId/],
+  ])('T-CONF-CFG-22 refuses %s and repeats no secret', (_, cloud, message) => {
+    let error = '';
+    try {
+      readCloud(cloud);
+    } catch (e) {
+      error = String(e);
+    }
+    expect(error).toMatch(message);
+    expect(error).not.toContain('very-secret');
   });
 });
