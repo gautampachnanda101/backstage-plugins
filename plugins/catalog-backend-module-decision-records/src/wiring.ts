@@ -218,13 +218,21 @@ export function createDecisionRecordsCatalog(
                     CATALOG_FILTER_EXISTS,
                 },
               ],
-              fields: ['kind', 'metadata.annotations'],
+              fields: [
+                'kind',
+                'metadata.namespace',
+                'metadata.name',
+                'metadata.annotations',
+              ],
               limit: 500,
             },
         { credentials },
       );
       for (const e of page.items) {
         out.push({
+          entityRef: `${e.kind}:${e.metadata.namespace ?? 'default'}/${
+            e.metadata.name
+          }`.toLowerCase(),
           sourceLocation: e.metadata.annotations?.[ANNOTATION_SOURCE],
           adrLocation: e.metadata.annotations?.[ANNOTATION_ADR],
         });

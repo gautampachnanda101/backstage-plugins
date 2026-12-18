@@ -169,6 +169,30 @@ describe('discoverRepos', () => {
     ]);
   });
 
+  it('T-CAT-DISC-8 the records of a legacy adr-location are decisions for the component that names it', async () => {
+    const r = await run(cfg(), async () => [
+      {
+        entityRef: 'component:default/pay',
+        sourceLocation:
+          'url:https://github.com/acme/payments-api/tree/main/services/pay/',
+        adrLocation: 'docs/decisions',
+      },
+      {
+        sourceLocation: 'url:https://github.com/acme/architecture/tree/main/',
+        adrLocation: 'adrs',
+      },
+    ]);
+    expect(
+      r.find(x => x.repo.name === 'payments-api')!.inlineConfig?.records?.[0]
+        .decisionFor,
+    ).toEqual(['component:default/pay']);
+    // without an entity there is nothing to link to
+    expect(
+      r.find(x => x.repo.name === 'architecture')!.inlineConfig?.records?.[0]
+        .decisionFor,
+    ).toBeUndefined();
+  });
+
   it("T-CAT-DISC-4 a legacy adr-location relative to a catalog-info.yaml file is resolved from that file's directory", async () => {
     const r = await run(cfg(), async () => [
       {
