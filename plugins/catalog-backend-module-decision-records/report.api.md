@@ -114,6 +114,7 @@ export const catalogModuleDecisionRecords: BackendFeature;
 // @public
 export interface CatalogRepoSource {
   adrLocation?: string;
+  entityRef?: string;
   sourceLocation?: string;
 }
 

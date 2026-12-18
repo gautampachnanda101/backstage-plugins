@@ -80,7 +80,10 @@ describe('createDecisionRecordsCatalog', () => {
     const page1 = {
       items: [
         {
+          kind: 'Component',
           metadata: {
+            name: 'Svc',
+            namespace: 'Team-A',
             annotations: {
               'backstage.io/source-location':
                 'url:https://github.com/a/b/tree/main/',
@@ -92,22 +95,36 @@ describe('createDecisionRecordsCatalog', () => {
       pageInfo: { nextCursor: 'c2' },
       totalItems: 2,
     };
-    const page2 = { items: [{ metadata: {} }], pageInfo: {}, totalItems: 2 };
+    const page2 = {
+      items: [{ kind: 'API', metadata: { name: 'x' } }],
+      pageInfo: {},
+      totalItems: 2,
+    };
     (d.catalogApi.queryEntities as jest.Mock)
       .mockResolvedValueOnce(page1)
       .mockResolvedValueOnce(page2);
     const w = createDecisionRecordsCatalog(d);
     expect(await w.catalogSources()).toEqual([
       {
+        entityRef: 'component:team-a/svc',
         sourceLocation: 'url:https://github.com/a/b/tree/main/',
         adrLocation: 'docs/adr',
       },
-      { sourceLocation: undefined, adrLocation: undefined },
+      {
+        entityRef: 'api:default/x',
+        sourceLocation: undefined,
+        adrLocation: undefined,
+      },
     ]);
     const [first, firstOpts] = (d.catalogApi.queryEntities as jest.Mock).mock
       .calls[0];
     expect(first.limit).toBe(500);
-    expect(first.fields).toEqual(['kind', 'metadata.annotations']);
+    expect(first.fields).toEqual([
+      'kind',
+      'metadata.namespace',
+      'metadata.name',
+      'metadata.annotations',
+    ]);
     expect(first.filter[0].kind).toEqual(
       expect.arrayContaining(['Component', 'System']),
     );

@@ -16,6 +16,8 @@ import type { DiscoveredRepo } from '../provider/DecisionRecordEntityProvider';
 
 /** What discovery needs to know about a catalog entity that points at a repository. @public */
 export interface CatalogRepoSource {
+  /** the entity itself, such as `component:default/pay`: what an `adr-location` makes its records decisions for */
+  entityRef?: string;
   /** `backstage.io/source-location` */
   sourceLocation?: string;
   /** legacy `backstage.io/adr-location` (the existing plugin-adr annotation) */
@@ -62,6 +64,7 @@ function legacyScope(source: CatalogRepoSource): RepoConfig | undefined {
             path,
             numbering: 'sequential',
             numberingScope: 'scope',
+            ...(source.entityRef ? { decisionFor: [source.entityRef] } : {}),
           },
         ],
       };
