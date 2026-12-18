@@ -587,6 +587,11 @@ export class GithubScmProvider implements ScmProvider {
     return repo.defaultBranch ?? (await this.repoJson(repo)).default_branch;
   }
 
+  /** Pull requests are opened with the dedicated authoring App (SCM-GH-2a); the reader's credentials never write. */
+  canOpenPullRequests(): boolean {
+    return this.opts.authoring !== undefined;
+  }
+
   async openPullRequest(
     req: OpenPullRequestRequest,
   ): Promise<OpenPullRequestResult> {

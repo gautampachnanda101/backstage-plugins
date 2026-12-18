@@ -398,4 +398,59 @@ describe('AuthoringService', () => {
     await service.openPr(request(), 'user:default/a');
     expect(opened[0].branchName).toBe('adr/0004-use-postgres-for-the-ledger');
   });
+
+  describe('capability (BE-AUTH-11)', () => {
+    const ask = { componentRef: 'component:default/payments-api' };
+    const provider = (canOpenPullRequests?: () => boolean) =>
+      ({
+        scm: {
+          forRepo: () =>
+            ({
+              openPullRequest: async () => ({}),
+              ...(canOpenPullRequests ? { canOpenPullRequests } : {}),
+            } as never),
+        },
+      } as never);
+
+    it('T-BE-AUTH-11 says a pull request can be opened when mode, repository and identity allow it', async () => {
+      const { service } = setup();
+      expect(await service.capability(ask)).toEqual({ canPropose: true });
+    });
+
+    it('T-BE-AUTH-11 says why not: read-only, draft only, no repository, a repository that may not receive proposals, no identity', async () => {
+      expect(await setup({ mode: 'readonly' }).service.capability(ask)).toEqual(
+        { canPropose: false, reason: 'readonly' },
+      );
+      expect(await setup({ mode: 'db' }).service.capability(ask)).toEqual({
+        canPropose: false,
+        reason: 'draft-only',
+      });
+      expect(
+        await setup({
+          resolveRepo: async () => {
+            throw new InputError('no repository');
+          },
+        }).service.capability(ask),
+      ).toEqual({ canPropose: false, reason: 'no-repository' });
+      expect(await setup({ allowedRepos: [] }).service.capability(ask)).toEqual(
+        { canPropose: false, reason: 'repository-not-allowed' },
+      );
+      expect(
+        await setup(provider(() => false)).service.capability(ask),
+      ).toEqual({ canPropose: false, reason: 'no-identity' });
+      // a provider that does not say is taken to be able to
+      expect(await setup(provider()).service.capability(ask)).toEqual({
+        canPropose: true,
+      });
+    });
+
+    it('T-BE-AUTH-11 does not hide a failure that is not about the repository', async () => {
+      const { service } = setup({
+        resolveRepo: async () => {
+          throw new Error('catalog down');
+        },
+      });
+      await expect(service.capability(ask)).rejects.toThrow('catalog down');
+    });
+  });
 });

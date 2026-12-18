@@ -131,6 +131,7 @@ cbom:
   decision for a flagged one.
 - **CBOM-UI-7** MUST propose a decision by opening a pull request through decision records, from a form filled in with
   the asset, the component and where it is used, and MUST show why when it is refused.
+- **CBOM-UI-11** MUST disable "Propose a decision" when the user cannot open a pull request (BE-AUTH-11), and say why beside it as text. While that is being checked, and when the check fails, the action stays unavailable.
 - **CBOM-UI-8** MUST let the CBOM be downloaded.
 - **CBOM-UI-9** MUST give the organisation a **Cryptography** page: components with a CBOM, flagged counts, expiring
   certificates and a line per owner that opens the owner's components.
@@ -164,6 +165,7 @@ cbom:
 - [x] **T-CBOM-ORG-3** the file downloads (CBOM-ORG-3)
 - [x] **T-CBOM-UI-6** decisions are linked, proposed and warned about (CBOM-UI-6)
 - [x] **T-CBOM-UI-7** a proposal opens a pull request or says why not (CBOM-UI-7)
+- [x] **T-CBOM-UI-11** the action is disabled with the reason when proposing is refused, is unavailable while checking and on error, and is offered when allowed (CBOM-UI-11)
 - [x] **T-CBOM-UI-8** the CBOM downloads (CBOM-UI-8)
 - [x] **T-CBOM-UI-9** the organisation is shown by owner (CBOM-UI-9)
 - [x] **T-CBOM-UI-10** algorithms and certificates are listed (CBOM-UI-10)

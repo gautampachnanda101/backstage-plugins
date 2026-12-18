@@ -103,6 +103,7 @@ req_prefix: SCM
 - [ ] **T-SCM-GH-9** the App JWT is RS256, valid for under ten minutes, with clock skew allowed (SCM-GH-2a)
 - [ ] **T-SCM-GH-10** the installation is found for the repository, the token is limited to that repository and to pull requests, and is cached until a minute before it expires (SCM-GH-2a)
 - [ ] **T-SCM-GH-11** a pull request is opened as the authoring App and never with the reader credentials; the requesting user's own token wins; an App that is not installed is reported as not found without any credential in the message (SCM-GH-2a)
+- [x] **T-SCM-GH-15** the provider reports that it can open pull requests only when an authoring App is configured (BE-AUTH-11)
 - [ ] **T-SCM-GH-12** `readAuthoringApp` returns nothing without the setting, reads the key from config or from a file, and refuses an App without an `appId` (SCM-GH-2b)
 - [ ] **T-SCM-GH-13** the authoring providers are GitHub, with the local provider first only in development, and the authoring module gives them to the decision-records backend (SCM-GH-2c)
 

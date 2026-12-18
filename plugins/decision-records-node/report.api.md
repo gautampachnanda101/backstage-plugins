@@ -639,6 +639,7 @@ export function resolveSettings(input: ResolveInput): ResolvedSettings;
 
 // @public
 export interface ScmProvider {
+  canOpenPullRequests?(): boolean;
   // (undocumented)
   getActivity(
     repo: RepoRef,

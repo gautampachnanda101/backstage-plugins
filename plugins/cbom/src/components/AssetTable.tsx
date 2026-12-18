@@ -24,6 +24,7 @@ import { Link } from 'react-router-dom';
 import { cbomApiRef, type ComponentName, PAGE_SIZE } from '../api/CbomClient';
 import { Notice } from './Notice';
 import { Pager } from './Pager';
+import { useCanPropose } from './useCanPropose';
 import { placeOf } from './placeOf';
 import { RecordLink } from './RecordLink';
 import { StatusBadge } from './status';
@@ -53,6 +54,7 @@ export function AssetTable(props: {
   const items = page.value?.items ?? [];
   const total = page.value?.total ?? 0;
   const flagged = new Set(props.statuses.filter(s => s.flagged).map(s => s.id));
+  const canPropose = useCanPropose(props.component);
 
   return (
     <section aria-labelledby="cbom-assets">
@@ -128,14 +130,21 @@ export function AssetTable(props: {
                   ))}
                   {!a.decisions.length && flagged.has(a.status) && (
                     <>
-                      None ·{' '}
-                      <Link
-                        style={link}
-                        aria-label={`Propose a decision for ${a.name}`}
-                        to={`?asset=${encodeURIComponent(a.id)}&propose`}
-                      >
-                        Propose a decision
-                      </Link>
+                      None
+                      {canPropose.state === 'allowed' && (
+                        <>
+                          {' · '}
+                          <Link
+                            style={link}
+                            aria-label={`Propose a decision for ${a.name}`}
+                            to={`?asset=${encodeURIComponent(a.id)}&propose`}
+                          >
+                            Propose a decision
+                          </Link>
+                        </>
+                      )}
+                      {canPropose.state === 'refused' &&
+                        ' · proposing a decision is not available'}
                     </>
                   )}
                 </td>

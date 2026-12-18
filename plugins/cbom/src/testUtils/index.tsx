@@ -145,6 +145,7 @@ export const makeApi = (over: Partial<CbomApi> = {}): CbomApi => ({
     ],
     total: 2,
   }),
+  canPropose: async () => ({ canPropose: true }),
   propose: async () => 'https://git.acme.io/pull/1',
   ...over,
 });

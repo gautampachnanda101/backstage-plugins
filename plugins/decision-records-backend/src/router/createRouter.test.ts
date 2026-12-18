@@ -157,6 +157,11 @@ function build(
       },
     ],
   }));
+  const capability = jest.fn(
+    async (_req?: unknown): Promise<{ canPropose: boolean; reason?: any }> => ({
+      canPropose: true,
+    }),
+  );
   const rules: any = {
     list: jest.fn(async () => []),
     add: jest.fn(async (_id: string, r: any) => ({
@@ -214,7 +219,7 @@ function build(
       } as any,
       lifecycles: new LifecycleRegistry(),
       templates: new TemplateRegistry(),
-      authoring: { openPr },
+      authoring: { openPr, capability },
       dataSource: 'demo',
       usage,
       savedSearches,
@@ -232,7 +237,7 @@ function build(
     }),
   );
   app.use(mockErrorHandler());
-  return { app, rules, openPr, usage, visible };
+  return { app, rules, openPr, capability, usage, visible };
 }
 const asUser = mockCredentials.user.header();
 
@@ -725,6 +730,43 @@ describe('decision-records router', () => {
       .get('/metrics/health?limit=abc&cursor=-4')
       .set('Authorization', asUser);
     expect(r.body.items).toHaveLength(3);
+  });
+
+  it('T-BE-AUTH-11 GET /authoring/capability answers whether the caller can propose, and says no when they lack record.create', async () => {
+    const { app, capability } = build();
+    const ok = await request(app)
+      .get('/authoring/capability?componentRef=component:default/pay')
+      .set('Authorization', asUser);
+    expect(ok.body).toEqual({ canPropose: true });
+    expect(capability).toHaveBeenCalledWith({
+      componentRef: 'component:default/pay',
+    });
+    capability.mockResolvedValueOnce({
+      canPropose: false,
+      reason: 'no-identity',
+    });
+    expect(
+      (
+        await request(app)
+          .get('/authoring/capability')
+          .set('Authorization', asUser)
+      ).body,
+    ).toEqual({ canPropose: false, reason: 'no-identity' });
+
+    const denied = build({ allow: false });
+    const no = await request(denied.app)
+      .get('/authoring/capability')
+      .set('Authorization', asUser);
+    expect(no.status).toBe(200);
+    expect(no.body).toEqual({ canPropose: false, reason: 'no-permission' });
+    expect(denied.capability).not.toHaveBeenCalled();
+    expect(
+      (
+        await request(app)
+          .get('/authoring/capability')
+          .set('Authorization', mockCredentials.none.header())
+      ).status,
+    ).toBe(401);
   });
 
   it('T-BE-API-1 POST /records/pr opens a pull request for the signed-in user, validates input, and needs record.create', async () => {
