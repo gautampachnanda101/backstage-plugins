@@ -1672,6 +1672,17 @@ describe('GithubScmProvider with a dedicated authoring App (SCM-GH-2a)', () => {
     ),
   ];
 
+  it('T-SCM-GH-15 says whether it has an identity to open pull requests with', () => {
+    expect(withApp().canOpenPullRequests()).toBe(true);
+    expect(
+      new GithubScmProvider({
+        integrations: integrations(),
+        salt: SALT,
+        gateFor: () => fastGate(),
+      }).canOpenPullRequests(),
+    ).toBe(false);
+  });
+
   it('T-SCM-GH-11 opens the pull request as the authoring App, with a token for that repository, and never with the reader credentials', async () => {
     const seen: string[] = [];
     server.use(

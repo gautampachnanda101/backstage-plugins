@@ -24,6 +24,7 @@ import { cbomApiRef, type ComponentName } from '../api/CbomClient';
 import { Notice } from './Notice';
 import { placeOf } from './placeOf';
 import { ProposeDecision } from './ProposeDecision';
+import { useCanPropose } from './useCanPropose';
 import { RecordLink } from './RecordLink';
 import { labelOf, StatusBadge } from './status';
 import { cell, Table } from './Table';
@@ -56,6 +57,10 @@ function Decisions(props: {
   const status = labelOf(props.statuses, asset.status);
   const flagged = props.statuses.some(s => s.id === asset.status && s.flagged);
   const accepted = asset.decisions.some(d => d.status === 'accepted');
+  const canPropose = useCanPropose(component);
+  const label = asset.decisions.length
+    ? 'Propose a superseding decision'
+    : 'Propose a decision';
   return (
     <section aria-labelledby="cbom-decisions">
       <h3 id="cbom-decisions">Decisions</h3>
@@ -78,14 +83,18 @@ function Decisions(props: {
           An accepted decision chose an asset that is {status}. Review it.
         </Notice>
       )}
-      {flagged && (
+      {flagged && canPropose.state === 'refused' && (
+        <>
+          <button type="button" disabled aria-describedby="cbom-propose-why">
+            {label}
+          </button>
+          <p id="cbom-propose-why">{canPropose.why}</p>
+        </>
+      )}
+      {flagged && canPropose.state === 'allowed' && (
         <ProposeDecision
           open={props.propose}
-          label={
-            asset.decisions.length
-              ? 'Propose a superseding decision'
-              : 'Propose a decision'
-          }
+          label={label}
           initial={{
             componentRef: `component:${component.namespace}/${component.name}`,
             asset: asset.name,

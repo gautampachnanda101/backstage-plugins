@@ -39,6 +39,12 @@ export interface ComponentName {
   name: string;
 }
 
+/** Whether a decision can be proposed, and why not. @public */
+export interface ProposeCapability {
+  canPropose: boolean;
+  reason?: string;
+}
+
 /** A decision to propose for an asset. @public */
 export interface Proposal {
   /** entity reference of the component */
@@ -64,6 +70,8 @@ export interface CbomApi {
   ): Promise<PortfolioComponentPage>;
   algorithms(offset: number): Promise<Page<AlgorithmUse>>;
   certificates(offset: number): Promise<Page<ExpiringCertificate>>;
+  /** Whether this reader can propose a decision for the component, and why not (CBOM-UI-11). */
+  canPropose(componentRef: string): Promise<ProposeCapability>;
   /** Opens a pull request with a proposed ADR and gives its address. */
   propose(proposal: Proposal): Promise<string>;
 }
@@ -150,6 +158,14 @@ export class CbomClient implements CbomApi {
     return this.get<Page<ExpiringCertificate>>(
       `/certificates?${query({ offset, limit: PAGE_SIZE })}`,
     );
+  }
+
+  async canPropose(componentRef: string) {
+    const res = await this.request(
+      'decision-records',
+      `/authoring/capability?${query({ componentRef })}`,
+    );
+    return (await res.json()) as ProposeCapability;
   }
 
   async propose(p: Proposal) {

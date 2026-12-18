@@ -61,6 +61,14 @@ describe('CbomClient', () => {
     ]);
   });
 
+  it('T-CBOM-UI-11 asks decision records whether this reader can propose for a component', async () => {
+    calls.length = 0;
+    await client().canPropose('component:default/a b');
+    expect(calls[0][0]).toBe(
+      'http://x/api/decision-records/authoring/capability?componentRef=component%3Adefault%2Fa+b',
+    );
+  });
+
   it('proposes an ADR through decision records and gives the pull request', async () => {
     calls.length = 0;
     const url = await client().propose({

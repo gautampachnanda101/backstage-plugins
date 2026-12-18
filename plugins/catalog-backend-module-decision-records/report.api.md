@@ -338,6 +338,7 @@ export class GithubAppAuthor {
 // @public
 export class GithubScmProvider implements ScmProvider {
   constructor(opts: GithubScmProviderOptions);
+  canOpenPullRequests(): boolean;
   // (undocumented)
   getActivity(
     repo: RepoRef,

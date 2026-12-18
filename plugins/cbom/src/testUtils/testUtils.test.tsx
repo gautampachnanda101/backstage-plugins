@@ -29,6 +29,9 @@ describe('makeApi', () => {
     expect((await api.ownerComponents('x', 0)).total).toBe(1);
     expect((await api.algorithms(0)).total).toBe(1);
     expect((await api.certificates(0)).total).toBe(2);
+    expect(await api.canPropose('component:default/a')).toEqual({
+      canPropose: true,
+    });
     expect(await api.propose({} as never)).toContain('pull');
   });
 });

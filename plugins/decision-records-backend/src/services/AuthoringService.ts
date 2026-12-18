@@ -35,14 +35,18 @@ export interface AuthoringRequest {
 }
 
 export interface AuthoringDeps {
-  scm: { forRepo(repo: RepoRef): Pick<ScmProvider, 'openPullRequest'> };
+  scm: {
+    forRepo(
+      repo: RepoRef,
+    ): Pick<ScmProvider, 'openPullRequest' | 'canOpenPullRequests'>;
+  };
   lifecycles: LifecycleRegistry;
   templates: TemplateRegistry;
   mode: 'readonly' | 'pr' | 'db';
   /** repository keys (`host/owner/name`, lower case) that may receive pull requests */
   allowedRepos: string[];
   resolveRepo(
-    req: AuthoringRequest,
+    req: Pick<AuthoringRequest, 'componentRef' | 'centralRepo'>,
     which: 'central' | 'component',
   ): Promise<RepoRef>;
   /** numbers already used in the scope, in git and in open pull requests */
@@ -55,6 +59,15 @@ export interface AuthoringDeps {
   recordUrl(repo: RepoRef, branch: string, path: string): string;
   now(): Date;
 }
+
+/** Why a pull request cannot be proposed (BE-AUTH-11). @public */
+export type ProposeRefusal =
+  | 'readonly'
+  | 'draft-only'
+  | 'no-repository'
+  | 'repository-not-allowed'
+  | 'no-identity'
+  | 'no-permission';
 
 const RESERVE_MS = 10 * 60 * 1000;
 const DIRS: Record<DecisionKind, string> = {
@@ -128,6 +141,31 @@ export class AuthoringService {
   private chain: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly deps: AuthoringDeps) {}
+
+  /**
+   * Whether a pull request can be opened for a component's repository, so a screen can switch its button off, and
+   * why not (BE-AUTH-11). It never opens anything.
+   */
+  async capability(req: {
+    componentRef?: string;
+  }): Promise<{ canPropose: boolean; reason?: ProposeRefusal }> {
+    const d = this.deps;
+    if (d.mode === 'readonly') return { canPropose: false, reason: 'readonly' };
+    if (d.mode === 'db') return { canPropose: false, reason: 'draft-only' };
+    let repo: RepoRef;
+    try {
+      repo = await d.resolveRepo(req, 'component');
+    } catch (e) {
+      if (e instanceof InputError)
+        return { canPropose: false, reason: 'no-repository' };
+      throw e;
+    }
+    if (!d.allowedRepos.includes(repoKey(repo)))
+      return { canPropose: false, reason: 'repository-not-allowed' };
+    if (d.scm.forRepo(repo).canOpenPullRequests?.() === false)
+      return { canPropose: false, reason: 'no-identity' };
+    return { canPropose: true };
+  }
 
   async openPr(
     req: AuthoringRequest,

@@ -135,6 +135,8 @@ export interface ScmProvider {
     opts: { windowDays: number },
   ): Promise<RepositorySnapshot>;
   openPullRequest(req: OpenPullRequestRequest): Promise<OpenPullRequestResult>;
+  /** Whether this provider has an identity to open pull requests with (BE-AUTH-11). Optional: a provider that does not say is taken to have one. */
+  canOpenPullRequests?(): boolean;
   verifyWebhook(req: RawWebhookRequest, secrets: string[]): WebhookVerification;
   toRepoEvent(
     payload: unknown,

@@ -72,7 +72,7 @@ export interface RouterOptions {
   bodies: Pick<RecordBodyService, 'get'>;
   lifecycles: LifecycleRegistry;
   templates: TemplateRegistry;
-  authoring: Pick<AuthoringService, 'openPr'>;
+  authoring: Pick<AuthoringService, 'openPr' | 'capability'>;
   findings: Pick<FindingCatalogue, 'all' | 'fallback'>;
   /** Where git data comes from: 'demo' reads local checkouts and fixture files, 'scm' reads the configured SCM. */
   dataSource: 'demo' | 'scm' | 'mixed';
@@ -216,6 +216,27 @@ export function createRouter(o: RouterOptions): express.Router {
       date: new Date().toISOString().slice(0, 10),
     });
     res.json({ markdown });
+  });
+
+  // Whether this caller can propose for a component, so a screen can switch its button off and say why (BE-AUTH-11).
+  router.get('/authoring/capability', async (req, res) => {
+    const credentials = await user(req);
+    const [decision] = await o.permissions.authorize(
+      [{ permission: decisionRecordCreatePermission }],
+      { credentials },
+    );
+    if (decision.result !== AuthorizeResult.ALLOW) {
+      res.json({ canPropose: false, reason: 'no-permission' });
+      return;
+    }
+    const componentRef = req.query.componentRef;
+    res.json(
+      await o.authoring.capability(
+        typeof componentRef === 'string' && componentRef
+          ? { componentRef }
+          : {},
+      ),
+    );
   });
 
   // Proposes a record by opening a pull request. Nothing is written to a default branch (ADR004).

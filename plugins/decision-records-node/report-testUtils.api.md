@@ -261,6 +261,7 @@ export function repoSlug(
 
 // @public
 export interface ScmProvider {
+  canOpenPullRequests?(): boolean;
   // (undocumented)
   getActivity(
     repo: RepoRef,

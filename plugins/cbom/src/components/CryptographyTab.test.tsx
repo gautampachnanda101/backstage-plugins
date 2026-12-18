@@ -129,8 +129,77 @@ describe('CryptographyTab', () => {
       screen.getByRole('link', { name: 'Use one certificate authority' }),
     ).toHaveAttribute('href', '/catalog/default/adr/certs');
     expect(
-      screen.getByRole('link', { name: 'Propose a decision for RSA-2048' }),
+      await screen.findByRole('link', {
+        name: 'Propose a decision for RSA-2048',
+      }),
     ).toHaveAttribute('href', '/?asset=1&propose');
+  });
+
+  describe('write access (CBOM-UI-11)', () => {
+    const refused = (reason: string) => async () => ({
+      canPropose: false,
+      reason,
+    });
+
+    it('T-CBOM-UI-11 switches proposing off in the table, with no link to follow', async () => {
+      setup({ canPropose: refused('no-identity') });
+      await table();
+      expect(
+        await screen.findByText(/proposing a decision is not available/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: /Propose a decision for/ }),
+      ).toBeNull();
+    });
+
+    it.each([
+      ['readonly', /switched off/],
+      ['draft-only', /drafts/],
+      ['no-repository', /no repository/],
+      ['repository-not-allowed', /not on the list/],
+      ['no-identity', /No GitHub App/],
+      ['no-permission', /do not have permission/],
+      ['something-new', /could not be checked/],
+    ])(
+      'T-CBOM-UI-11 disables the button on an asset and says why (%s)',
+      async (reason, words) => {
+        const { container } = setup(
+          { canPropose: refused(reason) },
+          '/?asset=1&propose',
+        );
+        const button = await screen.findByRole('button', {
+          name: 'Propose a decision',
+        });
+        expect(button).toBeDisabled();
+        expect(screen.getByText(words)).toBeInTheDocument();
+        // the form is not opened for someone who cannot send it
+        expect(screen.queryByRole('form')).toBeNull();
+        await passesAxe(container);
+      },
+    );
+
+    it('T-CBOM-UI-11 treats a refusal without a reason as one it cannot explain', async () => {
+      setup({ canPropose: async () => ({ canPropose: false }) }, '/?asset=1');
+      expect(
+        await screen.findByRole('button', { name: 'Propose a decision' }),
+      ).toBeDisabled();
+      expect(screen.getByText(/could not be checked/)).toBeInTheDocument();
+    });
+
+    it('T-CBOM-UI-11 fails closed when it cannot find out', async () => {
+      setup(
+        {
+          canPropose: async () => {
+            throw new Error('down');
+          },
+        },
+        '/?asset=1',
+      );
+      expect(
+        await screen.findByRole('button', { name: 'Propose a decision' }),
+      ).toBeDisabled();
+      expect(screen.getByText(/could not be checked/)).toBeInTheDocument();
+    });
   });
 
   it('T-CBOM-UI-3 opens one asset with why, uses and who else has it', async () => {
@@ -167,8 +236,10 @@ describe('CryptographyTab', () => {
     );
     expect(await screen.findByRole('alert')).toHaveTextContent('Review it');
     expect(
-      screen.getByRole('button', { name: 'Propose a superseding decision' }),
-    ).toBeInTheDocument();
+      await screen.findByRole('button', {
+        name: 'Propose a superseding decision',
+      }),
+    ).toBeEnabled();
     expect(
       screen.getByText('accepted · 2026-04-11 · group:default/payments'),
     ).toBeInTheDocument();

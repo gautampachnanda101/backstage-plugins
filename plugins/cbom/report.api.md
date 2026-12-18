@@ -39,6 +39,7 @@ export interface CbomApi {
   asset(component: ComponentName, id: string): Promise<AssetDetails>;
   // (undocumented)
   assets(component: ComponentName, query: AssetQuery): Promise<AssetPage>;
+  canPropose(componentRef: string): Promise<ProposeCapability>;
   // (undocumented)
   certificates(offset: number): Promise<Page<ExpiringCertificate>>;
   // (undocumented)
@@ -295,5 +296,13 @@ export interface Proposal {
   outcome: string;
   // (undocumented)
   title: string;
+}
+
+// @public
+export interface ProposeCapability {
+  // (undocumented)
+  canPropose: boolean;
+  // (undocumented)
+  reason?: string;
 }
 ```
