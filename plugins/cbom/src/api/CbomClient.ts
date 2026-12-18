@@ -18,6 +18,7 @@ import {
   createApiRef,
   type DiscoveryApi,
   type FetchApi,
+  type OAuthApi,
 } from '@backstage/frontend-plugin-api';
 import { ResponseError } from '@backstage/errors';
 import type {
@@ -101,8 +102,25 @@ export class CbomClient implements CbomApi {
     private readonly o: {
       discoveryApi: Pick<DiscoveryApi, 'getBaseUrl'>;
       fetchApi: Pick<FetchApi, 'fetch'>;
+      /** The user's own GitHub sign-in, when the app has one. Optional so that the plugin works without it. */
+      githubAuthApi?: Pick<OAuthApi, 'getAccessToken'>;
     },
   ) {}
+
+  /**
+   * The user's own GitHub token for opening a pull request (BE-AUTH-11), or nothing: asked for without a prompt,
+   * so a user who has not signed in to GitHub is not interrupted, and sent to decision records only.
+   */
+  private async githubHeaders(): Promise<Record<string, string>> {
+    try {
+      const token = await this.o.githubAuthApi?.getAccessToken('repo', {
+        optional: true,
+      });
+      return token ? { 'X-GitHub-Token': token } : {};
+    } catch {
+      return {};
+    }
+  }
 
   private async request(plugin: string, path: string, init?: RequestInit) {
     const base = await this.o.discoveryApi.getBaseUrl(plugin);
@@ -164,6 +182,7 @@ export class CbomClient implements CbomApi {
     const res = await this.request(
       'decision-records',
       `/authoring/capability?${query({ componentRef })}`,
+      { headers: await this.githubHeaders() },
     );
     return (await res.json()) as ProposeCapability;
   }
@@ -174,7 +193,10 @@ export class CbomClient implements CbomApi {
     ).json();
     const res = await this.request('decision-records', '/records/pr', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(await this.githubHeaders()),
+      },
       body: JSON.stringify({
         kind: 'ADR',
         templateId: listed.items[0]?.id,

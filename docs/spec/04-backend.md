@@ -196,7 +196,7 @@ export interface AuthoringRequest {
 
 - **BE-AUTH-9** MUST audit `record-pr-open` with `{ repoKey, prUrl, kind }`.
 - **BE-AUTH-10** MUST refuse, before anything is opened, a title, owner, status or RFC link with a line break or another control character, and a tag or a link with a line break, a control character, a comma or a square bracket. Such a value would add a front matter key or a commit trailer, or break the list it is written in, instead of being a value.
-- **BE-AUTH-11** MUST answer `GET /authoring/capability?componentRef=` with `{canPropose, reason?}` so a client can disable a proposal before the user fills in a form. A proposal is possible only when the mode is `pr`, the repository is allowed, the provider has an identity that can open pull requests, and the caller holds `record.create`. The reason is one of `readonly`, `draft-only`, `no-repository`, `repository-not-allowed`, `no-identity` or `no-permission`. An error that is not one of these is not hidden as a refusal.
+- **BE-AUTH-11** MUST answer `GET /authoring/capability?componentRef=` with `{canPropose, reason?}` so a client can disable a proposal before the user fills in a form. A proposal is possible only when the mode is `pr`, the repository is allowed, the credential that would open the pull request can write to the repository, and the caller holds `record.create`. That credential is the user's own GitHub token when the request carries one in the `X-GitHub-Token` header, and otherwise the dedicated authoring App; the user's token wins when both exist (SCM-GH-2a). The same header carries the token to `POST /records/pr`. The token is used for that request only, is never logged, stored or returned, and a malformed one is refused with a 400 that does not quote it. The reason is one of `readonly`, `draft-only`, `no-repository`, `repository-not-allowed`, `no-identity` (no user token and no App), `read-only` (the credential cannot write to the repository) or `no-permission`. An error that is not one of these is not hidden as a refusal.
 
 #### Tests
 
@@ -207,7 +207,7 @@ export interface AuthoringRequest {
 - [ ] **T-BE-AUTH-5** a custom-lifecycle status is accepted, and a foreign status is rejected (BE-AUTH-5)
 - [ ] **T-BE-AUTH-6** `both` opens two PRs with matching ids (BE-AUTH-7)
 - [ ] **T-BE-AUTH-10** a line break or control character in any of those fields, and a comma or bracket in a tag or a link, is refused and no pull request is opened (BE-AUTH-10)
-- [x] **T-BE-AUTH-11** the capability is refused with each reason, allowed otherwise, and a caller without `record.create` is refused without the service being called (BE-AUTH-11)
+- [x] **T-BE-AUTH-11** the capability is refused with each reason, allowed otherwise, and a caller without `record.create` is refused without the service being called; the user's token reaches the check and the pull request from the `X-GitHub-Token` header, and a malformed one is refused without being quoted (BE-AUTH-11)
 - [ ] **T-BE-AUTH-7** no secret appears in a thrown error (NODE-SEC-1)
 
 ### 4.6 Metrics

@@ -395,6 +395,16 @@ export interface PublishSettings {
   target: Record<string, unknown>;
 }
 
+// @public
+export type PullRequestAccess =
+  | {
+      allowed: true;
+    }
+  | {
+      allowed: false;
+      reason: 'no-identity' | 'read-only';
+    };
+
 // @public (undocumented)
 export interface PullRequestActivity {
   // (undocumented)
@@ -639,7 +649,10 @@ export function resolveSettings(input: ResolveInput): ResolvedSettings;
 
 // @public
 export interface ScmProvider {
-  canOpenPullRequests?(): boolean;
+  canOpenPullRequests?(
+    repo: RepoRef,
+    userToken?: string,
+  ): Promise<PullRequestAccess>;
   // (undocumented)
   getActivity(
     repo: RepoRef,

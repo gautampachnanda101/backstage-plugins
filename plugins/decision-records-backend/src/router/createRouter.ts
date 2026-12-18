@@ -125,6 +125,18 @@ const MAX_PAGE = 100;
 const recordRef = (r: { kind: string; metadata: { name: string } }) =>
   `${r.kind.toLowerCase()}:default/${r.metadata.name}`;
 
+/**
+ * The user's own GitHub token, when the request carries one (BE-AUTH-11). It is used for that request only: it is
+ * never logged, stored or returned, and a malformed one is refused without being quoted.
+ */
+function userToken(req: { header(name: string): string | undefined }) {
+  const v = req.header('x-github-token');
+  if (v === undefined) return undefined;
+  if (!/^[A-Za-z0-9_.-]{8,300}$/.test(v))
+    throw new InputError('The X-GitHub-Token header is not a GitHub token');
+  return v;
+}
+
 function kindParam(v: unknown): 'ADR' | 'RFC' | undefined {
   if (v === undefined) return undefined;
   if (v === 'ADR' || v === 'RFC') return v;
@@ -235,6 +247,7 @@ export function createRouter(o: RouterOptions): express.Router {
         typeof componentRef === 'string' && componentRef
           ? { componentRef }
           : {},
+        userToken(req),
       ),
     );
   });
@@ -249,11 +262,11 @@ export function createRouter(o: RouterOptions): express.Router {
           .map(i => `${i.path.join('.') || 'body'}: ${i.message}`)
           .join('; '),
       );
-    res
-      .status(201)
-      .json(
-        await o.authoring.openPr(parsed.data, await o.userRef(credentials)),
-      );
+    res.status(201).json(
+      await o.authoring.openPr(parsed.data, await o.userRef(credentials), {
+        userToken: userToken(req),
+      }),
+    );
   });
 
   router.get('/records/:kind/:namespace/:name/body', async (req, res) => {

@@ -67,6 +67,7 @@ export type ProposeRefusal =
   | 'no-repository'
   | 'repository-not-allowed'
   | 'no-identity'
+  | 'read-only'
   | 'no-permission';
 
 const RESERVE_MS = 10 * 60 * 1000;
@@ -146,9 +147,12 @@ export class AuthoringService {
    * Whether a pull request can be opened for a component's repository, so a screen can switch its button off, and
    * why not (BE-AUTH-11). It never opens anything.
    */
-  async capability(req: {
-    componentRef?: string;
-  }): Promise<{ canPropose: boolean; reason?: ProposeRefusal }> {
+  async capability(
+    req: {
+      componentRef?: string;
+    },
+    userToken?: string,
+  ): Promise<{ canPropose: boolean; reason?: ProposeRefusal }> {
     const d = this.deps;
     if (d.mode === 'readonly') return { canPropose: false, reason: 'readonly' };
     if (d.mode === 'db') return { canPropose: false, reason: 'draft-only' };
@@ -162,15 +166,18 @@ export class AuthoringService {
     }
     if (!d.allowedRepos.includes(repoKey(repo)))
       return { canPropose: false, reason: 'repository-not-allowed' };
-    if (d.scm.forRepo(repo).canOpenPullRequests?.() === false)
-      return { canPropose: false, reason: 'no-identity' };
+    const access = await d.scm
+      .forRepo(repo)
+      .canOpenPullRequests?.(repo, userToken);
+    if (access && !access.allowed)
+      return { canPropose: false, reason: access.reason };
     return { canPropose: true };
   }
 
   async openPr(
     req: AuthoringRequest,
     userRef: string,
-    options: { export?: boolean } = {},
+    options: { export?: boolean; userToken?: string } = {},
   ): Promise<{ prs: OpenPullRequestResult[] }> {
     const d = this.deps;
     if (d.mode === 'readonly')
@@ -275,6 +282,7 @@ export class AuthoringService {
       try {
         pr = await d.scm.forRepo(repo).openPullRequest({
           repo,
+          onBehalfOfToken: options.userToken,
           branchName,
           title: `${req.kind}: ${req.title}`,
           body: [

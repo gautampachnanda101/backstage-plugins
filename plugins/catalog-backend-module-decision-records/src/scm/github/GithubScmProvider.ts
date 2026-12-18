@@ -12,6 +12,7 @@ import {
   LIMITS,
   OpenPullRequestRequest,
   OpenPullRequestResult,
+  PullRequestAccess,
   PullRequestActivity,
   RawWebhookRequest,
   RepoActivity,
@@ -587,9 +588,32 @@ export class GithubScmProvider implements ScmProvider {
     return repo.defaultBranch ?? (await this.repoJson(repo)).default_branch;
   }
 
-  /** Pull requests are opened with the dedicated authoring App (SCM-GH-2a); the reader's credentials never write. */
-  canOpenPullRequests(): boolean {
-    return this.opts.authoring !== undefined;
+  /**
+   * Whether the credential that would open the pull request can write to the repository (BE-AUTH-11). The user's
+   * own token is asked what it may do on the repository; the authoring App is asked for a token limited to
+   * contents and pull requests, which GitHub refuses when the installation is read-only or absent. The reader's
+   * credentials never write (SCM-GH-2a), so they are never asked.
+   */
+  async canOpenPullRequests(
+    repo: RepoRef,
+    userToken?: string,
+  ): Promise<PullRequestAccess> {
+    if (userToken) {
+      const c = await this.clientFor(repo, userToken);
+      const { data } = await this.guard(c.secrets, () =>
+        c.octokit.rest.repos.get({ owner: repo.owner, repo: repo.name }),
+      );
+      return (data as { permissions?: { push?: boolean } }).permissions?.push
+        ? { allowed: true }
+        : { allowed: false, reason: 'read-only' };
+    }
+    if (!this.opts.authoring) return { allowed: false, reason: 'no-identity' };
+    try {
+      await this.authorToken(repo);
+      return { allowed: true };
+    } catch {
+      return { allowed: false, reason: 'read-only' };
+    }
   }
 
   async openPullRequest(

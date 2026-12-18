@@ -18,8 +18,14 @@ import { CbomClient } from './CbomClient';
 
 describe('CbomClient', () => {
   const calls: Array<[string, RequestInit | undefined]> = [];
-  const client = (status = 200) =>
+  const client = (
+    status = 200,
+    githubAuthApi?: ConstructorParameters<
+      typeof CbomClient
+    >[0]['githubAuthApi'],
+  ) =>
     new CbomClient({
+      githubAuthApi,
       discoveryApi: { getBaseUrl: async id => `http://x/api/${id}` },
       fetchApi: {
         fetch: (async (url: string, init?: RequestInit) => {
@@ -67,6 +73,51 @@ describe('CbomClient', () => {
     expect(calls[0][0]).toBe(
       'http://x/api/decision-records/authoring/capability?componentRef=component%3Adefault%2Fa+b',
     );
+  });
+
+  it("T-CBOM-UI-11 sends the user's own GitHub token to decision records only, asked for without a prompt", async () => {
+    calls.length = 0;
+    const asked: unknown[][] = [];
+    const c = client(200, {
+      getAccessToken: async (...a: unknown[]) => {
+        asked.push(a);
+        return 'ghu_user_token_12345';
+      },
+    });
+    await c.canPropose('component:default/a');
+    await c.summary({ namespace: 'default', name: 'a' });
+    expect(new Headers(calls[0][1]?.headers).get('X-GitHub-Token')).toBe(
+      'ghu_user_token_12345',
+    );
+    expect(calls[1][1]?.headers).toBeUndefined();
+    expect(asked[0]).toEqual(['repo', { optional: true }]);
+    calls.length = 0;
+    await c.propose({
+      componentRef: 'component:default/a',
+      asset: 'RSA',
+      title: 'Replace it',
+      context: 'c',
+      options: 'o',
+      outcome: 'b',
+    });
+    expect(
+      calls.map(x => new Headers(x[1]?.headers).get('X-GitHub-Token')),
+    ).toEqual([null, 'ghu_user_token_12345']);
+  });
+
+  it('T-CBOM-UI-11 sends no token when the user is not signed in to GitHub or it cannot be had', async () => {
+    for (const getAccessToken of [
+      async () => '',
+      async () => {
+        throw new Error('no GitHub sign-in');
+      },
+    ]) {
+      calls.length = 0;
+      await client(200, { getAccessToken }).canPropose('component:default/a');
+      expect(new Headers(calls[0][1]?.headers).has('X-GitHub-Token')).toBe(
+        false,
+      );
+    }
   });
 
   it('proposes an ADR through decision records and gives the pull request', async () => {

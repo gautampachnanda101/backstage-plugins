@@ -90,6 +90,16 @@ export function parseRepoUrl(
   integrations: ScmIntegrationRegistry,
 ): RepoRef | undefined;
 
+// @public
+export type PullRequestAccess =
+  | {
+      allowed: true;
+    }
+  | {
+      allowed: false;
+      reason: 'no-identity' | 'read-only';
+    };
+
 // @public (undocumented)
 export interface PullRequestActivity {
   // (undocumented)
@@ -261,7 +271,10 @@ export function repoSlug(
 
 // @public
 export interface ScmProvider {
-  canOpenPullRequests?(): boolean;
+  canOpenPullRequests?(
+    repo: RepoRef,
+    userToken?: string,
+  ): Promise<PullRequestAccess>;
   // (undocumented)
   getActivity(
     repo: RepoRef,

@@ -28,6 +28,7 @@ import type { OrgDirectory } from '@gpachnanda/plugin-decision-records-node';
 import { OrgRule } from '@gpachnanda/plugin-decision-records-node';
 import { OrgUnit } from '@gpachnanda/plugin-decision-records-node';
 import { ParsedRecord } from '@gpachnanda/plugin-decision-records-common';
+import { PullRequestAccess } from '@gpachnanda/plugin-decision-records-node';
 import { RawWebhookRequest } from '@gpachnanda/plugin-decision-records-node';
 import { ReaderFactory } from '@backstage/backend-defaults/urlReader';
 import { RecordActivity } from '@gpachnanda/plugin-decision-records-common';
@@ -338,7 +339,10 @@ export class GithubAppAuthor {
 // @public
 export class GithubScmProvider implements ScmProvider {
   constructor(opts: GithubScmProviderOptions);
-  canOpenPullRequests(): boolean;
+  canOpenPullRequests(
+    repo: RepoRef,
+    userToken?: string,
+  ): Promise<PullRequestAccess>;
   // (undocumented)
   getActivity(
     repo: RepoRef,

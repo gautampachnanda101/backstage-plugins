@@ -29,7 +29,9 @@ const REASONS: Record<string, string> = {
   'repository-not-allowed':
     "This component's repository is not on the list of repositories that may receive proposals.",
   'no-identity':
-    'No GitHub App is set up to open pull requests, so nothing can be written.',
+    'There is no GitHub sign-in or App to open a pull request with. Sign in with GitHub, or ask an administrator to set up an App.',
+  'read-only':
+    'The GitHub access available is read-only for this repository, so a pull request cannot be opened.',
   'no-permission': 'You do not have permission to propose decisions.',
 };
 

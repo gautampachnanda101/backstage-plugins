@@ -738,9 +738,10 @@ describe('decision-records router', () => {
       .get('/authoring/capability?componentRef=component:default/pay')
       .set('Authorization', asUser);
     expect(ok.body).toEqual({ canPropose: true });
-    expect(capability).toHaveBeenCalledWith({
-      componentRef: 'component:default/pay',
-    });
+    expect(capability).toHaveBeenCalledWith(
+      { componentRef: 'component:default/pay' },
+      undefined,
+    );
     capability.mockResolvedValueOnce({
       canPropose: false,
       reason: 'no-identity',
@@ -769,6 +770,41 @@ describe('decision-records router', () => {
     ).toBe(401);
   });
 
+  it("T-BE-AUTH-11 passes the user's own GitHub token from the X-GitHub-Token header to the check and to the pull request, and refuses a malformed one without echoing it", async () => {
+    const { app, capability, openPr } = build();
+    const token = 'ghu_user_token_router_555';
+    await request(app)
+      .get('/authoring/capability?componentRef=component:default/pay')
+      .set('Authorization', asUser)
+      .set('X-GitHub-Token', token);
+    expect(capability).toHaveBeenLastCalledWith(
+      { componentRef: 'component:default/pay' },
+      token,
+    );
+    const bad = await request(app)
+      .get('/authoring/capability')
+      .set('Authorization', asUser)
+      .set('X-GitHub-Token', 'not a token!');
+    expect(bad.status).toBe(400);
+    expect(JSON.stringify(bad.body)).not.toContain('not a token');
+    await request(app)
+      .post('/records/pr')
+      .set('Authorization', asUser)
+      .set('X-GitHub-Token', token)
+      .send({
+        kind: 'ADR',
+        templateId: 'madr-4-full',
+        target: 'central',
+        title: 'Use Postgres',
+        sections: { 'Decision Outcome': 'Postgres.' },
+      });
+    expect(openPr).toHaveBeenLastCalledWith(
+      expect.anything(),
+      'user:default/tester',
+      { userToken: token },
+    );
+  });
+
   it('T-BE-API-1 POST /records/pr opens a pull request for the signed-in user, validates input, and needs record.create', async () => {
     const { app, openPr } = build();
     const body = {
@@ -784,7 +820,9 @@ describe('decision-records router', () => {
       .send(body);
     expect(ok.status).toBe(201);
     expect(ok.body.prs[0].number).toBe(1);
-    expect(openPr).toHaveBeenCalledWith(body, 'user:default/tester');
+    expect(openPr).toHaveBeenCalledWith(body, 'user:default/tester', {
+      userToken: undefined,
+    });
 
     const bad = await request(app)
       .post('/records/pr')
