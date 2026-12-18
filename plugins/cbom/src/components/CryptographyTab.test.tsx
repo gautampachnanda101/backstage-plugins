@@ -157,7 +157,8 @@ describe('CryptographyTab', () => {
       ['draft-only', /drafts/],
       ['no-repository', /no repository/],
       ['repository-not-allowed', /not on the list/],
-      ['no-identity', /No GitHub App/],
+      ['no-identity', /no GitHub sign-in or App/],
+      ['read-only', /read-only for this repository/],
       ['no-permission', /do not have permission/],
       ['something-new', /could not be checked/],
     ])(

@@ -20,6 +20,7 @@ import {
   createRouteRef,
   discoveryApiRef,
   fetchApiRef,
+  githubAuthApiRef,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
@@ -33,9 +34,13 @@ const cbomApi = ApiBlueprint.make({
   params: defineParams =>
     defineParams({
       api: cbomApiRef,
-      deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
-      factory: ({ discoveryApi, fetchApi }) =>
-        new CbomClient({ discoveryApi, fetchApi }),
+      deps: {
+        discoveryApi: discoveryApiRef,
+        fetchApi: fetchApiRef,
+        githubAuthApi: githubAuthApiRef,
+      },
+      factory: ({ discoveryApi, fetchApi, githubAuthApi }) =>
+        new CbomClient({ discoveryApi, fetchApi, githubAuthApi }),
     }),
 });
 

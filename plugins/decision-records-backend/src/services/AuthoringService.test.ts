@@ -401,7 +401,9 @@ describe('AuthoringService', () => {
 
   describe('capability (BE-AUTH-11)', () => {
     const ask = { componentRef: 'component:default/payments-api' };
-    const provider = (canOpenPullRequests?: () => boolean) =>
+    const provider = (
+      canOpenPullRequests?: (repo: unknown, token?: string) => Promise<unknown>,
+    ) =>
       ({
         scm: {
           forRepo: () =>
@@ -436,12 +438,48 @@ describe('AuthoringService', () => {
         { canPropose: false, reason: 'repository-not-allowed' },
       );
       expect(
-        await setup(provider(() => false)).service.capability(ask),
+        await setup(
+          provider(async () => ({ allowed: false, reason: 'no-identity' })),
+        ).service.capability(ask),
       ).toEqual({ canPropose: false, reason: 'no-identity' });
+      expect(
+        await setup(
+          provider(async () => ({ allowed: false, reason: 'read-only' })),
+        ).service.capability(ask),
+      ).toEqual({ canPropose: false, reason: 'read-only' });
       // a provider that does not say is taken to be able to
       expect(await setup(provider()).service.capability(ask)).toEqual({
         canPropose: true,
       });
+    });
+
+    it("T-BE-AUTH-11 asks the provider about the repository with the user's own token, when there is one", async () => {
+      const asked: unknown[][] = [];
+      const { service } = setup(
+        provider(async (...a) => {
+          asked.push(a);
+          return { allowed: true };
+        }),
+      );
+      expect(await service.capability(ask, 'ghu_user_token')).toEqual({
+        canPropose: true,
+      });
+      expect(asked).toEqual([
+        [
+          expect.objectContaining({ name: expect.any(String) }),
+          'ghu_user_token',
+        ],
+      ]);
+    });
+
+    it("T-BE-AUTH-11 opens the pull request with the user's own token when there is one", async () => {
+      const { service, opened } = setup();
+      await service.openPr(request(), 'user:default/a', {
+        userToken: 'ghu_user_token',
+      });
+      expect(opened[0].onBehalfOfToken).toBe('ghu_user_token');
+      await service.openPr(request(), 'user:default/a');
+      expect(opened[1].onBehalfOfToken).toBeUndefined();
     });
 
     it('T-BE-AUTH-11 does not hide a failure that is not about the repository', async () => {

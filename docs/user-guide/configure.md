@@ -421,9 +421,15 @@ With `access: space` no page restriction is added, so everyone who can read the 
 
 ### Opening pull requests (`decisionRecords.authoring`)
 
-When someone proposes a decision, Backstage opens a pull request. It uses the person's own GitHub token when it has
-one. Otherwise it uses a **dedicated GitHub App** that you set up only for this. It is never the App that Backstage
-reads with. Give the App exactly one of `privateKey`, `privateKeyFile` or `signer`.
+When someone proposes a decision, Backstage opens a pull request. It uses the person's own GitHub token when they have
+signed in with GitHub, so their own access to the repository decides whether they can propose. A **dedicated GitHub
+App** is optional and meant for organisations that want one: it opens the pull request when the person has no GitHub
+token. It is never the App that Backstage reads with. Give the App exactly one of `privateKey`, `privateKeyFile` or
+`signer`.
+
+"Propose a decision" is switched off, with the reason beside it, when the credential that would be used cannot write
+to the repository: the person's token has only read access, the App is not installed or is read-only, or there is
+neither a GitHub sign-in nor an App. Reading never needs write access.
 
 | Setting                                               | What it does                                                                    | Default   |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------- | --------- |

@@ -103,6 +103,11 @@ export interface RepositorySnapshot {
   fileSizes: Record<string, number>;
 }
 
+/** The answer to {@link ScmProvider.canOpenPullRequests}: allowed, or why not. @public */
+export type PullRequestAccess =
+  | { allowed: true }
+  | { allowed: false; reason: 'no-identity' | 'read-only' };
+
 /** All SCM access goes through this interface (SPEC-02 §2). @public */
 export interface ScmProvider {
   readonly type: ScmType;
@@ -135,8 +140,15 @@ export interface ScmProvider {
     opts: { windowDays: number },
   ): Promise<RepositorySnapshot>;
   openPullRequest(req: OpenPullRequestRequest): Promise<OpenPullRequestResult>;
-  /** Whether this provider has an identity to open pull requests with (BE-AUTH-11). Optional: a provider that does not say is taken to have one. */
-  canOpenPullRequests?(): boolean;
+  /**
+   * Whether a pull request can be opened in this repository with the user's own token, when there is one, or else
+   * with the provider's own identity, and why not (BE-AUTH-11). It never writes. Optional: a provider that does not
+   * say is taken to be able to.
+   */
+  canOpenPullRequests?(
+    repo: RepoRef,
+    userToken?: string,
+  ): Promise<PullRequestAccess>;
   verifyWebhook(req: RawWebhookRequest, secrets: string[]): WebhookVerification;
   toRepoEvent(
     payload: unknown,

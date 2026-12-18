@@ -1672,15 +1672,101 @@ describe('GithubScmProvider with a dedicated authoring App (SCM-GH-2a)', () => {
     ),
   ];
 
-  it('T-SCM-GH-15 says whether it has an identity to open pull requests with', () => {
-    expect(withApp().canOpenPullRequests()).toBe(true);
-    expect(
-      new GithubScmProvider({
-        integrations: integrations(),
-        salt: SALT,
-        gateFor: () => fastGate(),
-      }).canOpenPullRequests(),
-    ).toBe(false);
+  const installed = (permissions: object | number) => [
+    http.get(`${API}/repos/acme/arch/installation`, () =>
+      HttpResponse.json({ id: 9 }),
+    ),
+    http.post(`${API}/app/installations/9/access_tokens`, () =>
+      typeof permissions === 'number'
+        ? HttpResponse.json(
+            { message: 'Unprocessable' },
+            { status: permissions },
+          )
+        : HttpResponse.json(
+            {
+              token: 'ghs_author_installation_token',
+              expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+              permissions,
+            },
+            { status: 201 },
+          ),
+    ),
+  ];
+  const bare = () =>
+    new GithubScmProvider({
+      integrations: integrations(),
+      salt: SALT,
+      gateFor: () => fastGate(),
+    });
+
+  it('T-SCM-GH-15 has no identity to open pull requests with when there is no App and no user token', async () => {
+    await expect(bare().canOpenPullRequests(repo)).resolves.toEqual({
+      allowed: false,
+      reason: 'no-identity',
+    });
+  });
+
+  it("T-SCM-GH-15 follows the user's own permission on the repository, read with the user's token", async () => {
+    const seen: string[] = [];
+    for (const [push, want] of [
+      [true, { allowed: true }],
+      [false, { allowed: false, reason: 'read-only' }],
+    ] as const) {
+      server.use(
+        http.get(`${API}/repos/acme/arch`, ({ request }) => {
+          seen.push(String(request.headers.get('authorization')));
+          return HttpResponse.json({ ...repoJson(), permissions: { push } });
+        }),
+      );
+      await expect(
+        bare().canOpenPullRequests(repo, 'ghu_user_token_987654'),
+      ).resolves.toEqual(want);
+    }
+    expect(seen).toEqual([
+      'token ghu_user_token_987654',
+      'token ghu_user_token_987654',
+    ]);
+  });
+
+  it('T-SCM-GH-15 treats a user token that does not say what it can do as read-only', async () => {
+    server.use(
+      http.get(`${API}/repos/acme/arch`, () => HttpResponse.json(repoJson())),
+    );
+    await expect(
+      bare().canOpenPullRequests(repo, 'ghu_user_token_987654'),
+    ).resolves.toEqual({ allowed: false, reason: 'read-only' });
+  });
+
+  it('T-SCM-GH-15 allows an App that is installed with write access, and refuses one that cannot write to the repository', async () => {
+    server.use(...installed({ contents: 'write', pull_requests: 'write' }));
+    await expect(withApp().canOpenPullRequests(repo)).resolves.toEqual({
+      allowed: true,
+    });
+    for (const status of [404, 422]) {
+      server.use(
+        http.get(`${API}/repos/acme/arch/installation`, () =>
+          status === 404
+            ? HttpResponse.json({ message: 'Not Found' }, { status })
+            : HttpResponse.json({ id: 9 }),
+        ),
+        ...(status === 422 ? installed(422) : []),
+      );
+      await expect(withApp().canOpenPullRequests(repo)).resolves.toEqual({
+        allowed: false,
+        reason: 'read-only',
+      });
+    }
+  });
+
+  it("T-SCM-GH-15 prefers the user's token over the App when both exist", async () => {
+    server.use(
+      http.get(`${API}/repos/acme/arch`, () =>
+        HttpResponse.json({ ...repoJson(), permissions: { push: true } }),
+      ),
+    );
+    await expect(
+      withApp().canOpenPullRequests(repo, 'ghu_user_token_987654'),
+    ).resolves.toEqual({ allowed: true });
   });
 
   it('T-SCM-GH-11 opens the pull request as the authoring App, with a token for that repository, and never with the reader credentials', async () => {
