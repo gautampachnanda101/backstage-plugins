@@ -1,5 +1,14 @@
 # @gpachnanda/plugin-tech-insights-backend-module-decision-records
 
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies [af12668]
+- Updated dependencies [b88f634]
+- Updated dependencies [f09b353]
+  - @gpachnanda/plugin-decision-records-common@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes

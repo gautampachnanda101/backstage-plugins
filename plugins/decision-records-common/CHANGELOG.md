@@ -1,5 +1,23 @@
 # @gpachnanda/plugin-decision-records-common
 
+## 0.3.0
+
+### Minor Changes
+
+- af12668: A record can name the cryptographic algorithms it chose with `crypto` front matter, and a proposed record can set it.
+- b88f634: Publishing now attaches the images a record keeps in its repository (PNG, JPEG, GIF, WebP and SVG, including
+  draw.io and Excalidraw exports), and draws other diagrams with any renderer a module registers. Fences such as
+  `puml` and `dot`, and `@startuml` blocks, are matched to their diagrams.
+
+  Each org unit can have its own Confluence space and parent page
+  (`decisionRecords.publishers.confluence.orgs`), inherited by the units below it, and a publish request can name the
+  parent page.
+
+  A diagram type can instead be handed to an installed Confluence app
+  (`decisionRecords.publishers.confluence.diagramMacros`).
+
+- f09b353: Publish records through publisher modules: new publishing endpoints and scheduled publishing. Entities now record their repository's visibility; unknown counts as private.
+
 ## 0.2.1
 
 ### Patch Changes

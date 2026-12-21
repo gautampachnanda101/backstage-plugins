@@ -1,5 +1,15 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.6.4
+
+### Patch Changes
+
+- 946af46: A record declared by hand in the catalog now says so and links to its file, instead of reporting that it could not be read from git.
+- Updated dependencies [af12668]
+- Updated dependencies [b88f634]
+- Updated dependencies [f09b353]
+  - @gpachnanda/plugin-decision-records-common@0.3.0
+
 ## 0.6.3
 
 ### Patch Changes

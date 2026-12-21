@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-cbom-common",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Reads CycloneDX cryptography bills of materials and judges their assets",
   "keywords": [
     "backstage",
@@ -50,7 +50,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.8"
+    "@backstage/cli": "^0.37.0"
   },
   "sideEffects": false
 }
