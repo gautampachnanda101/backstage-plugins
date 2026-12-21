@@ -1,5 +1,43 @@
 # @gpachnanda/plugin-decision-records-node
 
+## 0.3.0
+
+### Minor Changes
+
+- bcb0e93: Add the Confluence publisher module (Confluence Cloud, API token). The node package gains `publishContentHash` and a `warnings` list on `PublishResult`.
+- 6315f47: Confluence pages are filed by the unit that owns the record, down to the team. A shared repository no longer makes a
+  folder of its own, and its titles name the unit and pad the number, for example `PAYMENTS-ADR-0001`. Pages are kept in
+  number order. Publishing again moves and renames pages published before; folder pages left empty are not deleted.
+- 571be75: A failing record or diagram no longer stops the others, at ingestion or publishing, and the log names the file and
+  a short cause without repeating its content. A diagram image Confluence rejects is shown as its source.
+- 6186f2b: canOpenPullRequests takes the repository and the user's token, and says why not.
+- 0e8a835: a provider can say it cannot open pull requests.
+- 91ab738: The link back to Backstage on a published page can be set with
+  `decisionRecords.publishers.confluence.backstageUrl` (default `app.baseUrl`), a new address updates published pages,
+  and a link only this machine can open is warned about.
+  `PublishableRecord` now carries `backstageUrl`.
+
+  The folder pages the publisher creates now list the pages beneath them.
+
+- b88f634: Publishing now attaches the images a record keeps in its repository (PNG, JPEG, GIF, WebP and SVG, including
+  draw.io and Excalidraw exports), and draws other diagrams with any renderer a module registers. Fences such as
+  `puml` and `dot`, and `@startuml` blocks, are matched to their diagrams.
+
+  Each org unit can have its own Confluence space and parent page
+  (`decisionRecords.publishers.confluence.orgs`), inherited by the units below it, and a publish request can name the
+  parent page.
+
+  A diagram type can instead be handed to an installed Confluence app
+  (`decisionRecords.publishers.confluence.diagramMacros`).
+
+### Patch Changes
+
+- f09b353: Publish records through publisher modules: new publishing endpoints and scheduled publishing. Entities now record their repository's visibility; unknown counts as private.
+- Updated dependencies [af12668]
+- Updated dependencies [b88f634]
+- Updated dependencies [f09b353]
+  - @gpachnanda/plugin-decision-records-common@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes

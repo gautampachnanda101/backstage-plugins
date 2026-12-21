@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-decision-records-backend-module-diagram-renderer",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Draws the diagrams of ADRs and RFCs with a Kroki or PlantUML server you run.",
   "keywords": [
     "backstage",

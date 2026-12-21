@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-cbom",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Frontend for the cbom plugin: a component's cryptography bill of materials",
   "keywords": [
     "backstage",

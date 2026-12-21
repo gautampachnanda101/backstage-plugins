@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-cbom-common",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Reads CycloneDX cryptography bills of materials and judges their assets",
   "keywords": [
     "backstage",
