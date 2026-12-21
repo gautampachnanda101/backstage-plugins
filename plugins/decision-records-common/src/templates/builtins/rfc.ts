@@ -66,12 +66,29 @@ const proposal: Sec[] = [
     '{What is proposed, in a paragraph.}',
     ['Abstract', 'Synopsis', 'Introduction', 'Overview'],
   ],
-  ['Motivation', true, '{Why is this needed?}', ['Background', 'Problem']],
+  [
+    'Motivation',
+    true,
+    '{Why is this needed?}',
+    [
+      'Background',
+      'Problem',
+      'Use cases',
+      'Use cases / motivation',
+      'Motivation / use cases',
+    ],
+  ],
   [
     'Proposal',
     true,
     '{The proposed change.}',
-    ['The proposal', 'Description', 'Design', 'Technical details'],
+    [
+      'The proposal',
+      'Proposed solution',
+      'Description',
+      'Design',
+      'Technical details',
+    ],
   ],
   [
     'Alternatives',

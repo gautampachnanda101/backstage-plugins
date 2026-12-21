@@ -26,6 +26,7 @@ import {
   normaliseRef,
   pushUnique,
 } from './links';
+import { normaliseHeading } from './headings';
 import { basename } from './posix';
 
 /** @public */
@@ -185,7 +186,7 @@ function findStatus(
   if (fromFm !== undefined) {
     return { raw: String(fromFm), source: 'frontmatter', links: [] };
   }
-  const sec = sections.find(s => s.heading.toLowerCase() === 'status');
+  const sec = sections.find(s => normaliseHeading(s.heading) === 'status');
   if (sec) {
     const first = sec.ownNodes
       .map(nodeText)
@@ -303,7 +304,7 @@ export function parseRecord(input: ParseInput): ParsedRecord {
     }
   }
   for (const sec of sections) {
-    const name = sec.heading.toLowerCase();
+    const name = normaliseHeading(sec.heading);
     const isStatus = name === 'status' && status.category !== 'superseded';
     if (!isStatus && !RELATED.has(name)) continue;
     for (const l of linksIn(sec.nodes)) {
@@ -352,10 +353,11 @@ export function parseRecord(input: ParseInput): ParsedRecord {
   // an H1 that is only a section name of the template ("Summary") says nothing; the file name does
   if (
     fmTitle === undefined &&
-    title.toLowerCase() === h1?.heading.toLowerCase() &&
+    h1 !== undefined &&
+    normaliseHeading(title) === normaliseHeading(h1.heading) &&
     templateDef?.sections.some(s =>
       [s.heading, ...(s.aliases ?? [])].some(
-        n => n.toLowerCase() === title.toLowerCase(),
+        n => normaliseHeading(n) === normaliseHeading(title),
       ),
     )
   )

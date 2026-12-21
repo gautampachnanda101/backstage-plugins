@@ -1,9 +1,9 @@
 import type { Section } from './ast';
 import type { TemplateDefinition } from '../templates/types';
 import { matchTemplate } from './detect';
+import { normaliseHeading } from './headings';
 
 const MIN_CHARS = 20;
-const norm = (h: string) => h.trim().toLowerCase().replace(/:$/, '').trim();
 const nonSpace = (s: string) => s.replace(/\s/g, '').length;
 
 export interface Completeness {
@@ -33,8 +33,8 @@ export function computeCompleteness(
   const missing: string[] = [];
   let ok = 0;
   for (const req of required) {
-    const names = [req.heading, ...(req.aliases ?? [])].map(norm);
-    const hit = sections.find(s => names.includes(norm(s.heading)));
+    const names = [req.heading, ...(req.aliases ?? [])].map(normaliseHeading);
+    const hit = sections.find(s => names.includes(normaliseHeading(s.heading)));
     if (hit && nonSpace(hit.textWithCode) >= (req.minChars ?? MIN_CHARS)) {
       ok++;
     } else {
