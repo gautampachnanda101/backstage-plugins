@@ -7,6 +7,7 @@ WORKDIR /harness
 # Only what the harness needs: the guide, the step reader, the Backstage release, and the app builder
 COPY backstage.json ./backstage.json
 COPY docs/user-guide/install.md docs/user-guide/tech-insights.md docs/user-guide/search.md docs/user-guide/cryptography.md docs/user-guide/confluence.md ./docs/user-guide/
+COPY docker/demo/local-readers.md ./docker/demo/local-readers.md
 COPY scripts/consumer/steps.mjs scripts/consumer/pins.mjs scripts/consumer/make-app.mjs ./scripts/consumer/
 COPY scripts/lib/args.mjs ./scripts/lib/
 ENV CI=true \

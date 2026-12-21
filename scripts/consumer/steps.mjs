@@ -68,6 +68,8 @@ const EXTRAS = {
   search: 'docs/user-guide/search.md',
   cryptography: 'docs/user-guide/cryptography.md',
   confluence: 'docs/user-guide/confluence.md',
+  // the demo image only: lets plugins that read through Backstage's URL reader see the demo repositories
+  'demo-readers': 'docker/demo/local-readers.md',
 };
 
 /** The guide pages for the extras named in `CONSUMER_EXTRAS` (comma separated); none when it is unset. */

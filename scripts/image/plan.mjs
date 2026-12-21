@@ -45,7 +45,7 @@ export function builderArgs({ outDir, registry, image }) {
     ...(registry ? ['-e', `CONSUMER_REGISTRY=${registry}`] : []),
     // the image has every optional part (TST-IMG-8, TST-IMG-11, TST-IMG-26)
     '-e',
-    'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence',
+    'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence,demo-readers',
     image,
     'sh',
     '-ec',
