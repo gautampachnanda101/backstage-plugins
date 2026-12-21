@@ -1,5 +1,31 @@
 # @gpachnanda/plugin-catalog-backend-module-decision-records
 
+## 0.5.0
+
+### Minor Changes
+
+- af12668: A record can name the cryptographic algorithms it chose with `crypto` front matter, and a proposed record can set it.
+- c931292: The decisions in the folder that a component names with `backstage.io/adr-location` are now decisions for that component, so they show on its Decisions tab without a `decision-for` in each record.
+- f09b353: Publish records through publisher modules: new publishing endpoints and scheduled publishing. Entities now record their repository's visibility; unknown counts as private.
+
+### Patch Changes
+
+- 571be75: A failing record or diagram no longer stops the others, at ingestion or publishing, and the log names the file and
+  a short cause without repeating its content. A diagram image Confluence rejects is shown as its source.
+- 6186f2b: the GitHub provider checks what the user's token or the authoring App can write, not only whether an App exists.
+- 0e8a835: the GitHub provider reports whether it can open pull requests.
+- Updated dependencies [bcb0e93]
+- Updated dependencies [6315f47]
+- Updated dependencies [af12668]
+- Updated dependencies [571be75]
+- Updated dependencies [6186f2b]
+- Updated dependencies [0e8a835]
+- Updated dependencies [91ab738]
+- Updated dependencies [b88f634]
+- Updated dependencies [f09b353]
+  - @gpachnanda/plugin-decision-records-node@0.3.0
+  - @gpachnanda/plugin-decision-records-common@0.3.0
+
 ## 0.4.2
 
 ### Patch Changes

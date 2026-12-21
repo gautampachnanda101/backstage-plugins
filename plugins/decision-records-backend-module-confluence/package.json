@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-decision-records-backend-module-confluence",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Publishes ADRs and RFCs to Confluence as read-only pages. Git stays the source of truth; Confluence is a mirror for the people who read there.",
   "keywords": [
     "backstage",

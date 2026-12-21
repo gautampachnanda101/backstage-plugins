@@ -1,0 +1,11 @@
+# @gpachnanda/plugin-cbom-common
+
+## 0.1.0
+
+### Minor Changes
+
+- af12668: Collect each component's CycloneDX cryptography bill of materials and serve it: a component's summary, its assets a
+  page at a time, and an organisation portfolio by owning team.
+- b7bebcd: Reads CycloneDX cryptography bills of materials and judges each asset by configurable rules.
+- af12668: Link cryptographic assets to the decisions that chose them, propose a decision for a flagged one, download a CBOM, and
+  add an organisation page: by owner, by algorithm and expiring certificates.

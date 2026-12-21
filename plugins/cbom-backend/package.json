@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-cbom-backend",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Collects each component's CycloneDX cryptography bill of materials and serves it",
   "keywords": [
     "backstage",
