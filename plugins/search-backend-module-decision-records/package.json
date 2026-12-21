@@ -54,15 +54,15 @@
     "test": "NODE_OPTIONS=--experimental-vm-modules backstage-cli package test"
   },
   "dependencies": {
-    "@backstage/backend-plugin-api": "^1.12.0",
-    "@backstage/catalog-client": "^1.16.4",
-    "@backstage/plugin-search-backend-node": "^1.4.10",
-    "@backstage/plugin-search-common": "^1.2.27",
+    "@backstage/backend-plugin-api": "^1.12.1",
+    "@backstage/catalog-client": "^1.16.5",
+    "@backstage/plugin-search-backend-node": "^1.4.11",
+    "@backstage/plugin-search-common": "^1.2.28",
     "@gpachnanda/plugin-decision-records-common": "workspace:^"
   },
   "devDependencies": {
-    "@backstage/backend-test-utils": "^1.12.0",
-    "@backstage/cli": "^0.36.8"
+    "@backstage/backend-test-utils": "^1.13.0",
+    "@backstage/cli": "^0.37.0"
   },
   "configSchema": "config.d.ts"
 }
