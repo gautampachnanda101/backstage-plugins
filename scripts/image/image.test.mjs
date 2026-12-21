@@ -189,7 +189,7 @@ test('T-TST-IMG-7 the signer token may sign with one key and do nothing else', (
 test('T-TST-IMG-9 the image builder asks for the Tech Insights steps, and the consumer test does not', async () => {
   const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b:1' });
   assert.ok(args.includes(
-      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence',
+      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence,demo-readers',
     ));
   const { extraGuides } = await import('../consumer/steps.mjs');
   assert.deepEqual(extraGuides(undefined), []);
@@ -364,7 +364,7 @@ test('T-TST-IMG-11 the image carries no secret of ours', () => {
 test('T-TST-IMG-12 the builder asks for the search extra, as well as Tech Insights', () => {
   const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b' });
   assert.ok(args.includes(
-      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence',
+      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence,demo-readers',
     ));
 });
 
@@ -646,4 +646,18 @@ test('T-TST-IMG-29 the cryptography and Confluence guide pages have steps that i
       assert.match(shell.join('\n'), new RegExp(`${pkg}(\\s|$)`, 'm'));
     assert.ok(steps.some(s => s.file === 'packages/backend/src/index.ts'));
   }
+});
+
+test('T-TST-IMG-30 the image reads the demo repositories for the cryptography page: its steps register the local reader, and the builder has them', async () => {
+  const { extraGuides, extractSteps } = await import('../consumer/steps.mjs');
+  const [guide] = extraGuides('demo-readers');
+  assert.equal(guide, 'docker/demo/local-readers.md');
+  const steps = extractSteps(readFileSync(new URL(`../../${guide}`, import.meta.url), 'utf8'));
+  const edits = steps.filter(s => s.type === 'edit' && s.file === 'packages/backend/src/index.ts');
+  assert.ok(edits.some(s => /import \{ localUrlReaderService \} from '@gpachnanda\/plugin-catalog-backend-module-decision-records'/.test(s.code)), 'imports the reader');
+  assert.ok(edits.some(s => /backend\.add\(localUrlReaderService\)/.test(s.code) && s.before === 'backend.start();'), 'registers it before the start');
+  assert.match(
+    readFileSync(new URL('../../docker/consumer/Dockerfile', import.meta.url), 'utf8'),
+    /COPY [^\n]*docker\/demo\/local-readers\.md/,
+  );
 });
