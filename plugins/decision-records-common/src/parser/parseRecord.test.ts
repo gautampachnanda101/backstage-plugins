@@ -897,3 +897,93 @@ describe('template rules and disabled checks', () => {
     expect(r.title).toBe('Summary');
   });
 });
+
+describe('headings written with a number or an emoji in front (COM-PARSE-38, COM-PARSE-39)', () => {
+  const doc = (heads: string[], extra = '') =>
+    `---\nstatus: accepted\ndate: 2026-11-09\n---\n\n# Adopt Kafka\n\n${heads
+      .map(h => `${h}\n\n${FILL}\n`)
+      .join('\n')}${extra}`;
+  const madr = [
+    'Context and Problem Statement',
+    'Considered Options',
+    'Decision Outcome',
+  ];
+
+  it('T-COM-PARSE-39 numbered headings are matched, so the template and completeness are found', () => {
+    const r = run(doc(madr.map((h, i) => `## ${i + 1}. ${h}`)));
+    expect(r.template).toBe('madr-4-minimal');
+    expect(r.completeness).toBe(1);
+    expect(codes(r)).not.toContain('UNKNOWN_TEMPLATE');
+  });
+
+  it('T-COM-PARSE-39 headings with an emoji in front are matched', () => {
+    const r = run(
+      doc(
+        [
+          '📝 Context and Problem Statement',
+          '⚖️ Considered Options',
+          '✅ Decision Outcome',
+        ].map(h => `## ${h}`),
+      ),
+    );
+    expect(r.template).toBe('madr-4-minimal');
+    expect(r.completeness).toBe(1);
+  });
+
+  it('T-COM-PARSE-39 a numbered Status section gives the status', () => {
+    const body = `# Use Postgres\n\n## 1. Status\n\nAccepted\n\n## 2. Context\n\n${FILL}\n\n## 3. Decision\n\n${FILL}\n\n## 4. Consequences\n\n${FILL}\n`;
+    const r = run(body, { path: 'doc/adr/0002-use-postgres.md' });
+    expect(r.template).toBe('nygard');
+    expect(r.statusSource).toBe('section');
+    expect(r.status.category).toBe('accepted');
+  });
+
+  it('T-COM-PARSE-39 links in a numbered Related section are collected', () => {
+    const r = run(
+      doc(
+        madr.map(h => `## ${h}`),
+        '\n## 4. Related\n\nSee [the old one](0007-old.md).\n',
+      ),
+    );
+    expect(r.links.relatesTo).toContain('path:docs/adr/0007-old.md');
+  });
+
+  it('T-COM-PARSE-39 an H1 that is only a numbered section name says nothing about the title', () => {
+    const r = run(
+      `---\nstatus: accepted\n---\n\n# 1. Summary\n\n${FILL}\n\n## Motivation\n\n${FILL}\n\n## Proposal\n\n${FILL}\n`,
+      {
+        kind: 'RFC',
+        lifecycle: rfcLife,
+        path: 'rfcs/0042-adopt-kafka.md',
+      },
+    );
+    expect(r.title).toBe('Adopt kafka');
+  });
+});
+
+describe('rfc-proposal aliases (T-COM-TPL-8)', () => {
+  it('T-COM-TPL-8 use cases and a proposed solution are read as the motivation and the proposal', () => {
+    const body = `# Type aliases\n\n## Summary\n\n${FILL}\n\n## Use cases / motivation\n\n${FILL}\n\n## Proposed solution\n\n${FILL}\n`;
+    const r = run(body, {
+      kind: 'RFC',
+      lifecycle: rfcLife,
+      path: 'proposals/KEEP-0004-type-aliases.md',
+    });
+    expect(r.template).toBe('rfc-proposal');
+    expect(r.completeness).toBe(1);
+  });
+
+  it.each(['Use cases', 'Motivation / use cases'])(
+    'T-COM-TPL-8 %j is read as the motivation',
+    h => {
+      const body = `# T\n\n## Summary\n\n${FILL}\n\n## ${h}\n\n${FILL}\n\n## Proposal\n\n${FILL}\n`;
+      const r = run(body, {
+        kind: 'RFC',
+        lifecycle: rfcLife,
+        path: 'proposals/KEEP-0004-t.md',
+      });
+      expect(r.template).toBe('rfc-proposal');
+      expect(r.completeness).toBe(1);
+    },
+  );
+});

@@ -1,14 +1,12 @@
 import type { DecisionKind } from '../kinds/constants';
 import type { TemplateDefinition } from '../templates/types';
 import type { TemplateRegistry } from '../templates/registry';
+import { normaliseHeading } from './headings';
 
 export interface Detection {
   id: string;
   confidence: number;
 }
-
-const normHeading = (h: string) =>
-  h.trim().toLowerCase().replace(/:$/, '').trim();
 
 /** Which required sections / phrases of a template are matched by the document. */
 export function matchTemplate(
@@ -29,7 +27,9 @@ export function matchTemplate(
     };
   }
   const present = (s: TemplateDefinition['sections'][number]) =>
-    [s.heading, ...(s.aliases ?? [])].some(h => headings.has(normHeading(h)));
+    [s.heading, ...(s.aliases ?? [])].some(h =>
+      headings.has(normaliseHeading(h)),
+    );
   const matched = t.sections.filter(present);
   const required = t.sections.filter(s => s.required);
   const requiredMatched = required.filter(present).length;
@@ -56,7 +56,7 @@ export function detectTemplate(p: {
       return { id, confidence: 1 };
     }
   }
-  const headings = new Set(p.headings.map(normHeading));
+  const headings = new Set(p.headings.map(normaliseHeading));
   const bodyLower = p.bodyText.toLowerCase();
   let best: { id: string; score: number; requiredMatched: number } | undefined;
   for (const t of p.registry.list({ kind: p.kind })) {
