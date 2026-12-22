@@ -533,6 +533,7 @@ export type ParseWarningCode =
   | 'UNKNOWN_TYPE'
   | 'BAD_FRONTMATTER'
   | 'UNKNOWN_TEMPLATE'
+  | 'KIND_MISMATCH'
   | 'MISSING_REQUIRED_SECTION'
   | 'BAD_LINK'
   | 'DIAGRAM_NO_ALT'

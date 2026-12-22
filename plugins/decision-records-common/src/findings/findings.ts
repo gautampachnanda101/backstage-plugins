@@ -85,6 +85,12 @@ export const DEFAULT_FINDINGS: Readonly<Record<string, FindingText>> = {
       'The record does not match any known template, so its completeness cannot be checked.',
     fix: 'Name a template in the frontmatter, or follow the layout of one.',
   },
+  KIND_MISMATCH: {
+    label: 'Filed under the wrong kind',
+    explanation:
+      'The record does not match any template of its kind, but its layout is that of a template of the other kind, so it may be an ADR filed as an RFC or the other way round.',
+    fix: 'Move it to the folder of the other kind, or name a template of its own kind in the frontmatter.',
+  },
   BAD_FRONTMATTER: {
     label: 'Invalid frontmatter',
     explanation:

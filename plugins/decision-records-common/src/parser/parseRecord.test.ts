@@ -987,3 +987,47 @@ describe('rfc-proposal aliases (T-COM-TPL-8)', () => {
     },
   );
 });
+
+describe('a record filed under the other kind (COM-PARSE-40)', () => {
+  const rustLegacy = `---\nstatus: accepted\n---\n\n# Fulfilment event bus\n\n## Summary\n\n${FILL}\n\n## Motivation\n\n${FILL}\n\n## Detailed design\n\n${FILL}\n\n## Drawbacks\n\n${FILL}\n\n## Alternatives\n\n${FILL}\n\n## Unresolved questions\n\n${FILL}\n`;
+  const nygardDoc = `---\nstatus: accepted\n---\n\n# Use Postgres\n\n## Status\n\nAccepted\n\n## Context\n\n${FILL}\n\n## Decision\n\n${FILL}\n\n## Consequences\n\n${FILL}\n`;
+
+  it('T-COM-PARSE-40 an ADR with the layout of an RFC template stays unknown and says which template it fits', () => {
+    const r = run(rustLegacy, {
+      path: 'docs/adr/0004-fulfilment-event-bus.md',
+    });
+    expect(r.template).toBe('unknown');
+    expect(codes(r)).toEqual(
+      expect.arrayContaining(['UNKNOWN_TEMPLATE', 'KIND_MISMATCH']),
+    );
+    const w = r.warnings.find(x => x.code === 'KIND_MISMATCH');
+    expect(w?.message).toContain('rfc-rust-legacy');
+    expect(w?.message).toContain('RFC');
+    expect(w?.message).toContain('ADR');
+  });
+
+  it('T-COM-PARSE-40 an RFC with the layout of an ADR template says so too', () => {
+    const r = run(nygardDoc, {
+      kind: 'RFC',
+      lifecycle: rfcLife,
+      path: 'rfcs/0002-use-postgres.md',
+    });
+    expect(r.template).toBe('unknown');
+    const w = r.warnings.find(x => x.code === 'KIND_MISMATCH');
+    expect(w?.message).toContain('nygard');
+    expect(w?.message).toContain('ADR');
+  });
+
+  it('T-COM-PARSE-40 a record that fits a template of its own kind has no kind warning', () => {
+    const r = run(nygardDoc, { path: 'docs/adr/0002-use-postgres.md' });
+    expect(r.template).toBe('nygard');
+    expect(codes(r)).not.toContain('KIND_MISMATCH');
+  });
+
+  it('T-COM-PARSE-40 a record that fits no template of either kind has no kind warning', () => {
+    const r = run('# T\n\n## Alpha\n\ntext\n\n## Beta\n\nmore\n');
+    expect(r.template).toBe('unknown');
+    expect(codes(r)).toContain('UNKNOWN_TEMPLATE');
+    expect(codes(r)).not.toContain('KIND_MISMATCH');
+  });
+});

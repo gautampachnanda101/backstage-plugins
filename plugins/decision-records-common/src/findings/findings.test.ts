@@ -15,6 +15,7 @@ describe('FindingCatalogue', () => {
       'NO_NUMBER',
       'BAD_FRONTMATTER',
       'UNKNOWN_TEMPLATE',
+      'KIND_MISMATCH',
       'NAME_MISMATCH',
       'UNKNOWN_TYPE',
       'MISSING_REQUIRED_SECTION',

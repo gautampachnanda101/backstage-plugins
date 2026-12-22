@@ -514,6 +514,7 @@ export type ParseWarningCode =
   | 'NO_NUMBER'
   | 'BAD_FRONTMATTER'
   | 'UNKNOWN_TEMPLATE'
+  | 'KIND_MISMATCH'
   | 'MISSING_REQUIRED_SECTION'
   | 'BAD_LINK'
   | 'DIAGRAM_NO_ALT'
@@ -588,6 +589,7 @@ export function parseRecord(input: ParseInput): ParsedRecord; // pure; never thr
 - **COM-PARSE-39** MUST use that comparison everywhere a heading is matched by name: template detection (COM-PARSE-13), completeness (COM-PARSE-16), the `Status` section (COM-PARSE-8), the link sections (COM-PARSE-19) and the check that an H1 is only a section name.
 - **COM-PARSE-14** MUST break detection ties first by the number of required sections matched, then by registry order.
 - **COM-PARSE-15** MUST set the template to `unknown` and add `UNKNOWN_TEMPLATE` when the best score is below 0.5.
+- **COM-PARSE-40** MUST, when the template is `unknown`, score the templates of the other kind in the same way (COM-PARSE-13). When the best of them scores 0.5 or more, add a `KIND_MISMATCH` warning whose message names the kind the record is filed as and the template and kind it fits. The template stays `unknown`, the completeness stays as COM-PARSE-17 gives it, and the kind of the record does not change: only the warning says it may be filed under the wrong kind.
 - **COM-PARSE-16** MUST compute completeness as required sections present with ≥ 20 non-whitespace characters, divided by the required count, rounded to 2 decimals. Add one `MISSING_REQUIRED_SECTION` warning per missing section.
 - **COM-PARSE-17** MUST compute completeness for an `unknown` template as `1` if the record has at least 2 headings with text, and `0.5` otherwise.
 
@@ -931,6 +933,7 @@ decisionRecords:
 - [x] **T-COM-RULE-1**, **T-COM-RULE-2**, **T-COM-RULE-3**, **T-COM-RULE-4**, **T-COM-RULE-5**, **T-COM-RULE-6**, **T-COM-RULE-7** each check kind, validation, and the bounded text (COM-RULE-1, COM-RULE-2, COM-RULE-3)
 - [x] **T-COM-POL-1**, **T-COM-POL-2**, **T-COM-POL-3**, **T-COM-POL-4** layering, other kinds and types, switching a check on and off, validation (COM-POL-1, COM-POL-2)
 - [x] **T-COM-PARSE-34**, **T-COM-PARSE-35**, **T-COM-PARSE-36**, **T-COM-PARSE-37** template rules, disabled checks, types and `defaultType` (COM-POL-3, COM-POL-4, COM-TPL-5)
+- [x] **T-COM-PARSE-40** an ADR with the layout of an RFC template, and an RFC with the layout of an ADR template, stay `unknown` and carry a `KIND_MISMATCH` warning that names the template; a record that fits a template of its own kind, and one that fits none, carry no such warning (COM-PARSE-40)
 - [x] **T-COM-PARSE-38** a heading is compared in lower case, trimmed, without a trailing colon and without an emoji or a section number in front, and digits that belong to the name stay (COM-PARSE-38)
 - [x] **T-COM-PARSE-39** numbered and emoji headings are matched in template detection, completeness, the Status section, the link sections and the H1 check (COM-PARSE-39)
 - [x] **T-COM-PARSE-16** each inline diagram comes with its source, in document order (COM-PARSE-28)

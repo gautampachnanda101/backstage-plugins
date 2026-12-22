@@ -15,7 +15,7 @@ import {
   Section,
 } from './ast';
 import { computeCompleteness } from './completeness';
-import { detectTemplate } from './detect';
+import { detectOtherKind, detectTemplate } from './detect';
 import { resolveRules, type RulesConfig } from './policy';
 import { evaluateRule } from './rules';
 import { extractDiagrams } from './diagrams';
@@ -40,6 +40,7 @@ export type ParseWarningCode =
   | 'UNKNOWN_TYPE'
   | 'BAD_FRONTMATTER'
   | 'UNKNOWN_TEMPLATE'
+  | 'KIND_MISMATCH'
   | 'MISSING_REQUIRED_SECTION'
   | 'BAD_LINK'
   | 'DIAGRAM_NO_ALT'
@@ -362,8 +363,20 @@ export function parseRecord(input: ParseInput): ParsedRecord {
     )
   )
     title = humanise(path);
-  if (!templateDef)
+  if (!templateDef) {
     warnings.push({ code: 'UNKNOWN_TEMPLATE', message: 'no template matched' });
+    const other = detectOtherKind({
+      kind,
+      registry,
+      headings: sections.map(s => s.heading),
+      bodyText,
+    });
+    if (other)
+      warnings.push({
+        code: 'KIND_MISMATCH',
+        message: `filed as an ${kind}, but its layout is that of the ${other.kind} template "${other.id}"`,
+      });
+  }
 
   // number and file name: the template's naming pattern when it has one (COM-PARSE-7)
   const pattern = templateDef?.naming?.pattern;
