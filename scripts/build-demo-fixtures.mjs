@@ -14,6 +14,14 @@ import { createHash } from 'node:crypto';
 import { DIAGRAMS, PROMO_REPLACEMENT_SVG } from './demo-diagrams.mjs';
 import { SHOWCASE_ADR, SHOWCASE_RFC } from './demo-showcase.mjs';
 import { docsFiles } from './demo-docs-files.mjs';
+import {
+  algorithm,
+  bom,
+  cbomFiles,
+  cryptoAsset,
+  DEMO_CBOMS,
+  tlsProtocol,
+} from './demo-cboms.mjs';
 import { SCOPE_RECORDS } from './demo-scope-records.mjs';
 
 const root = join(process.cwd(), '.demo/repos/acme');
@@ -288,46 +296,7 @@ const checkout = {
   }),
 };
 
-// CycloneDX CBOMs, as a CI job such as CBOMkit would leave them beside the source (SPEC-12).
-const cryptoAsset = (name, cryptoProperties, ...places) => ({
-  type: 'cryptographic-asset',
-  name,
-  cryptoProperties,
-  evidence: {
-    occurrences: places.map(([location, line, additionalContext]) => ({
-      location,
-      line,
-      additionalContext,
-    })),
-  },
-});
-const algorithm = (name, primitive, extra, ...places) =>
-  cryptoAsset(
-    name,
-    {
-      assetType: 'algorithm',
-      algorithmProperties: { primitive, ...extra },
-    },
-    ...places,
-  );
-const tlsProtocol = (version, ...places) =>
-  cryptoAsset(
-    `TLSv${version}`,
-    { assetType: 'protocol', protocolProperties: { type: 'tls', version } },
-    ...places,
-  );
-const bom = components =>
-  `${JSON.stringify(
-    {
-      bomFormat: 'CycloneDX',
-      specVersion: '1.6',
-      metadata: { timestamp: '2026-12-14T09:00:00Z' },
-      components,
-    },
-    null,
-    2,
-  )}\n`;
-
+// The CBOMs of the other examples are in demo-cboms.mjs. These two are the busy ones of the payments example.
 payments['cbom.json'] = bom([
   algorithm(
     'RSA-2048',
@@ -667,13 +636,19 @@ const git = (cwd, env, ...args) =>
     env: { ...process.env, ...env },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
+// A repository that holds nothing but a CBOM (the repositories of the other components of the examples) needs no entry above.
+for (const { repo } of DEMO_CBOMS) repos[repo] ??= { files: {}, activity: [] };
 for (const [name, { files, activity: prs }] of Object.entries(repos)) {
   const dir = join(root, name);
   mkdirSync(dir, { recursive: true });
   git(dir, {}, 'init', '--quiet', '-b', 'main');
   git(dir, {}, 'config', 'user.name', 'Demo');
   git(dir, {}, 'config', 'user.email', 'demo@example.invalid');
-  const entries = Object.entries({ ...files, ...docsFiles(name) });
+  const entries = Object.entries({
+    ...files,
+    ...docsFiles(name),
+    ...cbomFiles(name),
+  });
   entries.forEach(([path, content], i) => {
     const abs = join(dir, path);
     mkdirSync(dirname(abs), { recursive: true });

@@ -74,3 +74,44 @@ test('T-TST-EX-4 there is a record file for every sample record in the guide, an
       `the guide shows ${repo} ${path}, which is not written`,
     );
 });
+
+// Every example component shows a cryptography bill of materials, so the Cryptography tab can be tried on any of them.
+test('T-TST-EX-5 every component of the example catalog names a CBOM that the demo repositories hold, and the CBOMs differ', async () => {
+  const { DEMO_CBOMS } = await import('./demo-cboms.mjs');
+  const held = new Map(DEMO_CBOMS.map(c => [`${c.repo}/${c.path}`, c]));
+  const comps = entities.filter(e => e.kind === 'Component');
+  const named = new Set();
+  for (const c of comps) {
+    const loc = c.metadata.annotations?.['cbom.backstage.io/location'];
+    const m = /^local:\/\/acme\/([^/]+)\/(.+\.json)$/.exec(loc ?? '');
+    assert.ok(
+      m,
+      `${c.metadata.name} has no local://acme/<repo>/<path>.json CBOM location`,
+    );
+    assert.ok(held.has(`${m[1]}/${m[2]}`), `${loc} is not written by the demo`);
+    named.add(`${m[1]}/${m[2]}`);
+  }
+  for (const key of held.keys())
+    assert.ok(named.has(key), `${key} is written but no component names it`);
+  // components that share a monorepo still get a file of their own
+  assert.equal(named.size, comps.length);
+  for (const { text, repo, path } of DEMO_CBOMS) {
+    const doc = JSON.parse(text);
+    assert.equal(doc.bomFormat, 'CycloneDX', `${repo}/${path}`);
+    assert.equal(doc.specVersion, '1.6', `${repo}/${path}`);
+    const assets = doc.components.filter(a => a.type === 'cryptographic-asset');
+    assert.ok(assets.length >= 3, `${repo}/${path} has too few assets`);
+    for (const a of assets)
+      assert.ok(a.evidence.occurrences.length >= 1, `${a.name} has no place`);
+  }
+  const all = DEMO_CBOMS.map(c => c.text).join('\n');
+  for (const word of [
+    'SHA-1',
+    'TLSv1.1',
+    'RSA-2048',
+    'ML-KEM-768',
+    'AES-256-GCM',
+  ])
+    assert.ok(all.includes(`"${word}"`), `no example shows ${word}`);
+  assert.ok(new Set(DEMO_CBOMS.map(c => c.text)).size === DEMO_CBOMS.length);
+});
