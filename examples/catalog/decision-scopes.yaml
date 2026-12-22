@@ -118,7 +118,7 @@ metadata:
   name: label-printer
   annotations:
     backstage.io/source-location: url:https://github.com/acme/warehouse-monorepo/tree/main/apps/label-printer
-    cbom.backstage.io/location: local://acme/warehouse-monorepo/cbom.json
+    cbom.backstage.io/location: local://acme/warehouse-monorepo/apps/label-printer/cbom.json
 spec:
   {
     type: service,
@@ -133,7 +133,7 @@ metadata:
   name: ledger
   annotations:
     backstage.io/source-location: url:https://github.com/acme/finance-monorepo/tree/main/services/ledger
-    cbom.backstage.io/location: local://acme/finance-monorepo/cbom.json
+    cbom.backstage.io/location: local://acme/finance-monorepo/services/ledger/cbom.json
 spec:
   {
     type: service,
@@ -148,7 +148,7 @@ metadata:
   name: invoicing
   annotations:
     backstage.io/source-location: url:https://github.com/acme/finance-monorepo/tree/main/services/invoicing
-    cbom.backstage.io/location: local://acme/finance-monorepo/cbom.json
+    cbom.backstage.io/location: local://acme/finance-monorepo/services/invoicing/cbom.json
 spec:
   {
     type: service,
@@ -163,7 +163,7 @@ metadata:
   name: reporting
   annotations:
     backstage.io/source-location: url:https://github.com/acme/finance-monorepo/tree/main/services/reporting
-    cbom.backstage.io/location: local://acme/finance-monorepo/cbom.json
+    cbom.backstage.io/location: local://acme/finance-monorepo/services/reporting/cbom.json
 spec:
   {
     type: website,
@@ -175,7 +175,11 @@ spec:
 # No source location (vendor system, or not yet annotated): a decision about it shows "no repository found".
 apiVersion: backstage.io/v1alpha1
 kind: Component
-metadata: { name: legacy-erp }
+metadata:
+  name: legacy-erp
+  annotations:
+    # No source location, so the CBOM the vendor supplied is named in full.
+    cbom.backstage.io/location: local://acme/architecture/cboms/legacy-erp.json
 spec:
   {
     type: service,
