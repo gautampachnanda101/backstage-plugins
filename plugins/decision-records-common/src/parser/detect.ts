@@ -42,6 +42,37 @@ export function matchTemplate(
   };
 }
 
+/** A template has to score at least this much to be chosen (COM-PARSE-15). */
+const MIN_SCORE = 0.5;
+
+/** The best scoring template of the list; a tie goes to the one with more required sections matched (COM-PARSE-14). */
+function bestMatch(
+  templates: TemplateDefinition[],
+  p: { headings: string[]; bodyText: string },
+) {
+  const headings = new Set(p.headings.map(normaliseHeading));
+  const bodyLower = p.bodyText.toLowerCase();
+  let best:
+    | { id: string; kind: DecisionKind; score: number; requiredMatched: number }
+    | undefined;
+  for (const t of templates) {
+    const m = matchTemplate(t, headings, bodyLower);
+    if (
+      !best ||
+      m.score > best.score ||
+      (m.score === best.score && m.requiredMatched > best.requiredMatched)
+    ) {
+      best = {
+        id: t.id,
+        kind: t.kind,
+        score: m.score,
+        requiredMatched: m.requiredMatched,
+      };
+    }
+  }
+  return best;
+}
+
 /** COM-PARSE-12 … COM-PARSE-15 */
 export function detectTemplate(p: {
   kind: DecisionKind;
@@ -56,21 +87,25 @@ export function detectTemplate(p: {
       return { id, confidence: 1 };
     }
   }
-  const headings = new Set(p.headings.map(normaliseHeading));
-  const bodyLower = p.bodyText.toLowerCase();
-  let best: { id: string; score: number; requiredMatched: number } | undefined;
-  for (const t of p.registry.list({ kind: p.kind })) {
-    const m = matchTemplate(t, headings, bodyLower);
-    if (
-      !best ||
-      m.score > best.score ||
-      (m.score === best.score && m.requiredMatched > best.requiredMatched)
-    ) {
-      best = { id: t.id, score: m.score, requiredMatched: m.requiredMatched };
-    }
-  }
-  if (!best || best.score < 0.5) {
+  const best = bestMatch(p.registry.list({ kind: p.kind }), p);
+  if (!best || best.score < MIN_SCORE) {
     return { id: 'unknown', confidence: best?.score ?? 0 };
   }
   return { id: best.id, confidence: Math.round(best.score * 100) / 100 };
+}
+
+/** COM-PARSE-40: the template of another kind that the record fits, when it scores as well as a detection needs. */
+export function detectOtherKind(p: {
+  kind: DecisionKind;
+  registry: TemplateRegistry;
+  headings: string[];
+  bodyText: string;
+}): { id: string; kind: DecisionKind } | undefined {
+  const best = bestMatch(
+    p.registry.list().filter(t => t.kind !== p.kind),
+    p,
+  );
+  return best && best.score >= MIN_SCORE
+    ? { id: best.id, kind: best.kind }
+    : undefined;
 }
