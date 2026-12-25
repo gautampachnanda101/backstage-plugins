@@ -2289,9 +2289,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-tech-radar@npm:^2.0.1":
-  version: 2.0.1
-  resolution: "@backstage-community/plugin-tech-radar@npm:2.0.1"
+"@backstage-community/plugin-tech-radar@npm:^2.0.2":
+  version: 2.0.2
+  resolution: "@backstage-community/plugin-tech-radar@npm:2.0.2"
   dependencies:
     "@backstage-community/plugin-tech-radar-common": "npm:^1.24.1"
     "@backstage/core-compat-api": "npm:^0.6.0"
@@ -2312,7 +2312,7 @@ __metadata:
     react: ^18.0.0
     react-dom: ^18.0.0
     react-router-dom: ^6.30.2
-  checksum: 10c0/e54b24536de9220cc1bb4d6109faa1267ebf315043d08bde6ac3642f322634931f511172014b55221a45c532bd758f23c518f5df5174bddfb50802a630bf264b
+  checksum: 10c0/d64fe167568a91b2b049c748edbe89aaa185950f76d9221a4e846b7db0002bd29a44d1613f0dd60be59611a71ff10fb0d8a1a726b29723c5beaadbf68dea069d
   languageName: node
   linkType: hard
 
@@ -7047,7 +7047,7 @@ __metadata:
     "@gpachnanda/plugin-org-units-backend": "workspace:^"
     "@types/express": "npm:^4.17.21"
     "@types/supertest": "npm:^6.0.2"
-    dompurify: "npm:^3.5.1"
+    dompurify: "npm:^3.5.2"
     express: "npm:^4.21.0"
     express-promise-router: "npm:^4.1.1"
     jsdom: "npm:^27.1.0"
@@ -7069,7 +7069,7 @@ __metadata:
     "@types/dompurify": "npm:^3.2.0"
     "@types/json-schema": "npm:^7.0.15"
     "@types/mdast": "npm:^4.0.0"
-    dompurify: "npm:^3.5.1"
+    dompurify: "npm:^3.5.2"
     jsdom: "npm:^27.1.0"
     mdast-util-to-string: "npm:^4.0.0"
     minimatch: "npm:^9.0.0"
@@ -7117,7 +7117,7 @@ __metadata:
     "@types/jest-axe": "npm:^3.5.9"
     "@types/react": "npm:^18"
     "@types/react-dom": "npm:^18"
-    dompurify: "npm:^3.5.1"
+    dompurify: "npm:^3.5.2"
     jest-axe: "npm:^11.0.0"
     mermaid: "npm:^12.4.1"
     react: "npm:^18"
@@ -7592,7 +7592,7 @@ __metadata:
     jest: "npm:^30.0.0"
     jest-environment-jsdom: "npm:^30.0.0"
     jsdom: "npm:^27.1.0"
-    knip: "npm:^6.56.2"
+    knip: "npm:^6.57.0"
     markdownlint-cli2: "npm:^0.25.0"
     msw: "npm:^2"
     prettier: "npm:^2.3.2"
@@ -16738,7 +16738,7 @@ __metadata:
     "@backstage-community/plugin-linguist": "npm:^0.27.1"
     "@backstage-community/plugin-playlist": "npm:^0.26.0"
     "@backstage-community/plugin-tech-insights": "npm:1.7.0"
-    "@backstage-community/plugin-tech-radar": "npm:^2.0.1"
+    "@backstage-community/plugin-tech-radar": "npm:^2.0.2"
     "@backstage-community/plugin-todo": "npm:^0.27.1"
     "@backstage/cli": "npm:^0.37.0"
     "@backstage/core-components": "npm:^0.18.17"
@@ -20816,7 +20816,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:*, dompurify@npm:^3.5.1":
+"dompurify@npm:*":
   version: 3.5.1
   resolution: "dompurify@npm:3.5.1"
   dependencies:
@@ -20837,6 +20837,18 @@ __metadata:
     "@types/trusted-types":
       optional: true
   checksum: 10c0/e01e1ee94c70f30da9ba923f34d07aa1e4135e57d0f6c5da5b7e0de6a5ff9bed15bb3af0996cf112786768b7e9aea3408fb5b5c776c42739ad4871c5216b8df5
+  languageName: node
+  linkType: hard
+
+"dompurify@npm:^3.5.2":
+  version: 3.5.2
+  resolution: "dompurify@npm:3.5.2"
+  dependencies:
+    "@types/trusted-types": "npm:^2.0.7"
+  dependenciesMeta:
+    "@types/trusted-types":
+      optional: true
+  checksum: 10c0/58f591f15cda318f66917d35844ec119b99e00d03b0f3d1de28caf9f36baa36462fdc70199e1bdad321b7a6cce91db6197f7ea50d58292f9cf76de0ecc0c816c
   languageName: node
   linkType: hard
 
@@ -23443,12 +23455,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"globster@npm:^1.0.1":
-  version: 1.0.1
-  resolution: "globster@npm:1.0.1"
+"globster@npm:^1.0.2":
+  version: 1.0.2
+  resolution: "globster@npm:1.0.2"
   dependencies:
     picomatch: "npm:^4.0.7"
-  checksum: 10c0/b8b0b5ce755e3e54fa44fa11ed363b8085216d386cc27487bdb11d0601fd8c7209e089482cee20ec8dcb32ed98f08f8836b725a82728abfa84d727b429c2a64c
+  checksum: 10c0/8eee32aae0caa4a7abeb9dc99d6a1b36ef92098702be021e1675ac474b916ea665ea7265dd75be3ea0274b401611396e4c749cfcad55ad21462d8a9be542daa6
   languageName: node
   linkType: hard
 
@@ -27028,13 +27040,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knip@npm:^6.56.2":
-  version: 6.56.2
-  resolution: "knip@npm:6.56.2"
+"knip@npm:^6.57.0":
+  version: 6.57.0
+  resolution: "knip@npm:6.57.0"
   dependencies:
     formatly: "npm:^0.12.3"
     get-tsconfig: "npm:4.14.7"
-    globster: "npm:^1.0.1"
+    globster: "npm:^1.0.2"
     jiti: "npm:^2.7.0"
     oxc-parser: "npm:^0.162.0"
     oxc-resolver: "npm:11.25.0"
@@ -27046,7 +27058,7 @@ __metadata:
   bin:
     knip: bin/knip.js
     knip-bun: bin/knip-bun.js
-  checksum: 10c0/7d8fc040d8cc6147e7d39e70cbe673303e8c7722c3d644bdcc1945314391855cb26f1eeb5f08c89a9ee531ae1e002b1ba06211fdf94345004619109362668f6b
+  checksum: 10c0/75f0f84351ef70ed08417cf2db56f6c39769657cbd41560deb66892e8870ed89a5c80956afcd42442c4dcc1923aeda6d1c97d9e989a2e172e8884ed69be22545
   languageName: node
   linkType: hard
 
