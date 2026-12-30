@@ -48,11 +48,11 @@ A component names its workspace with `topologue.dev/workspace: <uuid>`. Optional
   source location.
 - **TOPO-FIND-5** MUST fall back to the search only when the provider supports it, and say so when it does not.
 
-- [ ] **T-TOPO-FIND-1** the remembered location, the annotation and the default are tried in that order, and one with another uuid is passed over (TOPO-FIND-1)
-- [ ] **T-TOPO-FIND-2** one match is stored, two are `ambiguous`, none is `no-export`, and the plugin never picks (TOPO-FIND-2)
-- [ ] **T-TOPO-FIND-3** a path that leaves the source location is refused (TOPO-FIND-3)
-- [ ] **T-TOPO-FIND-4** a component with no uuid, or with no source location, gets those states (TOPO-FIND-4)
-- [ ] **T-TOPO-FIND-5** a provider without search is told so, and does not fail (TOPO-FIND-5)
+- [x] **T-TOPO-FIND-1** the remembered location, the annotation and the default are tried in that order, and one with another uuid is passed over (TOPO-FIND-1)
+- [x] **T-TOPO-FIND-2** one match is stored, two are `ambiguous`, none is `no-export`, and the plugin never picks (TOPO-FIND-2)
+- [x] **T-TOPO-FIND-3** a path that leaves the source location is refused (TOPO-FIND-3)
+- [x] **T-TOPO-FIND-4** a component with no uuid, or with no source location, gets those states (TOPO-FIND-4)
+- [x] **T-TOPO-FIND-5** a provider without search is told so, and does not fail (TOPO-FIND-5)
 
 ## 3. Collecting
 
@@ -70,17 +70,18 @@ topologue:
 - **TOPO-COL-3** MUST read the manifest of an entity when it is first asked for and was never collected.
 - **TOPO-COL-4** MUST NOT fetch pictures or source files when collecting.
 
-- [ ] **T-TOPO-COL-1** every state is recorded, and a message repeats no content (TOPO-COL-1)
-- [ ] **T-TOPO-COL-2** an unchanged etag reads nothing again, and a removed entity is forgotten (TOPO-COL-2)
-- [ ] **T-TOPO-COL-3** an entity never collected is read when first asked for (TOPO-COL-3)
-- [ ] **T-TOPO-COL-4** collecting fetches no picture and no source file (TOPO-COL-4)
+- [x] **T-TOPO-COL-1** every state is recorded, and a message repeats no content (TOPO-COL-1)
+- [x] **T-TOPO-COL-2** an unchanged etag reads nothing again, and a removed entity is forgotten (TOPO-COL-2)
+- [x] **T-TOPO-COL-3** an entity never collected is read when first asked for (TOPO-COL-3)
+- [x] **T-TOPO-COL-4** collecting fetches no picture and no source file (TOPO-COL-4)
 
 ## 4. Out of date
 
 - **TOPO-STALE-1** MUST work out the source hash the way `topo` does: sha256 over `<path>\n<sha256 of the text with CRLF
 read as LF>\n` for each source file, sorted by path as code units, and compare it with `source.sha256`. Source files
   are found from the manifest's folder by `source.root`, and one that would leave the source location is not fetched, so
-  the result is `unknown` (TOPO-STALE-2).
+  the result is `unknown` (TOPO-STALE-2). A manifest that lists more than 200 source files is `unknown`, and the answer
+  is kept for `sourceCacheSeconds` (default 300) so a page does not fetch every time.
 - **TOPO-STALE-2** MUST report `current`, `out-of-date`, or `unknown` when any source file cannot be fetched. It MUST NOT
   report `out-of-date` for an `unknown`.
 
@@ -89,16 +90,20 @@ read as LF>\n` for each source file, sorted by path as code units, and compare i
 
 ## 5. Serving a file
 
-| Route                                   | Returns                                                                               |
-| --------------------------------------- | ------------------------------------------------------------------------------------- |
-| `GET /entities/:ns/:kind/:name`         | state, workspace, tool version, formats, files, and `current`/`out-of-date`           |
-| `GET /entities/:ns/:kind/:name/files/*` | one file the manifest lists: SVG sanitised, other text as it is, otherwise a download |
-| `GET /entities/:ns/:kind/:name/text`    | the text form of a picture: its elements and connections                              |
-| `GET /workspaces?offset&limit`          | a page of entities with a workspace, with state                                       |
+| Route                                            | Returns                                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `GET /entities/:ns/:kind/:name`                  | state, workspace, tool version, formats, files, and `current`/`out-of-date`             |
+| `GET /entities/:ns/:kind/:name/files/*`          | one file the manifest lists: SVG sanitised, other text as it is, otherwise a download   |
+| `GET /entities/:ns/:kind/:name/text?file=<path>` | the text form of one picture: its elements and connections                              |
+| `GET /workspaces?offset&limit`                   | a page of the catalog entities that name a workspace, with their state; no file is read |
 
 - **TOPO-FILE-1** MUST serve only a path the manifest lists, and answer 404 for any other, before reading anything.
 - **TOPO-FILE-2** MUST check the file's sha256 against the manifest, and answer `integrity` instead of the file when it
   differs. A file over `maxFileBytes` is refused.
+- **TOPO-FILE-6** MUST answer a file it will not serve with a status that says why: 404 when the entity has no export or
+  the manifest does not list it, 502 when the source cannot be read, 413 when it is over `maxFileBytes`, 409 when its
+  hash differs and 422 when it is not a picture that can be made safe. A served file carries `X-Content-Type-Options:
+nosniff` and a `Content-Security-Policy` that allows no script, so a browser that opens it directly runs nothing.
 - **TOPO-FILE-3** MUST sanitise an SVG: remove `script`, `foreignObject`, `iframe`, `object`, `embed`, `image` and
   `use` elements that point outside the document, every `on…` attribute, every `href` that does not begin with `#`,
   every `style` value with `url(` or `@import`, and every comment and processing instruction. It MUST keep `id`,
@@ -107,11 +112,12 @@ read as LF>\n` for each source file, sorted by path as code units, and compare i
   paginate every list (`limit` at most 100).
 - **TOPO-FILE-5** MUST return a path or address without a query string or user information.
 
-- [ ] **T-TOPO-FILE-1** a path the manifest does not list is 404 and nothing is read (TOPO-FILE-1)
-- [ ] **T-TOPO-FILE-2** a file whose hash differs is `integrity`, and an oversize file is refused (TOPO-FILE-2)
+- [x] **T-TOPO-FILE-1** a path the manifest does not list is 404 and nothing is read (TOPO-FILE-1)
+- [x] **T-TOPO-FILE-2** a file whose hash differs is `integrity`, and an oversize file is refused (TOPO-FILE-2)
 - [x] **T-TOPO-FILE-3** each thing TOPO-FILE-3 removes is removed, and each thing it keeps is kept
-- [ ] **T-TOPO-FILE-4** an unreadable entity is 404 as a missing one is, and lists are paginated (TOPO-FILE-4)
-- [ ] **T-TOPO-FILE-5** no address returned has a query string or user information (TOPO-FILE-5)
+- [x] **T-TOPO-FILE-4** an unreadable entity is 404 as a missing one is, and lists are paginated (TOPO-FILE-4)
+- [x] **T-TOPO-FILE-6** each reason a file is not served has its own status, and a served file carries the headers (TOPO-FILE-6)
+- [x] **T-TOPO-FILE-5** no address returned has a query string or user information (TOPO-FILE-5)
 
 ## 6. The text form
 

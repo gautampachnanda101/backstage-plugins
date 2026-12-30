@@ -1,0 +1,160 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
+import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
+import { MiddlewareFactory } from '@backstage/backend-defaults/rootHttpRouter';
+import express from 'express';
+import request from 'supertest';
+import { createRouter, type RouterService } from './createRouter';
+import { entity } from './testFixtures';
+
+const ok = {
+  ok: true,
+  body: Buffer.from('<svg/>'),
+  contentType: 'image/svg+xml',
+  disposition: 'inline',
+};
+
+function app(
+  service: Partial<RouterService>,
+  entities = [entity(), entity('other')],
+) {
+  const base = express().use(
+    createRouter({
+      httpAuth: mockServices.httpAuth({
+        defaultCredentials: mockCredentials.none(),
+      }),
+      catalog: catalogServiceMock({ entities }),
+      service: service as RouterService,
+    }),
+  );
+  return base.use(
+    MiddlewareFactory.create({
+      config: mockServices.rootConfig(),
+      logger: mockServices.rootLogger(),
+    }).error(),
+  );
+}
+const user = mockCredentials.user.header();
+const get = (a: express.Express, path: string) =>
+  request(a).get(path).set('Authorization', user);
+
+describe('createRouter', () => {
+  it('T-TOPO-FILE-4 answers for an entity the caller can read, and 404 for one that does not exist or cannot be read', async () => {
+    const summary = jest.fn(async () => ({ entityRef: 'component:default/shop', state: 'ok' }) as never);
+    const a = app({ summary });
+    expect((await get(a, '/entities/default/component/shop')).body.state).toBe(
+      'ok',
+    );
+    expect((await get(a, '/entities/default/component/nobody')).status).toBe(
+      404,
+    );
+    expect(summary).toHaveBeenCalledTimes(1);
+  });
+
+  it('T-TOPO-FILE-4 needs a signed-in user', async () => {
+    const res = await request(app({ summary: jest.fn() })).get(
+      '/entities/default/component/shop',
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it('T-TOPO-FILE-4 lists a page of the catalog entities that name a workspace, with the total', async () => {
+    const withUuid = entity('a');
+    const without = entity('b', { 'topologue.dev/workspace': null });
+    const summaries = jest.fn(
+      async (es: Array<{ metadata: { name: string } }>) =>
+        es.map(e => ({ entityRef: e.metadata.name })),
+    );
+    const a = app({ summaries: summaries as never }, [
+      withUuid,
+      without,
+      entity('c'),
+    ]);
+    const res = await get(a, '/workspaces?offset=1&limit=1');
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ total: 2, offset: 1, limit: 1 });
+    expect(res.body.items).toEqual([{ entityRef: 'c' }]);
+    expect((await get(a, '/workspaces?limit=101')).status).toBe(400);
+    expect((await get(a, '/workspaces?offset=-1')).status).toBe(400);
+  });
+
+  it('T-TOPO-FILE-3 serves a file with headers that stop a browser running it', async () => {
+    const picture = jest.fn(async (_entity: unknown, _path: string) => ok as never);
+    const res = await get(
+      app({ picture }),
+      '/entities/default/component/shop/files/svg/container shop.svg',
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/image\/svg\+xml/);
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['content-security-policy']).toMatch(
+      /default-src 'none'.*sandbox/,
+    );
+    expect(res.headers['content-disposition']).toBe(
+      'inline; filename="container_shop.svg"',
+    );
+    expect(picture.mock.calls[0][1]).toBe('svg/container shop.svg');
+  });
+
+  it('T-TOPO-FILE-2 answers each reason a file is not served with its own status', async () => {
+    const reasons: Array<[string, number]> = [
+      ['no-export', 404],
+      ['not-listed', 404],
+      ['unreadable', 502],
+      ['too-large', 413],
+      ['integrity', 409],
+      ['invalid', 422],
+    ];
+    for (const [reason, status] of reasons) {
+      const a = app({
+        picture: (async () => ({ ok: false, reason })) as never,
+      });
+      const res = await get(a, '/entities/default/component/shop/files/x.svg');
+      expect(res.status).toBe(status);
+      expect(res.body.error.name).toBe(reason);
+    }
+  });
+
+  it('T-TOPO-TEXT-1 gives the words of a picture, needs its path, and says when the file is not one', async () => {
+    const text = jest.fn(async (_e: unknown, file: string) =>
+      file === 'a.md'
+        ? { ok: false, reason: 'not-a-picture' }
+        : {
+            ok: true,
+            text: {
+              title: 'T',
+              description: '',
+              elements: [],
+              connections: [],
+            },
+          },
+    );
+    const a = app({ text: text as never });
+    const res = await get(
+      a,
+      '/entities/default/component/shop/text?file=a.svg',
+    );
+    expect(res.body.title).toBe('T');
+    expect((await get(a, '/entities/default/component/shop/text')).status).toBe(
+      400,
+    );
+    const no = await get(a, '/entities/default/component/shop/text?file=a.md');
+    expect(no.status).toBe(422);
+    expect(no.body.error.name).toBe('not-a-picture');
+  });
+});

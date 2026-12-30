@@ -7,6 +7,64 @@
 export function describeSvg(input: string): SvgText;
 
 // @public
+export interface ExportFileInfo {
+  // (undocumented)
+  format: string;
+  // (undocumented)
+  path: string;
+}
+
+// @public
+export interface ExportPage<T> {
+  // (undocumented)
+  items: T[];
+  // (undocumented)
+  limit: number;
+  // (undocumented)
+  offset: number;
+  // (undocumented)
+  total: number;
+}
+
+// @public
+export type ExportState =
+  | 'ok'
+  | 'no-export'
+  | 'ambiguous'
+  | 'unsupported'
+  | 'invalid'
+  | 'no-uuid'
+  | 'no-source'
+  | 'error';
+
+// @public
+export interface ExportSummary {
+  // (undocumented)
+  collectedAt?: string;
+  // (undocumented)
+  entityRef: string;
+  // (undocumented)
+  files?: ExportFileInfo[];
+  // (undocumented)
+  formats?: string[];
+  location?: string;
+  message?: string;
+  source?: SourceState;
+  // (undocumented)
+  state: ExportState;
+  toolVersion?: string;
+  // (undocumented)
+  workspace?: {
+    id: string;
+    uuid?: string;
+    title: string;
+  };
+}
+
+// @public
+export const LOCATION_ANNOTATION = 'topologue.dev/location';
+
+// @public
 export interface ManifestFile {
   // (undocumented)
   format: string;
@@ -40,6 +98,9 @@ export const normaliseSource: (text: string) => string;
 
 // @public
 export function parseManifest(json: unknown): ManifestResult;
+
+// @public
+export const PATH_ANNOTATION = 'topologue.dev/path';
 
 // @public
 export function resolveWithin(
@@ -112,4 +173,7 @@ export interface TopologueManifest {
     title: string;
   };
 }
+
+// @public
+export const WORKSPACE_ANNOTATION = 'topologue.dev/workspace';
 ```
