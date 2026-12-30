@@ -16,6 +16,7 @@ PACKAGES=(
   plugin-decision-records-node
   plugin-cbom-common
   plugin-cbom-backend
+  plugin-topologue-common
   plugin-org-units-common
   plugin-decision-records-backend
   plugin-decision-records-backend-module-confluence

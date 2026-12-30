@@ -21,13 +21,15 @@ and `files[{format, path, sha256}]`.
 
 - **TOPO-MAN-1** MUST accept only a document whose `schema` is `topologue-manifest/1`, and refuse another version as
   `unsupported` and anything else as `invalid`, with a message that does not repeat the document.
-- **TOPO-MAN-2** MUST refuse a manifest with more than 2000 files, a path that is absolute, has a `..` part or a
-  backslash, a hash that is not 64 hexadecimal characters, or a `uuid` that is not a UUID.
+- **TOPO-MAN-2** MUST refuse a manifest with more than 2000 files, a `files` path that is absolute, has a `..` part or
+  a backslash, a source path or `source.root` that is absolute or has a backslash, a hash that is not 64 hexadecimal
+  characters, or a `uuid` that is not a UUID. A source path may start with `..`, because a workspace can import one
+  from beside it; it is fetched only when it stays inside the source location (TOPO-STALE-1).
 - **TOPO-MAN-3** MUST keep only the fields above, each text cut at 200 characters.
 
-- [ ] **T-TOPO-MAN-1** a manifest of this version is read, another version is `unsupported`, anything else is `invalid`, and no message repeats the document (TOPO-MAN-1)
-- [ ] **T-TOPO-MAN-2** each way of breaking TOPO-MAN-2 is refused
-- [ ] **T-TOPO-MAN-3** only the named fields are kept, and long text is cut (TOPO-MAN-3)
+- [x] **T-TOPO-MAN-1** a manifest of this version is read, another version is `unsupported`, anything else is `invalid`, and no message repeats the document (TOPO-MAN-1)
+- [x] **T-TOPO-MAN-2** each way of breaking TOPO-MAN-2 is refused
+- [x] **T-TOPO-MAN-3** only the named fields are kept, and long text is cut (TOPO-MAN-3)
 
 ## 2. Finding the export
 
@@ -77,12 +79,13 @@ topologue:
 
 - **TOPO-STALE-1** MUST work out the source hash the way `topo` does: sha256 over `<path>\n<sha256 of the text with CRLF
 read as LF>\n` for each source file, sorted by path as code units, and compare it with `source.sha256`. Source files
-  are found from the manifest's folder by `source.root`.
+  are found from the manifest's folder by `source.root`, and one that would leave the source location is not fetched, so
+  the result is `unknown` (TOPO-STALE-2).
 - **TOPO-STALE-2** MUST report `current`, `out-of-date`, or `unknown` when any source file cannot be fetched. It MUST NOT
   report `out-of-date` for an `unknown`.
 
-- [ ] **T-TOPO-STALE-1** the hash matches the one `topo` writes, including with CRLF files and unsorted input (TOPO-STALE-1)
-- [ ] **T-TOPO-STALE-2** a changed file is `out-of-date`, an unfetchable one is `unknown`, never `out-of-date` (TOPO-STALE-2)
+- [x] **T-TOPO-STALE-1** the hash matches the one `topo` writes, including with CRLF files and unsorted input (TOPO-STALE-1)
+- [x] **T-TOPO-STALE-2** a changed file is `out-of-date`, an unfetchable one is `unknown`, never `out-of-date` (TOPO-STALE-2)
 
 ## 5. Serving a file
 
@@ -106,7 +109,7 @@ read as LF>\n` for each source file, sorted by path as code units, and compare i
 
 - [ ] **T-TOPO-FILE-1** a path the manifest does not list is 404 and nothing is read (TOPO-FILE-1)
 - [ ] **T-TOPO-FILE-2** a file whose hash differs is `integrity`, and an oversize file is refused (TOPO-FILE-2)
-- [ ] **T-TOPO-FILE-3** each thing TOPO-FILE-3 removes is removed, and each thing it keeps is kept
+- [x] **T-TOPO-FILE-3** each thing TOPO-FILE-3 removes is removed, and each thing it keeps is kept
 - [ ] **T-TOPO-FILE-4** an unreadable entity is 404 as a missing one is, and lists are paginated (TOPO-FILE-4)
 - [ ] **T-TOPO-FILE-5** no address returned has a query string or user information (TOPO-FILE-5)
 
@@ -116,7 +119,7 @@ read as LF>\n` for each source file, sorted by path as code units, and compare i
   its connections (`data-from` to `data-to`, with the label), so that every picture has an equivalent in words
   (CNV-A11Y-9).
 
-- [ ] **T-TOPO-TEXT-1** a picture with elements and connections gives both lists, and a picture with none says so (TOPO-TEXT-1)
+- [x] **T-TOPO-TEXT-1** a picture with elements and connections gives both lists, and a picture with none says so (TOPO-TEXT-1)
 
 ## 7. The Architecture tab
 

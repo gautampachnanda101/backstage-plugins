@@ -22,17 +22,24 @@ Two constraints came from the owner. The plugin must work from **committed expor
 that runs a CLI needs a runtime, a checkout and a sandbox, and CI already runs `topo export`. And it must not break when
 people move files around.
 
-## Overlap with plugins that exist (searched 2026-12-30)
+## What Topologue adds that Backstage does not show
 
-- **Catalog Graph** (`@backstage/plugin-catalog-graph`) draws the relations between catalog entities, such as ownership
-  and API use. It knows nothing of a service's internal containers, flows or compliance. This plugin does not redraw
-  catalog relations.
-- **Topology** (`@backstage-community/plugin-topology`) shows live Kubernetes workloads, read through the Kubernetes
-  plugin. It shows what runs now; this plugin shows what the architecture says. The names are close, so the README and
-  the tab title say "Architecture" and say so.
-- Spotify's C4-style Architecture tab is not published as a package, as far as the search found. A search for a plugin
-  that renders exported Structurizr or Topologue output found none. This was a web search, not an audit of every
-  registry, so a later hit should be weighed against this record.
+This plugin is Topologue's. It is not a Kubernetes or runtime topology plugin and does not replace one. What it
+brings is what only Topologue draws from its model, and what the Backstage catalog alone does not hold:
+
+- **The inside of a service.** Catalog Graph shows relations between catalog entities (ownership, API use). Topologue
+  draws a system's containers, components, flows, data model, security map and infrastructure from the owner's own
+  description.
+- **What the architecture says, not what runs.** The Kubernetes-based Topology plugin shows live workloads. Topologue
+  shows the intended design, so the two can be compared.
+- **Compliance in the picture.** The owner's `rule` blocks give each system red, amber or green, with the reason.
+- **Decisions and ownership in the picture.** `decision` blocks link the records to the elements they affect, and
+  every production system names an owner.
+
+A web search on 2026-12-30 found Catalog Graph and the Topology plugin only as neighbours with different jobs. It found
+no plugin that renders exported Topologue or Structurizr output in an entity tab. That was a search, not an audit of
+every registry, so a later hit should be weighed against this record. The README says "Architecture" on the tab, so it is
+not mistaken for the Kubernetes plugin of a similar name.
 
 ## Options considered
 
