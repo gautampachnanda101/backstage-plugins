@@ -162,3 +162,11 @@ Done when: observable result beyond "tests pass"
 - [x] **M10-T2 · Backend.** Spec: CBOM-COL-1 … CBOM-COL-5, CBOM-API-1, CBOM-API-2. Tests: T-CBOM-COL-_, T-CBOM-API-_.
 - [x] **M10-T3 · Service tab and asset page.** Spec: CBOM-UI-1 … CBOM-UI-5. Tests: T-CBOM-UI-1 … -5.
 - [x] **M10-T4 · Portfolio and links to decisions.** Spec: CBOM-DEC-1, CBOM-DEC-2, CBOM-ORG-1 … -3, CBOM-UI-6 … -10. Tests: the matching T-CBOM-\*.
+
+## M11 · Architecture pictures from Topologue (SPEC-13, ADR031)
+
+- [ ] **M11-T1 · Read the manifest and verify.** Spec: TOPO-MAN-1 … TOPO-MAN-3, TOPO-STALE-1. Tests: T-TOPO-MAN-1 … -3, T-TOPO-STALE-1.
+- [ ] **M11-T2 · Sanitise and describe pictures.** Spec: TOPO-FILE-3, TOPO-TEXT-1. Tests: T-TOPO-FILE-3, T-TOPO-TEXT-1.
+- [ ] **M11-T3 · Backend.** Spec: TOPO-FIND-1 … TOPO-FIND-5, TOPO-COL-1 … TOPO-COL-4, TOPO-STALE-2, TOPO-FILE-1, TOPO-FILE-2, TOPO-FILE-4, TOPO-FILE-5. Tests: the matching T-TOPO-\*.
+- [ ] **M11-T4 · Architecture tab.** Spec: TOPO-UI-1 … TOPO-UI-6. Tests: the matching T-TOPO-UI-\*.
+- [ ] **M11-T5 · System card, gallery and links to decisions and cbom.** Spec: TOPO-LINK-1.
