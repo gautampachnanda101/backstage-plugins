@@ -178,6 +178,20 @@ export async function smoke({
       { timeoutMs: 3 * 60_000 },
     );
     ok('the organisation cryptography page has assets');
+    // architecture pictures are in the demo image (TST-IMG-31): the catalog is drawn with the real library
+    const drawn = await until(
+      'the payments System to be drawn from the catalog',
+      async () => {
+        const out = await get(
+          '/api/topologue/entities/default/system/payments/diagram',
+        );
+        return out.renderer === 'available' && out.svg ? out : undefined;
+      },
+      { timeoutMs: 3 * 60_000 },
+    );
+    if (!drawn.text.includes('system system-payments'))
+      throw new Error('the diagram text does not hold the payments System');
+    ok('the payments System is drawn from the catalog');
   }
   return passed;
 }
