@@ -17,3 +17,6 @@
 /** The tab is loaded when somebody opens it. */
 export const loadArchitectureTab = () =>
   import('./components/ArchitectureTab').then(m => <m.ArchitectureTab />);
+
+export const loadArchitecturePage = () =>
+  import('./components/ArchitecturePage').then(m => <m.ArchitecturePage />);

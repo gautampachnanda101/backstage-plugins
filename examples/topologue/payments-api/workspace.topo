@@ -1,0 +1,43 @@
+workspace payments "Payments" {
+  uuid "9c5c5a70-b502-4e4a-bc72-f7994fc91263"
+}
+
+enterprise acme "Acme" {
+  org retail "Acme Retail" {
+    domain commerce "Commerce" {
+      pod payments-pod "Payments pod"
+    }
+  }
+}
+
+person customer "Customer" "Buys things on the shop"
+external card-network "Card network" "Authorises card payments"
+
+system payments "Payments" "Takes a payment and keeps the books" {
+  owner acme.retail.commerce.payments-pod
+  lifecycle production
+
+  container payments-api "Payments API" {
+    technology "Node.js"
+  }
+  container ledger-service "Ledger service" {
+    technology "Go"
+  }
+  datastore ledger-db "Ledger database" {
+    technology "PostgreSQL"
+  }
+}
+
+customer -> payments.payments-api "pays an order" { protocol https }
+payments.payments-api -> payments.ledger-service "records the payment"
+payments.ledger-service -> payments.ledger-db "writes every payment once"
+payments.payments-api -> card-network "asks for authorisation" { protocol https }
+
+view payments-landscape "Payments: landscape" {
+  type landscape
+}
+
+view payments-containers "Payments: containers" {
+  type container
+  scope payments
+}

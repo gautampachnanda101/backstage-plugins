@@ -21,6 +21,7 @@ describe('makeApi', () => {
     const api = makeApi();
     const e = { kind: 'component', namespace: 'default', name: 'shop' };
     expect((await api.summary(e)).state).toBe('ok');
+    expect((await api.workspaces(0)).items).toHaveLength(3);
     expect(await api.picture(e, 'landscape.svg')).toBe(svg);
     expect((await api.text(e, 'landscape.svg')).elements).toHaveLength(2);
     expect(await api.entityForPath('u', 'shop.web')).toBe(

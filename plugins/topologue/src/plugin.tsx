@@ -20,10 +20,16 @@ import {
   createFrontendPlugin,
   discoveryApiRef,
   fetchApiRef,
+  createRouteRef,
+  PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { TopologueClient, topologueApiRef } from './api/TopologueClient';
-import { loadArchitectureTab } from './loaders';
+import { namesWorkspace } from './namesWorkspace';
+import { ArchitectureIcon } from './components/ArchitectureIcon';
+import { loadArchitectureTab, loadArchitecturePage } from './loaders';
+
+const rootRouteRef = createRouteRef();
 
 const topologueApi = ApiBlueprint.make({
   params: defineParams =>
@@ -43,13 +49,25 @@ const architectureContent = EntityContentBlueprint.make({
   params: {
     path: '/architecture',
     title: 'Architecture',
-    filter: 'kind:component,system,domain',
+    filter: namesWorkspace,
     loader: loadArchitectureTab,
+  },
+});
+
+// the sidebar entry: every entity that names a workspace, and whether its export can be shown
+const architecturePage = PageBlueprint.make({
+  params: {
+    path: '/architecture',
+    title: 'Architecture',
+    icon: <ArchitectureIcon />,
+    routeRef: rootRouteRef,
+    loader: loadArchitecturePage,
   },
 });
 
 /** The topologue frontend plugin. @public */
 export const topologuePlugin = createFrontendPlugin({
   pluginId: 'topologue',
-  extensions: [topologueApi, architectureContent],
+  routes: { root: rootRouteRef },
+  extensions: [topologueApi, architectureContent, architecturePage],
 });

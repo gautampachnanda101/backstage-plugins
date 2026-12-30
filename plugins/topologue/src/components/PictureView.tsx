@@ -29,6 +29,7 @@ import {
 } from 'react';
 import { topologueApiRef, type EntityName } from '../api/TopologueClient';
 import { Notice } from './Notice';
+import { control } from './link';
 import { Selected } from './Selected';
 import { TextForm } from './TextForm';
 import { useAsync } from './useAsync';
@@ -78,11 +79,9 @@ export function PictureView(props: {
       svg.setAttribute('style', 'display:block;width:100%;height:auto');
     }
     root.querySelectorAll('[data-path]').forEach(el => {
-      const path = el.getAttribute('data-path');
-      const label = el.querySelector('title')?.textContent ?? path;
+      // the name of a box is what it holds: its title and the words it shows
       el.setAttribute('tabindex', '0');
       el.setAttribute('role', 'button');
-      el.setAttribute('aria-label', `${label} (${path})`);
     });
   }, [html, showing]);
 
@@ -117,7 +116,7 @@ export function PictureView(props: {
     <div>
       <div role="group" aria-label="Show as">
         {(['picture', 'text'] as const).map(m => (
-          <button
+          <button style={control}
             key={m}
             type="button"
             aria-pressed={mode === m}
@@ -136,6 +135,7 @@ export function PictureView(props: {
             <div role="group" aria-label="Zoom">
               <button
                 type="button"
+                style={control}
                 disabled={percent <= MIN}
                 onClick={() => setPercent(p => p - STEP)}
               >
@@ -144,12 +144,13 @@ export function PictureView(props: {
               <span>{percent}%</span>
               <button
                 type="button"
+                style={control}
                 disabled={percent >= MAX}
                 onClick={() => setPercent(p => p + STEP)}
               >
                 Zoom in
               </button>
-              <button type="button" onClick={() => setPercent(100)}>
+              <button type="button" style={control} onClick={() => setPercent(100)}>
                 Reset zoom
               </button>
             </div>

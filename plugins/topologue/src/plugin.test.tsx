@@ -22,7 +22,10 @@ import { createExtensionTester } from '@backstage/frontend-test-utils';
 import { TopologueClient } from './api/TopologueClient';
 import { ArchitectureTab } from './components/ArchitectureTab';
 import plugin from './index';
-import { loadArchitectureTab } from './loaders';
+import { ArchitecturePage } from './components/ArchitecturePage';
+import { ArchitectureIcon } from './components/ArchitectureIcon';
+import { render } from '@testing-library/react';
+import { loadArchitecturePage, loadArchitectureTab } from './loaders';
 
 describe('topologue frontend plugin', () => {
   it('adds an Architecture tab at /architecture', async () => {
@@ -31,6 +34,17 @@ describe('topologue frontend plugin', () => {
     );
     expect(tab.get(coreExtensionData.routePath)).toBe('/architecture');
     expect((await loadArchitectureTab()).type).toBe(ArchitectureTab);
+  });
+
+  it('adds the organisation page at /architecture, with its icon in the menu', async () => {
+    const page = createExtensionTester(
+      plugin.getExtension('page:topologue') as never,
+    );
+    expect(page.get(coreExtensionData.routePath)).toBe('/architecture');
+    expect((await loadArchitecturePage()).type).toBe(ArchitecturePage);
+    expect(
+      render(<ArchitectureIcon />).container.querySelector('svg'),
+    ).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('provides the client of the topologue backend', () => {

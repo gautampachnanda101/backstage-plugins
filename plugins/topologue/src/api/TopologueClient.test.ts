@@ -54,6 +54,12 @@ describe('TopologueClient', () => {
     ]);
   });
 
+  it('asks for a page of workspaces', async () => {
+    const { client, asked } = setup(() => json({ items: [], total: 0 }));
+    expect(await client.workspaces(50)).toEqual({ items: [], total: 0 });
+    expect(asked[0]).toBe('http://backend/api/topologue/workspaces?offset=50&limit=25');
+  });
+
   it('encodes each part of a name and each part of a file path', async () => {
     const { client, asked } = setup(() => new Response('<svg/>'));
     expect(

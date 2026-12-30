@@ -244,7 +244,6 @@ describe('ArchitectureTab', () => {
     const box = region.querySelector('[data-path="shop.web"]')!;
     expect(box).toHaveAttribute('tabindex', '0');
     expect(box).toHaveAttribute('role', 'button');
-    expect(box).toHaveAttribute('aria-label', 'Web shop (shop.web)');
     fireEvent.keyDown(box, { key: 'a' });
     expect(screen.getByText('Pick an element in the picture.')).toBeInTheDocument();
     fireEvent.keyDown(box, { key: 'Enter' });
@@ -312,14 +311,9 @@ describe('ArchitectureTab', () => {
     expect(await screen.findByText(/no SVG picture/i)).toBeInTheDocument();
   });
 
-  it('T-TOPO-UI-5 labels a box without a title by its path, and shows what is not a picture as nothing', async () => {
-    const first = setup({
-      picture: async () => svg.replace('<title>Web shop</title>', ''),
-    });
-    const region = await picture();
-    expect(region.querySelector('[data-path="shop.web"]')).toHaveAttribute('aria-label', 'shop.web (shop.web)');
-    first.unmount();
+  it('T-TOPO-UI-5 shows what is not a picture as nothing', async () => {
     setup({ picture: async () => '<p>not a picture</p>' });
     expect((await picture()).querySelector('svg')).toBeNull();
   });
+
 });

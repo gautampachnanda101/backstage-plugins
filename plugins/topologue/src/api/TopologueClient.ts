@@ -25,6 +25,7 @@ import { ResponseError } from '@backstage/errors';
 import {
   PATH_ANNOTATION,
   WORKSPACE_ANNOTATION,
+  type ExportPage,
   type ExportSummary,
   type SvgText,
 } from '@gpachnanda/plugin-topologue-common';
@@ -38,6 +39,8 @@ export interface EntityName {
 
 /** What the topologue backend answers. @public */
 export interface TopologueApi {
+  /** A page of the entities that name a workspace, with what is known about each export. */
+  workspaces(offset: number): Promise<ExportPage<ExportSummary>>;
   /** What is known about the entity's export. */
   summary(entity: EntityName): Promise<ExportSummary>;
   /** The text of one picture of the export, as the backend made it safe. */
@@ -55,6 +58,9 @@ export interface TopologueApi {
 export const topologueApiRef = createApiRef<TopologueApi>({
   id: 'plugin.topologue.service',
 });
+
+/** How many workspaces are listed at a time. */
+export const PAGE_SIZE = 25;
 
 const pathOf = (e: EntityName) =>
   `/entities/${encodeURIComponent(e.namespace)}/${encodeURIComponent(
@@ -76,6 +82,12 @@ export class TopologueClient implements TopologueApi {
     const res = await this.o.fetchApi.fetch(`${base}${path}`);
     if (!res.ok) throw await ResponseError.fromResponse(res);
     return res;
+  }
+
+  async workspaces(offset: number) {
+    return (await (
+      await this.request(`/workspaces?offset=${offset}&limit=${PAGE_SIZE}`)
+    ).json()) as ExportPage<ExportSummary>;
   }
 
   async summary(entity: EntityName) {

@@ -67,7 +67,13 @@ export function ArchitectureTab() {
               {pictures.map(f => (
                 <li key={f.path}>
                   <Link
-                    style={link}
+                    style={{
+                      ...link,
+                      // a target of at least 24 by 24 pixels, apart from the next (WCAG 2.5.8)
+                      display: 'inline-block',
+                      minHeight: 24,
+                      padding: '4px 8px',
+                    }}
                     to={`?view=${encodeURIComponent(f.path)}`}
                     aria-current={f === current ? 'page' : undefined}
                   >

@@ -1,0 +1,42 @@
+{
+  "schema": "topologue-manifest/1",
+  "workspace": {
+    "id": "payments",
+    "uuid": "9c5c5a70-b502-4e4a-bc72-f7994fc91263",
+    "title": "Payments"
+  },
+  "tool": {
+    "name": "topo",
+    "version": "0.1.0"
+  },
+  "formats": [
+    "svg"
+  ],
+  "source": {
+    "root": "..",
+    "files": [
+      {
+        "path": "workspace.topo",
+        "sha256": "e3fee16b978260b43b9bb4d01541f87cc23d30a3d7220f895113d0f71a9e3e92"
+      }
+    ],
+    "sha256": "86403845488ac284f4789851c12507578a5a62273f5485581123efacddf7595b"
+  },
+  "files": [
+    {
+      "format": "svg",
+      "path": "payments-landscape.svg",
+      "sha256": "37beb5d46320bd014df6436493119ba9b29da86394faaf2f9970a00cb97bd28f"
+    },
+    {
+      "format": "svg",
+      "path": "payments-containers.svg",
+      "sha256": "2c9c113284a223d30b6e311316e8c5d965acdfc9e0d3bbd8a919a8132bd7b5ff"
+    },
+    {
+      "format": "svg",
+      "path": "compliance.svg",
+      "sha256": "e2e72543bdf20d295ca21484c2f8978cff26ca5f8767547faeaaf7c508676dee"
+    }
+  ]
+}

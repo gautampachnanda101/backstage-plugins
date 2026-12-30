@@ -60,6 +60,24 @@ const text: SvgText = {
 };
 
 export const makeApi = (over: Partial<TopologueApi> = {}): TopologueApi => ({
+  workspaces: async () => ({
+    items: [
+      summary,
+      {
+        ...summary,
+        entityRef: 'component:default/basket',
+        workspace: { id: 'basket', title: 'Basket' },
+        source: 'out-of-date',
+      },
+      {
+        entityRef: 'system:default/legacy',
+        state: 'no-export',
+      },
+    ],
+    total: 30,
+    offset: 0,
+    limit: 25,
+  }),
   summary: async () => summary,
   picture: async () => svg,
   text: async () => text,

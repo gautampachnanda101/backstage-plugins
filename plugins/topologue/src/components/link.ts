@@ -16,3 +16,11 @@
 
 /** A link must not rely on colour, or on its place, to be seen as one (WCAG 1.4.1). */
 export const link = { textDecoration: 'underline' } as const;
+
+/** A control at least 24 by 24 pixels, and apart from the next (WCAG 2.5.8). */
+export const control = {
+  minHeight: 24,
+  minWidth: 24,
+  margin: '2px 4px',
+  padding: '4px 8px',
+} as const;

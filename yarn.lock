@@ -7225,7 +7225,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@gpachnanda/plugin-topologue-backend@workspace:plugins/topologue-backend":
+"@gpachnanda/plugin-topologue-backend@workspace:^, @gpachnanda/plugin-topologue-backend@workspace:plugins/topologue-backend":
   version: 0.0.0-use.local
   resolution: "@gpachnanda/plugin-topologue-backend@workspace:plugins/topologue-backend"
   dependencies:
@@ -7258,7 +7258,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@gpachnanda/plugin-topologue@workspace:plugins/topologue":
+"@gpachnanda/plugin-topologue@workspace:^, @gpachnanda/plugin-topologue@workspace:plugins/topologue":
   version: 0.0.0-use.local
   resolution: "@gpachnanda/plugin-topologue@workspace:plugins/topologue"
   dependencies:
@@ -16826,6 +16826,7 @@ __metadata:
     "@gpachnanda/plugin-cbom": "workspace:^"
     "@gpachnanda/plugin-decision-records": "workspace:^"
     "@gpachnanda/plugin-org-units": "workspace:^"
+    "@gpachnanda/plugin-topologue": "workspace:^"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -17476,6 +17477,7 @@ __metadata:
     "@gpachnanda/plugin-org-units-backend": "workspace:^"
     "@gpachnanda/plugin-search-backend-module-decision-records": "workspace:^"
     "@gpachnanda/plugin-tech-insights-backend-module-decision-records": "workspace:^"
+    "@gpachnanda/plugin-topologue-backend": "workspace:^"
     better-sqlite3: "npm:12.11.1"
   languageName: unknown
   linkType: soft

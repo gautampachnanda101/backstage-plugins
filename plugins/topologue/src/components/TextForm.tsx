@@ -16,6 +16,7 @@
 
 import { useApi } from '@backstage/core-plugin-api';
 import { topologueApiRef, type EntityName } from '../api/TopologueClient';
+import { control } from './link';
 import { Notice } from './Notice';
 import { useAsync } from './useAsync';
 
@@ -43,7 +44,7 @@ export function TextForm(props: {
           {elements.map(e => (
             <li key={e.path}>
               {e.label} (<code>{e.path}</code>){' '}
-              <button type="button" onClick={() => props.onPick(e.path)}>
+              <button type="button" style={control} onClick={() => props.onPick(e.path)}>
                 Select {e.label}
               </button>
             </li>

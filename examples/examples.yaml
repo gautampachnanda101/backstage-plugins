@@ -50,6 +50,8 @@ metadata:
     github.com/project-slug: acme/payments-api
     backstage.io/techdocs-ref: dir:./docs/payments-api
     backstage.io/source-location: url:local://acme/payments-api/
+    topologue.dev/workspace: 9c5c5a70-b502-4e4a-bc72-f7994fc91263
+    topologue.dev/path: payments.payments-api
     backstage.io/adr-location: docs/adr
     backstage.io/linguist: url:local://acme/payments-api/
 spec:
@@ -65,11 +67,14 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
-  {
-    name: ledger-service,
-    title: Ledger Service,
-    description: Double-entry ledger,
-  }
+  name: ledger-service
+  title: Ledger Service
+  description: Double-entry ledger
+  annotations:
+    # one workspace can name several entities; the path says which box of the picture each one is
+    topologue.dev/workspace: 9c5c5a70-b502-4e4a-bc72-f7994fc91263
+    topologue.dev/path: payments.ledger-service
+    backstage.io/source-location: url:local://acme/payments-api/
 spec:
   {
     type: service,
@@ -89,6 +94,7 @@ metadata:
     github.com/project-slug: acme/checkout-web
     backstage.io/techdocs-ref: dir:./docs/checkout-web
     backstage.io/source-location: url:local://acme/checkout-web/
+    topologue.dev/workspace: 6b1f0f4e-2c7a-4d0b-8a52-3d9e7a41c8b7
     backstage.io/adr-location: docs/decisions
     backstage.io/linguist: url:local://acme/checkout-web/
 spec:
