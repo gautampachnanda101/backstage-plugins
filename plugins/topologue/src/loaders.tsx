@@ -20,3 +20,6 @@ export const loadArchitectureTab = () =>
 
 export const loadArchitecturePage = () =>
   import('./components/ArchitecturePage').then(m => <m.ArchitecturePage />);
+
+export const loadArchitectureCard = () =>
+  import('./components/ArchitectureCard').then(m => <m.ArchitectureCard />);

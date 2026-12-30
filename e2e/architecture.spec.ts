@@ -210,3 +210,14 @@ test('T-FE-COV-29 the menu is sorted by title, with DevTools and then Settings l
   expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b)));
   expect(rest).toContain('Architecture');
 });
+
+test('T-TOPO-LINK-1 the overview of an entity shows its first picture and links to the tab', async ({
+  page,
+}) => {
+  await open(page, '/');
+  await page.goto('/catalog/default/component/payments-api');
+  const card = page.getByRole('region', { name: 'Architecture' });
+  await expect(card.getByRole('img', { name: 'payments-landscape' }).locator('svg')).toBeVisible();
+  await card.getByRole('link', { name: /Open the 3 pictures/ }).click();
+  await expect(page).toHaveURL(/\/payments-api\/architecture$/);
+});

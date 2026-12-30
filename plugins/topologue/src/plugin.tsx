@@ -23,11 +23,18 @@ import {
   createRouteRef,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
-import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import {
+  EntityCardBlueprint,
+  EntityContentBlueprint,
+} from '@backstage/plugin-catalog-react/alpha';
 import { TopologueClient, topologueApiRef } from './api/TopologueClient';
 import { namesWorkspace } from './namesWorkspace';
 import { ArchitectureIcon } from './components/ArchitectureIcon';
-import { loadArchitectureTab, loadArchitecturePage } from './loaders';
+import {
+  loadArchitectureCard,
+  loadArchitecturePage,
+  loadArchitectureTab,
+} from './loaders';
 
 const rootRouteRef = createRouteRef();
 
@@ -54,6 +61,11 @@ const architectureContent = EntityContentBlueprint.make({
   },
 });
 
+// the first picture on the overview of the entity, with a link to the tab
+const architectureCard = EntityCardBlueprint.make({
+  params: { filter: namesWorkspace, loader: loadArchitectureCard },
+});
+
 // the sidebar entry: every entity that names a workspace, and whether its export can be shown
 const architecturePage = PageBlueprint.make({
   params: {
@@ -69,5 +81,10 @@ const architecturePage = PageBlueprint.make({
 export const topologuePlugin = createFrontendPlugin({
   pluginId: 'topologue',
   routes: { root: rootRouteRef },
-  extensions: [topologueApi, architectureContent, architecturePage],
+  extensions: [
+    topologueApi,
+    architectureContent,
+    architectureCard,
+    architecturePage,
+  ],
 });

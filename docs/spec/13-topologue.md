@@ -151,5 +151,11 @@ nosniff` and a `Content-Security-Policy` that allows no script, so a browser tha
 
 ## 8. Beyond the tab
 
-- **TOPO-LINK-1** (planned) a card on a System page, an organisation gallery, a link to the decision records that a
-  workspace's `decision` blocks name, and a cbom link. These follow after the tab; none is built.
+- **TOPO-LINK-1** MUST add an **Architecture** entry to the menu, whose page lists every entity that names a workspace with
+  its export in words (a list reads no source file, so it says the export is found, and the tab says whether it is
+  current) and a link to its tab, paginated; and a card on the overview of such an entity with its first picture and a
+  link to the tab. Both give every state a word as well as a colour.
+- **TOPO-LINK-2** (planned) a link to the decision records that a workspace's `decision` blocks name, a cbom link, and
+  the org-units, tech-insights and search modules. None is built.
+
+- [x] **T-TOPO-LINK-1** the page lists the workspaces, the card shows the first picture, each with its states in words (TOPO-LINK-1)

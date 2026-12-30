@@ -25,7 +25,8 @@ import plugin from './index';
 import { ArchitecturePage } from './components/ArchitecturePage';
 import { ArchitectureIcon } from './components/ArchitectureIcon';
 import { render } from '@testing-library/react';
-import { loadArchitecturePage, loadArchitectureTab } from './loaders';
+import { ArchitectureCard } from './components/ArchitectureCard';
+import { loadArchitectureCard, loadArchitecturePage, loadArchitectureTab } from './loaders';
 
 describe('topologue frontend plugin', () => {
   it('adds an Architecture tab at /architecture', async () => {
@@ -34,6 +35,13 @@ describe('topologue frontend plugin', () => {
     );
     expect(tab.get(coreExtensionData.routePath)).toBe('/architecture');
     expect((await loadArchitectureTab()).type).toBe(ArchitectureTab);
+  });
+
+  it('adds a card with the first picture to the overview of an entity that names a workspace', async () => {
+    createExtensionTester(
+      plugin.getExtension('entity-card:topologue') as never,
+    );
+    expect((await loadArchitectureCard()).type).toBe(ArchitectureCard);
   });
 
   it('adds the organisation page at /architecture, with its icon in the menu', async () => {
