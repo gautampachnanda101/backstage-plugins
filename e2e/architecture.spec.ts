@@ -194,3 +194,19 @@ for (const [mode, emulate] of MODES)
         results.violations.map(v => `${v.id}: ${v.nodes[0]?.target}`),
       ).toEqual([]);
     });
+
+test('T-FE-COV-29 the menu is sorted by title, with DevTools and then Settings last', async ({
+  page,
+}) => {
+  await open(page, '/');
+  const names = await page
+    .getByRole('navigation')
+    .first()
+    .locator('a, button')
+    .allInnerTexts();
+  const clean = names.map(n => n.trim()).filter(Boolean);
+  expect(clean.slice(-2)).toEqual(['DevTools', 'Settings']);
+  const rest = clean.slice(0, -2).filter(n => n !== 'Decisions');
+  expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b)));
+  expect(rest).toContain('Architecture');
+});

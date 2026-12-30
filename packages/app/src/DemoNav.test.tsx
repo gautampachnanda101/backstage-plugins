@@ -41,6 +41,8 @@ const navItems = (
   return {
     take: (id: string) => {
       taken.add(id);
+      if (id === 'page:devtools') return item('DevTools', '/devtools');
+      if (id === 'page:user-settings') return item('Settings', '/settings');
       return decisions && id === 'page:decision-records'
         ? item('Decisions', '/decisions', subs)
         : undefined;
@@ -55,6 +57,56 @@ const navItems = (
 };
 
 describe('DemoNav', () => {
+  it('T-FE-COV-29 puts DevTools and then Settings as the last two items, whatever their titles sort to', async () => {
+    await renderInTestApp(<DemoNav navItems={navItems()} />, {
+      routeEntries: ['/'],
+    });
+    const links = screen.getAllByRole('link').map(a => a.textContent);
+    expect(links.slice(-2)).toEqual(['DevTools', 'Settings']);
+    expect(links.filter(l => l === 'Settings')).toHaveLength(1);
+  });
+
+  it('T-FE-COV-29 shows no bottom items for an app that has neither DevTools nor Settings', async () => {
+    await renderInTestApp(
+      <DemoNav
+        navItems={{ ...navItems(false), take: () => undefined }}
+      />,
+      { routeEntries: ['/'] },
+    );
+    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Docs' })).toBeInTheDocument();
+  });
+
+  it('T-FE-COV-28 lists the other items by title however they arrive, with Decisions after Catalog', async () => {
+    const items = navItems();
+    await renderInTestApp(
+      <DemoNav
+        navItems={{
+          ...items,
+          rest: () => [
+            item('Search', '/search'),
+            item('Architecture', '/architecture'),
+            item('Catalog', '/catalog'),
+            item('Cryptography', '/cryptography'),
+          ],
+        }}
+      />,
+      { routeEntries: ['/'] },
+    );
+    const names = screen
+      .getAllByRole('link')
+      .map(a => a.textContent)
+      .concat(screen.getByRole('button', { name: 'Decisions' }).textContent);
+    expect(names.slice(0, 4)).toEqual([
+      'Architecture',
+      'Catalog',
+      'Cryptography',
+      'Search',
+    ]);
+    const all = Array.from(document.querySelectorAll('a,button')).map(e => e.textContent);
+    expect(all.indexOf('Decisions')).toBe(all.indexOf('Catalog') + 1);
+  });
+
   it('T-FE-COV-25 lists the registered sub-pages of Decisions under it, in order, and only those', async () => {
     await renderInTestApp(<DemoNav navItems={navItems()} />, {
       routeEntries: ['/decisions'],
