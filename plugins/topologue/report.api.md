@@ -41,6 +41,7 @@ export interface TopologueApi {
     workspace: string | undefined,
     path: string,
   ): Promise<string | undefined>;
+  hasCryptography(entity: EntityName): Promise<boolean>;
   picture(entity: EntityName, file: string): Promise<string>;
   summary(entity: EntityName): Promise<ExportSummary>;
   text(entity: EntityName, file: string): Promise<SvgText>;

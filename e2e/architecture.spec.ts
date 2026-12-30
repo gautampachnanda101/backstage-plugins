@@ -221,3 +221,13 @@ test('T-TOPO-LINK-1 the overview of an entity shows its first picture and links 
   await card.getByRole('link', { name: /Open the 3 pictures/ }).click();
   await expect(page).toHaveURL(/\/payments-api\/architecture$/);
 });
+
+test('T-TOPO-LINK-2 the tab links to the cryptography of the same component, which has a CBOM', async ({
+  page,
+}) => {
+  await open(page, '/');
+  await page.goto(TAB);
+  await page.getByRole('link', { name: 'Cryptography (CBOM)' }).click();
+  await expect(page).toHaveURL(/\/payments-api\/cryptography$/);
+  await expect(page.getByText(/Of 10 assets/)).toBeVisible();
+});

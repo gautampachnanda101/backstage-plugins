@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import { useApi } from '@backstage/core-plugin-api';
-import { useEntity } from '@backstage/plugin-catalog-react';
+import { useApi, useRouteRef } from '@backstage/core-plugin-api';
+import { entityRouteRef, useEntity } from '@backstage/plugin-catalog-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { topologueApiRef } from '../api/TopologueClient';
 import { ExportBanner } from './ExportBanner';
@@ -36,7 +36,13 @@ export function ArchitectureTab() {
     namespace: entity.metadata.namespace ?? 'default',
     name: entity.metadata.name,
   };
+  const route = useRouteRef(entityRouteRef);
   const [params] = useSearchParams();
+  // optional: only when the cbom plugin is installed and has read a bill of materials for this entity
+  const crypto = useAsync(
+    () => api.hasCryptography(name).catch(() => false),
+    [api, name.kind, name.namespace, name.name],
+  );
   const loaded = useAsync(
     () => api.summary(name),
     [api, name.kind, name.namespace, name.name],
@@ -60,6 +66,14 @@ export function ArchitectureTab() {
   return (
     <>
       <ExportBanner summary={summary} />
+      {crypto.value && (
+        <p>
+          Related:{' '}
+          <Link style={link} to={`${route(name)}/cryptography`}>
+            Cryptography (CBOM)
+          </Link>
+        </p>
+      )}
       {current ? (
         <>
           <nav aria-label="Pictures">

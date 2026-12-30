@@ -118,6 +118,27 @@ describe('TopologueClient', () => {
     );
   });
 
+  it('knows a component has a bill of materials when the cbom backend says it is read', async () => {
+    const { client, asked } = setup(() => json({ state: 'ok' }));
+    expect(await client.hasCryptography(entity)).toBe(true);
+    expect(asked[0]).toBe('http://backend/api/cbom/components/default/shop');
+  });
+
+  it('says no when there is none, when cbom answers an error, and when it is not installed', async () => {
+    expect(await setup(() => json({ state: 'missing' })).client.hasCryptography(entity)).toBe(false);
+    expect(await setup(() => json({}, 404)).client.hasCryptography(entity)).toBe(false);
+    const absent = new TopologueClient({
+      discoveryApi: {
+        getBaseUrl: async () => {
+          throw new Error('no such plugin');
+        },
+      },
+      fetchApi: { fetch: async () => json({}) },
+      catalogApi: { queryEntities: async () => ({ items: [], totalItems: 0, pageInfo: {} }) } as never,
+    });
+    expect(await absent.hasCryptography(entity)).toBe(false);
+  });
+
   it('does not look an entity up without a workspace uuid', async () => {
     const { client, queries } = setup(() => json({}));
     expect(await client.entityForPath(undefined, 'shop.web')).toBeUndefined();

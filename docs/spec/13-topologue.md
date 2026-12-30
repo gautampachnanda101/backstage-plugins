@@ -155,7 +155,13 @@ nosniff` and a `Content-Security-Policy` that allows no script, so a browser tha
   its export in words (a list reads no source file, so it says the export is found, and the tab says whether it is
   current) and a link to its tab, paginated; and a card on the overview of such an entity with its first picture and a
   link to the tab. Both give every state a word as well as a colour.
-- **TOPO-LINK-2** (planned) a link to the decision records that a workspace's `decision` blocks name, a cbom link, and
-  the org-units, tech-insights and search modules. None is built.
+- **TOPO-LINK-2** MUST link the Architecture tab to the Cryptography tab of the same entity when the cbom plugin has read a
+  bill of materials for it. The check is optional: without the cbom plugin, or on any error, no link is shown and
+  nothing else changes.
+- **TOPO-LINK-3** (planned) a link to the decision records that a workspace's `decision` blocks name. It waits on a
+  decision: the export names an ADR by its file path, not by a decision-records id, and the manifest does not list the
+  decisions yet.
+- **TOPO-LINK-4** (planned) the org-units, tech-insights and search modules. None is built.
 
 - [x] **T-TOPO-LINK-1** the page lists the workspaces, the card shows the first picture, each with its states in words (TOPO-LINK-1)
+- [x] **T-TOPO-LINK-2** the cbom link shows when a bill of materials exists, and not when it does not or the check fails (TOPO-LINK-2)

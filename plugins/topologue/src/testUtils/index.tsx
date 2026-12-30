@@ -81,6 +81,7 @@ export const makeApi = (over: Partial<TopologueApi> = {}): TopologueApi => ({
   summary: async () => summary,
   picture: async () => svg,
   text: async () => text,
+  hasCryptography: async () => true,
   entityForPath: async () => 'component:default/orders',
   ...over,
 });

@@ -316,4 +316,24 @@ describe('ArchitectureTab', () => {
     expect((await picture()).querySelector('svg')).toBeNull();
   });
 
+
+  it('T-TOPO-LINK-2 links to the cryptography of the entity when it has a bill of materials', async () => {
+    setup();
+    const link = await screen.findByRole('link', { name: 'Cryptography (CBOM)' });
+    expect(link).toHaveAttribute('href', '/catalog/default/component/shop/cryptography');
+  });
+
+  it('T-TOPO-LINK-2 shows no cryptography link when it has none, or when the answer fails', async () => {
+    const first = setup({ hasCryptography: async () => false });
+    await picture();
+    expect(screen.queryByRole('link', { name: 'Cryptography (CBOM)' })).toBeNull();
+    first.unmount();
+    setup({
+      hasCryptography: async () => {
+        throw new Error('x');
+      },
+    });
+    await picture();
+    expect(screen.queryByRole('link', { name: 'Cryptography (CBOM)' })).toBeNull();
+  });
 });

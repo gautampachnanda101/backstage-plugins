@@ -47,6 +47,8 @@ export interface TopologueApi {
   picture(entity: EntityName, file: string): Promise<string>;
   /** What the picture says in words. */
   text(entity: EntityName, file: string): Promise<SvgText>;
+  /** Whether the cbom plugin has a bill of materials for the entity. It is optional: without the plugin the answer is no. */
+  hasCryptography(entity: EntityName): Promise<boolean>;
   /** The entity in the same workspace that carries the path, or nothing. */
   entityForPath(
     workspace: string | undefined,
@@ -105,6 +107,20 @@ export class TopologueClient implements TopologueApi {
         `${pathOf(entity)}/text?file=${encodeURIComponent(file)}`,
       )
     ).json()) as SvgText;
+  }
+
+  async hasCryptography(entity: EntityName) {
+    try {
+      const base = await this.o.discoveryApi.getBaseUrl('cbom');
+      const res = await this.o.fetchApi.fetch(
+        `${base}/components/${encodeURIComponent(
+          entity.namespace,
+        )}/${encodeURIComponent(entity.name)}`,
+      );
+      return res.ok && ((await res.json()) as { state?: string }).state === 'ok';
+    } catch {
+      return false;
+    }
   }
 
   async entityForPath(workspace: string | undefined, path: string) {
