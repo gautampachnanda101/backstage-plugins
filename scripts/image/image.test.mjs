@@ -188,9 +188,11 @@ test('T-TST-IMG-7 the signer token may sign with one key and do nothing else', (
 
 test('T-TST-IMG-9 the image builder asks for the Tech Insights steps, and the consumer test does not', async () => {
   const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b:1' });
-  assert.ok(args.includes(
-      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence,demo-readers',
-    ));
+  assert.ok(
+    args.includes(
+      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence,architecture,demo-readers',
+    ),
+  );
   const { extraGuides } = await import('../consumer/steps.mjs');
   assert.deepEqual(extraGuides(undefined), []);
   assert.deepEqual(extraGuides(''), []);
@@ -332,6 +334,13 @@ test('T-TST-IMG-11 the demo layer sits on the unmodified stock image and adds th
   assert.match(demoDockerfile, /EXPOSE 7007/);
 });
 
+test('T-TST-IMG-11 the demo names its own in-memory database, because the stock template now asks for embedded-postgres, which the image does not carry', () => {
+  assert.deepEqual(imageConfig.backend.database, {
+    client: 'better-sqlite3',
+    connection: ':memory:',
+  });
+});
+
 test('T-TST-IMG-11 it starts Backstage with the demo settings, and neither Postgres nor Vault nor a mount is needed', () => {
   const cmd = /^CMD (\[.*\])$/m.exec(demoDockerfile);
   const words = JSON.parse(cmd[1]);
@@ -346,7 +355,6 @@ test('T-TST-IMG-11 it starts Backstage with the demo settings, and neither Postg
   assert.equal(imageConfig.backend.baseUrl, 'http://localhost:7007');
   assert.equal(imageConfig.app.baseUrl, 'http://localhost:7007');
   assert.deepEqual(imageConfig.auth.providers.guest, {});
-  assert.equal(imageConfig.backend.database, undefined, 'stays in memory');
   assert.equal(
     imageConfig.decisionRecords.search.retryWhenEmpty.intervalSeconds,
     10,
@@ -363,9 +371,11 @@ test('T-TST-IMG-11 the image carries no secret of ours', () => {
 
 test('T-TST-IMG-12 the builder asks for the search extra, as well as Tech Insights', () => {
   const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b' });
-  assert.ok(args.includes(
-      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence,demo-readers',
-    ));
+  assert.ok(
+    args.includes(
+      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence,architecture,demo-readers',
+    ),
+  );
 });
 
 test('T-TST-IMG-13 the image is named and tagged by the plugin version and latest, in both registries', () => {
@@ -630,6 +640,10 @@ test('T-TST-IMG-29 the cryptography and Confluence guide pages have steps that i
       ['@gpachnanda/plugin-cbom-backend', '@gpachnanda/plugin-cbom'],
     ],
     [
+      'architecture',
+      ['@gpachnanda/plugin-topologue-backend', '@gpachnanda/topologue'],
+    ],
+    [
       'confluence',
       [
         '@gpachnanda/plugin-decision-records-backend-module-confluence',
@@ -648,16 +662,51 @@ test('T-TST-IMG-29 the cryptography and Confluence guide pages have steps that i
   }
 });
 
+test('T-TST-IMG-31 the image has the architecture extra, so the published demo draws the catalog', async () => {
+  const { builderArgs } = await import('./plan.mjs');
+  const args = builderArgs({ outDir: '/o', image: 'i' });
+  const extras = args.find(a => a.startsWith('CONSUMER_EXTRAS='));
+  assert.match(extras, /(^|,)architecture(,|$)/);
+  assert.match(
+    readFileSync(
+      new URL('../../docker/consumer/Dockerfile', import.meta.url),
+      'utf8',
+    ),
+    /COPY [^\n]*docs\/user-guide\/architecture\.md/,
+  );
+});
+
 test('T-TST-IMG-30 the image reads the demo repositories for the cryptography page: its steps register the local reader, and the builder has them', async () => {
   const { extraGuides, extractSteps } = await import('../consumer/steps.mjs');
   const [guide] = extraGuides('demo-readers');
   assert.equal(guide, 'docker/demo/local-readers.md');
-  const steps = extractSteps(readFileSync(new URL(`../../${guide}`, import.meta.url), 'utf8'));
-  const edits = steps.filter(s => s.type === 'edit' && s.file === 'packages/backend/src/index.ts');
-  assert.ok(edits.some(s => /import \{ localUrlReaderService \} from '@gpachnanda\/plugin-catalog-backend-module-decision-records'/.test(s.code)), 'imports the reader');
-  assert.ok(edits.some(s => /backend\.add\(localUrlReaderService\)/.test(s.code) && s.before === 'backend.start();'), 'registers it before the start');
+  const steps = extractSteps(
+    readFileSync(new URL(`../../${guide}`, import.meta.url), 'utf8'),
+  );
+  const edits = steps.filter(
+    s => s.type === 'edit' && s.file === 'packages/backend/src/index.ts',
+  );
+  assert.ok(
+    edits.some(s =>
+      /import \{ localUrlReaderService \} from '@gpachnanda\/plugin-catalog-backend-module-decision-records'/.test(
+        s.code,
+      ),
+    ),
+    'imports the reader',
+  );
+  assert.ok(
+    edits.some(
+      s =>
+        /backend\.add\(localUrlReaderService\)/.test(s.code) &&
+        s.before === 'backend.start();',
+    ),
+    'registers it before the start',
+  );
   assert.match(
-    readFileSync(new URL('../../docker/consumer/Dockerfile', import.meta.url), 'utf8'),
+    readFileSync(
+      new URL('../../docker/consumer/Dockerfile', import.meta.url),
+      'utf8',
+    ),
     /COPY [^\n]*docker\/demo\/local-readers\.md/,
   );
 });
