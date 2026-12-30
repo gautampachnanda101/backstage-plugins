@@ -168,5 +168,5 @@ Done when: observable result beyond "tests pass"
 - [x] **M11-T1 · Read the manifest and verify.** Spec: TOPO-MAN-1 … TOPO-MAN-3, TOPO-STALE-1. Tests: T-TOPO-MAN-1 … -3, T-TOPO-STALE-1.
 - [x] **M11-T2 · Sanitise and describe pictures.** Spec: TOPO-FILE-3, TOPO-TEXT-1. Tests: T-TOPO-FILE-3, T-TOPO-TEXT-1.
 - [x] **M11-T3 · Backend.** Spec: TOPO-FIND-1 … TOPO-FIND-5, TOPO-COL-1 … TOPO-COL-4, TOPO-STALE-2, TOPO-FILE-1, TOPO-FILE-2, TOPO-FILE-4 … TOPO-FILE-6. Tests: the matching T-TOPO-\*.
-- [ ] **M11-T4 · Architecture tab.** Spec: TOPO-UI-1 … TOPO-UI-6. Tests: the matching T-TOPO-UI-\*.
+- [x] **M11-T4 · Architecture tab.** Spec: TOPO-UI-1 … TOPO-UI-6. Tests: the matching T-TOPO-UI-\*.
 - [ ] **M11-T5 · System card, gallery and links to decisions and cbom.** Spec: TOPO-LINK-1.

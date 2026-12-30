@@ -142,12 +142,12 @@ nosniff` and a `Content-Security-Policy` that allows no script, so a browser tha
   a catalog entity carries the same `topologue.dev/path`, a link to it.
 - **TOPO-UI-6** MUST zoom with buttons as well as the mouse, and never rely on colour alone (ADR017).
 
-- [ ] **T-TOPO-UI-1** the pictures are listed, one is shown and `?view=` chooses it (TOPO-UI-1)
-- [ ] **T-TOPO-UI-2** the Text switch shows the text form (TOPO-UI-2)
-- [ ] **T-TOPO-UI-3** the banner shows for out of date and a different one for unknown, never both (TOPO-UI-3)
-- [ ] **T-TOPO-UI-4** each reason for nothing to show has its own words and command (TOPO-UI-4)
-- [ ] **T-TOPO-UI-5** an element is picked by pointer and by keyboard and its path is shown (TOPO-UI-5)
-- [ ] **T-TOPO-UI-6** zoom works with buttons, and each state has a word as well as a colour (TOPO-UI-6)
+- [x] **T-TOPO-UI-1** the pictures are listed, one is shown and `?view=` chooses it (TOPO-UI-1)
+- [x] **T-TOPO-UI-2** the Text switch shows the text form (TOPO-UI-2)
+- [x] **T-TOPO-UI-3** the banner shows for out of date and a different one for unknown, never both (TOPO-UI-3)
+- [x] **T-TOPO-UI-4** each reason for nothing to show has its own words and command (TOPO-UI-4)
+- [x] **T-TOPO-UI-5** an element is picked by pointer and by keyboard and its path is shown (TOPO-UI-5)
+- [x] **T-TOPO-UI-6** zoom works with buttons, and each state has a word as well as a colour (TOPO-UI-6)
 
 ## 8. Beyond the tab
 

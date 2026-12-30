@@ -1,0 +1,69 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { useApi } from '@backstage/core-plugin-api';
+import { topologueApiRef, type EntityName } from '../api/TopologueClient';
+import { Notice } from './Notice';
+import { useAsync } from './useAsync';
+
+/** What the picture says in words: its boxes and the lines between them (TOPO-TEXT-1, CNV-A11Y-9). */
+export function TextForm(props: {
+  entity: EntityName;
+  file: string;
+  onPick(path: string): void;
+}) {
+  const api = useApi(topologueApiRef);
+  const loaded = useAsync(
+    () => api.text(props.entity, props.file),
+    [api, props.entity.namespace, props.entity.kind, props.entity.name, props.file],
+  );
+  if (loaded.error) return <Notice alert>{loaded.error.message}</Notice>;
+  if (!loaded.value) return <p role="status">Loading…</p>;
+  const { title, description, elements, connections } = loaded.value;
+  return (
+    <div>
+      {title && <p>{title}</p>}
+      {description && <p>{description}</p>}
+      <h4>Elements</h4>
+      {elements.length ? (
+        <ul aria-label="Elements">
+          {elements.map(e => (
+            <li key={e.path}>
+              {e.label} (<code>{e.path}</code>){' '}
+              <button type="button" onClick={() => props.onPick(e.path)}>
+                Select {e.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>No elements.</p>
+      )}
+      <h4>Connections</h4>
+      {connections.length ? (
+        <ul aria-label="Connections">
+          {connections.map((c, i) => (
+            <li key={i}>
+              {c.from} to {c.to}: <span>{c.label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>No connections.</p>
+      )}
+    </div>
+  );
+}

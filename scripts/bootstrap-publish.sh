@@ -33,6 +33,7 @@ PACKAGES=(
   plugin-tech-insights-backend-module-decision-records
   plugin-decision-records
   plugin-cbom
+  plugin-topologue
   plugin-org-units
   plugin-search-backend-module-decision-records
 )
