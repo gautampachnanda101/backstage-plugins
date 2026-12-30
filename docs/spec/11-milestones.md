@@ -169,4 +169,7 @@ Done when: observable result beyond "tests pass"
 - [x] **M11-T2 · Sanitise and describe pictures.** Spec: TOPO-FILE-3, TOPO-TEXT-1. Tests: T-TOPO-FILE-3, T-TOPO-TEXT-1.
 - [x] **M11-T3 · Backend.** Spec: TOPO-FIND-1 … TOPO-FIND-5, TOPO-COL-1 … TOPO-COL-4, TOPO-STALE-2, TOPO-FILE-1, TOPO-FILE-2, TOPO-FILE-4 … TOPO-FILE-6. Tests: the matching T-TOPO-\*.
 - [x] **M11-T4 · Architecture tab.** Spec: TOPO-UI-1 … TOPO-UI-6. Tests: the matching T-TOPO-UI-\*.
-- [ ] **M11-T5 · System card, gallery and links to decisions and cbom.** Spec: TOPO-LINK-1.
+- [x] **M11-T5 · Overview card, organisation page and cbom link.** Spec: TOPO-LINK-1, TOPO-LINK-2.
+- [x] **M11-T6 · Catalog to Topologue text.** Spec: TOPO-CAT-1 … TOPO-CAT-4. Tests: T-TOPO-CAT-1 … -4.
+- [x] **M11-T7 · Read the catalog and draw it.** Spec: TOPO-CAT-5 … TOPO-CAT-8. Tests: T-TOPO-CAT-5 … -8.
+- [x] **M11-T8 · Catalog diagram tab.** Spec: TOPO-CAT-9. Tests: T-TOPO-CAT-9.

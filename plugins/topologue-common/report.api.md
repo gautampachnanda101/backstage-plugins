@@ -4,7 +4,42 @@
 
 ```ts
 // @public
+export interface CatalogDiagram {
+  leftOut: number;
+  // (undocumented)
+  problems: string[];
+  // (undocumented)
+  reason?: DiagramUnavailableReason;
+  // (undocumented)
+  renderer: 'available' | 'unavailable';
+  svg?: string;
+  text: string;
+}
+
+// @public
 export function describeSvg(input: string): SvgText;
+
+// @public
+export type DiagramUnavailableReason = 'not-installed' | 'failed' | 'rejected';
+
+// @public
+export const diagramViewId: (kind: 'system' | 'domain', name: string) => string;
+
+// @public
+export interface DomainGraph {
+  // (undocumented)
+  decisions: GraphDecision[];
+  // (undocumented)
+  domain: GraphEntity;
+  // (undocumented)
+  systems: {
+    system: GraphEntity;
+    members: GraphEntity[];
+  }[];
+}
+
+// @public
+export function domainToTopo(graph: DomainGraph): string;
 
 // @public
 export interface ExportFileInfo {
@@ -59,6 +94,33 @@ export interface ExportSummary {
     uuid?: string;
     title: string;
   };
+}
+
+// @public
+export interface GraphDecision {
+  // (undocumented)
+  decides: string[];
+  // (undocumented)
+  ref: string;
+}
+
+// @public
+export interface GraphEntity {
+  // (undocumented)
+  description?: string;
+  // (undocumented)
+  kind: string;
+  // (undocumented)
+  name: string;
+  ref: string;
+  // (undocumented)
+  relations: {
+    type: string;
+    targetRef: string;
+  }[];
+  // (undocumented)
+  title?: string;
+  type?: string;
 }
 
 // @public
@@ -148,6 +210,20 @@ export interface SvgText {
   // (undocumented)
   title: string;
 }
+
+// @public
+export interface SystemGraph {
+  // (undocumented)
+  decisions: GraphDecision[];
+  // (undocumented)
+  members: GraphEntity[];
+  neighbours: GraphEntity[];
+  // (undocumented)
+  system: GraphEntity;
+}
+
+// @public
+export function systemToTopo(graph: SystemGraph): string;
 
 // @public
 export interface TopologueManifest {

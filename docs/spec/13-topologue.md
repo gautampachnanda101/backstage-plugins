@@ -3,7 +3,7 @@ id: SPEC-13
 title: Architecture pictures from Topologue exports
 package: '@gpachnanda/plugin-topologue-common'
 depends_on: [SPEC-00]
-adrs: [ADR031, ADR017, ADR011]
+adrs: [ADR031, ADR032, ADR017, ADR011]
 milestone: M11
 req_prefix: TOPO
 ---
@@ -158,10 +158,50 @@ nosniff` and a `Content-Security-Policy` that allows no script, so a browser tha
 - **TOPO-LINK-2** MUST link the Architecture tab to the Cryptography tab of the same entity when the cbom plugin has read a
   bill of materials for it. The check is optional: without the cbom plugin, or on any error, no link is shown and
   nothing else changes.
-- **TOPO-LINK-3** (planned) a link to the decision records that a workspace's `decision` blocks name. It waits on a
-  decision: the export names an ADR by its file path, not by a decision-records id, and the manifest does not list the
-  decisions yet.
+- **TOPO-LINK-3** Decisions are first-class catalog entities, so the plugin does not link Topologue's `decision` blocks to
+  them. It draws the catalog's decisions instead (TOPO-CAT-4).
 - **TOPO-LINK-4** (planned) the org-units, tech-insights and search modules. None is built.
 
 - [x] **T-TOPO-LINK-1** the page lists the workspaces, the card shows the first picture, each with its states in words (TOPO-LINK-1)
 - [x] **T-TOPO-LINK-2** the cbom link shows when a bill of materials exists, and not when it does not or the check fails (TOPO-LINK-2)
+
+## 9. Drawing the catalog
+
+Amends ADR031 as ADR032 says. `@gpachnanda/plugin-topologue-common` holds the pure steps and the backend does the
+reading and drawing.
+
+- **TOPO-CAT-1** MUST turn a graph of catalog entities into Topologue workspace text. Every title and description is a
+  quoted string, so a quote, a newline, a brace or a tag in a name stays text. Element ids are the lower-case kind, a
+  hyphen and the name, with any other character changed to a hyphen, so a Component and an API of one name do not
+  collide. The same graph always gives the same text.
+- **TOPO-CAT-2** MUST draw a System as a workspace of the System with its Components and Resources, the APIs they
+  provide, and the relations `dependsOn`, `providesApis` and `consumesApis` between them. An entity of another
+  System that one of these relates to is drawn as `external`.
+- **TOPO-CAT-3** MUST draw a Domain as the Systems in it, and a connection from one System to another for each relation
+  that crosses between their entities, once, with the number of relations it stands for.
+- **TOPO-CAT-4** MUST add each `adr` entity that has a `decisionFor` relation to an entity in the diagram as a
+  `decision` block named by its entity reference that affects that entity, and no other record.
+- **TOPO-CAT-5** MUST read the catalog in pages with the caller's credentials, take at most `maxEntities` (default 300)
+  entities, and when more exist say how many were left out. An entity the caller cannot read is not drawn and is not
+  counted.
+- **TOPO-CAT-6** MUST draw the text with `render()` of `@gpachnanda/topologue` only when that package can be loaded, as
+  an optional peer dependency. When it cannot, the answer says the picture is unavailable and why, and gives the text.
+  The plugin MUST NOT fail to start without it. The `topologue.library` setting names another module path for it.
+- **TOPO-CAT-7** MUST not show the warnings that follow from the plugin's own choices (a decision record file that is
+  not found, an element with no owner), and MUST show any other problem Topologue reports. A workspace with an error
+  gives no picture and the problems.
+- **TOPO-CAT-8** MUST cache a drawing by the hash of its text and `view`, hold at most 100 of them, and serve each with
+  the same safe headers and sanitising as an exported picture (TOPO-FILE-3, TOPO-FILE-6).
+- **TOPO-CAT-9** MUST show, on a System and a Domain, a **Catalog diagram** tab with the picture, the Picture and Text
+  switch, element picking and zoom of the Architecture tab, a download of the `.topo` text, and the reason when there
+  is no picture.
+
+- [x] **T-TOPO-CAT-1** quoting, ids by kind, stable output, a hostile name stays text (TOPO-CAT-1)
+- [x] **T-TOPO-CAT-2** a System with its relations and an external neighbour (TOPO-CAT-2)
+- [x] **T-TOPO-CAT-3** a Domain with one connection for the relations between two Systems (TOPO-CAT-3)
+- [x] **T-TOPO-CAT-4** a decision is drawn for what it decides and no other (TOPO-CAT-4)
+- [x] **T-TOPO-CAT-5** paging, the cap and what is left out, and an unreadable entity (TOPO-CAT-5)
+- [x] **T-TOPO-CAT-6** the picture with the package, the text without it, and a start without it (TOPO-CAT-6)
+- [x] **T-TOPO-CAT-7** the expected warnings are hidden and others are shown (TOPO-CAT-7)
+- [x] **T-TOPO-CAT-8** a repeat draw is served from the cache and the cache is bounded (TOPO-CAT-8)
+- [x] **T-TOPO-CAT-9** the tab on a System and a Domain in the real app (TOPO-CAT-9)

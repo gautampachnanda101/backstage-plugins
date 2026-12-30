@@ -24,3 +24,4 @@ export * from './manifest';
 export * from './stale';
 export * from './svg';
 export * from './api';
+export * from './catalogDiagram';

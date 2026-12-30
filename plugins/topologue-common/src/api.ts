@@ -70,3 +70,19 @@ export interface ExportPage<T> {
   offset: number;
   limit: number;
 }
+
+/** Why a catalog diagram has no picture: the package is not installed, it failed, or it refused the text. @public */
+export type DiagramUnavailableReason = 'not-installed' | 'failed' | 'rejected';
+
+/** The answer for a System or a Domain of the catalog: always the text, and the picture when it could be drawn (TOPO-CAT-9). @public */
+export interface CatalogDiagram {
+  /** the workspace text, which `topo` can check and export */
+  text: string;
+  /** the picture, made safe */
+  svg?: string;
+  problems: string[];
+  /** how many entities were not drawn because there were more than the limit */
+  leftOut: number;
+  renderer: 'available' | 'unavailable';
+  reason?: DiagramUnavailableReason;
+}
