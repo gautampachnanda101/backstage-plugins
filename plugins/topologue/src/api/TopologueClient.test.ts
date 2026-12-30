@@ -54,10 +54,26 @@ describe('TopologueClient', () => {
     ]);
   });
 
+  it('asks for the diagram of a System of the catalog', async () => {
+    const { client, asked } = setup(() => json({ text: 'workspace x' }));
+    expect(
+      await client.diagram({
+        kind: 'system',
+        namespace: 'default',
+        name: 'pay ments',
+      }),
+    ).toEqual({ text: 'workspace x' });
+    expect(asked).toEqual([
+      'http://backend/api/topologue/entities/default/system/pay%20ments/diagram',
+    ]);
+  });
+
   it('asks for a page of workspaces', async () => {
     const { client, asked } = setup(() => json({ items: [], total: 0 }));
     expect(await client.workspaces(50)).toEqual({ items: [], total: 0 });
-    expect(asked[0]).toBe('http://backend/api/topologue/workspaces?offset=50&limit=25');
+    expect(asked[0]).toBe(
+      'http://backend/api/topologue/workspaces?offset=50&limit=25',
+    );
   });
 
   it('encodes each part of a name and each part of a file path', async () => {
@@ -82,7 +98,9 @@ describe('TopologueClient', () => {
   });
 
   it('reports a failed answer with its status', async () => {
-    const { client } = setup(() => json({ error: { name: 'NotFoundError', message: 'no' } }, 404));
+    const { client } = setup(() =>
+      json({ error: { name: 'NotFoundError', message: 'no' } }, 404),
+    );
     await expect(client.summary(entity)).rejects.toThrow(/404/);
   });
 
@@ -125,8 +143,14 @@ describe('TopologueClient', () => {
   });
 
   it('says no when there is none, when cbom answers an error, and when it is not installed', async () => {
-    expect(await setup(() => json({ state: 'missing' })).client.hasCryptography(entity)).toBe(false);
-    expect(await setup(() => json({}, 404)).client.hasCryptography(entity)).toBe(false);
+    expect(
+      await setup(() => json({ state: 'missing' })).client.hasCryptography(
+        entity,
+      ),
+    ).toBe(false);
+    expect(
+      await setup(() => json({}, 404)).client.hasCryptography(entity),
+    ).toBe(false);
     const absent = new TopologueClient({
       discoveryApi: {
         getBaseUrl: async () => {
@@ -134,7 +158,9 @@ describe('TopologueClient', () => {
         },
       },
       fetchApi: { fetch: async () => json({}) },
-      catalogApi: { queryEntities: async () => ({ items: [], totalItems: 0, pageInfo: {} }) } as never,
+      catalogApi: {
+        queryEntities: async () => ({ items: [], totalItems: 0, pageInfo: {} }),
+      } as never,
     });
     expect(await absent.hasCryptography(entity)).toBe(false);
   });

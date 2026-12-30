@@ -28,12 +28,14 @@ import {
   EntityContentBlueprint,
 } from '@backstage/plugin-catalog-react/alpha';
 import { TopologueClient, topologueApiRef } from './api/TopologueClient';
+import { hasCatalogDiagram } from './hasCatalogDiagram';
 import { namesWorkspace } from './namesWorkspace';
 import { ArchitectureIcon } from './components/ArchitectureIcon';
 import {
   loadArchitectureCard,
   loadArchitecturePage,
   loadArchitectureTab,
+  loadCatalogDiagramTab,
 } from './loaders';
 
 const rootRouteRef = createRouteRef();
@@ -61,6 +63,17 @@ const architectureContent = EntityContentBlueprint.make({
   },
 });
 
+// a System or a Domain of the catalog, drawn with Topologue: its members, relations and decisions (SPEC-13 §9)
+const catalogDiagramContent = EntityContentBlueprint.make({
+  name: 'catalog-diagram',
+  params: {
+    path: '/catalog-diagram',
+    title: 'Catalog diagram',
+    filter: hasCatalogDiagram,
+    loader: loadCatalogDiagramTab,
+  },
+});
+
 // the first picture on the overview of the entity, with a link to the tab
 const architectureCard = EntityCardBlueprint.make({
   params: { filter: namesWorkspace, loader: loadArchitectureCard },
@@ -84,6 +97,7 @@ export const topologuePlugin = createFrontendPlugin({
   extensions: [
     topologueApi,
     architectureContent,
+    catalogDiagramContent,
     architectureCard,
     architecturePage,
   ],

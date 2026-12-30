@@ -26,7 +26,13 @@ import { ArchitecturePage } from './components/ArchitecturePage';
 import { ArchitectureIcon } from './components/ArchitectureIcon';
 import { render } from '@testing-library/react';
 import { ArchitectureCard } from './components/ArchitectureCard';
-import { loadArchitectureCard, loadArchitecturePage, loadArchitectureTab } from './loaders';
+import { CatalogDiagramTab } from './components/CatalogDiagramTab';
+import {
+  loadArchitectureCard,
+  loadArchitecturePage,
+  loadArchitectureTab,
+  loadCatalogDiagramTab,
+} from './loaders';
 
 describe('topologue frontend plugin', () => {
   it('adds an Architecture tab at /architecture', async () => {
@@ -35,6 +41,14 @@ describe('topologue frontend plugin', () => {
     );
     expect(tab.get(coreExtensionData.routePath)).toBe('/architecture');
     expect((await loadArchitectureTab()).type).toBe(ArchitectureTab);
+  });
+
+  it('T-TOPO-CAT-9 adds a Catalog diagram tab to a System and a Domain', async () => {
+    const tab = createExtensionTester(
+      plugin.getExtension('entity-content:topologue/catalog-diagram') as never,
+    );
+    expect(tab.get(coreExtensionData.routePath)).toBe('/catalog-diagram');
+    expect((await loadCatalogDiagramTab()).type).toBe(CatalogDiagramTab);
   });
 
   it('adds a card with the first picture to the overview of an entity that names a workspace', async () => {
@@ -61,8 +75,8 @@ describe('topologue frontend plugin', () => {
     ).get(ApiBlueprint.dataRefs.factory) as unknown as {
       factory(deps: object): unknown;
     };
-    expect(api.factory({ discoveryApi: {}, fetchApi: {}, catalogApi: {} })).toBeInstanceOf(
-      TopologueClient,
-    );
+    expect(
+      api.factory({ discoveryApi: {}, fetchApi: {}, catalogApi: {} }),
+    ).toBeInstanceOf(TopologueClient);
   });
 });

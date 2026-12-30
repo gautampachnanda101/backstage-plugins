@@ -24,6 +24,7 @@ import type { CatalogApi } from '@backstage/catalog-client';
 import { ResponseError } from '@backstage/errors';
 import {
   PATH_ANNOTATION,
+  type CatalogDiagram,
   WORKSPACE_ANNOTATION,
   type ExportPage,
   type ExportSummary,
@@ -47,6 +48,8 @@ export interface TopologueApi {
   picture(entity: EntityName, file: string): Promise<string>;
   /** What the picture says in words. */
   text(entity: EntityName, file: string): Promise<SvgText>;
+  /** The System or Domain of the catalog drawn with Topologue: its text, and its picture when it could be drawn. */
+  diagram(entity: EntityName): Promise<CatalogDiagram>;
   /** Whether the cbom plugin has a bill of materials for the entity. It is optional: without the plugin the answer is no. */
   hasCryptography(entity: EntityName): Promise<boolean>;
   /** The entity in the same workspace that carries the path, or nothing. */
@@ -109,6 +112,12 @@ export class TopologueClient implements TopologueApi {
     ).json()) as SvgText;
   }
 
+  async diagram(entity: EntityName) {
+    return (await (
+      await this.request(`${pathOf(entity)}/diagram`)
+    ).json()) as CatalogDiagram;
+  }
+
   async hasCryptography(entity: EntityName) {
     try {
       const base = await this.o.discoveryApi.getBaseUrl('cbom');
@@ -117,7 +126,9 @@ export class TopologueClient implements TopologueApi {
           entity.namespace,
         )}/${encodeURIComponent(entity.name)}`,
       );
-      return res.ok && ((await res.json()) as { state?: string }).state === 'ok';
+      return (
+        res.ok && ((await res.json()) as { state?: string }).state === 'ok'
+      );
     } catch {
       return false;
     }

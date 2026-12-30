@@ -47,18 +47,22 @@ const pathOf = (target: EventTarget) =>
  */
 export function PictureView(props: {
   entity: EntityName;
-  file: string;
+  /** the file of the export; not needed when `svg` is given */
+  file?: string;
+  /** a picture that is already in hand, such as the diagram of the catalog */
+  svg?: string;
   workspace: string | undefined;
 }) {
   const api = useApi(topologueApiRef);
-  const { entity, file } = props;
+  const { entity, file = '', svg } = props;
   const [mode, setMode] = useState<'picture' | 'text'>('picture');
   const [percent, setPercent] = useState(100);
   const [picked, setPicked] = useState<string>();
   const region = useRef<HTMLDivElement>(null);
   const loaded = useAsync(
-    () => api.picture(entity, file),
-    [api, entity.namespace, entity.kind, entity.name, file],
+    () =>
+      svg === undefined ? api.picture(entity, file) : Promise.resolve(svg),
+    [api, entity.namespace, entity.kind, entity.name, file, svg],
   );
   // the backend made it safe; it is made safe again here, because this is where it is put in the page
   const html = useMemo(
@@ -70,13 +74,13 @@ export function PictureView(props: {
   useEffect(() => {
     const root = region.current;
     if (!root) return;
-    const svg = root.querySelector('svg');
-    if (svg) {
+    const drawing = root.querySelector('svg');
+    if (drawing) {
       // a picture with focusable boxes is a group, not one image
-      svg.setAttribute('role', 'group');
-      svg.removeAttribute('width');
-      svg.removeAttribute('height');
-      svg.setAttribute('style', 'display:block;width:100%;height:auto');
+      drawing.setAttribute('role', 'group');
+      drawing.removeAttribute('width');
+      drawing.removeAttribute('height');
+      drawing.setAttribute('style', 'display:block;width:100%;height:auto');
     }
     root.querySelectorAll('[data-path]').forEach(el => {
       // the name of a box is what it holds: its title and the words it shows
@@ -116,7 +120,8 @@ export function PictureView(props: {
     <div>
       <div role="group" aria-label="Show as">
         {(['picture', 'text'] as const).map(m => (
-          <button style={control}
+          <button
+            style={control}
             key={m}
             type="button"
             aria-pressed={mode === m}
@@ -128,7 +133,7 @@ export function PictureView(props: {
       </div>
       {loaded.error && <Notice alert>{loaded.error.message}</Notice>}
       {mode === 'text' ? (
-        <TextForm entity={entity} file={file} onPick={setPicked} />
+        <TextForm entity={entity} file={file} svg={svg} onPick={setPicked} />
       ) : (
         showing && (
           <>
@@ -150,7 +155,11 @@ export function PictureView(props: {
               >
                 Zoom in
               </button>
-              <button type="button" style={control} onClick={() => setPercent(100)}>
+              <button
+                type="button"
+                style={control}
+                onClick={() => setPercent(100)}
+              >
                 Reset zoom
               </button>
             </div>

@@ -16,7 +16,10 @@
 
 import { TestApiProvider, wrapInTestApp } from '@backstage/test-utils';
 import { entityRouteRef } from '@backstage/plugin-catalog-react';
-import type { ExportSummary, SvgText } from '@gpachnanda/plugin-topologue-common';
+import type {
+  ExportSummary,
+  SvgText,
+} from '@gpachnanda/plugin-topologue-common';
 import { render } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import type { ReactElement } from 'react';
@@ -81,6 +84,13 @@ export const makeApi = (over: Partial<TopologueApi> = {}): TopologueApi => ({
   summary: async () => summary,
   picture: async () => svg,
   text: async () => text,
+  diagram: async () => ({
+    text: 'workspace catalog-shop "Shop"\n',
+    svg,
+    problems: [],
+    leftOut: 0,
+    renderer: 'available',
+  }),
   hasCryptography: async () => true,
   entityForPath: async () => 'component:default/orders',
   ...over,

@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { ExportSummary } from '@gpachnanda/plugin-topologue-common';
+import type {
+  CatalogDiagram,
+  ExportSummary,
+} from '@gpachnanda/plugin-topologue-common';
 import { expect, test } from './offline';
-import { getJson, open } from './helpers';
+import { API, getJson, open, token } from './helpers';
 
 /**
  * SPEC-13: the Architecture tab against real `topo export` output (examples/topologue), from the files in the
@@ -145,9 +148,9 @@ test('T-TOPO-FILE-3 what the browser is given has nothing in it that runs', asyn
   await page.goto(TAB);
   const picture = page.getByRole('region', { name: 'Picture' });
   await expect(picture.locator('svg')).toBeVisible();
-  expect(await picture.locator('script, foreignObject, [onclick]').count()).toBe(
-    0,
-  );
+  expect(
+    await picture.locator('script, foreignObject, [onclick]').count(),
+  ).toBe(0);
 });
 
 for (const [mode, emulate] of MODES)
@@ -159,7 +162,9 @@ for (const [mode, emulate] of MODES)
       await open(page, '/');
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/architecture');
-      await expect(page.getByRole('table', { name: 'Workspaces' })).toBeVisible();
+      await expect(
+        page.getByRole('table', { name: 'Workspaces' }),
+      ).toBeVisible();
       await page.waitForLoadState('networkidle');
       const axe = new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -217,7 +222,9 @@ test('T-TOPO-LINK-1 the overview of an entity shows its first picture and links 
   await open(page, '/');
   await page.goto('/catalog/default/component/payments-api');
   const card = page.getByRole('region', { name: 'Architecture' });
-  await expect(card.getByRole('img', { name: 'payments-landscape' }).locator('svg')).toBeVisible();
+  await expect(
+    card.getByRole('img', { name: 'payments-landscape' }).locator('svg'),
+  ).toBeVisible();
   await card.getByRole('link', { name: /Open the 3 pictures/ }).click();
   await expect(page).toHaveURL(/\/payments-api\/architecture$/);
 });
@@ -231,3 +238,84 @@ test('T-TOPO-LINK-2 the tab links to the cryptography of the same component, whi
   await expect(page).toHaveURL(/\/payments-api\/cryptography$/);
   await expect(page.getByText(/Of 10 assets/)).toBeVisible();
 });
+
+// with TOPOLOGUE_LIBRARY set to the module of the library, the backend draws the picture; without it, it gives the text
+const drawing = Boolean(process.env.TOPOLOGUE_LIBRARY);
+
+/** SPEC-13 §9: the System and the Domain of the catalog, drawn with Topologue in the backend. */
+test('T-TOPO-CAT-2 the backend draws the payments System from the catalog, with the real library', async ({
+  page,
+}) => {
+  await open(page, '/');
+  const diagram = await getJson<CatalogDiagram>(
+    page,
+    '/topologue/entities/default/system/payments/diagram',
+  );
+  expect(diagram.text).toContain('system system-payments');
+  expect(diagram.text).toContain('component-payments-api');
+  expect(diagram.renderer).toBe(drawing ? 'available' : 'unavailable');
+  if (drawing) {
+    expect(diagram.svg).toContain('<svg');
+    expect(diagram.svg).not.toMatch(/<script/i);
+  } else expect(diagram.reason).toBe('not-installed');
+});
+
+test('T-TOPO-CAT-3 the backend draws the commerce Domain, one line per pair of Systems', async ({
+  page,
+}) => {
+  await open(page, '/');
+  const diagram = await getJson<CatalogDiagram>(
+    page,
+    '/topologue/entities/default/domain/commerce/diagram',
+  );
+  expect(diagram.text).toContain('system system-payments');
+  expect(diagram.text).toContain('system system-storefront');
+  if (drawing) expect(diagram.svg).toContain('<svg');
+  else expect(diagram.renderer).toBe('unavailable');
+});
+
+test('T-TOPO-CAT-9 a Component has no Catalog diagram', async ({ page }) => {
+  await open(page, '/');
+  const res = await page.request.get(
+    `${API}/topologue/entities/default/component/payments-api/diagram`,
+    { headers: { Authorization: `Bearer ${await token(page)}` } },
+  );
+  expect(res.status()).toBe(404);
+});
+
+for (const [kind, name] of [
+  ['system', 'payments'],
+  ['domain', 'commerce'],
+] as const) {
+  test(`T-TOPO-CAT-9 the ${name} ${kind} has a Catalog diagram tab that passes axe in every mode`, async ({
+    page,
+  }) => {
+    await open(page, `/catalog/default/${kind}/${name}/catalog-diagram`);
+    await expect(
+      page.getByRole('heading', { name: 'Catalog diagram' }),
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByLabel('Topologue text')).toContainText(
+      'workspace catalog-',
+    );
+    if (drawing) {
+      await expect(
+        page.getByRole('region', { name: 'Picture' }).locator('svg'),
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Text', exact: true }).click();
+      await expect(page.getByRole('list', { name: 'Elements' })).toBeVisible();
+      await page.getByRole('button', { name: 'Picture', exact: true }).click();
+    } else {
+      await expect(
+        page.getByRole('status', { name: 'No picture' }),
+      ).toContainText('@gpachnanda/topologue');
+    }
+    for (const [mode, options] of MODES) {
+      await page.emulateMedia(options);
+      const axe = new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .exclude('[role="tablist"]');
+      if (mode === 'forced-colors') axe.disableRules(['color-contrast']);
+      expect((await axe.analyze()).violations, mode).toEqual([]);
+    }
+  });
+}

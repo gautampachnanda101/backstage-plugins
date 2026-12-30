@@ -15,6 +15,7 @@
  */
 
 import { useApi } from '@backstage/core-plugin-api';
+import { describeSvg, sanitiseSvg } from '@gpachnanda/plugin-topologue-common';
 import { topologueApiRef, type EntityName } from '../api/TopologueClient';
 import { control } from './link';
 import { Notice } from './Notice';
@@ -24,12 +25,24 @@ import { useAsync } from './useAsync';
 export function TextForm(props: {
   entity: EntityName;
   file: string;
+  /** a picture in hand: its words are read from it, not asked of the backend */
+  svg?: string;
   onPick(path: string): void;
 }) {
   const api = useApi(topologueApiRef);
   const loaded = useAsync(
-    () => api.text(props.entity, props.file),
-    [api, props.entity.namespace, props.entity.kind, props.entity.name, props.file],
+    () =>
+      props.svg === undefined
+        ? api.text(props.entity, props.file)
+        : Promise.resolve(describeSvg(sanitiseSvg(props.svg))),
+    [
+      api,
+      props.entity.namespace,
+      props.entity.kind,
+      props.entity.name,
+      props.file,
+      props.svg,
+    ],
   );
   if (loaded.error) return <Notice alert>{loaded.error.message}</Notice>;
   if (!loaded.value) return <p role="status">Loading…</p>;
@@ -44,7 +57,11 @@ export function TextForm(props: {
           {elements.map(e => (
             <li key={e.path}>
               {e.label} (<code>{e.path}</code>){' '}
-              <button type="button" style={control} onClick={() => props.onPick(e.path)}>
+              <button
+                type="button"
+                style={control}
+                onClick={() => props.onPick(e.path)}
+              >
                 Select {e.label}
               </button>
             </li>
