@@ -20,10 +20,12 @@ import {
   resolvePackagePath,
 } from '@backstage/backend-plugin-api';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
+import { CatalogDiagramService } from './CatalogDiagramService';
 import { ExportService } from './ExportService';
 import { topologueSettingsFromConfig } from './config';
 import { createRouter } from './createRouter';
 import { listEntities } from './listEntities';
+import { loadLibrary } from './loadLibrary';
 
 /** The topologue backend plugin: finds each entity's Topologue export and serves its pictures (SPEC-13). @public */
 export const topologuePlugin = createBackendPlugin({
@@ -74,6 +76,11 @@ export const topologuePlugin = createBackendPlugin({
             httpAuth: deps.httpAuth,
             catalog: deps.catalog,
             service,
+            diagrams: new CatalogDiagramService({
+              catalog: deps.catalog,
+              loadLibrary: () => loadLibrary(settings.library),
+              maxEntities: settings.maxEntities,
+            }),
           }),
         );
       },

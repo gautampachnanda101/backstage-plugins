@@ -29,5 +29,9 @@ export interface Config {
     maxFileBytes?: number;
     /** How long the answer to "is the export out of date" is kept. Default 300. */
     sourceCacheSeconds?: number;
+    /** How many entities one picture of a System or a Domain holds at most; the rest are counted, not drawn. Default 300. */
+    maxEntities?: number;
+    /** The optional package that draws a workspace from text, or the path of its module. Default @gpachnanda/topologue. */
+    library?: string;
   };
 }

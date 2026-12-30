@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import type { HttpAuthService } from '@backstage/backend-plugin-api';
+import type {
+  BackstageCredentials,
+  HttpAuthService,
+} from '@backstage/backend-plugin-api';
 import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
 import { InputError, NotFoundError } from '@backstage/errors';
 import type { CatalogService } from '@backstage/plugin-catalog-node';
@@ -22,6 +25,7 @@ import { WORKSPACE_ANNOTATION } from '@gpachnanda/plugin-topologue-common';
 import express from 'express';
 import Router from 'express-promise-router';
 import { z } from 'zod';
+import type { CatalogDiagramService } from './CatalogDiagramService';
 import type { ExportService, PictureResult } from './ExportService';
 
 /** What the router needs of the service, so a test can stand one in. */
@@ -30,10 +34,14 @@ export type RouterService = Pick<
   'summary' | 'summaries' | 'picture' | 'text'
 >;
 
+/** What the router needs of the catalog diagrams. */
+export type RouterDiagrams = Pick<CatalogDiagramService, 'diagram'>;
+
 export interface RouterOptions {
   httpAuth: HttpAuthService;
   catalog: CatalogService;
   service: RouterService;
+  diagrams: RouterDiagrams;
 }
 
 const pageQuery = z.object({
@@ -74,8 +82,10 @@ export function createRouter(o: RouterOptions): express.Router {
     o.httpAuth.credentials(req, { allow: ['user'] });
 
   /** An entity the caller can read; anything else is not found, as one that does not exist is (TOPO-FILE-4). */
-  const readable = async (req: express.Request) => {
-    const credentials = await user(req);
+  const readableAs = async (
+    req: express.Request,
+    credentials: BackstageCredentials,
+  ) => {
     const { namespace, kind, name } = req.params;
     const entity = await o.catalog.getEntityByRef(
       { kind, namespace, name },
@@ -84,6 +94,8 @@ export function createRouter(o: RouterOptions): express.Router {
     if (!entity) throw new NotFoundError('No such entity');
     return entity;
   };
+  const readable = async (req: express.Request) =>
+    readableAs(req, await user(req));
 
   const failed = (res: express.Response, reason: keyof typeof FAILED): void => {
     const [status, message] = FAILED[reason];
@@ -141,6 +153,15 @@ export function createRouter(o: RouterOptions): express.Router {
     );
     res.setHeader('Cache-Control', 'private, max-age=60');
     return res.send(result.body);
+  });
+
+  router.get('/entities/:namespace/:kind/:name/diagram', async (req, res) => {
+    const credentials = await user(req);
+    const entity = await readableAs(req, credentials);
+    const diagram = await o.diagrams.diagram(entity, credentials);
+    if (!diagram) throw new NotFoundError('This kind of entity has no diagram');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.json(diagram);
   });
 
   router.get('/entities/:namespace/:kind/:name/text', async (req, res) => {

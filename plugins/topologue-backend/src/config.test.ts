@@ -28,6 +28,8 @@ describe('topologueSettingsFromConfig', () => {
       maxManifestBytes: 2097152,
       maxFileBytes: 5242880,
       sourceCacheSeconds: 300,
+      maxEntities: 300,
+      library: '@gpachnanda/topologue',
     });
   });
 
@@ -39,6 +41,8 @@ describe('topologueSettingsFromConfig', () => {
           maxManifestBytes: 10,
           maxFileBytes: 20,
           sourceCacheSeconds: 30,
+          maxEntities: 40,
+          library: '/opt/topo/index.js',
         },
       }),
     );
@@ -47,5 +51,7 @@ describe('topologueSettingsFromConfig', () => {
     expect(settings.maxManifestBytes).toBe(10);
     expect(settings.maxFileBytes).toBe(20);
     expect(settings.sourceCacheSeconds).toBe(30);
+    expect(settings.maxEntities).toBe(40);
+    expect(settings.library).toBe('/opt/topo/index.js');
   });
 });

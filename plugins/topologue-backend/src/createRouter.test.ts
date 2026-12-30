@@ -19,7 +19,11 @@ import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { MiddlewareFactory } from '@backstage/backend-defaults/rootHttpRouter';
 import express from 'express';
 import request from 'supertest';
-import { createRouter, type RouterService } from './createRouter';
+import {
+  createRouter,
+  type RouterDiagrams,
+  type RouterService,
+} from './createRouter';
 import { entity } from './testFixtures';
 
 const ok = {
@@ -32,6 +36,7 @@ const ok = {
 function app(
   service: Partial<RouterService>,
   entities = [entity(), entity('other')],
+  diagrams: Partial<RouterDiagrams> = {},
 ) {
   const base = express().use(
     createRouter({
@@ -40,6 +45,7 @@ function app(
       }),
       catalog: catalogServiceMock({ entities }),
       service: service as RouterService,
+      diagrams: diagrams as RouterDiagrams,
     }),
   );
   return base.use(
@@ -55,7 +61,10 @@ const get = (a: express.Express, path: string) =>
 
 describe('createRouter', () => {
   it('T-TOPO-FILE-4 answers for an entity the caller can read, and 404 for one that does not exist or cannot be read', async () => {
-    const summary = jest.fn(async () => ({ entityRef: 'component:default/shop', state: 'ok' }) as never);
+    const summary = jest.fn(
+      async () =>
+        ({ entityRef: 'component:default/shop', state: 'ok' } as never),
+    );
     const a = app({ summary });
     expect((await get(a, '/entities/default/component/shop')).body.state).toBe(
       'ok',
@@ -94,7 +103,9 @@ describe('createRouter', () => {
   });
 
   it('T-TOPO-FILE-3 serves a file with headers that stop a browser running it', async () => {
-    const picture = jest.fn(async (_entity: unknown, _path: string) => ok as never);
+    const picture = jest.fn(
+      async (_entity: unknown, _path: string) => ok as never,
+    );
     const res = await get(
       app({ picture }),
       '/entities/default/component/shop/files/svg/container shop.svg',
@@ -156,5 +167,37 @@ describe('createRouter', () => {
     const no = await get(a, '/entities/default/component/shop/text?file=a.md');
     expect(no.status).toBe(422);
     expect(no.body.error.name).toBe('not-a-picture');
+  });
+
+  it('T-TOPO-CAT-9 answers with the picture of a System or a Domain, as the caller', async () => {
+    const answer = {
+      text: 'workspace x "X"',
+      problems: [],
+      leftOut: 0,
+      renderer: 'unavailable',
+      reason: 'not-installed',
+    };
+    const diagram = jest.fn(
+      async (e: { kind: string }, _credentials?: unknown) =>
+        e.kind === 'System' ? (answer as never) : undefined,
+    );
+    const system = { ...entity('payments'), kind: 'System' };
+    const a = app({}, [system, entity('shop')], { diagram });
+    const res = await get(a, '/entities/default/system/payments/diagram');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(answer);
+    expect(diagram.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ principal: expect.anything() }),
+    );
+    expect(
+      (await get(a, '/entities/default/component/shop/diagram')).status,
+    ).toBe(404);
+    expect(
+      (await get(a, '/entities/default/system/nobody/diagram')).status,
+    ).toBe(404);
+    expect(
+      (await request(a).get('/entities/default/system/payments/diagram'))
+        .status,
+    ).toBe(401);
   });
 });

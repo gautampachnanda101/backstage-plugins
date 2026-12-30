@@ -70,5 +70,13 @@
     "@types/express": "^4.17.21",
     "@types/supertest": "^6.0.2",
     "supertest": "^7.0.0"
+  },
+  "peerDependencies": {
+    "@gpachnanda/topologue": "*"
+  },
+  "peerDependenciesMeta": {
+    "@gpachnanda/topologue": {
+      "optional": true
+    }
   }
 }

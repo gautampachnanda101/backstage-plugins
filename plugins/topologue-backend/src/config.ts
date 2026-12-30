@@ -30,6 +30,10 @@ export interface TopologueSettings {
   maxFileBytes: number;
   /** how long the answer to "is the export out of date" is kept, in seconds */
   sourceCacheSeconds: number;
+  /** how many entities one catalog diagram holds at most (TOPO-CAT-5) */
+  maxEntities: number;
+  /** the package, or the path of the module, that draws a workspace from text (TOPO-CAT-6) */
+  library: string;
 }
 
 /** Reads `topologue` from app-config. */
@@ -47,5 +51,8 @@ export function topologueSettingsFromConfig(config: Config): TopologueSettings {
       config.getOptionalNumber('topologue.maxFileBytes') ?? 5 * 1024 * 1024,
     sourceCacheSeconds:
       config.getOptionalNumber('topologue.sourceCacheSeconds') ?? 300,
+    maxEntities: config.getOptionalNumber('topologue.maxEntities') ?? 300,
+    library:
+      config.getOptionalString('topologue.library') ?? '@gpachnanda/topologue',
   };
 }

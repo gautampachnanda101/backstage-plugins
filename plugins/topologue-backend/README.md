@@ -35,7 +35,17 @@ topologue:
   maxManifestBytes: 2097152
   maxFileBytes: 5242880
   sourceCacheSeconds: 300
+  maxEntities: 300 # entities in one catalog diagram
+  # library: /path/to/module # default: the optional package @gpachnanda/topologue
 ```
+
+## Catalog diagrams
+
+The route `/entities/:namespace/:kind/:name/diagram` draws a System or a Domain of the catalog with Topologue: its
+members, the relations between them and the decisions (`adr` entities with `decisionFor`). It always gives the
+`.topo` text. It gives the picture when the optional package `@gpachnanda/topologue` is installed beside the backend;
+that package is under the Business Source License 1.1, so its terms apply to using it. This plugin stays Apache-2.0 and
+does not install it.
 
 ## What it answers
 

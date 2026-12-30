@@ -7246,6 +7246,11 @@ __metadata:
     knex: "npm:^3.1.0"
     supertest: "npm:^7.0.0"
     zod: "npm:^4.6.6"
+  peerDependencies:
+    "@gpachnanda/topologue": "*"
+  peerDependenciesMeta:
+    "@gpachnanda/topologue":
+      optional: true
   languageName: unknown
   linkType: soft
 

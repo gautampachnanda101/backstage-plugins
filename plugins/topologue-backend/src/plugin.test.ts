@@ -60,6 +60,12 @@ async function boot() {
         entities: [
           entity('shop'),
           entity('other', { 'topologue.dev/workspace': null }),
+          {
+            apiVersion: 'backstage.io/v1alpha1',
+            kind: 'System',
+            metadata: { name: 'payments', namespace: 'default' },
+            spec: {},
+          },
         ],
       }),
     ],
@@ -118,6 +124,17 @@ describe('topologue plugin', () => {
     const { get } = await boot();
     expect((await get('/entities/default/component/other')).body.state).toBe(
       'no-uuid',
+    );
+  });
+
+  it('T-TOPO-CAT-9 draws a System of the catalog, with its text whether or not the library is installed', async () => {
+    const { get } = await boot();
+    const res = await get('/entities/default/system/payments/diagram');
+    expect(res.status).toBe(200);
+    expect(res.body.text).toContain('system system-payments');
+    expect(['available', 'unavailable']).toContain(res.body.renderer);
+    expect((await get('/entities/default/component/shop/diagram')).status).toBe(
+      404,
     );
   });
 });
