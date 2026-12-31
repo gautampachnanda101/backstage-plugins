@@ -29,6 +29,7 @@ import {
 } from 'react';
 import { topologueApiRef, type EntityName } from '../api/TopologueClient';
 import { Notice } from './Notice';
+import { fitDrawing } from './fitDrawing';
 import { control } from './link';
 import { Selected } from './Selected';
 import { TextForm } from './TextForm';
@@ -78,9 +79,7 @@ export function PictureView(props: {
     if (drawing) {
       // a picture with focusable boxes is a group, not one image
       drawing.setAttribute('role', 'group');
-      drawing.removeAttribute('width');
-      drawing.removeAttribute('height');
-      drawing.setAttribute('style', 'display:block;width:100%;height:auto');
+      fitDrawing(drawing);
     }
     root.querySelectorAll('[data-path]').forEach(el => {
       // the name of a box is what it holds: its title and the words it shows

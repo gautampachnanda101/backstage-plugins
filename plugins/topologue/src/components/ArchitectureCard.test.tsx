@@ -15,7 +15,7 @@
  */
 
 import { EntityProvider } from '@backstage/plugin-catalog-react';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import type { ExportSummary } from '@gpachnanda/plugin-topologue-common';
 import type { TopologueApi } from '../api/TopologueClient';
 import { makeApi, passesAxe, renderWith, summary, svg } from '../testUtils';
@@ -58,6 +58,25 @@ describe('ArchitectureCard', () => {
       '/catalog/default/component/shop/architecture',
     );
     await passesAxe(container);
+  });
+
+  it('T-TOPO-LINK-1 scales the picture to the card, so that a wide one is not cut off', async () => {
+    setup({
+      picture: async () =>
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="340" viewBox="0 0 1024 340"><title>wide</title></svg>',
+    });
+    const drawing = (
+      await screen.findByRole('img', { name: 'landscape' }, { timeout: 10_000 })
+    ).querySelector('svg')!;
+    await waitFor(() => expect(drawing).not.toHaveAttribute('width'));
+    expect(drawing).not.toHaveAttribute('height');
+    expect(drawing.getAttribute('style')).toContain('width:100%');
+  });
+
+  it('T-TOPO-LINK-1 shows an empty box, and does not fail, when the file holds no drawing', async () => {
+    setup({ picture: async () => 'not a drawing' });
+    const box = await screen.findByRole('img', { name: 'landscape' }, { timeout: 10_000 });
+    expect(box.querySelector('svg')).toBeNull();
   });
 
   it('T-TOPO-LINK-1 says one picture in the singular, and says when the export is out of date', async () => {

@@ -17,8 +17,10 @@
 import { useApi, useRouteRef } from '@backstage/core-plugin-api';
 import { useEntity, entityRouteRef } from '@backstage/plugin-catalog-react';
 import { sanitiseSvg } from '@gpachnanda/plugin-topologue-common';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { topologueApiRef } from '../api/TopologueClient';
+import { fitDrawing } from './fitDrawing';
 import { link } from './link';
 import { Notice } from './Notice';
 import { REASONS } from './reasons';
@@ -26,6 +28,26 @@ import { stateWords } from './stateWords';
 import { useAsync } from './useAsync';
 
 const viewName = (file: string) => file.replace(/\.svg$/, '');
+
+/** A picture that is sanitised again where it is put in the page, and scaled to the width of its box. */
+function Drawing(props: { svg: string; title: string | undefined }) {
+  const box = useRef<HTMLDivElement>(null);
+  const html = sanitiseSvg(props.svg);
+  useEffect(() => {
+    const drawing = box.current!.querySelector('svg');
+    if (drawing) fitDrawing(drawing);
+  }, [html]);
+  return (
+    <div
+      ref={box}
+      role="img"
+      aria-label={props.title}
+      style={{ border: '1px solid #76767666', padding: 8, overflow: 'hidden' }}
+      // eslint-disable-next-line react/no-danger
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
 
 /** The first picture of an entity's architecture, on its overview, with a link to the tab (SPEC-13 §8). */
 export function ArchitectureCard() {
@@ -59,14 +81,7 @@ export function ArchitectureCard() {
   return (
     <section aria-label="Architecture">
       <h3>Architecture</h3>
-      <div
-        role="img"
-        aria-label={title}
-        style={{ border: '1px solid #76767666', padding: 8, overflow: 'hidden' }}
-        // sanitised again here, where it is put in the page
-        // eslint-disable-next-line react/no-danger
-        dangerouslySetInnerHTML={{ __html: sanitiseSvg(svg) }}
-      />
+      <Drawing svg={svg} title={title} />
       <p>
         <strong>{stateWords(summary)}</strong>{' '}
         <Link
