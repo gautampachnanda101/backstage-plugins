@@ -19,6 +19,7 @@ import type {
   HttpAuthService,
 } from '@backstage/backend-plugin-api';
 import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
+import type { Entity } from '@backstage/catalog-model';
 import { InputError, NotFoundError } from '@backstage/errors';
 import type { CatalogService } from '@backstage/plugin-catalog-node';
 import { WORKSPACE_ANNOTATION } from '@gpachnanda/plugin-topologue-common';
@@ -27,6 +28,7 @@ import Router from 'express-promise-router';
 import { z } from 'zod';
 import type { CatalogDiagramService } from './CatalogDiagramService';
 import type { ExportService, PictureResult } from './ExportService';
+import { elementsOf, factsOf } from './insights';
 
 /** What the router needs of the service, so a test can stand one in. */
 export type RouterService = Pick<
@@ -47,6 +49,15 @@ export interface RouterOptions {
 const pageQuery = z.object({
   offset: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+const ownersQuery = z.object({
+  owner: z
+    .union([
+      z.string().min(1).max(300),
+      z.array(z.string().min(1).max(300)).max(50),
+    ])
+    .transform(v => (Array.isArray(v) ? v : [v]))
+    .optional(),
 });
 const fileQuery = z.object({ file: z.string().min(1).max(500) });
 
@@ -102,14 +113,19 @@ export function createRouter(o: RouterOptions): express.Router {
     res.status(status).json({ error: { name: reason, message } });
   };
 
-  router.get('/workspaces', async (req, res) => {
-    const credentials = await user(req);
-    const { offset, limit } = parse(pageQuery, req.query);
-    const found = await o.catalog.queryEntities(
+  /** A page of the entities that name a workspace the credentials can read, perhaps only those owned by some groups. */
+  const named = (
+    credentials: BackstageCredentials,
+    offset: number,
+    limit: number,
+    owners?: string[],
+  ) =>
+    o.catalog.queryEntities(
       {
         filter: {
           [`metadata.annotations.${WORKSPACE_ANNOTATION}`]:
             CATALOG_FILTER_EXISTS,
+          ...(owners?.length ? { 'relations.ownedby': owners } : {}),
         },
         orderFields: { field: 'metadata.name', order: 'asc' },
         fields: [
@@ -117,12 +133,19 @@ export function createRouter(o: RouterOptions): express.Router {
           'metadata.name',
           'metadata.namespace',
           'metadata.annotations',
+          'spec.owner',
         ],
         offset,
         limit,
       },
       { credentials },
     );
+
+  router.get('/workspaces', async (req, res) => {
+    const credentials = await user(req);
+    const { offset, limit } = parse(pageQuery, req.query);
+    const { owner } = parse(ownersQuery, req.query);
+    const found = await named(credentials, offset, limit, owner);
     res.json({
       items: await o.service.summaries(found.items),
       total: found.totalItems,
@@ -130,6 +153,33 @@ export function createRouter(o: RouterOptions): express.Router {
       limit,
     });
   });
+
+  /** For Tech Insights and search, which call with a service credential (TOPO-API-1). */
+  const forOtherPlugins =
+    (
+      make: (entities: Entity[]) => Promise<unknown[]>,
+    ): express.RequestHandler =>
+    async (req, res) => {
+      const credentials = await o.httpAuth.credentials(req, {
+        allow: ['user', 'service'],
+      });
+      const { offset, limit } = parse(pageQuery, req.query);
+      const found = await named(credentials, offset, limit);
+      res.json({
+        items: await make(found.items),
+        total: found.totalItems,
+        offset,
+        limit,
+      });
+    };
+  router.get(
+    '/facts',
+    forOtherPlugins(entities => factsOf(o.service, entities)),
+  );
+  router.get(
+    '/elements',
+    forOtherPlugins(entities => elementsOf(o.service, entities)),
+  );
 
   router.get('/entities/:namespace/:kind/:name', async (req, res) => {
     res.json(await o.service.summary(await readable(req)));

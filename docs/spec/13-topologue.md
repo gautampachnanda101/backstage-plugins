@@ -160,9 +160,11 @@ nosniff` and a `Content-Security-Policy` that allows no script, so a browser tha
   nothing else changes.
 - **TOPO-LINK-3** Decisions are first-class catalog entities, so the plugin does not link Topologue's `decision` blocks to
   them. It draws the catalog's decisions instead (TOPO-CAT-4).
-- **TOPO-LINK-4** (planned) the org-units, tech-insights and search modules. None is built.
+- **TOPO-LINK-4** MUST treat every link to another plugin as progressive enhancement (§10): it works when that plugin is
+  installed, and when it is not, or answers an error, nothing changes and nothing is reported as an error.
 
 - [x] **T-TOPO-LINK-1** the page lists the workspaces, the card shows the first picture, each with its states in words (TOPO-LINK-1)
+- [ ] **T-TOPO-LINK-4** the Topologue plugin works with none of the plugins of §10 installed (TOPO-LINK-4)
 - [x] **T-TOPO-LINK-2** the cbom link shows when a bill of materials exists, and not when it does not or the check fails (TOPO-LINK-2)
 
 ## 9. Drawing the catalog
@@ -205,3 +207,38 @@ reading and drawing.
 - [x] **T-TOPO-CAT-7** the expected warnings are hidden and others are shown (TOPO-CAT-7)
 - [x] **T-TOPO-CAT-8** a repeat draw is served from the cache and the cache is bounded (TOPO-CAT-8)
 - [x] **T-TOPO-CAT-9** the tab on a System and a Domain in the real app (TOPO-CAT-9)
+
+## 10. With Tech Insights, search and org units
+
+Each integration is optional (TOPO-LINK-4). The two backend ones are modules inside `@gpachnanda/plugin-topologue-backend`
+that an operator adds only when they want them, and the packages they need are optional peer dependencies, so a backend
+that does not add them loads none of them. They reach Topologue through its HTTP routes with a service token.
+
+| Route                                 | Returns                                                                                        |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET /facts?offset&limit`             | a page of entities that name a workspace, each with its state, whether it is current, its owner |
+| `GET /elements?offset&limit`          | a page of the elements of the workspaces: the entity, the picture file, path, id and label      |
+| `GET /workspaces?owner=<ref>&offset…` | the list of TOPO-FILE-4, only for entities owned by one of up to 50 `owner` references          |
+
+- **TOPO-API-1** MUST let `/facts` and `/elements` be called with a user or a service credential, and keep every other
+  route for users. Every list is paginated, `limit` at most 100, and `/elements` keeps at most 500 elements of one
+  workspace.
+- **TOPO-API-2** MUST let `/workspaces` take up to 50 `owner` references and then list only the entities owned by one of
+  them, as the catalog relation `ownedBy` says, and refuse more.
+- **TOPO-INS-1** `@gpachnanda/plugin-topologue-backend/tech-insights` MUST register a fact retriever for Components,
+  Systems and Domains with the facts `hasExport`, `exportState`, `exportCurrent` (true only when the source is `current`,
+  never for `unknown`) and `hasOwner`, and ship a `defaults.yaml` with the checks "has an architecture export" and
+  "the export is current". It MUST NOT invent a fact that the manifest does not hold.
+- **TOPO-SRCH-1** `@gpachnanda/plugin-topologue-backend/search` MUST index one document for each workspace (title, kind,
+  owner) and one for each element (label, path), whose location opens the Architecture tab, with `?path=<path>` for an
+  element, and the tab MUST then pick that element (TOPO-UI-5). Results are filtered by the catalog permission of the
+  entity.
+- **TOPO-ORG-1** The org-units page MUST, when the topologue backend answers, list under a unit the workspaces that the
+  unit's group and its child groups own, each with its state in words and a link to its Architecture tab, and MUST show
+  nothing when the answer is an error or empty.
+
+- [x] **T-TOPO-API-1** a service credential is accepted on the two routes and refused on the others, and the limits hold (TOPO-API-1)
+- [x] **T-TOPO-API-2** only entities owned by a named group are listed, and more than fifty groups are refused (TOPO-API-2)
+- [ ] **T-TOPO-INS-1** each fact has its value for each state, an unknown source is not current, and the module adds nothing else (TOPO-INS-1)
+- [ ] **T-TOPO-SRCH-1** a workspace and each element become documents with the right locations, and the tab picks `?path=` (TOPO-SRCH-1)
+- [ ] **T-TOPO-ORG-1** the list shows for a unit with workspaces, and nothing shows when the plugin is absent or fails (TOPO-ORG-1)
