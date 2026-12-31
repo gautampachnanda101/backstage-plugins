@@ -221,21 +221,24 @@ that does not add them loads none of them. They reach Topologue through its HTTP
 | `GET /workspaces?owner=<ref>&offset…` | the list of TOPO-FILE-4, only for entities owned by one of up to 50 `owner` references          |
 
 - **TOPO-API-1** MUST let `/facts` and `/elements` be called with a user or a service credential, and keep every other
-  route for users. Every list is paginated, `limit` at most 100, and `/elements` keeps at most 500 elements of one
+  route for users. Any service principal may call them, and sees the entities it can read in the catalog. They MUST
+  read at most five entities at once, read no source file for `/elements`, and say which entity could not be read. Every list is paginated, `limit` at most 100, and `/elements` keeps at most 500 elements of one
   workspace.
 - **TOPO-API-2** MUST let `/workspaces` take up to 50 `owner` references and then list only the entities owned by one of
   them, as the catalog relation `ownedBy` says, and refuse more.
 - **TOPO-INS-1** `@gpachnanda/plugin-topologue-backend/tech-insights` MUST register a fact retriever for Components,
   Systems and Domains with the facts `hasExport`, `exportState`, `exportCurrent` (true only when the source is `current`,
   never for `unknown`) and `hasOwner`, and ship a `defaults.yaml` with the checks "has an architecture export" and
-  "the export is current". It MUST NOT invent a fact that the manifest does not hold.
+  "the export is current". It MUST NOT invent a fact that the manifest does not hold, and when a later page cannot be read it MUST keep the
+  facts of the pages it read and say so.
 - **TOPO-SRCH-1** `@gpachnanda/plugin-topologue-backend/search` MUST index one document for each workspace (title, kind,
   owner) and one for each element (label, path), whose location opens the Architecture tab, with `?path=<path>` for an
   element, and the tab MUST then pick that element (TOPO-UI-5). Results are filtered by the catalog permission of the
   entity.
 - **TOPO-ORG-1** The org-units page MUST, when the topologue backend answers, list under a unit the workspaces that the
   unit's group and its child groups own, each with its state in words and a link to its Architecture tab, and MUST show
-  nothing when the answer is an error or empty.
+  nothing when the answer is an error or empty. It MUST ask for at most 50 units on a page and at most 50 groups for a
+  unit, put its links below the path of `app.baseUrl`, and never fail the page.
 
 - [x] **T-TOPO-API-1** a service credential is accepted on the two routes and refused on the others, and the limits hold (TOPO-API-1)
 - [x] **T-TOPO-API-2** only entities owned by a named group are listed, and more than fifty groups are refused (TOPO-API-2)

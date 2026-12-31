@@ -8,6 +8,7 @@ import { FormEvent, ReactNode, useState } from 'react';
 import { useAsyncRetry } from './useAsync';
 import { orgUnitsApiRef } from '../api/OrgUnitsClient';
 import { Notice, Page, Panel, colors } from './ui';
+import { MAX_UNITS } from './architectureWords';
 import { UnitArchitecture } from './UnitArchitecture';
 
 type Node = OrgUnitView & { children: Node[] };
@@ -41,8 +42,8 @@ const idsBelow = (n: Node): string[] => [n.id, ...n.children.flatMap(idsBelow)];
 
 function Branch(props: {
   nodes: Node[];
-  /** whether the topologue backend answers, so each unit can list its workspaces (TOPO-ORG-1) */
-  architecture: boolean;
+  /** the units that list their workspaces: none when the topologue backend does not answer (TOPO-ORG-1) */
+  architecture: ReadonlySet<string>;
   onDelete(id: string): void;
   canDelete: boolean;
   depth?: number;
@@ -104,7 +105,9 @@ function Branch(props: {
               Delete
             </button>
           )}
-          {props.architecture && <UnitArchitecture groupIds={idsBelow(n)} />}
+          {props.architecture.has(n.id) && (
+            <UnitArchitecture groupIds={idsBelow(n)} />
+          )}
           {n.children.length > 0 && (
             <Branch
               nodes={n.children}
@@ -184,7 +187,13 @@ export function OrgUnitsPage() {
         >
           <Branch
             nodes={buildTree(units.value)}
-            architecture={architecture.value === true}
+            architecture={
+              new Set(
+                architecture.value === true
+                  ? units.value.slice(0, MAX_UNITS).map(u => u.id)
+                  : [],
+              )
+            }
             onDelete={remove}
             canDelete={allowed}
           />

@@ -12,3 +12,6 @@ export const STATE_WORDS: Record<string, string> = {
 
 /** The most groups asked about for one unit: the topologue backend refuses more (TOPO-API-2). */
 export const MAX_GROUPS = 50;
+
+/** The most units that ask for their workspaces on one page: each asks once (ADR011). */
+export const MAX_UNITS = 50;

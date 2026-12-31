@@ -110,6 +110,45 @@ describe('factsOf', () => {
   });
 });
 
+describe('factsOf load', () => {
+  it('T-TOPO-API-1 reads at most a few entities at once, and keeps their order', async () => {
+    let running = 0;
+    let most = 0;
+    const service = {
+      summary: async (e: Entity) => {
+        running++;
+        most = Math.max(most, running);
+        await new Promise(r => setTimeout(r, 5));
+        running--;
+        return summary(e.metadata.name);
+      },
+    };
+    const names = Array.from({ length: 23 }, (_, i) => `c${i}`);
+    const facts = await factsOf(
+      service as never,
+      names.map(n => entity(n)),
+    );
+    expect(most).toBeLessThanOrEqual(5);
+    expect(facts.map(f => f.entityRef)).toEqual(
+      names.map(n => `component:default/${n}`),
+    );
+  });
+
+  it('T-TOPO-INS-1 says which entity could not be read, and not why', async () => {
+    const warn = jest.fn();
+    const service = {
+      summary: async () => {
+        throw new Error('secret detail');
+      },
+    };
+    await factsOf(service as never, [entity('bad')], { warn });
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('component:default/bad'),
+    );
+    expect(warn.mock.calls[0][0]).not.toContain('secret');
+  });
+});
+
 describe('elementsOf', () => {
   const picture = (n: number) => ({
     ok: true,
@@ -124,20 +163,26 @@ describe('elementsOf', () => {
       })),
     },
   });
+  /** the summaries of a page, which read no source file */
+  const summariesOf =
+    (make: (e: Entity) => ReturnType<typeof summary> | Promise<never>) =>
+    async (es: Entity[]) =>
+      Promise.all(es.map(async e => make(e)));
 
-  it('T-TOPO-API-1 lists the elements of the first picture of each workspace, and none for one with no export', async () => {
+  it('T-TOPO-API-1 lists the elements of the first picture of each workspace, and none for one with no export, reading no source file', async () => {
     const text = jest.fn(async () => picture(2) as never);
-    const service = {
-      summary: async (e: Entity) =>
+    const summaries = jest.fn(
+      summariesOf(e =>
         e.metadata.name === 'none'
           ? summary('none', { state: 'no-export' })
-          : summary(named(summary(e.metadata.name))),
-      text,
-    };
-    const found = await elementsOf(service as never, [
+          : summary(e.metadata.name),
+      ),
+    );
+    const found = await elementsOf({ summaries, text } as never, [
       entity('shop'),
       entity('none'),
     ]);
+    expect(summaries).toHaveBeenCalledTimes(1);
     expect(text).toHaveBeenCalledTimes(1);
     expect(text).toHaveBeenCalledWith(expect.anything(), 'container.svg');
     expect(found).toEqual([
@@ -162,7 +207,7 @@ describe('elementsOf', () => {
 
   it('T-TOPO-API-1 keeps at most 500 elements of one workspace', async () => {
     const service = {
-      summary: async () => summary('big'),
+      summaries: summariesOf(() => summary('big')),
       text: async () => picture(MAX_ELEMENTS + 20) as never,
     };
     expect(await elementsOf(service as never, [entity('big')])).toHaveLength(
@@ -170,51 +215,47 @@ describe('elementsOf', () => {
     );
   });
 
-  it('T-TOPO-API-1 skips a workspace with no picture, a picture that is not shown and one that fails', async () => {
+  it('T-TOPO-API-1 skips a workspace with no picture and one that is refused, and says why a workspace that fails was skipped', async () => {
+    const warn = jest.fn();
     const service = {
-      summary: async (e: Entity) => {
-        if (e.metadata.name === 'throws') throw new Error('boom');
-        return e.metadata.name === 'text-only'
+      summaries: summariesOf(e =>
+        e.metadata.name === 'text-only'
           ? summary('text-only', {
               files: [{ format: 'markdown', path: 'a.md' }],
             })
-          : summary('refused');
+          : summary(e.metadata.name),
+      ),
+      text: async (e: Entity) => {
+        if (e.metadata.name === 'throws') throw new Error('boom');
+        return { ok: false, reason: 'integrity' } as never;
       },
-      text: async () => ({ ok: false, reason: 'integrity' } as never),
     };
     expect(
-      await elementsOf(service as never, [
-        entity('text-only'),
-        entity('throws'),
-        entity('refused'),
-      ]),
+      await elementsOf(
+        service as never,
+        [entity('text-only'), entity('throws'), entity('refused')],
+        { warn },
+      ),
     ).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('component:default/throws'),
+    );
+    expect(warn.mock.calls[0][0]).not.toContain('boom');
   });
 
   it('T-TOPO-API-1 gives an empty workspace title when the summary has none', async () => {
     const service = {
-      summary: async () => summary('shop', { workspace: undefined }),
+      summaries: summariesOf(() => summary('shop', { workspace: undefined })),
       text: async () => picture(1) as never,
     };
     const [one] = await elementsOf(service as never, [entity('shop')]);
     expect(one.workspace).toBe('');
   });
 
-  it('T-TOPO-INS-1 names an entity with no namespace in the default one when it cannot be read', async () => {
-    const service = {
-      summary: async () => {
-        throw new Error('boom');
-      },
-    };
-    const bare = entity('bare');
-    delete bare.metadata.namespace;
-    const [fact] = await factsOf(service as never, [bare]);
-    expect(fact.entityRef).toBe('component:default/bare');
-  });
-
   it('T-TOPO-API-1 leaves out the id of an element that has none', async () => {
     const service = {
-      summary: async () => summary('shop'),
+      summaries: summariesOf(() => summary('shop')),
       text: async () =>
         ({
           ok: true,

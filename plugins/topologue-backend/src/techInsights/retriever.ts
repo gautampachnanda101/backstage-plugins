@@ -93,9 +93,13 @@ export function createTopologueFactRetriever(
         );
         if (!res.ok) {
           ctx.logger.warn(
-            `The topologue backend answered ${res.status}, so there are no architecture facts`,
+            `The topologue backend answered ${res.status}, so ${
+              out.length
+                ? 'only the facts read so far are kept'
+                : 'there are no architecture facts'
+            }`,
           );
-          return [];
+          return out;
         }
         const body = (await res.json()) as ExportPage<ArchitectureFact>;
         for (const f of body.items) {

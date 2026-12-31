@@ -126,6 +126,22 @@ describe('the Tech Insights fact retriever', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('503'));
   });
 
+  it('T-TOPO-LINK-4 keeps the facts of the pages it read when a later page fails, and says so', async () => {
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValueOnce(
+        page(
+          Array.from({ length: 100 }, (_, i) => fact(`c${i}`)),
+          150,
+        ),
+      )
+      .mockResolvedValueOnce({ ok: false, status: 502 });
+    const { ctx, warn } = context();
+    const result = await createTopologueFactRetriever({ fetchFn }).handler(ctx);
+    expect(result).toHaveLength(100);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('502'));
+  });
+
   it('T-TOPO-INS-1 calls fetch when no other way is given', async () => {
     const fetchSpy = jest
       .spyOn(global, 'fetch')

@@ -140,7 +140,7 @@ describe('OrgUnitsPage architecture', () => {
     expect(screen.queryByText(/502/)).toBeNull();
   });
 
-  it('T-TOPO-ORG-1 asks about at most fifty groups for a unit', async () => {
+  it('T-TOPO-ORG-1 asks about at most fifty groups for a unit, and for at most fifty units', async () => {
     const many = [
       {
         id: 'root',
@@ -166,6 +166,25 @@ describe('OrgUnitsPage architecture', () => {
       }),
     );
     await waitFor(() => expect(architecture).toHaveBeenCalled());
+    await waitFor(() => expect(architecture).toHaveBeenCalledTimes(50));
     expect(Math.max(...architecture.mock.calls.map(c => c[0].length))).toBe(50);
+  });
+
+  it('T-TOPO-ORG-1 puts the links below the path the app is served from', async () => {
+    await renderWith(
+      <OrgUnitsPage />,
+      makeApi({
+        list: async () => [units[0]],
+        hasArchitecture: async () => true,
+        architecture: async () => [item('shop', 'ok', 'The shop')],
+      }),
+      true,
+      'https://example.com/backstage/',
+    );
+    fireEvent.click(await screen.findByText('Architecture (1)'));
+    expect(screen.getByRole('link', { name: 'The shop' })).toHaveAttribute(
+      'href',
+      '/backstage/catalog/default/component/shop/architecture',
+    );
   });
 });

@@ -202,7 +202,9 @@ describe('createRouter', () => {
   });
 
   it('T-TOPO-API-1 gives facts and elements to a service as well as to a user, and keeps the other routes for users', async () => {
-    const summaries = jest.fn(async () => []);
+    const summaries = jest.fn(async (es: unknown[]) =>
+      es.map(() => ({ entityRef: 'x', state: 'no-export' })),
+    );
     const factsOfSpy = jest.fn(async () => []);
     const a = app({ summaries, summary: factsOfSpy as never });
     const service = mockCredentials.service.header();
@@ -226,11 +228,21 @@ describe('createRouter', () => {
       source: 'current',
       files: [],
     }));
-    const a = app({ summary: summary as never }, [
-      entity('a', { 'topologue.dev/workspace': UUID }),
-      entity('b'),
-      entity('c', { 'topologue.dev/workspace': null }),
-    ]);
+    const summaries = jest.fn(
+      async (es: Array<{ metadata: { name: string } }>) =>
+        es.map(e => ({
+          entityRef: `component:default/${e.metadata.name}`,
+          state: 'no-export',
+        })),
+    );
+    const a = app(
+      { summary: summary as never, summaries: summaries as never },
+      [
+        entity('a', { 'topologue.dev/workspace': UUID }),
+        entity('b'),
+        entity('c', { 'topologue.dev/workspace': null }),
+      ],
+    );
     const facts = await get(a, '/facts?limit=1&offset=1');
     expect(facts.status).toBe(200);
     expect(facts.body).toMatchObject({ total: 2, offset: 1, limit: 1 });

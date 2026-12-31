@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { Entity } from '@backstage/catalog-model';
+import { type Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import type {
   ArchitectureElement,
   ArchitectureFact,
@@ -23,61 +23,85 @@ import type { ExportService } from './ExportService';
 
 /** The most elements kept of one workspace (TOPO-API-1, ADR011). */
 export const MAX_ELEMENTS = 500;
+/** How many entities are read at once, because each may fetch its source files (ADR011). */
+const AT_ONCE = 5;
 
-/** What each entity's export is, for Tech Insights (TOPO-INS-1). One that cannot be read is `error`, not a failed page. */
+/** Where a skipped entity is said, without why: an error may repeat what a file held (TOPO-COL-1). */
+export interface Warner {
+  warn(message: string): void;
+}
+
+/** Runs `fn` over the items a few at a time, and returns the answers in the order of the items. */
+async function inBatches<T, R>(
+  items: T[],
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += AT_ONCE) {
+    out.push(...(await Promise.all(items.slice(i, i + AT_ONCE).map(fn))));
+  }
+  return out;
+}
+
+/** What each entity's export is, for Tech Insights. One that cannot be read is `error`, not a failed page (TOPO-INS-1). */
 export async function factsOf(
   service: Pick<ExportService, 'summary'>,
   entities: Entity[],
+  logger?: Warner,
 ): Promise<ArchitectureFact[]> {
-  return Promise.all(
-    entities.map(async (entity): Promise<ArchitectureFact> => {
-      const hasOwner = Boolean(entity.spec?.owner);
-      const entityRef = `${entity.kind}:${
-        entity.metadata.namespace ?? 'default'
-      }/${entity.metadata.name}`.toLocaleLowerCase('en-US');
-      try {
-        const s = await service.summary(entity);
-        return {
-          entityRef: s.entityRef,
-          state: s.state,
-          ...(s.workspace ? { workspace: s.workspace.title } : {}),
-          ...(s.source ? { source: s.source } : {}),
-          current: s.source === 'current',
-          hasOwner,
-        };
-      } catch {
-        return { entityRef, state: 'error', current: false, hasOwner };
-      }
-    }),
-  );
-}
-
-/** The elements of the first picture of each workspace, for search (TOPO-SRCH-1). */
-export async function elementsOf(
-  service: Pick<ExportService, 'summary' | 'text'>,
-  entities: Entity[],
-): Promise<ArchitectureElement[]> {
-  const found: ArchitectureElement[] = [];
-  for (const entity of entities) {
+  return inBatches(entities, async (entity): Promise<ArchitectureFact> => {
+    const hasOwner = Boolean(entity.spec?.owner);
     try {
       const s = await service.summary(entity);
-      const file = s.files?.find(f => f.format === 'svg')?.path;
-      if (s.state !== 'ok' || !file) continue;
+      return {
+        entityRef: s.entityRef,
+        state: s.state,
+        ...(s.workspace ? { workspace: s.workspace.title } : {}),
+        ...(s.source ? { source: s.source } : {}),
+        current: s.source === 'current',
+        hasOwner,
+      };
+    } catch {
+      const entityRef = stringifyEntityRef(entity);
+      logger?.warn(`Could not read the architecture export of ${entityRef}`);
+      return { entityRef, state: 'error', current: false, hasOwner };
+    }
+  });
+}
+
+/**
+ * The elements of the first picture of each workspace, for search (TOPO-SRCH-1). It asks for the summaries of the
+ * whole page at once, which read no source file, because it needs the files and not whether the export is current.
+ */
+export async function elementsOf(
+  service: Pick<ExportService, 'summaries' | 'text'>,
+  entities: Entity[],
+  logger?: Warner,
+): Promise<ArchitectureElement[]> {
+  const summaries = await service.summaries(entities);
+  const found: ArchitectureElement[] = [];
+  const pairs = entities.map((entity, i) => ({ entity, s: summaries[i] }));
+  const lists = await inBatches(pairs, async ({ entity, s }) => {
+    const file = s.files?.find(f => f.format === 'svg')?.path;
+    if (s.state !== 'ok' || !file) return [];
+    try {
       const text = await service.text(entity, file);
-      if (!text.ok) continue;
-      for (const e of text.text.elements.slice(0, MAX_ELEMENTS)) {
-        found.push({
+      if (!text.ok) return [];
+      return text.text.elements.slice(0, MAX_ELEMENTS).map(
+        (e): ArchitectureElement => ({
           entityRef: s.entityRef,
           workspace: s.workspace?.title ?? '',
           file,
           path: e.path,
           ...(e.id === undefined ? {} : { id: e.id }),
           label: e.label,
-        });
-      }
+        }),
+      );
     } catch {
-      // one workspace that cannot be read must not stop the page
+      logger?.warn(`Could not read the elements of ${s.entityRef}`);
+      return [];
     }
-  }
+  });
+  for (const list of lists) found.push(...list);
   return found;
 }

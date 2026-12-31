@@ -38,13 +38,17 @@ Option 2.
   service credential (`/facts` and `/elements`) and everything else stays for users.
 - **Org units.** The org-units page asks the topologue backend, with the user's own credentials, for the workspaces owned
   by the unit's groups, and shows nothing if it does not answer. The org-units package gains no dependency on topologue.
+- **Who may call.** `/facts` and `/elements` accept any service principal, not only the two plugins that use them. What
+  it sees is what the catalog lets it read. Restricting them to named plugins is possible later without changing the
+  routes.
 - **No invented facts.** Only what the manifest and the catalog hold becomes a fact. The manifest holds no rule results,
   so none are offered.
-- **Bounds.** Every list is a page, and an element list is cut at 500 for one workspace (ADR011).
+- **Bounds.** Every list is a page, an element list is cut at 500 for one workspace, five entities are read at once,
+  and the organisation page asks about at most 50 units (ADR011).
 
 ## Consequences
 
 - Nothing new needs publishing. The three topologue packages still need their first publish.
-- An adopter who adds a module also installs the package it extends. The module says so if it is missing.
+- An adopter who adds a module also installs the package it extends. Without it the backend cannot load the module, and Node names the package it could not find.
 - A workspace with more than 500 elements is partly indexed. The text form on its tab still lists them all.
 - Splitting a module into its own package later is possible without changing its code.

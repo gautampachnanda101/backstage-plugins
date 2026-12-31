@@ -55,6 +55,8 @@ Things to know:
   (`topologue.schedule`), and the fact retriever runs on its own `cadence`. After a change to an export, allow both.
 - **Do not run it too often.** Working out whether an export is current fetches its source files. The default cadence
   is every 30 minutes, and the answer is kept for `topologue.sourceCacheSeconds` (300).
+- **A failed page keeps the pages before it.** If the Topologue backend fails part way, the facts already read are
+  kept and the log says so; the rest keep their last facts until those expire.
 - **Rule results are not facts.** The manifest does not hold them, so there are none.
 
 ## Search
@@ -73,6 +75,8 @@ Things to know:
 - **At most 500 elements for one workspace.** The rest are not indexed.
 - **Results belong to their entity.** Each result names its entity as the resource to authorise, so when the
   permission framework is enabled for search, a person who may not read the entity does not see it.
+- **Only entities that were collected are indexed.** The search run reads no source file, so it uses what the last
+  collection found. An entity not yet collected has no results until it is.
 - **Nothing is indexed until the first run.** A fresh start shows no results for about the first 30 seconds plus the
   time the first run takes. If the Topologue backend was not ready, the next run fills them in.
 
@@ -90,6 +94,7 @@ Things to know:
   the catalog says it is owned by that group or by a group of a unit below it. The decision-records catalog module
   writes those groups, or you can have your own groups of the same names. An entity whose owner is any other group is
   not listed.
+- **At most 50 units on a page ask.** The first 50 units of the tree list their workspaces, and the rest show nothing.
 - **At most 50 units below a unit are asked about.** A unit with more than 50 units below it lists the workspaces of
   the first 50 only.
 - **At most 100 workspaces are listed for a unit.**

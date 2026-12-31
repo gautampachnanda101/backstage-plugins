@@ -74,6 +74,7 @@ export const topologuePlugin = createBackendPlugin({
         deps.httpRouter.use(
           createRouter({
             httpAuth: deps.httpAuth,
+            logger: deps.logger,
             catalog: deps.catalog,
             service,
             diagrams: new CatalogDiagramService({

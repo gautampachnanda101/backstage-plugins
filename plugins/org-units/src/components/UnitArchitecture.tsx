@@ -1,14 +1,18 @@
-import { useApi } from '@backstage/core-plugin-api';
+import { configApiRef, useApi, useApiHolder } from '@backstage/core-plugin-api';
 import { useAsyncRetry } from './useAsync';
 import { orgUnitsApiRef } from '../api/OrgUnitsClient';
 import { MAX_GROUPS, STATE_WORDS } from './architectureWords';
 
-/** `ref` is `kind:namespace/name`; the Architecture tab of that entity. */
-const tabOf = (ref: string) => {
+/** `ref` is `kind:namespace/name`; the Architecture tab of that entity, below the path the app is served from. */
+const tabOf = (ref: string, base: string) => {
   const [kind, rest] = ref.split(':');
   const [namespace, name] = rest.split('/');
-  return `/catalog/${namespace}/${kind}/${name}/architecture`;
+  return `${base}/catalog/${namespace}/${kind}/${name}/architecture`;
 };
+
+/** The path of `app.baseUrl` without a trailing slash; empty when the app is at the root or the address is not known. */
+const basePath = (baseUrl: string | undefined) =>
+  baseUrl ? new URL(baseUrl).pathname.replace(/\/+$/, '') : '';
 
 /**
  * The workspaces that a unit's group and the groups below it own (TOPO-ORG-1). It shows nothing while it loads, when
@@ -16,6 +20,9 @@ const tabOf = (ref: string) => {
  */
 export function UnitArchitecture(props: { groupIds: string[] }) {
   const api = useApi(orgUnitsApiRef);
+  const base = basePath(
+    useApiHolder().get(configApiRef)?.getOptionalString('app.baseUrl'),
+  );
   const refs = props.groupIds
     .slice(0, MAX_GROUPS)
     .map(id => `group:default/${id}`);
@@ -34,7 +41,7 @@ export function UnitArchitecture(props: { groupIds: string[] }) {
         {items.map(i => (
           <li key={i.entityRef}>
             <a
-              href={tabOf(i.entityRef)}
+              href={tabOf(i.entityRef, base)}
               style={{ textDecoration: 'underline' }}
             >
               {i.workspace?.title ?? i.entityRef.split('/')[1]}

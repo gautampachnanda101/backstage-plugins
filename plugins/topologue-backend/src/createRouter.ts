@@ -28,7 +28,7 @@ import Router from 'express-promise-router';
 import { z } from 'zod';
 import type { CatalogDiagramService } from './CatalogDiagramService';
 import type { ExportService, PictureResult } from './ExportService';
-import { elementsOf, factsOf } from './insights';
+import { elementsOf, factsOf, type Warner } from './insights';
 
 /** What the router needs of the service, so a test can stand one in. */
 export type RouterService = Pick<
@@ -41,6 +41,7 @@ export type RouterDiagrams = Pick<CatalogDiagramService, 'diagram'>;
 
 export interface RouterOptions {
   httpAuth: HttpAuthService;
+  logger?: Warner;
   catalog: CatalogService;
   service: RouterService;
   diagrams: RouterDiagrams;
@@ -174,11 +175,11 @@ export function createRouter(o: RouterOptions): express.Router {
     };
   router.get(
     '/facts',
-    forOtherPlugins(entities => factsOf(o.service, entities)),
+    forOtherPlugins(entities => factsOf(o.service, entities, o.logger)),
   );
   router.get(
     '/elements',
-    forOtherPlugins(entities => elementsOf(o.service, entities)),
+    forOtherPlugins(entities => elementsOf(o.service, entities, o.logger)),
   );
 
   router.get('/entities/:namespace/:kind/:name', async (req, res) => {
