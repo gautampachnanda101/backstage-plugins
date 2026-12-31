@@ -79,7 +79,7 @@
     "@backstage/plugin-home-react": "^0.1.45",
     "@backstage/plugin-search-react": "^1.13.0",
     "@gpachnanda/plugin-decision-records-common": "workspace:^",
-    "dompurify": "^3.5.1",
+    "dompurify": "^3.5.2",
     "mermaid": "^12.4.1",
     "react-markdown": "^10.1.0",
     "rehype-sanitize": "^6.0.0",
