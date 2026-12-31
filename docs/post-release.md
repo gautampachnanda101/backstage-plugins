@@ -25,4 +25,5 @@ Work that was left until the release that carries the Topologue integrations is 
 - [ ] **Multi-instance Confluence** and **repository-access mirroring**, both owed from the earlier plan.
 - [ ] **Push the three commits on `test/smoke-every-plugin`.** They conflict with `FORMAT_TEMPLATES` in `scripts/consumer/smoke.mjs`; resolve that first.
 - [ ] **Pre-commit feedback skill.** The proposal to offer the checks as a skill that gives the author and the model feedback before a commit is still open.
+- [ ] **SonarCloud warning in `scripts/verify.mjs`:** `DOCS_ONLY` should be a `Set` and use `.has()` instead of `.includes()`. Change it, and keep `T-GATE-5` green.
 - [ ] **Trivy stays red** until the upstream Backstage release that moves `tar`; do not override `tar` to 8 and do not block a merge on it.
