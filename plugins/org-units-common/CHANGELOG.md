@@ -1,5 +1,11 @@
 # @gpachnanda/plugin-org-units-common
 
+## 0.0.3
+
+### Patch Changes
+
+- 333203b: Point each package's page on npm at the user guide: a link at the top of the readme.
+
 ## 0.0.2
 
 ### Patch Changes

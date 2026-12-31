@@ -1,5 +1,14 @@
 # @gpachnanda/plugin-catalog-backend-module-decision-records
 
+## 0.6.1
+
+### Patch Changes
+
+- 333203b: Point each package's page on npm at the user guide: a link at the top of the readme.
+- Updated dependencies [333203b]
+  - @gpachnanda/plugin-decision-records-common@0.4.1
+  - @gpachnanda/plugin-decision-records-node@0.4.1
+
 ## 0.6.0
 
 ### Minor Changes

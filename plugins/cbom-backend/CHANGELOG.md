@@ -1,5 +1,13 @@
 # @gpachnanda/plugin-cbom-backend
 
+## 0.1.2
+
+### Patch Changes
+
+- 333203b: Point each package's page on npm at the user guide: a link at the top of the readme.
+- Updated dependencies [333203b]
+  - @gpachnanda/plugin-cbom-common@0.1.1
+
 ## 0.1.1
 
 ### Patch Changes

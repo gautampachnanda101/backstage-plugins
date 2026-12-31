@@ -1,5 +1,11 @@
 # @gpachnanda/plugin-topologue-common
 
+## 0.3.1
+
+### Patch Changes
+
+- 333203b: Point each package's page on npm at the user guide: a link at the top of the readme.
+
 ## 0.3.0
 
 ### Minor Changes

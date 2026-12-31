@@ -1,5 +1,13 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.6.7
+
+### Patch Changes
+
+- 333203b: Point each package's page on npm at the user guide: a link at the top of the readme.
+- Updated dependencies [333203b]
+  - @gpachnanda/plugin-decision-records-common@0.4.1
+
 ## 0.6.6
 
 ### Patch Changes
