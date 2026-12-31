@@ -19,11 +19,21 @@ import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
-// Warning: (ae-missing-release-tag) "OrgUnitsApi" is part of the package's API, but it is missing a release tag (@alpha, @beta, @public, or @internal)
-//
-// @public (undocumented)
+// @public
+export interface ArchitectureItem {
+  // (undocumented)
+  entityRef: string;
+  // (undocumented)
+  state: string;
+  // (undocumented)
+  workspace?: {
+    id: string;
+    title: string;
+  };
+}
+
+// @public
 export interface OrgUnitsApi {
-  // Warning: (ae-forgotten-export) The symbol "ArchitectureItem" needs to be exported by the entry point index.d.ts
   architecture(groupRefs: string[]): Promise<ArchitectureItem[]>;
   // (undocumented)
   create(unit: OrgUnit): Promise<OrgUnit>;

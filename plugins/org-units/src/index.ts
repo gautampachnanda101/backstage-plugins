@@ -5,4 +5,4 @@
  */
 export { orgUnitsPlugin as default } from './plugin';
 export { orgUnitsApiRef } from './api/OrgUnitsClient';
-export type { OrgUnitsApi } from './api/OrgUnitsClient';
+export type { ArchitectureItem, OrgUnitsApi } from './api/OrgUnitsClient';

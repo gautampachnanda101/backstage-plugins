@@ -6,14 +6,14 @@ import {
 import { ResponseError } from '@backstage/errors';
 import type { OrgUnit, OrgUnitView } from '@gpachnanda/plugin-org-units-common';
 
-/** Client for the org-units backend. @public */
-/** A workspace that a unit's groups own, as the topologue backend lists it (TOPO-ORG-1). */
+/** A workspace that a unit's groups own, as the topologue backend lists it (TOPO-ORG-1). @public */
 export interface ArchitectureItem {
   entityRef: string;
   state: string;
   workspace?: { id: string; title: string };
 }
 
+/** Client for the org-units backend. @public */
 export interface OrgUnitsApi {
   list(): Promise<OrgUnitView[]>;
   create(unit: OrgUnit): Promise<OrgUnit>;
