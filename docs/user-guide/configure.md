@@ -369,7 +369,7 @@ decisionRecords:
 
 ### Publishing to Confluence (`decisionRecords.publishers`)
 
-Needs the optional [Confluence module](../../plugins/decision-records-backend-module-confluence/README.md) next to the decision-records backend. Records are mirrored to Confluence Cloud; git stays the source of truth. Nothing is sent until someone asks, or a unit or repository has `mode: auto`.
+Needs the optional [Confluence module](https://github.com/gautampachnanda101/backstage-plugins/blob/main/plugins/decision-records-backend-module-confluence/README.md) next to the decision-records backend. Records are mirrored to Confluence Cloud; git stays the source of truth. Nothing is sent until someone asks, or a unit or repository has `mode: auto`.
 
 Publish with the backend API, as a user who may publish (`record.publish`):
 

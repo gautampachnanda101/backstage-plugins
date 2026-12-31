@@ -4,7 +4,7 @@
 > a domain, an API or a resource, and the records can live in a central repository or beside the service. This page
 > shows each combination with a record and the catalog it points at.
 
-The catalog for every example is in [examples/catalog/decision-scopes.yaml](../../examples/catalog/decision-scopes.yaml).
+The catalog for every example is in [examples/catalog/decision-scopes.yaml](https://github.com/gautampachnanda101/backstage-plugins/blob/main/examples/catalog/decision-scopes.yaml).
 The demo loads it, and scans the records shown below from its offline repositories.
 
 **What is built today:** `decision-for` is read from the record, turned into a `decisionFor` relation, and shown on the

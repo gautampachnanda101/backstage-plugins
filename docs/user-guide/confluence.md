@@ -31,7 +31,7 @@ backend.add(
 ## Step 3. Turn it on
 
 Publishing stays off until your configuration has a `decisionRecords.publishers.confluence` section. Follow
-[Set up Confluence and configure it](../../plugins/decision-records-backend-module-confluence/README.md#set-up-confluence),
+[Set up Confluence and configure it](https://github.com/gautampachnanda101/backstage-plugins/blob/main/plugins/decision-records-backend-module-confluence/README.md#set-up-confluence),
 and see the [settings reference](configure.md) for private repositories and other choices.
 
 ## Several instances
