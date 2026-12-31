@@ -20,6 +20,7 @@ const uses = wf =>
   );
 
 const release = load('release.yml');
+const imageWf = load('image.yml');
 const ci = load('ci.yml');
 const consumer = load('consumer.yml');
 const security = load('security.yml');
@@ -115,6 +116,7 @@ test('T-TST-REL-6 the release compares against the previous push and does not ke
 test('T-TST-REL-6 every workflow sets least-privilege permissions and never uses pull_request_target', () => {
   for (const [name, wf] of [
     ['release', release],
+    ['image', imageWf],
     ['ci', ci],
     ['consumer', consumer],
   ]) {
@@ -143,7 +145,7 @@ test('T-TST-REL-6 checkouts do not keep the token, except the release job that p
 });
 
 test('T-TST-REL-6 no step puts event data straight into a shell command', () => {
-  for (const wf of [release, ci, consumer]) {
+  for (const wf of [release, ci, consumer, imageWf]) {
     assert.doesNotMatch(runs(wf), /\$\{\{\s*github\.(event|head_ref)/);
   }
 });
@@ -213,7 +215,7 @@ test('T-TST-REL-4 the weekly run does not gate releases', () => {
 });
 
 test('T-TST-REL-6 every third-party action is pinned to a full commit SHA', () => {
-  for (const wf of [release, ci, consumer]) {
+  for (const wf of [release, ci, consumer, imageWf]) {
     for (const u of uses(wf)) {
       if (!u.startsWith('./')) assert.match(u, /@[0-9a-f]{40}$/, u);
     }
@@ -343,9 +345,13 @@ test('T-TST-CI-13 the e2e job runs the suite a second time with the network bloc
 });
 
 test('T-TST-IMG-13 the release workflow publishes the demo image after the packages, smoke-tested before it is pushed', () => {
-  const job = release.jobs.image;
-  assert.ok([job.needs].flat().includes('release'));
-  assert.match(String(job.if), /needs\.plan\.outputs\.publish == 'true'/);
+  const caller = release.jobs.image;
+  assert.equal(caller.uses, './.github/workflows/image.yml');
+  assert.equal(caller.secrets, 'inherit');
+  assert.ok([caller.needs].flat().includes('release'));
+  assert.match(String(caller.if), /needs\.plan\.outputs\.publish == 'true'/);
+  assert.deepEqual(caller.permissions, { contents: 'read', packages: 'write' });
+  const job = imageWf.jobs.image;
   assert.match(
     String(job.if),
     /github\.repository == 'gautampachnanda101\/backstage-plugins'/,
@@ -364,7 +370,7 @@ test('T-TST-IMG-13 the release workflow publishes the demo image after the packa
 });
 
 test('T-TST-IMG-13 the image goes to GHCR with the workflow token, and to Docker Hub only when both secrets exist', () => {
-  const steps = release.jobs.image.steps;
+  const steps = imageWf.jobs.image.steps;
   const ghcr = steps.find(s => /ghcr\.io/.test(s.with?.registry ?? ''));
   assert.equal(ghcr.with.password, '${{ secrets.GITHUB_TOKEN }}');
   const hub = steps.find(s =>
@@ -372,13 +378,13 @@ test('T-TST-IMG-13 the image goes to GHCR with the workflow token, and to Docker
   );
   assert.equal(hub.with.username, '${{ secrets.DOCKERHUB_USERNAME }}');
   // `if` cannot read secrets, so the job env records whether both exist
-  const has = release.jobs.image.env.HAS_DOCKERHUB;
+  const has = imageWf.jobs.image.env.HAS_DOCKERHUB;
   assert.match(has, /secrets\.DOCKERHUB_USERNAME/);
   assert.match(has, /secrets\.DOCKERHUB_TOKEN/);
   assert.match(String(hub.if), /HAS_DOCKERHUB == 'true'/);
   const warn = steps.find(s => /::warning/.test(s.run ?? ''));
   assert.match(String(warn.if), /HAS_DOCKERHUB != 'true'/);
-  const all = JSON.stringify(release.jobs.image);
+  const all = JSON.stringify(imageWf.jobs.image);
   assert.doesNotMatch(all, /GH_PAT|DOCKER_PAT/);
   for (const [name, other] of Object.entries(release.jobs)) {
     if (name !== 'image')
@@ -387,7 +393,7 @@ test('T-TST-IMG-13 the image goes to GHCR with the workflow token, and to Docker
 });
 
 test('T-TST-IMG-13 the image job pins its actions and keeps no checkout token', () => {
-  for (const s of release.jobs.image.steps) {
+  for (const s of imageWf.jobs.image.steps) {
     if (s.uses) assert.match(s.uses, /@[0-9a-f]{40}( |$)/, s.uses);
     if (String(s.uses).startsWith('actions/checkout'))
       assert.equal(s.with['persist-credentials'], false);
@@ -400,4 +406,15 @@ test('T-TST-CI-16 SonarQube Cloud leaves out the generated TechDocs site', () =>
     'utf8',
   );
   assert.match(props, /^sonar\.exclusions=.*examples\/techdocs-site\/\*\*/m);
+});
+
+test('T-TST-IMG-34 the demo image can be rebuilt and pushed on demand, without a release, by the same workflow that the release calls', () => {
+  assert.deepEqual(Object.keys(imageWf.on).sort(), [
+    'workflow_call',
+    'workflow_dispatch',
+  ]);
+  assert.equal(release.jobs.image.uses, './.github/workflows/image.yml');
+  // built from npm, so a run by hand needs no version bump
+  const text = imageWf.jobs.image.steps.map(s => s.run ?? '').join('\n');
+  assert.match(text, /scripts\/image\/run\.mjs image-push/);
 });

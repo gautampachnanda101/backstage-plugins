@@ -190,7 +190,7 @@ test('T-TST-IMG-9 the image builder asks for the Tech Insights steps, and the co
   const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b:1' });
   assert.ok(
     args.includes(
-      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence,architecture,demo-readers',
+      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence,architecture,demo-topologue,demo-readers',
     ),
   );
   const { extraGuides } = await import('../consumer/steps.mjs');
@@ -373,7 +373,7 @@ test('T-TST-IMG-12 the builder asks for the search extra, as well as Tech Insigh
   const args = builderArgs({ outDir: '/o', registry: undefined, image: 'b' });
   assert.ok(
     args.includes(
-      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence,architecture,demo-readers',
+      'CONSUMER_EXTRAS=tech-insights,search,cryptography,confluence,architecture,demo-topologue,demo-readers',
     ),
   );
 });
@@ -507,7 +507,7 @@ test('T-TST-IMG-15 a refused sign-in or update is reported without the token', a
 test('T-TST-IMG-15 the workflow sets the Docker Hub page after the push, only when the secrets exist, and a failure does not fail the release', () => {
   const wf = parse(
     readFileSync(
-      new URL('../../.github/workflows/release.yml', import.meta.url),
+      new URL('../../.github/workflows/image.yml', import.meta.url),
       'utf8',
     ),
   );
@@ -709,4 +709,76 @@ test('T-TST-IMG-30 the image reads the demo repositories for the cryptography pa
     ),
     /COPY [^\n]*docker\/demo\/local-readers\.md/,
   );
+});
+
+test('T-TST-IMG-32 the demo image adds the Topologue Tech Insights and search modules, and the builder has their steps', async () => {
+  const { builderArgs } = await import('./plan.mjs');
+  const extras = builderArgs({ outDir: '/o', image: 'i' }).find(a =>
+    a.startsWith('CONSUMER_EXTRAS='),
+  );
+  const names = extras.replace('CONSUMER_EXTRAS=', '').split(',');
+  // they need Tech Insights, search and the architecture plugin installed first
+  for (const before of ['tech-insights', 'search', 'architecture'])
+    assert.ok(names.indexOf(before) < names.indexOf('demo-topologue'), before);
+  const { extraGuides, extractSteps } = await import('../consumer/steps.mjs');
+  const [guide] = extraGuides('demo-topologue');
+  assert.equal(guide, 'docker/demo/topologue-modules.md');
+  const code = extractSteps(
+    readFileSync(new URL(`../../${guide}`, import.meta.url), 'utf8'),
+  )
+    .filter(
+      s => s.type === 'edit' && s.file === 'packages/backend/src/index.ts',
+    )
+    .map(s => s.code)
+    .join('\n');
+  assert.match(code, /plugin-topologue-backend\/tech-insights/);
+  assert.match(code, /plugin-topologue-backend\/search/);
+  assert.match(
+    readFileSync(
+      new URL('../../docker/consumer/Dockerfile', import.meta.url),
+      'utf8',
+    ),
+    /COPY docker\/demo\/topologue-modules\.md/,
+  );
+});
+
+/**
+ * Parts of the dev app that the demo image leaves out on purpose, each with the reason. Anything else that the dev
+ * backend loads MUST be in the image, so a part that works in `yarn dev` cannot be missing from what people run.
+ */
+const NOT_IN_THE_IMAGE = {};
+
+test('T-TST-IMG-33 every plugin and module that the dev app loads is also in the demo image, unless it is listed with a reason', async () => {
+  const { extraGuides, extractSteps } = await import('../consumer/steps.mjs');
+  const { builderArgs } = await import('./plan.mjs');
+  const extras = builderArgs({ outDir: '/o', image: 'i' })
+    .find(a => a.startsWith('CONSUMER_EXTRAS='))
+    .replace('CONSUMER_EXTRAS=', '');
+  const read = file =>
+    readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+  // what the image builder runs: the install guide, then each extra
+  const inTheImage = ['docs/user-guide/install.md', ...extraGuides(extras)]
+    .flatMap(g => extractSteps(read(g)))
+    .map(s => s.code)
+    .join('\n');
+  const dev = read('packages/backend/src/index.ts');
+  const loaded = [...dev.matchAll(/import\('(@gpachnanda\/[^']+)'\)/g)].map(
+    m => m[1],
+  );
+  assert.ok(loaded.length >= 10, 'the dev backend list was read');
+  const missing = loaded.filter(
+    name => !inTheImage.includes(`'${name}'`) && !NOT_IN_THE_IMAGE[name],
+  );
+  assert.deepEqual(
+    missing,
+    [],
+    `loaded by packages/backend/src/index.ts but not added by any step of the demo image: add a step in a guide or in docker/demo, or list it in NOT_IN_THE_IMAGE with the reason`,
+  );
+  for (const [name, reason] of Object.entries(NOT_IN_THE_IMAGE)) {
+    assert.ok(reason.length > 10, `${name} needs a reason`);
+    assert.ok(
+      loaded.includes(name),
+      `${name} is listed but the dev app does not load it`,
+    );
+  }
 });

@@ -20,6 +20,7 @@ Everything you need is written down. Do not invent requirements.
 - **Config-driven vocabularies (ADR018, CNV-VOC-1)**: statuses, lifecycles, templates, finding codes and labels, naming conventions and
   rules are data with a built-in default and a configuration override. Do not hard-code them in the frontend or the backend.
 
+- **Done means it is in the demo**: a feature is not finished until everything it adds is in the demo image people run (`docker run gautampachnanda/decision-records-demo`): the plugin, each optional module or entry point, and its settings, with a check that proves it there (TST-IMG-33). Adding it to the dev app (`packages/backend`) is not enough. Add the step to a guide or to `docker/demo/`, run the image, and see the feature work in it before you say it is done. If a part must stay out, list it in `NOT_IN_THE_IMAGE` with the reason.
 - **TDD**: write the failing test first, run it and see it fail, implement, then see it pass. Commit only green code.
 - **Coverage is 100%** (branches, functions, lines, statements). Never lower the thresholds. Never add
   `istanbul ignore` or `c8 ignore` comments. If code is unreachable, delete it.
