@@ -191,6 +191,104 @@ const extended: TemplateDefinition[] = [
       ] as Array<[string, boolean]>
     ).map(([h, r]) => [h, r, `{${h}}`] as Sec),
   }),
+  def({
+    ...ext,
+    id: 'edgex',
+    title: 'EdgeX Foundry',
+    statusFrom: 'frontmatter',
+    fm,
+    description:
+      'EdgeX Foundry ADR template (submitters, change log, referenced use cases, proposed design, considerations)',
+    secs: (
+      [
+        ['Submitters', false],
+        ['Change Log', false],
+        ['Referenced Use Case(s)', true],
+        ['Context', true],
+        ['Proposed Design', true],
+        ['Considerations', false],
+        ['Decision', true],
+        ['Other Related ADRs', false],
+      ] as Array<[string, boolean]>
+    ).map(([h, r]) => [h, r, `{${h}}`] as Sec),
+  }),
+  def({
+    ...ext,
+    id: 'gareth-morgan',
+    title: 'Gareth Morgan',
+    statusFrom: 'either',
+    fm,
+    description:
+      "Gareth Morgan's ADR template (status, context, decided approach, consequences, governance, options analysis)",
+    secs: (
+      [
+        ['Status', true],
+        ['Context', true],
+        ['Decided Approach', true],
+        ['Consequences', true],
+        ['Governance', false],
+        ['Options Analysis', false],
+      ] as Array<[string, boolean]>
+    ).map(([h, r]) => [h, r, `{${h}}`] as Sec),
+  }),
+  def({
+    ...ext,
+    id: 'gig-cymru',
+    title: 'GIG Cymru NHS Wales',
+    statusFrom: 'either',
+    fm,
+    description:
+      'GIG Cymru NHS Wales ADR template (summary, drivers, options, recommendation, consequences, confirmation)',
+    secs: [
+      ['Summary', true, '{Summary}'],
+      ['Drivers', true, '{Drivers}'],
+      ['Options', true, '{Options}'],
+      ['Options Analysis', false, '{Options Analysis}'],
+      ['Recommendation', true, '{Recommendation}'],
+      ['Consequences', false, '{Consequences}', undefined, 3],
+      ['Confirmation', false, '{Confirmation}', undefined, 3],
+      ['More Information', false, '{More Information}'],
+    ],
+  }),
+  def({
+    ...ext,
+    id: 'itd',
+    title: 'Important Technical Decision',
+    statusFrom: 'frontmatter',
+    fm,
+    description:
+      'Important Technical Decisions (ITD), a lean ADR by Ignacio Larrañaga (the problem, options considered, rationale, notes)',
+    secs: [
+      ['The Problem', true, '{The Problem}'],
+      ['Options Considered', true, '{Options Considered}'],
+      ['Rationale', true, '{Rationale}'],
+      ['Notes', false, '{Notes}'],
+    ],
+  }),
+  def({
+    ...ext,
+    id: 'arc42',
+    title: 'arc42',
+    statusFrom: 'frontmatter',
+    fm,
+    description:
+      'arc42 architecture documentation layout (eleven numbered sections; decisions are section 9)',
+    secs: (
+      [
+        ['Introduction and Goals', true],
+        ['Constraints', false],
+        ['Context and Scope', true],
+        ['Solution Strategy', true],
+        ['Building Block View', false],
+        ['Runtime View', false],
+        ['Deployment View', false],
+        ['Crosscutting Concepts', false],
+        ['Architectural Decisions', true],
+        ['Quality Requirements', false],
+        ['Risks and Technical Debt', false],
+      ] as Array<[string, boolean]>
+    ).map(([h, r]) => [h, r, `{${h}}`] as Sec),
+  }),
 ];
 
 export const otherAdrTemplates: TemplateDefinition[] = [

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { readdirSync } from 'node:fs';
 import { applyEdit, extractSteps } from './steps.mjs';
+import { FORMAT_TEMPLATES } from './smoke.mjs';
 
 const doc = [
   '# Guide',
@@ -259,7 +261,10 @@ test('T-TST-REL-12 the search guide page installs the module and switches it on,
     read('docker/consumer/Dockerfile'),
     /docs\/user-guide\/search\.md/,
   );
-  assert.match(read('docker/consumer/compose.yaml'), /CONSUMER_EXTRAS: search,cryptography,confluence/);
+  assert.match(
+    read('docker/consumer/compose.yaml'),
+    /CONSUMER_EXTRAS: search,cryptography,confluence/,
+  );
   for (const f of ['run', 'released']) {
     assert.match(
       read(`scripts/consumer/${f}.mjs`),
@@ -355,4 +360,20 @@ test('T-TST-REL-2 an edit step keeps its file, anchor and code, and an append st
     append: true,
     code: 'more',
   });
+});
+
+test('T-TST-REL-19 the smoke check names the template of each example record, and there is one example for each', () => {
+  const examples = readdirSync('examples/decision-formats').filter(f =>
+    f.endsWith('.md'),
+  );
+  assert.equal(examples.length, FORMAT_TEMPLATES.length);
+  for (const name of examples) {
+    const template = /^template: (.+)$/m.exec(
+      readFileSync(`examples/decision-formats/${name}`, 'utf8'),
+    )?.[1];
+    assert.ok(
+      FORMAT_TEMPLATES.includes(template),
+      `${name} is written in ${template}`,
+    );
+  }
 });

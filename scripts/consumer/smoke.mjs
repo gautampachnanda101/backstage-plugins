@@ -10,6 +10,15 @@ export function addresses(env, given) {
     back: given.back ?? env.CONSUMER_BACKEND ?? 'http://localhost:17007',
   };
 }
+/** The templates added from the architecture-decision-record repository, each with an example record in the demo (COM-TPL-9). */
+export const FORMAT_TEMPLATES = [
+  'arc42',
+  'edgex',
+  'gareth-morgan',
+  'gig-cymru',
+  'itd',
+];
+
 /** True when a search answer holds the sample record, and holds it once (SRCH-COL-5). */
 export function foundOnce(answer, sample) {
   const hits = (answer.results ?? []).filter(r =>
@@ -131,6 +140,23 @@ export async function smoke({
       { timeoutMs: 5 * 60_000 },
     );
     ok(`the catalog lists RFCs (${rfcs.length}+)`);
+    // one example record in each layout that was added from the architecture-decision-record repository (COM-TPL-9)
+    await until(
+      'a record in each added layout to reach the catalog',
+      async () => {
+        const out = await get(
+          '/api/catalog/entities/by-query?filter=kind=adr&limit=1000',
+        );
+        const found = new Set(
+          (out.items ?? []).map(
+            e => e.metadata?.annotations?.['decisions.backstage.io/template'],
+          ),
+        );
+        return FORMAT_TEMPLATES.every(t => found.has(t)) || undefined;
+      },
+      { timeoutMs: 5 * 60_000 },
+    );
+    ok(`the catalog lists a record in each of ${FORMAT_TEMPLATES.join(', ')}`);
   }
 
   if (search) {
