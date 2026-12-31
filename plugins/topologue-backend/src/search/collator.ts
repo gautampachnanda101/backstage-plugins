@@ -28,6 +28,7 @@ import { Readable } from 'node:stream';
 
 const PAGE = 100;
 
+/** What the collator needs to reach the topologue backend. @public */
 export interface CollatorOptions {
   /** the address of the topologue backend; it throws when that backend is not installed */
   baseUrl: () => Promise<string>;
@@ -41,7 +42,7 @@ export interface CollatorOptions {
   ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 }
 
-/** What the document of a workspace or of one of its elements carries besides the common fields. */
+/** What the document of a workspace or of one of its elements carries besides the common fields. @public */
 export interface ArchitectureDocument extends IndexableDocument {
   kind: 'workspace' | 'element';
   entityRef: string;
@@ -50,6 +51,7 @@ export interface ArchitectureDocument extends IndexableDocument {
 /**
  * Indexes each workspace and each element of its first picture, so that search opens the Architecture tab (TOPO-SRCH-1).
  * Without the topologue backend, or when it answers an error, it indexes nothing and does not fail (TOPO-LINK-4).
+ * @public
  */
 export class TopologueCollatorFactory implements DocumentCollatorFactory {
   readonly type = 'architecture';

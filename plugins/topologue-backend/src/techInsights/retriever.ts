@@ -26,6 +26,7 @@ import type {
 
 const PAGE = 100;
 
+/** What the retriever needs besides Tech Insights' own context. @public */
 export interface TopologueFactRetrieverOptions {
   /** how to call the topologue backend; the default is `fetch` */
   fetchFn?: (
@@ -38,6 +39,7 @@ export interface TopologueFactRetrieverOptions {
  * Facts about the architecture export of each Component, System and Domain, read from the topologue backend with a
  * service token (TOPO-INS-1). Without that backend, or when it answers an error, there are no facts and no failure
  * (TOPO-LINK-4).
+ * @public
  */
 export function createTopologueFactRetriever(
   o: TopologueFactRetrieverOptions,
