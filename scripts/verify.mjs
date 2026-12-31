@@ -25,6 +25,36 @@ export const STEPS = [
   ['package contents', 'check:pack'],
 ].map(([label, script]) => ({ label, script }));
 
+/** The steps that check a page of documentation and nothing else. */
+const DOCS_ONLY = ['docs lint', 'docs match the code'];
+
+/** A Markdown page that no test or demo reads: not under a source folder, the examples or the demo repositories. */
+const isPlainPage = file =>
+  file.endsWith('.md') && !/(^|\/)(src|examples|\.demo)\//.test(file);
+
+/**
+ * The steps a push needs (CNV-GATE-1). When every changed file is a plain Markdown page only the documentation checks
+ * run; any other change, or a change that cannot be read, runs them all. CI always runs them all.
+ */
+export function stepsFor(changed) {
+  const docsOnly =
+    changed !== undefined && changed.length > 0 && changed.every(isPlainPage);
+  return docsOnly ? STEPS.filter(s => DOCS_ONLY.includes(s.label)) : STEPS;
+}
+
+/** The files this branch changes against what it is pushed to, or against main; undefined when git cannot say. */
+function changedFiles() {
+  for (const base of ['@{upstream}', 'origin/main']) {
+    const r = spawnSync('git', ['diff', '--name-only', `${base}...HEAD`], {
+      cwd: root,
+      encoding: 'utf8',
+      env: checkEnv(process.env),
+    });
+    if (r.status === 0) return r.stdout.split('\n').filter(Boolean);
+  }
+  return undefined;
+}
+
 /** The major version of Node that .tool-versions asks for (CNV-ENV-1). */
 export function wantedNodeMajor(toolVersions) {
   const m = /^nodejs\s+(\d+)/m.exec(toolVersions);
@@ -84,7 +114,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     process.exit(again.status ?? 1);
   }
-  for (const { label, script } of STEPS) {
+  const steps = stepsFor(changedFiles());
+  if (steps !== STEPS) {
+    console.log(
+      '\nOnly Markdown pages changed, so only the documentation checks run here. CI runs every check.',
+    );
+  }
+  for (const { label, script } of steps) {
     console.log(`\n▶ ${label}: yarn ${script}`);
     if (run(process.execPath, [yarn, script]) !== 0) {
       console.error(
