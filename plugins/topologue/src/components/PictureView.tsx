@@ -60,7 +60,9 @@ export function PictureView(props: {
   const { entity, file = '', svg } = props;
   const [mode, setMode] = useState<'picture' | 'text'>('picture');
   const [percent, setPercent] = useState(100);
-  const [picked, setPicked] = useState<string | undefined>(props.initialPath);
+  const [picked, setPicked] = useState<
+    { path: string; label?: string } | undefined
+  >(props.initialPath ? { path: props.initialPath } : undefined);
   const region = useRef<HTMLDivElement>(null);
   const loaded = useAsync(
     () =>
@@ -72,6 +74,14 @@ export function PictureView(props: {
     () => (loaded.value === undefined ? '' : sanitiseSvg(loaded.value)),
     [loaded.value],
   );
+  // one read of the catalog marks every element, instead of one for each pick; a failed read marks none (TOPO-UI-7)
+  const entities = useAsync(
+    () =>
+      api
+        .entitiesByPath(props.workspace)
+        .catch((): Record<string, string> => ({})),
+    [api, props.workspace],
+  ).value;
   const showing = mode === 'picture' && loaded.value !== undefined;
 
   useEffect(() => {
@@ -84,11 +94,25 @@ export function PictureView(props: {
       fitDrawing(drawing);
     }
     root.querySelectorAll('[data-path]').forEach(el => {
-      // the name of a box is what it holds: its title and the words it shows
+      const linked = Boolean(entities?.[el.getAttribute('data-path')!]);
       el.setAttribute('tabindex', '0');
       el.setAttribute('role', 'button');
+      el.setAttribute('data-linked', String(linked));
+      // the title is part of the name a box gets from what it holds, so it says in words whether the catalog has a
+      // page for it, and the name still holds the words the box shows (WCAG 2.5.3)
+      const title =
+        el.querySelector('title') ??
+        el.insertBefore(
+          document.createElementNS('http://www.w3.org/2000/svg', 'title'),
+          el.firstChild,
+        );
+      if (!el.hasAttribute('data-name'))
+        el.setAttribute('data-name', title.textContent!.trim());
+      title.textContent = `${
+        el.getAttribute('data-name') || el.getAttribute('data-path')
+      }. ${linked ? 'In the catalog' : 'Diagram only'}`;
     });
-  }, [html, showing]);
+  }, [html, showing, entities]);
 
   useEffect(() => {
     const root = region.current;
@@ -105,15 +129,19 @@ export function PictureView(props: {
     return () => root.removeEventListener('wheel', onWheel);
   }, [showing]);
 
+  const labelOf = (path: string) =>
+    region.current
+      ?.querySelector(`[data-path="${CSS.escape(path)}"]`)
+      ?.getAttribute('data-name') || undefined;
   const pick = (e: MouseEvent) => {
     const path = pathOf(e.target);
-    if (path) setPicked(path);
+    if (path) setPicked({ path, label: labelOf(path) });
   };
   const key = (e: KeyboardEvent) => {
     const path = pathOf(e.target);
     if (path && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
-      setPicked(path);
+      setPicked({ path, label: labelOf(path) });
     }
   };
 
@@ -132,9 +160,25 @@ export function PictureView(props: {
           </button>
         ))}
       </div>
+      <Selected
+        path={picked?.path}
+        label={picked?.label}
+        entities={entities}
+        hint={
+          mode === 'picture'
+            ? 'Pick an element in the picture. Elements with an underlined name have a catalog page; the others appear only in the diagram.'
+            : 'Select an element in the list.'
+        }
+      />
       {loaded.error && <Notice alert>{loaded.error.message}</Notice>}
       {mode === 'text' ? (
-        <TextForm entity={entity} file={file} svg={svg} onPick={setPicked} />
+        <TextForm
+          entity={entity}
+          file={file}
+          svg={svg}
+          entities={entities}
+          onPick={(path, label) => setPicked({ path, label })}
+        />
       ) : (
         showing && (
           <>
@@ -164,6 +208,9 @@ export function PictureView(props: {
                 Reset zoom
               </button>
             </div>
+            <style>
+              {'[data-linked="true"] text { text-decoration: underline; }'}
+            </style>
             {/* the scrolling area can be reached by keyboard, so that a zoomed picture can be scrolled */}
             <div
               ref={region}
@@ -183,15 +230,6 @@ export function PictureView(props: {
           </>
         )
       )}
-      <Selected
-        workspace={props.workspace}
-        path={picked}
-        hint={
-          mode === 'picture'
-            ? 'Pick an element in the picture.'
-            : 'Select an element in the list.'
-        }
-      />
     </div>
   );
 }

@@ -76,7 +76,7 @@ describe('CatalogDiagramTab', () => {
       screen.getByRole('heading', { name: 'Catalog diagram' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Web shop' }),
+      screen.getByRole('button', { name: /^Web shop/ }),
     ).toBeInTheDocument();
     await passesAxe(container);
   });

@@ -15,18 +15,19 @@
  */
 
 import { parseEntityRef } from '@backstage/catalog-model';
-import { useApi, useRouteRef } from '@backstage/core-plugin-api';
+import { useRouteRef } from '@backstage/core-plugin-api';
 import { entityRouteRef } from '@backstage/plugin-catalog-react';
 import { Link } from 'react-router-dom';
-import { topologueApiRef } from '../api/TopologueClient';
 import { link } from './link';
-import { useAsync } from './useAsync';
 
 function EntityLink(props: { entityRef: string }) {
   const route = useRouteRef(entityRouteRef);
   const { kind, namespace, name } = parseEntityRef(props.entityRef);
   return (
-    <Link style={link} to={route({ kind: kind.toLowerCase(), namespace, name })}>
+    <Link
+      style={link}
+      to={route({ kind: kind.toLowerCase(), namespace, name })}
+    >
       {name}
     </Link>
   );
@@ -34,33 +35,37 @@ function EntityLink(props: { entityRef: string }) {
 
 /** The element a person picked: its path and, when the catalog has one, the entity that carries it (TOPO-UI-5). */
 export function Selected(props: {
-  workspace: string | undefined;
   path: string | undefined;
+  /** the name the picture gives the element; the path stands in when there is none */
+  label?: string;
+  /** the entity for each element path; not known yet while it loads (TOPO-UI-7) */
+  entities: Record<string, string> | undefined;
   hint: string;
 }) {
-  const api = useApi(topologueApiRef);
-  const found = useAsync(
-    // a failed lookup is the same as nothing found: the path is still shown
-    () =>
-      props.path
-        ? api.entityForPath(props.workspace, props.path).catch(() => undefined)
-        : Promise.resolve(undefined),
-    [api, props.workspace, props.path],
-  );
-  if (!props.path) return <p>{props.hint}</p>;
+  const { path, entities } = props;
+  const name = props.label || path;
+  const entity = path && entities ? entities[path] : undefined;
   return (
-    <section aria-label="Selected element">
-      <p>
-        Selected: <code>{props.path}</code>
-      </p>
-      {!found.loading &&
-        (found.value ? (
-          <p>
-            Catalog entity: <EntityLink entityRef={found.value} />
-          </p>
-        ) : (
-          <p>No catalog entity carries this path.</p>
-        ))}
+    <section aria-label="Selected element" aria-live="polite">
+      {!path && <p>{props.hint}</p>}
+      {path && (
+        <p>
+          Selected: {name} (<code>{path}</code>)
+        </p>
+      )}
+      {path && entity && (
+        <p>
+          In the catalog: <EntityLink entityRef={entity} />
+        </p>
+      )}
+      {path && entities && !entity && (
+        <p>
+          Not in the software catalog: this element appears only in the diagram.
+          To link it, give a catalog entity the annotations{' '}
+          <code>topologue.dev/workspace</code> and{' '}
+          <code>topologue.dev/path: {path}</code>.
+        </p>
+      )}
     </section>
   );
 }

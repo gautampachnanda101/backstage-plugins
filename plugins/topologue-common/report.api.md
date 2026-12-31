@@ -4,6 +4,9 @@
 
 ```ts
 // @public
+export const ARCHITECTURE_KINDS: readonly ['component', 'system', 'domain'];
+
+// @public
 export interface ArchitectureElement {
   // (undocumented)
   entityRef: string;

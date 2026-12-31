@@ -18,7 +18,10 @@ import type { BackstageCredentials } from '@backstage/backend-plugin-api';
 import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
 import type { Entity } from '@backstage/catalog-model';
 import type { CatalogService } from '@backstage/plugin-catalog-node';
-import { WORKSPACE_ANNOTATION } from '@gpachnanda/plugin-topologue-common';
+import {
+  ARCHITECTURE_KINDS,
+  WORKSPACE_ANNOTATION,
+} from '@gpachnanda/plugin-topologue-common';
 
 const PAGE = 500;
 
@@ -34,6 +37,7 @@ export async function listEntities(
         filter: {
           [`metadata.annotations.${WORKSPACE_ANNOTATION}`]:
             CATALOG_FILTER_EXISTS,
+          kind: [...ARCHITECTURE_KINDS],
         },
         orderFields: { field: 'metadata.name', order: 'asc' },
         fields: [

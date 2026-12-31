@@ -39,10 +39,9 @@ export interface EntityName {
 // @public
 export interface TopologueApi {
   diagram(entity: EntityName): Promise<CatalogDiagram>;
-  entityForPath(
+  entitiesByPath(
     workspace: string | undefined,
-    path: string,
-  ): Promise<string | undefined>;
+  ): Promise<Record<string, string>>;
   hasCryptography(entity: EntityName): Promise<boolean>;
   picture(entity: EntityName, file: string): Promise<string>;
   summary(entity: EntityName): Promise<ExportSummary>;

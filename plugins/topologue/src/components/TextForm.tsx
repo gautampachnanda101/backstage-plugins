@@ -27,7 +27,9 @@ export function TextForm(props: {
   file: string;
   /** a picture in hand: its words are read from it, not asked of the backend */
   svg?: string;
-  onPick(path: string): void;
+  /** the entity for each element path, so that the list says which elements are in the catalog (TOPO-UI-7) */
+  entities?: Record<string, string>;
+  onPick(path: string, label: string): void;
 }) {
   const api = useApi(topologueApiRef);
   const loaded = useAsync(
@@ -56,11 +58,12 @@ export function TextForm(props: {
         <ul aria-label="Elements">
           {elements.map(e => (
             <li key={e.path}>
-              {e.label} (<code>{e.path}</code>){' '}
+              {e.label} (<code>{e.path}</code>),{' '}
+              {props.entities?.[e.path] ? 'in the catalog' : 'diagram only'}{' '}
               <button
                 type="button"
                 style={control}
-                onClick={() => props.onPick(e.path)}
+                onClick={() => props.onPick(e.path, e.label)}
               >
                 Select {e.label}
               </button>

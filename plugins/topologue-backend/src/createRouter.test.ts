@@ -102,6 +102,18 @@ describe('createRouter', () => {
     expect((await get(a, '/workspaces?offset=-1')).status).toBe(400);
   });
 
+  it('T-TOPO-LINK-5 lists only the kinds that have an Architecture tab, so no link leads to a missing tab', async () => {
+    const summaries = jest.fn(
+      async (es: Array<{ metadata: { name: string } }>) =>
+        es.map(e => ({ entityRef: e.metadata.name })),
+    );
+    const resource = { ...entity('db'), kind: 'Resource' };
+    const a = app({ summaries: summaries as never }, [entity('shop'), resource]);
+    const res = await get(a, '/workspaces');
+    expect(res.body.total).toBe(1);
+    expect(res.body.items).toEqual([{ entityRef: 'shop' }]);
+  });
+
   it('T-TOPO-FILE-3 serves a file with headers that stop a browser running it', async () => {
     const picture = jest.fn(
       async (_entity: unknown, _path: string) => ok as never,

@@ -134,3 +134,73 @@ test('T-TOPO-API-1 the facts and elements routes answer a service and refuse the
   const noToken = await page.request.get(`${API}/topologue/facts`);
   expect(noToken.status()).toBe(401);
 });
+
+const PICTURES = [
+  ['/catalog/default/component/payments-api/architecture', 'payments-landscape.svg'],
+  ['/catalog/default/component/payments-api/architecture', 'payments-containers.svg'],
+  ['/catalog/default/component/checkout-web/architecture', 'storefront-containers.svg'],
+] as const;
+
+for (const [tab, view] of PICTURES) {
+  test(`T-TOPO-UI-7 every box of ${view} either opens a page that exists or says it is in the diagram only`, async ({
+    page,
+  }) => {
+    await open(page, '/');
+    await page.goto(`${tab}?view=${view}`);
+    const picture = page.getByRole('region', { name: 'Picture' });
+    const selected = page.getByRole('region', { name: 'Selected element' });
+    await expect(picture.locator('svg')).toBeVisible();
+    const paths = await picture
+      .locator('[data-path]')
+      .evaluateAll(els => els.map(e => e.getAttribute('data-path')!));
+    expect(paths.length).toBeGreaterThan(2);
+    const hrefs: string[] = [];
+    let linked = 0;
+    for (const path of paths) {
+      const box = picture.locator(`[data-path="${path}"]`);
+      // the keyboard reaches a box that another box lies over
+      await box.focus();
+      await page.keyboard.press('Enter');
+      await expect(selected).toContainText(`(${path})`);
+      // the name of a box says whether it has a page, in words
+      const name = await box.evaluate(e => e.querySelector('title')!.textContent!);
+      if (name.endsWith('In the catalog')) {
+        linked += 1;
+        const href = await selected
+          .getByRole('link')
+          .first()
+          .getAttribute('href');
+        hrefs.push(href!);
+      } else {
+        expect(name, path).toMatch(/Diagram only$/);
+        await expect(selected).toContainText(
+          'Not in the software catalog: this element appears only in the diagram',
+        );
+        await expect(selected).toContainText(`topologue.dev/path: ${path}`);
+      }
+    }
+    // the demo shows both cases, and a box with a page is never the only kind
+    expect(linked).toBeGreaterThan(0);
+    expect(linked).toBeLessThan(paths.length);
+    for (const href of hrefs) {
+      await page.goto(href);
+      await expect(page.getByRole('heading').first()).toBeVisible();
+      await expect(page.getByText(/page not found/i)).toHaveCount(0);
+    }
+  });
+}
+
+test('T-TOPO-LINK-5 the Architecture page lists no Resource, which has no Architecture tab', async ({
+  page,
+}) => {
+  await open(page, '/');
+  const table = page.getByRole('table', { name: 'Workspaces' });
+  await expect(async () => {
+    await page.goto('/architecture');
+    await expect(table.getByRole('row', { name: /payments-api/ })).toBeVisible({
+      timeout: 5_000,
+    });
+  }).toPass({ timeout: 120_000 });
+  await expect(table.getByRole('row', { name: /ledger-db/ })).toHaveCount(0);
+  await expect(table.locator('a[href*="/resource/"]')).toHaveCount(0);
+});

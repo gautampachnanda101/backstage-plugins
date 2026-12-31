@@ -25,8 +25,8 @@ describe('makeApi', () => {
     expect(await api.picture(e, 'landscape.svg')).toBe(svg);
     expect((await api.text(e, 'landscape.svg')).elements).toHaveLength(2);
     expect(await api.hasCryptography(e)).toBe(true);
-    expect(await api.entityForPath('u', 'shop.web')).toBe(
-      'component:default/orders',
-    );
+    expect(await api.entitiesByPath('u')).toEqual({
+      'shop.orders': 'component:default/orders',
+    });
   });
 });

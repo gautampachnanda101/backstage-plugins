@@ -18,6 +18,8 @@ import type { SourceState } from './stale';
 
 /** The annotation that names a workspace by its uuid, which never changes (ADR031). @public */
 export const WORKSPACE_ANNOTATION = 'topologue.dev/workspace';
+/** The kinds that have an Architecture tab: only these are listed, searched and linked (SPEC-13 §7). @public */
+export const ARCHITECTURE_KINDS = ['component', 'system', 'domain'] as const;
 /** The annotation that says where the export folder or its manifest is: a URL, or a path below the source. @public */
 export const LOCATION_ANNOTATION = 'topologue.dev/location';
 /** The annotation `topo export --format backstage` puts on an entity for the element it draws. @public */

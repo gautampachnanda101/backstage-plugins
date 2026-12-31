@@ -15,9 +15,13 @@
  */
 
 import type { Entity } from '@backstage/catalog-model';
-import { WORKSPACE_ANNOTATION } from '@gpachnanda/plugin-topologue-common';
+import {
+  ARCHITECTURE_KINDS,
+  WORKSPACE_ANNOTATION,
+} from '@gpachnanda/plugin-topologue-common';
 
 /** Only a component, system or domain that names a workspace has an architecture to show (SPEC-13 §7). */
 export const namesWorkspace = (entity: Entity) =>
-  ['component', 'system', 'domain'].includes(entity.kind.toLowerCase()) &&
-  Boolean(entity.metadata.annotations?.[WORKSPACE_ANNOTATION]);
+  (ARCHITECTURE_KINDS as readonly string[]).includes(
+    entity.kind.toLowerCase(),
+  ) && Boolean(entity.metadata.annotations?.[WORKSPACE_ANNOTATION]);

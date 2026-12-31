@@ -216,18 +216,20 @@ describe('ArchitectureTab', () => {
   it('T-TOPO-UI-5 picks an element by pointer and shows its path and a link to its entity', async () => {
     const asked: unknown[][] = [];
     const { container } = setup({
-      entityForPath: async (...args) => {
+      entitiesByPath: async (...args) => {
         asked.push(args);
-        return 'component:default/orders';
+        return { 'shop.orders': 'component:default/orders' };
       },
     });
     const region = await picture();
-    expect(screen.getByText('Pick an element in the picture.')).toBeInTheDocument();
+    expect(screen.getByText(/^Pick an element in the picture/)).toBeInTheDocument();
     fireEvent.click(region.querySelector('[data-path="shop.orders"] rect')!);
     const selected = await screen.findByRole('region', { name: 'Selected element' });
     expect(selected).toHaveTextContent('shop.orders');
     expect(await within(selected).findByRole('link', { name: 'orders' })).toHaveAttribute('href', '/catalog/default/component/orders');
-    expect(asked).toEqual([[UUID, 'shop.orders']]);
+    expect(selected).toHaveTextContent('Selected: Orders (shop.orders)');
+    // one read marks every element; a pick asks for nothing more
+    expect(asked).toEqual([[UUID]]);
     await passesAxe(container);
   });
 
@@ -238,7 +240,7 @@ describe('ArchitectureTab', () => {
       await screen.findByRole('region', { name: 'Selected element' }),
     ).toHaveTextContent('shop.web');
     expect(
-      screen.queryByText('Pick an element in the picture.'),
+      screen.queryByText(/^Pick an element in the picture/),
     ).not.toBeInTheDocument();
   });
 
@@ -246,7 +248,7 @@ describe('ArchitectureTab', () => {
     setup();
     const region = await picture();
     fireEvent.click(region.querySelector('svg')!);
-    expect(screen.getByText('Pick an element in the picture.')).toBeInTheDocument();
+    expect(screen.getByText(/^Pick an element in the picture/)).toBeInTheDocument();
   });
 
   it('T-TOPO-UI-5 picks an element by keyboard', async () => {
@@ -256,32 +258,71 @@ describe('ArchitectureTab', () => {
     expect(box).toHaveAttribute('tabindex', '0');
     expect(box).toHaveAttribute('role', 'button');
     fireEvent.keyDown(box, { key: 'a' });
-    expect(screen.getByText('Pick an element in the picture.')).toBeInTheDocument();
+    expect(screen.getByText(/^Pick an element in the picture/)).toBeInTheDocument();
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(await screen.findByRole('region', { name: 'Selected element' })).toHaveTextContent('shop.web');
     fireEvent.keyDown(region.querySelector('[data-path="shop.orders"]')!, { key: ' ' });
     await waitFor(() => expect(screen.getByRole('region', { name: 'Selected element' })).toHaveTextContent('shop.orders'));
   });
 
-  it('T-TOPO-UI-5 picks an element from the text form, and says when no entity carries its path', async () => {
-    setup({ entityForPath: async () => undefined });
+  it('T-TOPO-UI-5 picks an element from the text form, and says it is in the diagram only when no entity carries its path', async () => {
+    setup({ entitiesByPath: async () => ({}) });
     await picture();
     fireEvent.click(screen.getByRole('button', { name: 'Text' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Select Web shop' }));
     const selected = await screen.findByRole('region', { name: 'Selected element' });
     expect(selected).toHaveTextContent('shop.web');
-    expect(await within(selected).findByText(/No catalog entity carries this path/)).toBeInTheDocument();
+    expect(await within(selected).findByText(/Not in the software catalog: this element appears only in the diagram/)).toBeInTheDocument();
+    expect(selected).toHaveTextContent('topologue.dev/path: shop.web');
   });
 
-  it('T-TOPO-UI-5 does not look up an entity when the lookup fails', async () => {
+  it('T-TOPO-UI-7 marks the elements that have a catalog page in words and by an attribute, and says so in the text form', async () => {
+    let release: () => void = () => undefined;
     setup({
-      entityForPath: async () => {
+      // the catalog answers after the picture is shown, so the boxes are marked a second time
+      entitiesByPath: () =>
+        new Promise(resolve => {
+          release = () => resolve({ 'shop.orders': 'component:default/orders' });
+        }),
+    });
+    const region = await picture();
+    expect(region.querySelector('[data-path="shop.orders"] title')).toHaveTextContent('Orders. Diagram only');
+    release();
+    await waitFor(() =>
+      expect(region.querySelector('[data-path="shop.orders"]')).toHaveAttribute('data-linked', 'true'),
+    );
+    expect(region.querySelector('[data-path="shop.orders"] title')).toHaveTextContent("Orders. In the catalog");
+    expect(region.querySelector('[data-path="shop.web"]')).toHaveAttribute('data-linked', 'false');
+    expect(region.querySelector('[data-path="shop.web"] title')).toHaveTextContent("Web shop. Diagram only");
+    fireEvent.click(screen.getByRole('button', { name: 'Text' }));
+    const list = await screen.findByRole('list', { name: 'Elements' });
+    expect(list).toHaveTextContent('Orders (shop.orders), in the catalog');
+    expect(list).toHaveTextContent('Web shop (shop.web), diagram only');
+  });
+
+  it('T-TOPO-UI-7 names a box that has no title by its path', async () => {
+    setup({
+      picture: async () =>
+        '<svg xmlns="http://www.w3.org/2000/svg"><g data-path="shop.bare"><rect width="9" height="9"/></g></svg>',
+    });
+    const region = await picture();
+    expect(region.querySelector('[data-path="shop.bare"] title')).toHaveTextContent("shop.bare. Diagram only");
+    fireEvent.click(region.querySelector('[data-path="shop.bare"]')!);
+    expect(await screen.findByText(/Selected: shop\.bare \(/)).toBeInTheDocument();
+  });
+
+  it('T-TOPO-UI-7 says nothing about the catalog while it is read, and marks nothing when the read fails', async () => {
+    setup({
+      entitiesByPath: async () => {
         throw new Error('catalog down');
       },
     });
     const region = await picture();
     fireEvent.click(region.querySelector('[data-path="shop.web"]')!);
-    expect(await screen.findByText(/No catalog entity carries this path/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(region.querySelector('[data-path="shop.web"]')).toHaveAttribute('data-linked', 'false'),
+    );
+    expect(await screen.findByText(/Not in the software catalog/)).toBeInTheDocument();
   });
 
   it('T-TOPO-UI-6 zooms with buttons, within limits, and back to the size it had', async () => {
