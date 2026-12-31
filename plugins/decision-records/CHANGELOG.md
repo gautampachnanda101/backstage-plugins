@@ -1,5 +1,13 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.6.6
+
+### Patch Changes
+
+- Updated dependencies [b24c3d0]
+- Updated dependencies [b24c3d0]
+  - @gpachnanda/plugin-decision-records-common@0.4.0
+
 ## 0.6.5
 
 ### Patch Changes

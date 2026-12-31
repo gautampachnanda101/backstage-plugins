@@ -1,5 +1,12 @@
 # @gpachnanda/plugin-decision-records-common
 
+## 0.4.0
+
+### Minor Changes
+
+- b24c3d0: add five ADR templates, so every template of the architecture-decision-record repository is read: EdgeX Foundry, Gareth Morgan, GIG Cymru NHS Wales, Important Technical Decisions (`itd`) and arc42. Each is found from its headings, so records in these layouts get a template and a completeness figure. An example of each is in `examples/decision-formats`.
+- b24c3d0: read a record's status with the lifecycle of its template. A record in the Gareth Morgan layout that says `ACTIVE`, or an EdgeX one that says `approved`, is now read as accepted. Before, the status of such a record was read with the default ADR statuses and came out as `proposed`. The template that the text turns out to be chooses the lifecycle, in a central repository and in a component repository alike. To use other statuses with a template, name them in `decisionRecords.defaults.templateLifecycles` (a template id to a lifecycle id); a folder's or an org unit's own lifecycle still wins.
+
 ## 0.3.1
 
 ### Patch Changes
