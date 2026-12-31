@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { STEPS, checkEnv, wantedNodeMajor } from './verify.mjs';
+import { STEPS, checkEnv, stepsFor, wantedNodeMajor } from './verify.mjs';
 
 const ci = readFileSync(
   new URL('../.github/workflows/ci.yml', import.meta.url),
@@ -68,4 +68,26 @@ test('T-GATE-4 the checks run without the variables git sets for a hook, so test
     GIT_AUTHOR_NAME: 'Ada',
   });
   assert.deepEqual(env, { PATH: '/bin', GIT_AUTHOR_NAME: 'Ada', CI: '1' });
+});
+
+test('T-GATE-5 yarn verify runs only the documentation checks when every changed file is a Markdown page, and every check otherwise', () => {
+  const labels = changed => stepsFor(changed).map(s => s.label);
+  assert.deepEqual(
+    labels(['README.md', 'docs/post-release.md', '.changeset/a.md']),
+    ['docs lint', 'docs match the code'],
+  );
+  // one file of code, a script, a config, a fixture or an unknown change is enough for the full list
+  for (const other of [
+    'plugins/x/src/a.ts',
+    'scripts/verify.mjs',
+    'package.json',
+    'examples/examples.yaml',
+    'examples/docs/a.md',
+    'plugins/x/src/fixture.md',
+    'docs/diagram.svg',
+  ]) {
+    assert.deepEqual(stepsFor(['README.md', other]), STEPS, other);
+  }
+  assert.deepEqual(stepsFor([]), STEPS);
+  assert.deepEqual(stepsFor(undefined), STEPS);
 });
