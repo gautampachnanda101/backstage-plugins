@@ -1,5 +1,14 @@
 # @gpachnanda/plugin-decision-records-backend-module-diagram-renderer
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [b24c3d0]
+- Updated dependencies [b24c3d0]
+  - @gpachnanda/plugin-decision-records-common@0.4.0
+  - @gpachnanda/plugin-decision-records-node@0.4.0
+
 ## 0.1.0
 
 ### Minor Changes
