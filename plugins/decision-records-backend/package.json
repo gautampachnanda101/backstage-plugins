@@ -25,7 +25,7 @@
     "main": "dist/index.cjs.js",
     "types": "dist/index.d.ts"
   },
-  "homepage": "https://gautampachnanda101.github.io/backstage-plugins/user-guide/",
+  "homepage": "https://github.com/gautampachnanda101/backstage-plugins",
   "bugs": {
     "url": "https://github.com/gautampachnanda101/backstage-plugins/issues"
   },

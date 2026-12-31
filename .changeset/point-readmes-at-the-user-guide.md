@@ -19,4 +19,4 @@
 '@gpachnanda/plugin-topologue-common': patch
 ---
 
-Point each package's page on npm at the user guide: a link at the top of the readme and the package's homepage.
+Point each package's page on npm at the user guide: a link at the top of the readme.
