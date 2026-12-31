@@ -56,6 +56,7 @@ describe('factsOf', () => {
       {
         entityRef: 'component:default/a',
         state: 'ok',
+        workspace: 'The a',
         source: 'current',
         current: true,
         hasOwner: true,
@@ -63,6 +64,7 @@ describe('factsOf', () => {
       {
         entityRef: 'component:default/b',
         state: 'ok',
+        workspace: 'The b',
         source: 'out-of-date',
         current: false,
         hasOwner: false,
@@ -70,6 +72,7 @@ describe('factsOf', () => {
       {
         entityRef: 'component:default/c',
         state: 'ok',
+        workspace: 'The c',
         source: 'unknown',
         current: false,
         hasOwner: false,
@@ -77,6 +80,7 @@ describe('factsOf', () => {
       {
         entityRef: 'component:default/d',
         state: 'no-export',
+        workspace: 'The d',
         current: false,
         hasOwner: false,
       },

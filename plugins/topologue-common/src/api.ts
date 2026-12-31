@@ -91,6 +91,8 @@ export interface CatalogDiagram {
 export interface ArchitectureFact {
   entityRef: string;
   state: ExportState;
+  /** the workspace's title, when an export was read */
+  workspace?: string;
   /** whether the export matches its source; only for an `ok` export */
   source?: SourceState;
   /** true only when the source is `current`, never for `unknown` (TOPO-STALE-2) */

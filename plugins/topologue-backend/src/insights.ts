@@ -40,6 +40,7 @@ export async function factsOf(
         return {
           entityRef: s.entityRef,
           state: s.state,
+          ...(s.workspace ? { workspace: s.workspace.title } : {}),
           ...(s.source ? { source: s.source } : {}),
           current: s.source === 'current',
           hasOwner,
