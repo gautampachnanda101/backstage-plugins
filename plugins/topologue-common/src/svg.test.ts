@@ -115,7 +115,7 @@ describe('sanitiseSvg', () => {
     const out = sanitiseSvg(
       '<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY x "y">]><!-- hi --><svg xmlns="http://www.w3.org/2000/svg"><text><![CDATA[<script>1</script>]]></text></svg>',
     );
-    expect(out).not.toMatch(/<\?|DOCTYPE|ENTITY|<!--|CDATA|<script/);
+    expect(out).not.toMatch(/<\?|DOCTYPE|ENTITY|<!--|CDATA|<script/i);
     expect(out).toContain('&lt;script&gt;1&lt;/script&gt;');
   });
 

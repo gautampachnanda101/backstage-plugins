@@ -108,7 +108,7 @@ const decisionBlocks = (
           return path ? [path] : [];
         }),
       ),
-    ].sort();
+    ].sort((a, b) => a.localeCompare(b, 'en'));
     return paths.length
       ? [`decision ${quote(d.ref)} {\n  affects [${paths.join(', ')}]\n}\n`]
       : [];
@@ -211,7 +211,9 @@ export function domainToTopo(graph: DomainGraph): string {
       }
     }
   }
-  for (const [key, n] of [...counts].sort()) {
+  for (const [key, n] of [...counts].sort(([a], [b]) =>
+    a.localeCompare(b, 'en'),
+  )) {
     lines.push(`${key} ${quote(`${n} ${n === 1 ? 'relation' : 'relations'}`)}`);
   }
   if (counts.size) lines.push('');

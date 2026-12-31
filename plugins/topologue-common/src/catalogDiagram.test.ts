@@ -111,9 +111,7 @@ describe('systemToTopo', () => {
     });
     // the references are sorted, and `-` comes before `.`, so a-b has the plain id
     expect(text).toContain('container component-a-b "a-b"');
-    expect(text).toContain(
-      `container component-a-b-2 "${'x'.repeat(299)}…"`,
-    );
+    expect(text).toContain(`container component-a-b-2 "${'x'.repeat(299)}…"`);
   });
 
   it('T-TOPO-CAT-1 starts with a workspace of the system and ends with its container view', () => {
@@ -236,6 +234,25 @@ describe('domainToTopo', () => {
     expect(text).toContain(
       'view commerce-landscape "Commerce: landscape" {\n  type landscape\n}',
     );
+  });
+
+  it('T-TOPO-CAT-3 lists the connections in the same order every time', () => {
+    const audit = entity('system', 'audit');
+    const log = entity('component', 'log');
+    const other = entity('component', 'caller', {
+      relations: [{ type: 'dependsOn', targetRef: 'component:default/log' }],
+    });
+    const text = domainToTopo({
+      ...domain,
+      systems: [
+        { system: shop, members: [web, web2, other] },
+        domain.systems[1],
+        { system: audit, members: [log] },
+      ],
+    });
+    const lines = text.split('\n').filter(l => l.includes(' -> '));
+    expect(lines).toEqual([...lines].sort((a, b) => a.localeCompare(b, 'en')));
+    expect(lines.length).toBeGreaterThan(1);
   });
 
   it('T-TOPO-CAT-3 says one relation in the singular, and draws nothing between systems that are not related', () => {
