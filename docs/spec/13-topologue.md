@@ -214,8 +214,8 @@ Each integration is optional (TOPO-LINK-4). The two backend ones are modules ins
 that an operator adds only when they want them, and the packages they need are optional peer dependencies, so a backend
 that does not add them loads none of them. They reach Topologue through its HTTP routes with a service token.
 
-| Route                                 | Returns                                                                                        |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Route                                 | Returns                                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `GET /facts?offset&limit`             | a page of entities that name a workspace, each with its state, whether it is current, its owner |
 | `GET /elements?offset&limit`          | a page of the elements of the workspaces: the entity, the picture file, path, id and label      |
 | `GET /workspaces?owner=<ref>&offset…` | the list of TOPO-FILE-4, only for entities owned by one of up to 50 `owner` references          |
