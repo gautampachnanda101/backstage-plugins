@@ -69,6 +69,8 @@ const EXTRAS = {
   cryptography: 'docs/user-guide/cryptography.md',
   confluence: 'docs/user-guide/confluence.md',
   architecture: 'docs/user-guide/architecture.md',
+  // the demo image only: the Topologue modules for Tech Insights and search, which need both installed first
+  'demo-topologue': 'docker/demo/topologue-modules.md',
   // the demo image only: lets plugins that read through Backstage's URL reader see the demo repositories
   'demo-readers': 'docker/demo/local-readers.md',
 };
