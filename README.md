@@ -9,6 +9,8 @@ A suite of Backstage plugins that puts four things next to your catalog:
 
 It works end to end on local git checkouts and on GitHub, and it is honest about what is not built yet (see [Status](#status)). Every plugin works alone; the others add to it when they are installed.
 
+**Using these plugins? Start with the [user guide](https://gautampachnanda101.github.io/backstage-plugins/).** It shows how to install them, connect your repositories, set them up and use them, and it is written for the people who run Backstage and the people who use it. The rest of this page is for people who work on the plugins.
+
 - Design: [docs/design/decision-records.md](docs/design/decision-records.md)
 - Decisions: [docs/architecture-decisions](docs/architecture-decisions)
 - Specification: [docs/spec](docs/spec/README.md)

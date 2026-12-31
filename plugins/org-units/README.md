@@ -2,6 +2,8 @@
 
 Frontend for the organisation tree: a page at `/organisations` with its own sidebar entry. The tree is shown as a picture and as text. Units from app-config are read-only; people with the `orgUnits.manage` permission can add and delete the others.
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/#organisation-units), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 Install with `@gpachnanda/plugin-org-units-backend`. Independent of decision records (ADR024).
 
 ## Install

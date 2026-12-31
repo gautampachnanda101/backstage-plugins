@@ -2,7 +2,9 @@
 
 A ready-to-run Backstage with the [decision records plugins](https://github.com/gautampachnanda101/backstage-plugins):
 architecture decision records (ADRs) and requests for comments (RFCs) read from git, with search, health checks, an
-organisation tree and Tech Insights. Everything is in memory, so there is nothing to set up.
+organisation tree and Tech Insights, and the cryptography and architecture plugins with sample data. Everything is in memory, so there is nothing to set up.
+
+The [user guide](https://gautampachnanda101.github.io/backstage-plugins/) shows how to put these plugins in your own Backstage.
 
 ```sh
 docker run --rm -p 7007:7007 gautampachnanda/decision-records-demo

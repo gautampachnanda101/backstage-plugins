@@ -4,6 +4,8 @@ The shared part of the `topologue` plugin, which shows the architecture pictures
 [Topologue](https://github.com/gautampachnanda101/topologue) draws from a `.topo` workspace. This package reads what
 `topo export` wrote. It runs nothing and holds no Topologue code.
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/architecture/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 ```ts
 import {
   describeSvg,

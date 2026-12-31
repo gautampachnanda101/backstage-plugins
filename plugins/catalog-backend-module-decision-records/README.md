@@ -4,6 +4,8 @@ Catalog module for the decision-records plugins. It discovers repositories, scan
 for ADR and RFC markdown files, and emits `ADR` / `RFC` catalog entities with relations and org
 `Group` entities. See `docs/spec/03-catalog-module.md` and ADR020.
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/install/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 ## Install
 
 ```sh

@@ -5,6 +5,8 @@ exported for a catalog entity, says whether they still match their source, and s
 it reads the files that `topo export --out` wrote and you committed, through Backstage's `UrlReaderService`, so your
 integrations and `backend.reading.allow` apply and no new credential is needed.
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/architecture/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 ```ts
 // packages/backend/src/index.ts
 backend.add(import('@gpachnanda/plugin-topologue-backend'));
