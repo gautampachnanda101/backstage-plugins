@@ -232,8 +232,33 @@ techInsights:
       cadence: '17 * * * *'
       initialDelay: { minutes: 3 }
       lifecycle: { timeToLive: { weeks: 2 } }
+    # Whether each architecture export exists and is current (topologue-backend/tech-insights, TOPO-INS-1).
+    topologueFactRetriever:
+      cadence: '*/5 * * * *'
+      initialDelay: { seconds: 40 }
+      lifecycle: { timeToLive: { weeks: 2 } }
   factChecker:
     checks:
+      architectureHasExportCheck:
+        type: json-rules-engine
+        name: Has an architecture export
+        description: A Topologue export was found and could be read.
+        factIds: [topologueFactRetriever]
+        filter: { kind: [component, system, domain] }
+        rule:
+          conditions:
+            all:
+              - { fact: hasExport, operator: equal, value: true }
+      architectureExportCurrentCheck:
+        type: json-rules-engine
+        name: The architecture export is current
+        description: The export matches its source files. It fails when it is out of date and when that cannot be told.
+        factIds: [topologueFactRetriever]
+        filter: { kind: [component, system, domain] }
+        rule:
+          conditions:
+            all:
+              - { fact: exportCurrent, operator: equal, value: true }
       groupOwnerCheck:
         type: json-rules-engine
         name: Owned by a group
@@ -396,6 +421,14 @@ search:
         frequency: { minutes: 5 }
         timeout: { minutes: 3 }
         initialDelay: { seconds: 10 }
+
+# Workspaces and elements of the architecture exports, for search (topologue-backend/search, TOPO-SRCH-1).
+topologue:
+  search:
+    schedule:
+      frequency: { minutes: 2 }
+      timeout: { minutes: 3 }
+      initialDelay: { seconds: 30 }
 
 # The organisation tree. Other plugins (decision records, and later others) read it; people can add units in the UI.
 orgUnits:
