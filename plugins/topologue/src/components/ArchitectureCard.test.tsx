@@ -57,7 +57,7 @@ describe('ArchitectureCard', () => {
     expect(drawing).toHaveStyle({ width: '100%', height: 'auto' });
     expect(asked).toEqual(['landscape.svg']);
     expect(screen.getByText('✔ Current')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open the 2 pictures' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open the Architecture tab (2 pictures)' })).toHaveAttribute(
       'href',
       '/catalog/default/component/shop/architecture',
     );
@@ -90,7 +90,7 @@ describe('ArchitectureCard', () => {
         source: 'out-of-date',
       }),
     );
-    expect(await screen.findByRole('link', { name: 'Open the picture' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Open the Architecture tab (1 picture)' })).toBeInTheDocument();
     expect(screen.getByText('✖ Out of date')).toBeInTheDocument();
   });
 

@@ -22,7 +22,10 @@ import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
 import type { Entity } from '@backstage/catalog-model';
 import { InputError, NotFoundError } from '@backstage/errors';
 import type { CatalogService } from '@backstage/plugin-catalog-node';
-import { WORKSPACE_ANNOTATION } from '@gpachnanda/plugin-topologue-common';
+import {
+  ARCHITECTURE_KINDS,
+  WORKSPACE_ANNOTATION,
+} from '@gpachnanda/plugin-topologue-common';
 import express from 'express';
 import Router from 'express-promise-router';
 import { z } from 'zod';
@@ -127,6 +130,7 @@ export function createRouter(o: RouterOptions): express.Router {
           [`metadata.annotations.${WORKSPACE_ANNOTATION}`]:
             CATALOG_FILTER_EXISTS,
           ...(owners?.length ? { 'relations.ownedby': owners } : {}),
+          kind: [...ARCHITECTURE_KINDS],
         },
         orderFields: { field: 'metadata.name', order: 'asc' },
         fields: [

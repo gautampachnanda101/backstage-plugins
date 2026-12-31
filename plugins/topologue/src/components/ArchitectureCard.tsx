@@ -92,7 +92,9 @@ export function ArchitectureCard() {
             name: name.name,
           })}/architecture`}
         >
-          {count === 1 ? 'Open the picture' : `Open the ${count} pictures`}
+          {`Open the Architecture tab (${
+            count === 1 ? '1 picture' : `${count} pictures`
+          })`}
         </Link>
       </p>
     </section>

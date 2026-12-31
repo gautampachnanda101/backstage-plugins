@@ -141,12 +141,22 @@ nosniff` and a `Content-Security-Policy` that allows no script, so a browser tha
 - **TOPO-UI-5** MUST let a person pick an element in the picture, by pointer or by keyboard, and show its path and, when
   a catalog entity carries the same `topologue.dev/path`, a link to it.
 - **TOPO-UI-6** MUST zoom with buttons as well as the mouse, and never rely on colour alone (ADR017).
+- **TOPO-UI-7** MUST say, for every element, whether the catalog has an entity for it, before it is picked and in words as
+  well as by an underline: the name of a box ends with "In the catalog" or "Diagram only", and the text form says "in the
+  catalog" or "diagram only" for each element. It MUST read the catalog once for the whole picture (a page of 500 at a
+  time, ADR011), not once for each pick, and say nothing about the catalog until that read is done. An element with no
+  entity MUST be explained as one that appears only in the diagram, with the annotations that would link it, and not as an
+  error. The panel for the picked element MUST be announced to a screen reader (`aria-live`) and sit above the picture.
+- **TOPO-LINK-5** MUST list, search and link only the kinds that have an Architecture tab (`component`, `system`,
+  `domain`), so that no link leads to a tab that is not there. An element whose entity is of another kind (a `Resource`
+  such as a datastore) is still linked from the box panel, to that entity's page.
 
 - [x] **T-TOPO-UI-1** the pictures are listed, one is shown and `?view=` chooses it (TOPO-UI-1)
 - [x] **T-TOPO-UI-2** the Text switch shows the text form (TOPO-UI-2)
 - [x] **T-TOPO-UI-3** the banner shows for out of date and a different one for unknown, never both (TOPO-UI-3)
 - [x] **T-TOPO-UI-4** each reason for nothing to show has its own words and command (TOPO-UI-4)
 - [x] **T-TOPO-UI-5** an element is picked by pointer and by keyboard and its path is shown (TOPO-UI-5)
+- [x] **T-TOPO-UI-7** every element says whether it has a catalog entity, the read is once, a failed read marks none, and an element without one is explained (TOPO-UI-7)
 - [x] **T-TOPO-UI-6** zoom works with buttons, and each state has a word as well as a colour (TOPO-UI-6)
 
 ## 8. Beyond the tab
@@ -240,6 +250,7 @@ that does not add them loads none of them. They reach Topologue through its HTTP
   nothing when the answer is an error or empty. It MUST ask for at most 50 units on a page and at most 50 groups for a
   unit, put its links below the path of `app.baseUrl`, and never fail the page.
 
+- [x] **T-TOPO-LINK-5** only a component, system or domain is listed, and no Resource is linked to an Architecture tab (TOPO-LINK-5)
 - [x] **T-TOPO-API-1** a service credential is accepted on the two routes and refused on the others, and the limits hold (TOPO-API-1)
 - [x] **T-TOPO-API-2** only entities owned by a named group are listed, and more than fifty groups are refused (TOPO-API-2)
 - [x] **T-TOPO-INS-1** each fact has its value for each state, an unknown source is not current, and the module adds nothing else (TOPO-INS-1)

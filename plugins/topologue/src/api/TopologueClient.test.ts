@@ -104,36 +104,43 @@ describe('TopologueClient', () => {
     await expect(client.summary(entity)).rejects.toThrow(/404/);
   });
 
-  it('finds the entity that carries a path in the same workspace, or none', async () => {
-    const { client, queries } = setup(() => json({}));
-    expect(await client.entityForPath('uuid-1', 'shop.web')).toBeUndefined();
-    expect(queries[0]).toMatchObject({
-      filter: {
-        'metadata.annotations.topologue.dev/path': 'shop.web',
-        'metadata.annotations.topologue.dev/workspace': 'uuid-1',
+  it('T-TOPO-UI-7 maps each element path of a workspace to the entity that carries it, a page at a time', async () => {
+    const asked: Array<{ offset?: number; limit?: number; filter?: unknown }> = [];
+    const item = (name: string, path?: string) => ({
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'Component',
+      metadata: {
+        name,
+        annotations: path ? { 'topologue.dev/path': path } : ({} as Record<string, string>),
       },
-      limit: 1,
     });
-    const found = new TopologueClient({
+    const client = new TopologueClient({
       discoveryApi: { getBaseUrl: async () => '' },
       fetchApi: { fetch: async () => json({}) },
       catalogApi: {
-        queryEntities: async () => ({
-          items: [
-            {
-              apiVersion: 'backstage.io/v1alpha1',
-              kind: 'Component',
-              metadata: { name: 'orders' },
-            },
-          ],
-          totalItems: 1,
-          pageInfo: {},
-        }),
+        queryEntities: async (
+          r?: { offset?: number; limit?: number; filter?: unknown },
+        ) => {
+          asked.push(r!);
+          const first = r!.offset === 0;
+          return {
+            items: first
+              ? [item('a', 'shop.a'), item('b', 'shop.a'), ...Array.from({ length: 498 }, (_, i) => item(`n${i}`))]
+              : [item('c', 'shop.c')],
+            totalItems: 0,
+            pageInfo: {},
+          };
+        },
       },
     });
-    expect(await found.entityForPath('uuid-1', 'shop.orders')).toBe(
-      'component:default/orders',
-    );
+    expect(await client.entitiesByPath('uuid-1')).toEqual({
+      'shop.a': 'component:default/a',
+      'shop.c': 'component:default/c',
+    });
+    expect(asked.map(r => [r.offset, r.limit])).toEqual([[0, 500], [500, 500]]);
+    expect(asked[0].filter).toEqual({
+      'metadata.annotations.topologue.dev/workspace': 'uuid-1',
+    });
   });
 
   it('knows a component has a bill of materials when the cbom backend says it is read', async () => {
@@ -167,7 +174,7 @@ describe('TopologueClient', () => {
 
   it('does not look an entity up without a workspace uuid', async () => {
     const { client, queries } = setup(() => json({}));
-    expect(await client.entityForPath(undefined, 'shop.web')).toBeUndefined();
+    expect(await client.entitiesByPath(undefined)).toEqual({});
     expect(queries).toEqual([]);
   });
 });

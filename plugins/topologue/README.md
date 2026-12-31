@@ -14,6 +14,9 @@ for it. It needs `@gpachnanda/plugin-topologue-backend`, which finds the export 
   two workspaces with one uuid, an unsupported or invalid manifest, or a failed read.
 - Elements you can pick with the pointer or the keyboard (Tab, then Enter or Space). The tab shows the element's path
   and a link to the catalog entity that carries the same `topologue.dev/path` in the same workspace.
+  Each element says in words, before you pick it, whether the catalog has an entity for it ("In the catalog" or "Diagram only"), and a
+  name that is underlined opens a catalog page. People, external systems and anything else without an entity are "Diagram only" until
+  you give an entity the `topologue.dev/workspace` and `topologue.dev/path` annotations.
 - Zoom by buttons, or by the mouse wheel with Ctrl held.
 
 ## Install

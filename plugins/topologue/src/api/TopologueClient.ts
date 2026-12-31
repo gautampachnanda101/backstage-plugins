@@ -52,17 +52,19 @@ export interface TopologueApi {
   diagram(entity: EntityName): Promise<CatalogDiagram>;
   /** Whether the cbom plugin has a bill of materials for the entity. It is optional: without the plugin the answer is no. */
   hasCryptography(entity: EntityName): Promise<boolean>;
-  /** The entity in the same workspace that carries the path, or nothing. */
-  entityForPath(
+  /** The catalog entity that carries each element path of the workspace, as entity refs by path (TOPO-UI-5). */
+  entitiesByPath(
     workspace: string | undefined,
-    path: string,
-  ): Promise<string | undefined>;
+  ): Promise<Record<string, string>>;
 }
 
 /** @public */
 export const topologueApiRef = createApiRef<TopologueApi>({
   id: 'plugin.topologue.service',
 });
+
+/** How many entities are read from the catalog at a time when the elements of a picture are matched (ADR011). */
+const LOOKUP_PAGE = 500;
 
 /** How many workspaces are listed at a time. */
 export const PAGE_SIZE = 25;
@@ -134,17 +136,29 @@ export class TopologueClient implements TopologueApi {
     }
   }
 
-  async entityForPath(workspace: string | undefined, path: string) {
+  async entitiesByPath(workspace: string | undefined) {
+    const byPath: Record<string, string> = {};
     // a path is only unique inside its workspace
-    if (!workspace) return undefined;
-    const found = await this.o.catalogApi.queryEntities({
-      filter: {
-        [`metadata.annotations.${PATH_ANNOTATION}`]: path,
-        [`metadata.annotations.${WORKSPACE_ANNOTATION}`]: workspace,
-      },
-      fields: ['kind', 'metadata.name', 'metadata.namespace'],
-      limit: 1,
-    });
-    return found.items[0] && stringifyEntityRef(found.items[0]);
+    if (!workspace) return byPath;
+    for (let offset = 0; ; offset += LOOKUP_PAGE) {
+      const { items } = await this.o.catalogApi.queryEntities({
+        filter: { [`metadata.annotations.${WORKSPACE_ANNOTATION}`]: workspace },
+        fields: [
+          'kind',
+          'metadata.name',
+          'metadata.namespace',
+          `metadata.annotations.${PATH_ANNOTATION}`,
+        ],
+        orderFields: { field: 'metadata.name', order: 'asc' },
+        offset,
+        limit: LOOKUP_PAGE,
+      });
+      for (const e of items) {
+        const path = e.metadata.annotations?.[PATH_ANNOTATION];
+        // the first entity in name order keeps a path two of them carry
+        if (path && !(path in byPath)) byPath[path] = stringifyEntityRef(e);
+      }
+      if (items.length < LOOKUP_PAGE) return byPath;
+    }
   }
 }

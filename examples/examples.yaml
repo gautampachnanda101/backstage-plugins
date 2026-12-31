@@ -27,12 +27,25 @@ spec: { owner: group:default/fintech }
 ---
 apiVersion: backstage.io/v1alpha1
 kind: System
-metadata: { name: payments, description: Moves money and keeps the books }
+metadata:
+  name: payments
+  description: Moves money and keeps the books
+  annotations:
+    # the boundary box of the pictures, so that it opens a page like the boxes inside it
+    backstage.io/source-location: url:local://acme/payments-api/
+    topologue.dev/workspace: 9c5c5a70-b502-4e4a-bc72-f7994fc91263
+    topologue.dev/path: payments
 spec: { owner: group:default/payments, domain: commerce }
 ---
 apiVersion: backstage.io/v1alpha1
 kind: System
-metadata: { name: storefront, description: The customer-facing shop }
+metadata:
+  name: storefront
+  description: The customer-facing shop
+  annotations:
+    backstage.io/source-location: url:local://acme/checkout-web/
+    topologue.dev/workspace: 6b1f0f4e-2c7a-4d0b-8a52-3d9e7a41c8b7
+    topologue.dev/path: storefront
 spec: { owner: group:default/checkout, domain: commerce }
 ---
 apiVersion: backstage.io/v1alpha1

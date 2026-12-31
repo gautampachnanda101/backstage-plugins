@@ -41,6 +41,18 @@ describe('listEntities', () => {
     ]);
   });
 
+  it('T-TOPO-LINK-5 asks only for the kinds that have an Architecture tab', async () => {
+    const calls: Array<{ filter?: Record<string, unknown> }> = [];
+    const catalog = {
+      queryEntities: async (request: { filter?: Record<string, unknown> }) => {
+        calls.push(request);
+        return { items: [] };
+      },
+    } as unknown as CatalogService;
+    await listEntities(catalog, mockCredentials.service());
+    expect(calls[0].filter?.kind).toEqual(['component', 'system', 'domain']);
+  });
+
   it('T-TOPO-COL-1 stops after one short page', async () => {
     const catalog = {
       queryEntities: async () => ({ items: [] }),

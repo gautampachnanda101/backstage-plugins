@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import { LOCATION_ANNOTATION, PATH_ANNOTATION, WORKSPACE_ANNOTATION } from './api';
+import { ARCHITECTURE_KINDS, LOCATION_ANNOTATION, PATH_ANNOTATION, WORKSPACE_ANNOTATION } from './api';
+
+describe('the kinds with an Architecture tab', () => {
+  it('T-TOPO-LINK-5 are component, system and domain', () => {
+    expect([...ARCHITECTURE_KINDS]).toEqual(['component', 'system', 'domain']);
+  });
+});
 
 describe('the annotations', () => {
   it('T-TOPO-FIND-1 are the names topo export and the docs use', () => {
