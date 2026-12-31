@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-decision-records-common",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Common types, lifecycles, templates and parser for the decision-records plugins",
   "keywords": [
     "backstage",
@@ -68,7 +68,7 @@
     "@backstage/cli": "^0.37.0",
     "@types/dompurify": "^3.2.0",
     "@types/mdast": "^4.0.0",
-    "dompurify": "^3.5.1",
+    "dompurify": "^3.5.2",
     "jsdom": "^27.1.0"
   }
 }

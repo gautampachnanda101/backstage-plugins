@@ -1,5 +1,14 @@
 # @gpachnanda/plugin-catalog-backend-module-decision-records
 
+## 0.5.1
+
+### Patch Changes
+
+- a9fa280: build against Backstage 1.58.0. The three backend packages now depend on `@backstage/plugin-catalog-node` 4, which Backstage 1.58 uses, so install them in an app on Backstage 1.58.
+- Updated dependencies [5a30ae4]
+- Updated dependencies [56cc99d]
+  - @gpachnanda/plugin-decision-records-common@0.3.1
+
 ## 0.5.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-topologue-common",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Reads the manifest that topo export writes, sanitises its pictures and works out whether an export is out of date",
   "keywords": [
     "backstage",
