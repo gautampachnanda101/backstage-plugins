@@ -25,7 +25,7 @@ test('T-TST-REL-5 every package uses our scope and points at this repository', (
     assert.equal(json.repository.directory, `plugins/${folder}`, folder);
     assert.equal(
       json.homepage,
-      'https://github.com/gautampachnanda101/backstage-plugins',
+      'https://gautampachnanda101.github.io/backstage-plugins/',
       folder,
     );
     assert.equal(
