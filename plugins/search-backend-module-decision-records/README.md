@@ -2,6 +2,8 @@
 
 Adds a Backstage search collator for ADRs and RFCs. It indexes the title, the text, the status, the owner, the git activity and the text inside diagrams, so a search for "kafka" also finds a record whose diagram has a box labelled "Kafka".
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/search/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 This module is optional. The other decision-records packages do not depend on search.
 
 ## Install

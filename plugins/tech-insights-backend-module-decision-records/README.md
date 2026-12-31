@@ -2,6 +2,8 @@
 
 Adds a Tech Insights fact retriever for ADRs and RFCs. It turns the git activity and quality data that the decision-records catalog module already stores on each entity into facts that Tech Insights checks and scorecards can use. It makes no calls to git.
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/tech-insights/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 This module is optional. The other decision-records packages do not depend on Tech Insights.
 
 ## Install

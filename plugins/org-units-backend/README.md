@@ -2,6 +2,8 @@
 
 Backend for the organisation tree: a REST API at `/api/org-units`, its own database, and the `orgUnits.manage` permission.
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/#organisation-units), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 ```ts
 backend.add(import('@gpachnanda/plugin-org-units-backend'));
 ```

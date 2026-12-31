@@ -4,6 +4,8 @@ The frontend of the `topologue` plugin. It adds an **Architecture** tab to a Com
 [Topologue](https://github.com/gautampachnanda101/topologue) workspace, and shows the pictures that `topo export` wrote
 for it. It needs `@gpachnanda/plugin-topologue-backend`, which finds the export and makes its pictures safe.
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/architecture/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 ## What the tab shows
 
 - The pictures of the export, listed by view name. `?view=<file>` chooses one.

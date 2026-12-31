@@ -2,6 +2,8 @@
 
 Frontend for decision records (ADRs and RFCs), for the new Backstage frontend system.
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/install/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 - **Decisions page** at `/decisions`, with sub-pages Explore, Dashboard, Attention, Health, Adoption, Engagement and Quality.
 - **Record page** (entity tab) for ADR and RFC entities: facts, health with reasons, the document from git, activity, relations. "Decided on" comes from the record, else from git, and says which.
 - On an accepted decision, the repositories it was about and a before and after view of their pull request flow.

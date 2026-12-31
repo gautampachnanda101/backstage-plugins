@@ -2,6 +2,8 @@
 
 Publishes ADRs and RFCs from git into Confluence Cloud, so people who work in Confluence can read them. **Git stays the source of truth** (ADR004). The pages are a read-only mirror: change the decision in git and publish again. This module never deletes a page. A record that is superseded or removed gets a banner on its page.
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/confluence/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 This module is optional. It is off until you turn it on. It supports **Confluence Cloud**, signing in as a service account with OAuth or an API token. Confluence Data Center is not supported yet, and the backend refuses to start with `deployment: datacenter`.
 
 ## Install

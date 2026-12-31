@@ -2,6 +2,8 @@
 
 Collects each component's CycloneDX cryptography bill of materials and serves it.
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/cryptography/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 ## Install
 
 ```ts

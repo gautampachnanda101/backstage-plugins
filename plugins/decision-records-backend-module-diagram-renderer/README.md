@@ -3,6 +3,8 @@
 Draws the diagrams of ADRs and RFCs with a [Kroki](https://kroki.io/) or PlantUML server **that you run**, so that they
 are published as pictures. Add it next to `@gpachnanda/plugin-decision-records-backend`:
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/configure/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 ```ts
 backend.add(
   import('@gpachnanda/plugin-decision-records-backend-module-diagram-renderer'),

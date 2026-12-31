@@ -3,6 +3,8 @@
 Isomorphic domain library for the decision-records plugins: kinds, lifecycles, relations, templates,
 the markdown parser, repo configuration, entity naming, permissions and the SVG sanitising policy.
 
+> **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/install/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
+
 See `docs/spec/01-common.md` in the repository root.
 
 ## Install
