@@ -29,7 +29,9 @@ import {
   LifecycleRegistry,
   TemplateRegistry,
 } from '@gpachnanda/plugin-decision-records-common';
-import { AppDefaults, RepoRef } from '@gpachnanda/plugin-decision-records-node';
+import { RepoRef } from '@gpachnanda/plugin-decision-records-node';
+import { ConfigReader } from '@backstage/config';
+import { readModuleConfig } from '../config';
 import { LocalRepoFiles } from '../files';
 import { LocalScmProvider } from '../local';
 import { createParseCache } from './parseCache';
@@ -57,17 +59,11 @@ describe('the lifecycle that a template brings, in every layout of repository', 
     mkdirSync(dirname(abs), { recursive: true });
     writeFileSync(abs, content);
   };
-  const app: AppDefaults = {
-    authoring: { mode: 'pr', target: 'ask' },
-    templates: { ADR: 'madr-4-full', RFC: 'rfc-rust' },
-    lifecycles: {},
-    confluence: {
-      enabled: false,
-      mode: 'auto',
-      allowedSpaces: [],
-      allowPrivate: false,
-    },
-  };
+  const { appDefaults: app } = readModuleConfig(
+    new ConfigReader({
+      decisionRecords: { privacy: { identitySalt: 'test-salt-value' } },
+    }),
+  );
   const scan = async (over: Partial<ScanDeps> = {}) => {
     const r = await scanRepo(
       repo,

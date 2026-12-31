@@ -91,6 +91,10 @@ const iso = def({
   ],
 });
 
+/** Sections whose placeholder is the heading in braces. */
+const named = (heads: Array<[string, boolean]>): Sec[] =>
+  heads.map(([h, r]) => [h, r, `{${h}}`] as Sec);
+
 const ext = { ...adr, source: 'extended' as const };
 const extended: TemplateDefinition[] = [
   def({
@@ -101,24 +105,22 @@ const extended: TemplateDefinition[] = [
     fm,
     description:
       'Tyree and Akerman, "Architecture Decisions: Demystifying Architecture" (IEEE Software 2005)',
-    secs: (
-      [
-        ['Issue', true],
-        ['Decision', true],
-        ['Status', true],
-        ['Group', false],
-        ['Assumptions', false],
-        ['Constraints', false],
-        ['Positions', true],
-        ['Argument', true],
-        ['Implications', false],
-        ['Related decisions', false],
-        ['Related requirements', false],
-        ['Related artifacts', false],
-        ['Related principles', false],
-        ['Notes', false],
-      ] as Array<[string, boolean]>
-    ).map(([h, r]) => [h, r, `{${h}}`] as Sec),
+    secs: named([
+      ['Issue', true],
+      ['Decision', true],
+      ['Status', true],
+      ['Group', false],
+      ['Assumptions', false],
+      ['Constraints', false],
+      ['Positions', true],
+      ['Argument', true],
+      ['Implications', false],
+      ['Related decisions', false],
+      ['Related requirements', false],
+      ['Related artifacts', false],
+      ['Related principles', false],
+      ['Notes', false],
+    ]),
   }),
   def({
     ...ext,
@@ -127,13 +129,13 @@ const extended: TemplateDefinition[] = [
     statusFrom: 'section',
     description:
       "Philippe Merson's ADR template (status, context, decision, rationale, consequences)",
-    secs: [
-      ['Status', true, '{Status}'],
-      ['Context', true, '{Context}'],
-      ['Decision', true, '{Decision}'],
-      ['Rationale', true, '{Rationale}'],
-      ['Consequences', true, '{Consequences}'],
-    ],
+    secs: named([
+      ['Status', true],
+      ['Context', true],
+      ['Decision', true],
+      ['Rationale', true],
+      ['Consequences', true],
+    ]),
   }),
   def({
     ...ext,
@@ -172,24 +174,22 @@ const extended: TemplateDefinition[] = [
     title: 'Planguage',
     statusFrom: 'section',
     description: 'Planguage requirement-style template (Tom Gilb)',
-    secs: (
-      [
-        ['Tag', false],
-        ['Gist', true],
-        ['Requirement', true],
-        ['Rationale', true],
-        ['Priority', false],
-        ['Stakeholders', false],
-        ['Status', true],
-        ['Owner', false],
-        ['Author', false],
-        ['Revision', false],
-        ['Date', false],
-        ['Assumptions', false],
-        ['Risks', false],
-        ['Defined', false],
-      ] as Array<[string, boolean]>
-    ).map(([h, r]) => [h, r, `{${h}}`] as Sec),
+    secs: named([
+      ['Tag', false],
+      ['Gist', true],
+      ['Requirement', true],
+      ['Rationale', true],
+      ['Priority', false],
+      ['Stakeholders', false],
+      ['Status', true],
+      ['Owner', false],
+      ['Author', false],
+      ['Revision', false],
+      ['Date', false],
+      ['Assumptions', false],
+      ['Risks', false],
+      ['Defined', false],
+    ]),
   }),
   def({
     ...ext,
@@ -200,18 +200,16 @@ const extended: TemplateDefinition[] = [
     fm,
     description:
       'EdgeX Foundry ADR template (submitters, change log, referenced use cases, proposed design, considerations)',
-    secs: (
-      [
-        ['Submitters', false],
-        ['Change Log', false],
-        ['Referenced Use Case(s)', true],
-        ['Context', true],
-        ['Proposed Design', true],
-        ['Considerations', false],
-        ['Decision', true],
-        ['Other Related ADRs', false],
-      ] as Array<[string, boolean]>
-    ).map(([h, r]) => [h, r, `{${h}}`] as Sec),
+    secs: named([
+      ['Submitters', false],
+      ['Change Log', false],
+      ['Referenced Use Case(s)', true],
+      ['Context', true],
+      ['Proposed Design', true],
+      ['Considerations', false],
+      ['Decision', true],
+      ['Other Related ADRs', false],
+    ]),
   }),
   def({
     ...ext,
@@ -222,16 +220,14 @@ const extended: TemplateDefinition[] = [
     fm,
     description:
       "Gareth Morgan's ADR template (status, context, decided approach, consequences, governance, options analysis)",
-    secs: (
-      [
-        ['Status', true],
-        ['Context', true],
-        ['Decided Approach', true],
-        ['Consequences', true],
-        ['Governance', false],
-        ['Options Analysis', false],
-      ] as Array<[string, boolean]>
-    ).map(([h, r]) => [h, r, `{${h}}`] as Sec),
+    secs: named([
+      ['Status', true],
+      ['Context', true],
+      ['Decided Approach', true],
+      ['Consequences', true],
+      ['Governance', false],
+      ['Options Analysis', false],
+    ]),
   }),
   def({
     ...ext,
@@ -260,12 +256,12 @@ const extended: TemplateDefinition[] = [
     fm,
     description:
       'Important Technical Decisions (ITD), a lean ADR by Ignacio Larrañaga (the problem, options considered, rationale, notes)',
-    secs: [
-      ['The Problem', true, '{The Problem}'],
-      ['Options Considered', true, '{Options Considered}'],
-      ['Rationale', true, '{Rationale}'],
-      ['Notes', false, '{Notes}'],
-    ],
+    secs: named([
+      ['The Problem', true],
+      ['Options Considered', true],
+      ['Rationale', true],
+      ['Notes', false],
+    ]),
   }),
   def({
     ...ext,
@@ -275,21 +271,19 @@ const extended: TemplateDefinition[] = [
     fm,
     description:
       'arc42 architecture documentation layout (eleven numbered sections; decisions are section 9)',
-    secs: (
-      [
-        ['Introduction and Goals', true],
-        ['Constraints', false],
-        ['Context and Scope', true],
-        ['Solution Strategy', true],
-        ['Building Block View', false],
-        ['Runtime View', false],
-        ['Deployment View', false],
-        ['Crosscutting Concepts', false],
-        ['Architectural Decisions', true],
-        ['Quality Requirements', false],
-        ['Risks and Technical Debt', false],
-      ] as Array<[string, boolean]>
-    ).map(([h, r]) => [h, r, `{${h}}`] as Sec),
+    secs: named([
+      ['Introduction and Goals', true],
+      ['Constraints', false],
+      ['Context and Scope', true],
+      ['Solution Strategy', true],
+      ['Building Block View', false],
+      ['Runtime View', false],
+      ['Deployment View', false],
+      ['Crosscutting Concepts', false],
+      ['Architectural Decisions', true],
+      ['Quality Requirements', false],
+      ['Risks and Technical Debt', false],
+    ]),
   }),
 ];
 
