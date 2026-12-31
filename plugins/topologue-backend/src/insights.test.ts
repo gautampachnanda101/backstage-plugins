@@ -35,7 +35,6 @@ const summary = (name: string, over: Record<string, unknown> = {}) => ({
   ],
   ...over,
 });
-const named = (s: ReturnType<typeof summary>) => s.entityRef.split('/')[1];
 
 describe('factsOf', () => {
   it('T-TOPO-INS-1 says whether an entity has an export, whether it is current and whether it has an owner', async () => {

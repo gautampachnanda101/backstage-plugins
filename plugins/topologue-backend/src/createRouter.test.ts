@@ -206,7 +206,10 @@ describe('createRouter', () => {
       es.map(() => ({ entityRef: 'x', state: 'no-export' })),
     );
     const factsOfSpy = jest.fn(async () => []);
-    const a = app({ summaries, summary: factsOfSpy as never });
+    const a = app({
+      summaries: summaries as never,
+      summary: factsOfSpy as never,
+    });
     const service = mockCredentials.service.header();
     expect(
       (await request(a).get('/facts').set('Authorization', service)).status,

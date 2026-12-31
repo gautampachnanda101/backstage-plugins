@@ -1,7 +1,7 @@
 import { TestApiProvider } from '@backstage/test-utils';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
-import { configApiRef } from '@backstage/core-plugin-api';
+import { ApiRef, configApiRef } from '@backstage/core-plugin-api';
 import { render } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { ReactElement } from 'react';
@@ -31,24 +31,13 @@ export async function renderWith(
       result: allowed ? AuthorizeResult.ALLOW : AuthorizeResult.DENY,
     }),
   };
-  return render(
-    <TestApiProvider
-      apis={[
-        [orgUnitsApiRef, api],
-        [permissionApiRef, permissions],
-        ...(baseUrl === undefined
-          ? []
-          : [
-              [configApiRef, { getOptionalString: () => baseUrl }] as [
-                typeof configApiRef,
-                unknown,
-              ],
-            ]),
-      ]}
-    >
-      {ui}
-    </TestApiProvider>,
-  );
+  const apis: Array<[ApiRef<unknown>, unknown]> = [
+    [orgUnitsApiRef, api],
+    [permissionApiRef, permissions],
+  ];
+  if (baseUrl !== undefined)
+    apis.push([configApiRef, { getOptionalString: () => baseUrl }]);
+  return render(<TestApiProvider apis={apis as never}>{ui}</TestApiProvider>);
 }
 
 /** Every component test runs the accessibility checker (ADR017). */
