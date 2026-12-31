@@ -107,6 +107,11 @@ test('T-TOPO-UI-5 an element is picked by pointer and by keyboard and links to i
   await expect(
     selected.getByRole('link', { name: 'ledger-service' }),
   ).toHaveAttribute('href', /\/catalog\/default\/component\/ledger-service$/);
+  // a datastore box is carried by a Resource
+  await picture.locator('[data-path="payments.ledger-db"]').click();
+  await expect(
+    selected.getByRole('link', { name: 'ledger-db' }),
+  ).toHaveAttribute('href', /\/catalog\/default\/resource\/ledger-db$/);
   // the keyboard reaches the same boxes
   const api = picture.locator('[data-path="payments.payments-api"]');
   await api.focus();
