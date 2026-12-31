@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-topologue-backend",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Finds each entity's Topologue export, checks it against its source and serves its pictures",
   "keywords": [
     "backstage",
