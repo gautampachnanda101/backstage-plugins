@@ -1,13 +1,12 @@
 # After the release
 
-Work that was left until the first release of the Topologue plugins is out. Each item says why it waits and what done looks like. Tick an item off here when it is done, and delete the page when the list is empty.
+Work that was left until the release that carries the Topologue integrations is out. Each item says why it waits and what done looks like. Tick an item off here when it is done, and delete the page when the list is empty.
 
 ## Publish and prove
 
-- [ ] **First npm publish of the three Topologue packages** (`plugin-topologue`, `-backend`, `-common`). The first publish of a new package is a manual step: `scripts/bootstrap-publish.sh`, then `scripts/trust-publishers.sh` so that later releases publish from CI. Done when all three are on npm and the version pull request opens.
-- [ ] **Merge the version pull request** and let CI publish. Done when the release tags exist and the packages show the new versions.
+- [ ] **Merge the version pull request** that the release workflow opens for the Topologue, org-units and decision-records changes, and let CI publish. The three Topologue packages are already on npm (0.1.0), so later releases publish from CI. Done when the new versions and their tags exist.
 - [ ] **Prove the published demo image.** Pull the new `decision-records-demo` image and check the ADR formats (`FORMAT_TEMPLATES` in `scripts/consumer/smoke.mjs`), the Architecture tab and card, the picture links to catalog entities, search for workspaces and elements, and a team's architecture on `/organisations`.
-- [ ] **Consumer and image smoke for the Topologue integrations.** The consumer test cannot install packages that are not published. Once they are, add the `tech-insights` and `search` subpaths and the org-units architecture list to the smoke test.
+- [ ] **Consumer and image smoke for the Topologue integrations.** The `tech-insights` and `search` subpaths and the org-units architecture list are not in the 0.1.0 packages on npm, so the consumer test cannot install them yet. Once the release is out, add the `tech-insights` and `search` subpaths and the org-units architecture list to the smoke test.
 - [ ] **Docker Hub description job** (`image-describe`) answers 403: the token has no scope to edit the repository description. Give it that scope, or drop the step.
 
 ## Accessibility
