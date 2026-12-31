@@ -59,5 +59,8 @@ backend.add(
 backend.add(import('@gpachnanda/plugin-decision-records-backend'));
 backend.add(import('@gpachnanda/plugin-cbom-backend'));
 backend.add(import('@gpachnanda/plugin-topologue-backend'));
+// What the architecture exports tell Tech Insights and search, each added only because those plugins are here (TOPO-LINK-4)
+backend.add(import('@gpachnanda/plugin-topologue-backend/tech-insights'));
+backend.add(import('@gpachnanda/plugin-topologue-backend/search'));
 
 backend.start();

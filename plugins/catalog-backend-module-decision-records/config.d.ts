@@ -71,6 +71,11 @@ export interface Config {
       };
       templates?: { ADR?: string; RFC?: string };
       lifecycles?: { ADR?: string; RFC?: string };
+      /**
+       * A template id to the id of the lifecycle that reads the status of its records, in place of the lifecycle the
+       * template brings. Only `gareth-morgan` and `edgex` bring one. The lifecycle must be of the template's kind.
+       */
+      templateLifecycles?: { [templateId: string]: string };
     };
     /** Extra lifecycles (statuses are configuration, ADR018). */
     lifecycles?: unknown[];

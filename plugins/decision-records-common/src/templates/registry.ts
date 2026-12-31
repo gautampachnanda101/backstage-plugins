@@ -31,6 +31,18 @@ export class TemplateRegistry {
     this.byId.set(t.id, t);
   }
 
+  /**
+   * Gives a template another lifecycle in this registry only: the built-in definition is not changed, so another
+   * registry, or a test, still sees the original (COM-TPL-10).
+   */
+  setDefaultLifecycle(templateId: string, lifecycleId: string): void {
+    const t = this.byId.get(templateId);
+    if (!t) {
+      throw new InputError(`Template "${templateId}" is not registered`);
+    }
+    this.byId.set(templateId, { ...t, defaultLifecycle: lifecycleId });
+  }
+
   get(id: string): TemplateDefinition | undefined {
     return this.byId.get(id);
   }

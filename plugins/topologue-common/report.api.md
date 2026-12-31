@@ -4,6 +4,33 @@
 
 ```ts
 // @public
+export interface ArchitectureElement {
+  // (undocumented)
+  entityRef: string;
+  file: string;
+  // (undocumented)
+  id?: string;
+  // (undocumented)
+  label: string;
+  // (undocumented)
+  path: string;
+  workspace: string;
+}
+
+// @public
+export interface ArchitectureFact {
+  current: boolean;
+  // (undocumented)
+  entityRef: string;
+  // (undocumented)
+  hasOwner: boolean;
+  source?: SourceState;
+  // (undocumented)
+  state: ExportState;
+  workspace?: string;
+}
+
+// @public
 export interface CatalogDiagram {
   leftOut: number;
   // (undocumented)

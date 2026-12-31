@@ -33,5 +33,14 @@ export interface Config {
     maxEntities?: number;
     /** The optional package that draws a workspace from text, or the path of its module. Default @gpachnanda/topologue. */
     library?: string;
+    /** The search module (TOPO-SRCH-1), used only when `@gpachnanda/plugin-topologue-backend/search` is added to the backend. */
+    search?: {
+      /** When workspaces and elements are indexed: a Backstage schedule. Default every 30 minutes. */
+      schedule?: {
+        frequency: { minutes?: number; hours?: number } | { cron: string };
+        timeout: { minutes?: number; hours?: number };
+        initialDelay?: { seconds: number };
+      };
+    };
   };
 }

@@ -24,7 +24,7 @@ import {
   type RouterDiagrams,
   type RouterService,
 } from './createRouter';
-import { entity } from './testFixtures';
+import { UUID, entity } from './testFixtures';
 
 const ok = {
   ok: true,
@@ -199,5 +199,87 @@ describe('createRouter', () => {
       (await request(a).get('/entities/default/system/payments/diagram'))
         .status,
     ).toBe(401);
+  });
+
+  it('T-TOPO-API-1 gives facts and elements to a service as well as to a user, and keeps the other routes for users', async () => {
+    const summaries = jest.fn(async (es: unknown[]) =>
+      es.map(() => ({ entityRef: 'x', state: 'no-export' })),
+    );
+    const factsOfSpy = jest.fn(async () => []);
+    const a = app({
+      summaries: summaries as never,
+      summary: factsOfSpy as never,
+    });
+    const service = mockCredentials.service.header();
+    expect(
+      (await request(a).get('/facts').set('Authorization', service)).status,
+    ).toBe(200);
+    expect(
+      (await request(a).get('/elements').set('Authorization', service)).status,
+    ).toBe(200);
+    expect(
+      (await request(a).get('/workspaces').set('Authorization', service))
+        .status,
+    ).toBe(403);
+    expect((await request(a).get('/facts')).status).toBe(401);
+  });
+
+  it('T-TOPO-API-1 pages the facts and the elements of the entities that name a workspace, and bounds the page', async () => {
+    const summary = jest.fn(async (e: { metadata: { name: string } }) => ({
+      entityRef: `component:default/${e.metadata.name}`,
+      state: 'ok',
+      source: 'current',
+      files: [],
+    }));
+    const summaries = jest.fn(
+      async (es: Array<{ metadata: { name: string } }>) =>
+        es.map(e => ({
+          entityRef: `component:default/${e.metadata.name}`,
+          state: 'no-export',
+        })),
+    );
+    const a = app(
+      { summary: summary as never, summaries: summaries as never },
+      [
+        entity('a', { 'topologue.dev/workspace': UUID }),
+        entity('b'),
+        entity('c', { 'topologue.dev/workspace': null }),
+      ],
+    );
+    const facts = await get(a, '/facts?limit=1&offset=1');
+    expect(facts.status).toBe(200);
+    expect(facts.body).toMatchObject({ total: 2, offset: 1, limit: 1 });
+    expect(facts.body.items).toEqual([
+      expect.objectContaining({
+        entityRef: 'component:default/b',
+        current: true,
+      }),
+    ]);
+    const elements = await get(a, '/elements');
+    expect(elements.body).toMatchObject({ total: 2, items: [] });
+    expect((await get(a, '/facts?limit=101')).status).toBe(400);
+    expect((await get(a, '/elements?offset=-1')).status).toBe(400);
+  });
+
+  it('T-TOPO-API-2 lists only the workspaces owned by the groups asked for, and refuses more than fifty', async () => {
+    const owned = entity('owned');
+    owned.relations = [{ type: 'ownedBy', targetRef: 'group:default/team-a' }];
+    const summaries = jest.fn(
+      async (es: Array<{ metadata: { name: string } }>) =>
+        es.map(e => ({ entityRef: e.metadata.name })),
+    );
+    const a = app({ summaries: summaries as never }, [owned, entity('other')]);
+    const res = await get(
+      a,
+      '/workspaces?owner=group:default/team-a&owner=group:default/team-b',
+    );
+    expect(res.body.items).toEqual([{ entityRef: 'owned' }]);
+    const one = await get(a, '/workspaces?owner=group:default/team-a');
+    expect(one.body.total).toBe(1);
+    const many = Array.from(
+      { length: 51 },
+      (_, i) => `owner=group:default/g${i}`,
+    );
+    expect((await get(a, `/workspaces?${many.join('&')}`)).status).toBe(400);
   });
 });

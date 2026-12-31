@@ -86,3 +86,28 @@ export interface CatalogDiagram {
   renderer: 'available' | 'unavailable';
   reason?: DiagramUnavailableReason;
 }
+
+/** What other plugins may know about an entity's architecture export, from a page of `/facts` (TOPO-INS-1). @public */
+export interface ArchitectureFact {
+  entityRef: string;
+  state: ExportState;
+  /** the workspace's title, when an export was read */
+  workspace?: string;
+  /** whether the export matches its source; only for an `ok` export */
+  source?: SourceState;
+  /** true only when the source is `current`, never for `unknown` (TOPO-STALE-2) */
+  current: boolean;
+  hasOwner: boolean;
+}
+
+/** One element of a workspace's first picture, from a page of `/elements` (TOPO-SRCH-1). @public */
+export interface ArchitectureElement {
+  entityRef: string;
+  /** the workspace's title */
+  workspace: string;
+  /** the picture the element was read from */
+  file: string;
+  path: string;
+  id?: string;
+  label: string;
+}

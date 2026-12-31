@@ -53,12 +53,14 @@ export function PictureView(props: {
   /** a picture that is already in hand, such as the diagram of the catalog */
   svg?: string;
   workspace: string | undefined;
+  /** the element picked when the view opens, as a search result asks for (TOPO-SRCH-1) */
+  initialPath?: string;
 }) {
   const api = useApi(topologueApiRef);
   const { entity, file = '', svg } = props;
   const [mode, setMode] = useState<'picture' | 'text'>('picture');
   const [percent, setPercent] = useState(100);
-  const [picked, setPicked] = useState<string>();
+  const [picked, setPicked] = useState<string | undefined>(props.initialPath);
   const region = useRef<HTMLDivElement>(null);
   const loaded = useAsync(
     () =>

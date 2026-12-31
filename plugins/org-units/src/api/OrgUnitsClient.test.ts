@@ -56,3 +56,69 @@ describe('OrgUnitsClient', () => {
     await expect(client.list()).rejects.toThrow(/409/);
   });
 });
+
+describe('OrgUnitsClient architecture (TOPO-ORG-1)', () => {
+  const answer = (over: Record<string, unknown> = {}) => ({
+    ok: true,
+    status: 200,
+    statusText: 'x',
+    headers: new Headers({ 'content-type': 'application/json' }),
+    json: async () => ({ items: [{ entityRef: 'component:default/shop' }] }),
+    text: async () => '{}',
+    clone() {
+      return this;
+    },
+    ...over,
+  });
+  const make = (
+    fetch: jest.Mock,
+    getBaseUrl: (id: string) => Promise<string> = async id =>
+      `http://be/api/${id}`,
+  ) =>
+    new OrgUnitsClient({
+      discoveryApi: { getBaseUrl },
+      fetchApi: { fetch } as never,
+    });
+
+  it('T-TOPO-ORG-1 asks the topologue backend for the workspaces that some groups own, with the user credentials', async () => {
+    const fetch = jest.fn(async () => answer());
+    const items = await make(fetch).architecture([
+      'group:default/a',
+      'group:default/b c',
+    ]);
+    expect(items).toEqual([{ entityRef: 'component:default/shop' }]);
+    expect(fetch).toHaveBeenCalledWith(
+      'http://be/api/topologue/workspaces?limit=100&owner=group%3Adefault%2Fa&owner=group%3Adefault%2Fb%20c',
+    );
+  });
+
+  it('T-TOPO-ORG-1 throws when the topologue backend answers an error', async () => {
+    const fetch = jest.fn(async () => answer({ ok: false, status: 404 }));
+    await expect(
+      make(fetch).architecture(['group:default/a']),
+    ).rejects.toThrow();
+  });
+
+  it('T-TOPO-LINK-4 says whether the topologue backend answers, and never throws', async () => {
+    expect(await make(jest.fn(async () => answer())).hasArchitecture()).toBe(
+      true,
+    );
+    expect(
+      await make(
+        jest.fn(async () => answer({ ok: false, status: 404 })),
+      ).hasArchitecture(),
+    ).toBe(false);
+    expect(
+      await make(
+        jest.fn(async () => {
+          throw new Error('offline');
+        }),
+      ).hasArchitecture(),
+    ).toBe(false);
+    expect(
+      await make(jest.fn(), async () => {
+        throw new Error('no such plugin');
+      }).hasArchitecture(),
+    ).toBe(false);
+  });
+});

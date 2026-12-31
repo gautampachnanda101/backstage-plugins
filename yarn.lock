@@ -7136,6 +7136,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@gpachnanda/plugin-topologue-backend@workspace:plugins/topologue-backend"
   dependencies:
+    "@backstage-community/plugin-tech-insights-node": "npm:^2.12.0"
     "@backstage/backend-defaults": "npm:^0.20.0"
     "@backstage/backend-plugin-api": "npm:^1.12.1"
     "@backstage/backend-test-utils": "npm:^1.13.0"
@@ -7145,6 +7146,8 @@ __metadata:
     "@backstage/config": "npm:^1.3.12"
     "@backstage/errors": "npm:^1.4.1"
     "@backstage/plugin-catalog-node": "npm:^4.0.0"
+    "@backstage/plugin-search-backend-node": "npm:^1.4.11"
+    "@backstage/plugin-search-common": "npm:^1.2.28"
     "@gpachnanda/plugin-topologue-common": "workspace:^"
     "@types/express": "npm:^4.17.21"
     "@types/supertest": "npm:^6.0.2"
@@ -7152,10 +7155,20 @@ __metadata:
     express-promise-router: "npm:^4.1.1"
     knex: "npm:^3.1.0"
     supertest: "npm:^7.0.0"
+    yaml: "npm:^2.4.0"
     zod: "npm:^4.6.6"
   peerDependencies:
+    "@backstage-community/plugin-tech-insights-node": ^2.12.0
+    "@backstage/plugin-search-backend-node": ^1.4.11
+    "@backstage/plugin-search-common": ^1.2.28
     "@gpachnanda/topologue": "*"
   peerDependenciesMeta:
+    "@backstage-community/plugin-tech-insights-node":
+      optional: true
+    "@backstage/plugin-search-backend-node":
+      optional: true
+    "@backstage/plugin-search-common":
+      optional: true
     "@gpachnanda/topologue":
       optional: true
   languageName: unknown

@@ -450,6 +450,7 @@ decisionRecords:
     authoring: { mode: pr, target: ask }
     templates: { ADR: madr-4-full, RFC: rfc-rust }
     lifecycles: { ADR: adr-default, RFC: rfc-default }
+    templateLifecycles: { }                    # optional: template id to lifecycle id (COM-REG-6), e.g. gareth-morgan: acme-arb
   lifecycles:                                  # extra lifecycles, ADR018
     - id: acme-arb
       kind: ADR

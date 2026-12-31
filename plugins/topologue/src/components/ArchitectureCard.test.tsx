@@ -51,6 +51,10 @@ describe('ArchitectureCard', () => {
     });
     const picture = await screen.findByRole('img', { name: 'landscape' }, { timeout: 10_000 });
     expect(picture.querySelector('svg')).not.toBeNull();
+    // a picture wider than the card shrinks to it, and is not cut off
+    const drawing = picture.querySelector('svg')!;
+    expect(drawing).not.toHaveAttribute('width');
+    expect(drawing).toHaveStyle({ width: '100%', height: 'auto' });
     expect(asked).toEqual(['landscape.svg']);
     expect(screen.getByText('✔ Current')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open the 2 pictures' })).toHaveAttribute(

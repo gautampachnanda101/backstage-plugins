@@ -108,7 +108,7 @@ spec:
 - Nygard
 - Y-Statement: short / long
 - ISO/IEC/IEEE 42010
-- Extended pack: Tyree–Akerman, Merson, Alexandrian, Business Case, Planguage
+- Extended pack: Tyree–Akerman, Merson, Alexandrian, Business Case, Planguage, EdgeX, Gareth Morgan, GIG Cymru NHS Wales, Important Technical Decisions (ITD), arc42 (an example of each of the last five is in `examples/decision-formats`)
 - RFC: Rust-style, generic design doc
 
 **Parser**: gray-matter plus remark/mdast. It reads status from frontmatter or from a `## Status` section, so MADR 2/3/4, Nygard, adr-tools and log4brains files all parse. It also detects the template, extracts links and computes completeness. It is compatible with what the existing plugin-adr reads.

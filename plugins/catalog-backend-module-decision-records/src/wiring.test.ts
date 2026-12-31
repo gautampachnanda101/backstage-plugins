@@ -495,3 +495,33 @@ describe('createDecisionRecordsCatalog', () => {
     });
   });
 });
+
+describe('createDecisionRecordsCatalog and defaults.templateLifecycles', () => {
+  const arb = {
+    id: 'acme-arb',
+    kind: 'ADR',
+    title: 'ARB',
+    initial: 'proposed',
+    statuses: [{ id: 'proposed', label: 'Proposed', category: 'open' }],
+  };
+  const start = (templateLifecycles: Record<string, string>) =>
+    createDecisionRecordsCatalog(
+      deps({
+        config: baseConfig({
+          lifecycles: [arb],
+          defaults: { templateLifecycles },
+        }),
+      }),
+    );
+
+  it('T-CAT-DISC-1 starts with a lifecycle for a template, and stops at one that is not there', () => {
+    expect(() => start({ 'gareth-morgan': 'acme-arb' })).not.toThrow();
+    expect(() => start({ nope: 'acme-arb' })).toThrow(
+      /Template "nope" is not registered/,
+    );
+    expect(() => start({ nygard: 'nope' })).toThrow(
+      /Lifecycle "nope" is not registered/,
+    );
+    expect(() => start({ 'rfc-rust': 'acme-arb' })).toThrow(/RFC template/);
+  });
+});

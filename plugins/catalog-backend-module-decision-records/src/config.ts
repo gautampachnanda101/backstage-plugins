@@ -89,6 +89,8 @@ const schema = z.object({
         .default({}),
       templates: kinds,
       lifecycles: kinds,
+      // a template id to the id of the lifecycle that reads its records' status (COM-REG-6)
+      templateLifecycles: z.record(z.string(), z.string()).default({}),
     })
     .default({}),
   scan: z
@@ -170,6 +172,8 @@ export interface ModuleConfig {
   targets: DiscoveryTarget[];
   schedule: SchedulerServiceTaskScheduleDefinition;
   appDefaults: AppDefaults;
+  /** a template id to the id of the lifecycle that reads its records' status, in place of the template's own (COM-REG-6) */
+  templateLifecycles: Record<string, string>;
   lifecycles: z.infer<typeof lifecycleSchema>[];
   templates: z.infer<typeof templateSchema>[];
   taxonomy?: string[];
@@ -285,6 +289,7 @@ export function readModuleConfig(config: Config): ModuleConfig {
       lifecycles: stripUndefined(c.defaults.lifecycles),
       confluence: { ...c.publishers.confluence, allowPrivate: false },
     },
+    templateLifecycles: c.defaults.templateLifecycles,
     lifecycles: c.lifecycles,
     templates: c.templates,
     taxonomy: c.taxonomy.tags,

@@ -671,6 +671,7 @@ export interface ModuleConfig {
   targets: DiscoveryTarget[];
   // (undocumented)
   taxonomy?: string[];
+  templateLifecycles: Record<string, string>;
   // (undocumented)
   templates: z.infer<typeof templateSchema>[];
 }

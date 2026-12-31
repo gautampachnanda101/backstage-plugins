@@ -317,6 +317,57 @@ records:
     expect(twice.warnings).toEqual(['UNKNOWN_LIFECYCLE']);
   });
 
+  it('T-NODE-SET-11 a template found in the text gives its lifecycle', () => {
+    const r = resolve({ detectedTemplate: 'acme-tpl' });
+    expect(r.lifecycle.id).toBe('acme-arb');
+    expect(r.sources.lifecycle).toBe('template');
+  });
+
+  it('T-NODE-SET-11 a template found in the text wins over the app default template, which only names a template for a record that detection cannot place', () => {
+    const r = resolve({
+      detectedTemplate: 'madr-4-full',
+      app: app({ templates: { ADR: 'acme-tpl' } }),
+    });
+    expect(r.lifecycle.id).toBe('adr-default');
+    const named = resolve({ app: app({ templates: { ADR: 'acme-tpl' } }) });
+    expect(named.lifecycle.id).toBe('acme-arb');
+  });
+
+  it('T-NODE-SET-11 a folder or an organisation unit still wins over the template', () => {
+    const { cfg, scope } = scopeOf(
+      'records:\n  - { id: s, kind: ADR, path: decisions, lifecycle: adr-default }',
+    );
+    expect(
+      resolve({ detectedTemplate: 'acme-tpl', repo: cfg, scope }).sources
+        .lifecycle,
+    ).toBe('scope');
+    expect(
+      resolve({
+        detectedTemplate: 'acme-tpl',
+        org: { lifecycle: { ADR: 'adr-default' } },
+      }).sources.lifecycle,
+    ).toBe('org');
+  });
+
+  it('T-NODE-SET-11 ignores a template that is unknown, of the other kind, or has no lifecycle of its own', () => {
+    for (const detectedTemplate of ['ghost', 'rfc-rust', 'nygard', 'unknown']) {
+      const r = resolve({ detectedTemplate });
+      expect(r.lifecycle.id).toBe('adr-default');
+      expect(r.warnings).toEqual([]);
+    }
+  });
+
+  it('T-NODE-SET-11 warns, and falls back, when the lifecycle of the template is not registered', () => {
+    const templatesWithGhost = templates();
+    templatesWithGhost.setDefaultLifecycle('acme-tpl', 'ghost');
+    const r = resolve({
+      detectedTemplate: 'acme-tpl',
+      templates: templatesWithGhost,
+    });
+    expect(r.lifecycle.id).toBe('adr-default');
+    expect(r.warnings).toEqual(['UNKNOWN_LIFECYCLE']);
+  });
+
   it('T-NODE-SET-1 RFC records use the RFC defaults', () => {
     const r = resolve({ kind: 'RFC' });
     expect(r.lifecycle.id).toBe('rfc-default');

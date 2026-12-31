@@ -1,4 +1,6 @@
-import { registriesFromConfig } from './fromConfig';
+import { LifecycleRegistry } from '../lifecycle';
+import { TemplateRegistry } from '../templates';
+import { applyTemplateLifecycles, registriesFromConfig } from './fromConfig';
 
 const arb = {
   id: 'acme-arb',
@@ -78,5 +80,48 @@ describe('registriesFromConfig', () => {
     expect(() =>
       registriesFromConfig({ defaults: { templates: { RFC: 'madr-4-full' } } }),
     ).toThrow(/not an RFC template/);
+  });
+
+  it('T-COM-REG-6 gives a template another lifecycle from configuration, for either kind', () => {
+    const { templates } = registriesFromConfig({
+      lifecycles: [arb],
+      defaults: {
+        templateLifecycles: { 'gareth-morgan': 'acme-arb', nygard: 'acme-arb' },
+      },
+    });
+    expect(templates.get('gareth-morgan')?.defaultLifecycle).toBe('acme-arb');
+    expect(templates.get('nygard')?.defaultLifecycle).toBe('acme-arb');
+    expect(templates.get('edgex')?.defaultLifecycle).toBe('edgex');
+    const none = registriesFromConfig({});
+    expect(none.templates.get('gareth-morgan')?.defaultLifecycle).toBe(
+      'gareth-morgan',
+    );
+  });
+
+  it('T-COM-REG-6 stops at a template or lifecycle that is not registered, or a lifecycle of the other kind', () => {
+    const bad = (templateLifecycles: Record<string, string>) =>
+      registriesFromConfig({
+        lifecycles: [arb],
+        defaults: { templateLifecycles },
+      });
+    expect(() => bad({ nope: 'acme-arb' })).toThrow(
+      /Template "nope" is not registered/,
+    );
+    expect(() => bad({ nygard: 'nope' })).toThrow(
+      /Lifecycle "nope" is not registered/,
+    );
+    expect(() => bad({ 'rfc-rust': 'acme-arb' })).toThrow(
+      /is an ADR lifecycle, and "rfc-rust" is an RFC template/,
+    );
+  });
+
+  it('T-COM-REG-6 applies a map of template lifecycles to the registries it is given, and nothing for an empty map', () => {
+    const lifecycles = new LifecycleRegistry();
+    lifecycles.register(arb as never);
+    const templates = new TemplateRegistry();
+    applyTemplateLifecycles(templates, lifecycles, {});
+    expect(templates.get('nygard')?.defaultLifecycle).toBeUndefined();
+    applyTemplateLifecycles(templates, lifecycles, { nygard: 'acme-arb' });
+    expect(templates.get('nygard')?.defaultLifecycle).toBe('acme-arb');
   });
 });

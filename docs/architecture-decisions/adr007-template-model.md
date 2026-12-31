@@ -30,7 +30,7 @@ The built-in templates are:
 - Nygard
 - Y-Statement: short and long
 - ISO/IEC/IEEE 42010
-- extended pack: Tyree–Akerman, Merson, Alexandrian, Business Case, Planguage
+- extended pack: Tyree–Akerman, Merson, Alexandrian, Business Case, Planguage, EdgeX, Gareth Morgan, GIG Cymru NHS Wales, Important Technical Decisions (ITD) and arc42. Together with MADR, Nygard, Tyree–Akerman, Alexandrian, Business Case and Planguage these are all eleven templates of the architecture-decision-record repository (2026-12-31). Merson, the Y-statement and ISO 42010 are also built in, and are not in that repository.
 - RFC: Rust-style and generic design doc
 
 Custom templates can be registered in four ways: in app-config, in a repo

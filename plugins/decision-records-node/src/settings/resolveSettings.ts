@@ -62,13 +62,20 @@ export function resolveSettings(input: ResolveInput): ResolvedSettings {
   record('template', template.layer);
 
   let warned = false;
+  // the template that is known to be the record's: the one found in its text, or else the one the layers name
+  const detected =
+    input.detectedTemplate &&
+    input.templates.get(input.detectedTemplate)?.kind === kind
+      ? input.detectedTemplate
+      : undefined;
+  const templateForLifecycle = detected ?? template.value;
   const lifecycleCandidates: Candidate<string>[] = [
     ['scope', scope?.lifecycle],
     ['org', org?.lifecycle?.[kind]],
     [
       'template',
-      template.value
-        ? input.templates.get(template.value)?.defaultLifecycle
+      templateForLifecycle
+        ? input.templates.get(templateForLifecycle)?.defaultLifecycle
         : undefined,
     ],
     ['app', app.lifecycles[kind]],

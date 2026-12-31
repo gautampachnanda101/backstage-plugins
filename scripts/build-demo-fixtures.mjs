@@ -122,6 +122,16 @@ const scopeFiles = repo =>
     }),
   );
 
+// One record in each of the layouts the plugin reads besides MADR and Nygard (COM-TPL-9).
+const formatFiles = () => {
+  const dir = join(process.cwd(), 'examples/decision-formats');
+  return Object.fromEntries(
+    readdirSync(dir)
+      .filter(f => f.endsWith('.md'))
+      .map(f => [`decisions/formats/${f}`, readFileSync(join(dir, f), 'utf8')]),
+  );
+};
+
 const central = {
   '.backstage/decisions.yaml': `location: central
 records:
@@ -131,6 +141,7 @@ records:
   - { id: platform, kind: ADR, path: decisions/platform, org: "group:default/infra", owner: "group:default/infra", tags: [platform] }
   - { id: rfcs, kind: RFC, path: rfcs, org: "group:default/platform", owner: "group:default/infra", tags: [platform] }
   - { id: guide, kind: ADR, path: decisions/guide, tags: [guide] }
+  - { id: formats, kind: ADR, path: decisions/formats, tags: [formats] }
   - { id: guide-rfcs, kind: RFC, path: decisions/guide-rfcs, tags: [guide] }
 `,
   'decisions/fintech/payments/0001-use-postgres-for-the-ledger.md': madr({
@@ -460,7 +471,7 @@ export const skipPromotions = process.env.SKIP_PROMOTIONS === 'true';
 
 const repos = {
   architecture: {
-    files: { ...central, ...scopeFiles('architecture') },
+    files: { ...central, ...formatFiles(), ...scopeFiles('architecture') },
     activity: [
       {
         number: 12,

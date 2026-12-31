@@ -91,4 +91,10 @@ export interface ResolveInput {
   repo?: RepoConfig;
   scope?: RepoScope;
   frontmatter?: Partial<ParsedRecord>;
+  /**
+   * The template the parser found in the record's text. Its lifecycle reads the record's status, ahead of the app
+   * default template, which only names a template for a record that detection cannot place (NODE-SET-11).
+   * @public
+   */
+  detectedTemplate?: string;
 }

@@ -229,6 +229,32 @@ describe('decisionRecordsPlugin', () => {
     );
   });
 
+  it('T-BE-PLUG-4 serves the lifecycle that the configuration gives a template, and the one a template brings', async () => {
+    const { server } = await boot({
+      lifecycles: [
+        {
+          id: 'acme-arb',
+          kind: 'ADR',
+          title: 'Architecture Review Board',
+          initial: 'proposed',
+          statuses: [{ id: 'proposed', label: 'Proposed', category: 'open' }],
+        },
+      ],
+      defaults: { templateLifecycles: { nygard: 'acme-arb' } },
+    });
+    const templates = await request(server)
+      .get('/api/decision-records/templates?kind=ADR')
+      .set('Authorization', mockCredentials.user.header());
+    const lifecycleOf = (id: string) =>
+      templates.body.items.find((t: any) => t.id === id).defaultLifecycle;
+    expect(lifecycleOf('nygard')).toBe('acme-arb');
+    expect(lifecycleOf('gareth-morgan')).toBe('gareth-morgan');
+    expect(lifecycleOf('madr-4-full')).toBeUndefined();
+    await expect(
+      boot({ defaults: { templateLifecycles: { nygard: 'ghost' } } }),
+    ).rejects.toThrow(/Lifecycle "ghost" is not registered/);
+  });
+
   it('refuses to start when the lifecycle or template configuration is invalid', async () => {
     await expect(boot({ lifecycles: [{ id: 'bad' }] })).rejects.toThrow();
     await expect(boot({ templates: [{ id: 'bad' }] })).rejects.toThrow();

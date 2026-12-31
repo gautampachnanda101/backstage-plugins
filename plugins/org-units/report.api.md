@@ -20,9 +20,24 @@ import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
 // @public
+export interface ArchitectureItem {
+  // (undocumented)
+  entityRef: string;
+  // (undocumented)
+  state: string;
+  // (undocumented)
+  workspace?: {
+    id: string;
+    title: string;
+  };
+}
+
+// @public
 export interface OrgUnitsApi {
+  architecture(groupRefs: string[]): Promise<ArchitectureItem[]>;
   // (undocumented)
   create(unit: OrgUnit): Promise<OrgUnit>;
+  hasArchitecture(): Promise<boolean>;
   // (undocumented)
   list(): Promise<OrgUnitView[]>;
   // (undocumented)

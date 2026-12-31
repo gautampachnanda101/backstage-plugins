@@ -246,7 +246,9 @@ export async function scanRepo(
         r.sources.template === 'app' ? undefined : r.template;
       const first = resolveSettings(base);
       let parsed = parse(first.lifecycle.id, hint(first), first.lifecycle);
-      let settings = resolveSettings({ ...base, frontmatter: parsed });
+      // the template that the text turned out to be gives the lifecycle that reads its status (NODE-SET-11)
+      const found = { frontmatter: parsed, detectedTemplate: parsed.template };
+      let settings = resolveSettings({ ...base, ...found });
 
       const ruleUnit = await mapOrg(deps.rules, { repo, filePath, metadata });
       const orgRef =
@@ -256,16 +258,16 @@ export async function scanRepo(
       if (unit?.settings) {
         settings = resolveSettings({
           ...base,
-          frontmatter: parsed,
+          ...found,
           org: unit.settings,
         });
-        if (settings.lifecycle.id !== first.lifecycle.id) {
-          parsed = parse(
-            settings.lifecycle.id,
-            hint(settings),
-            settings.lifecycle,
-          );
-        }
+      }
+      if (settings.lifecycle.id !== first.lifecycle.id) {
+        parsed = parse(
+          settings.lifecycle.id,
+          hint(settings),
+          settings.lifecycle,
+        );
       }
 
       const warnings: RecordWarning[] = [];

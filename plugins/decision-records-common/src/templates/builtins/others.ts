@@ -91,6 +91,10 @@ const iso = def({
   ],
 });
 
+/** Sections whose placeholder is the heading in braces. */
+const named = (heads: Array<[string, boolean]>): Sec[] =>
+  heads.map(([h, r]) => [h, r, `{${h}}`] as Sec);
+
 const ext = { ...adr, source: 'extended' as const };
 const extended: TemplateDefinition[] = [
   def({
@@ -101,24 +105,22 @@ const extended: TemplateDefinition[] = [
     fm,
     description:
       'Tyree and Akerman, "Architecture Decisions: Demystifying Architecture" (IEEE Software 2005)',
-    secs: (
-      [
-        ['Issue', true],
-        ['Decision', true],
-        ['Status', true],
-        ['Group', false],
-        ['Assumptions', false],
-        ['Constraints', false],
-        ['Positions', true],
-        ['Argument', true],
-        ['Implications', false],
-        ['Related decisions', false],
-        ['Related requirements', false],
-        ['Related artifacts', false],
-        ['Related principles', false],
-        ['Notes', false],
-      ] as Array<[string, boolean]>
-    ).map(([h, r]) => [h, r, `{${h}}`] as Sec),
+    secs: named([
+      ['Issue', true],
+      ['Decision', true],
+      ['Status', true],
+      ['Group', false],
+      ['Assumptions', false],
+      ['Constraints', false],
+      ['Positions', true],
+      ['Argument', true],
+      ['Implications', false],
+      ['Related decisions', false],
+      ['Related requirements', false],
+      ['Related artifacts', false],
+      ['Related principles', false],
+      ['Notes', false],
+    ]),
   }),
   def({
     ...ext,
@@ -127,13 +129,13 @@ const extended: TemplateDefinition[] = [
     statusFrom: 'section',
     description:
       "Philippe Merson's ADR template (status, context, decision, rationale, consequences)",
-    secs: [
-      ['Status', true, '{Status}'],
-      ['Context', true, '{Context}'],
-      ['Decision', true, '{Decision}'],
-      ['Rationale', true, '{Rationale}'],
-      ['Consequences', true, '{Consequences}'],
-    ],
+    secs: named([
+      ['Status', true],
+      ['Context', true],
+      ['Decision', true],
+      ['Rationale', true],
+      ['Consequences', true],
+    ]),
   }),
   def({
     ...ext,
@@ -172,24 +174,116 @@ const extended: TemplateDefinition[] = [
     title: 'Planguage',
     statusFrom: 'section',
     description: 'Planguage requirement-style template (Tom Gilb)',
-    secs: (
-      [
-        ['Tag', false],
-        ['Gist', true],
-        ['Requirement', true],
-        ['Rationale', true],
-        ['Priority', false],
-        ['Stakeholders', false],
-        ['Status', true],
-        ['Owner', false],
-        ['Author', false],
-        ['Revision', false],
-        ['Date', false],
-        ['Assumptions', false],
-        ['Risks', false],
-        ['Defined', false],
-      ] as Array<[string, boolean]>
-    ).map(([h, r]) => [h, r, `{${h}}`] as Sec),
+    secs: named([
+      ['Tag', false],
+      ['Gist', true],
+      ['Requirement', true],
+      ['Rationale', true],
+      ['Priority', false],
+      ['Stakeholders', false],
+      ['Status', true],
+      ['Owner', false],
+      ['Author', false],
+      ['Revision', false],
+      ['Date', false],
+      ['Assumptions', false],
+      ['Risks', false],
+      ['Defined', false],
+    ]),
+  }),
+  def({
+    ...ext,
+    id: 'edgex',
+    title: 'EdgeX Foundry',
+    defaultLifecycle: 'edgex',
+    statusFrom: 'frontmatter',
+    fm,
+    description:
+      'EdgeX Foundry ADR template (submitters, change log, referenced use cases, proposed design, considerations)',
+    secs: named([
+      ['Submitters', false],
+      ['Change Log', false],
+      ['Referenced Use Case(s)', true],
+      ['Context', true],
+      ['Proposed Design', true],
+      ['Considerations', false],
+      ['Decision', true],
+      ['Other Related ADRs', false],
+    ]),
+  }),
+  def({
+    ...ext,
+    id: 'gareth-morgan',
+    title: 'Gareth Morgan',
+    defaultLifecycle: 'gareth-morgan',
+    statusFrom: 'either',
+    fm,
+    description:
+      "Gareth Morgan's ADR template (status, context, decided approach, consequences, governance, options analysis)",
+    secs: named([
+      ['Status', true],
+      ['Context', true],
+      ['Decided Approach', true],
+      ['Consequences', true],
+      ['Governance', false],
+      ['Options Analysis', false],
+    ]),
+  }),
+  def({
+    ...ext,
+    id: 'gig-cymru',
+    title: 'GIG Cymru NHS Wales',
+    statusFrom: 'either',
+    fm,
+    description:
+      'GIG Cymru NHS Wales ADR template (summary, drivers, options, recommendation, consequences, confirmation)',
+    secs: [
+      ['Summary', true, '{Summary}'],
+      ['Drivers', true, '{Drivers}'],
+      ['Options', true, '{Options}'],
+      ['Options Analysis', false, '{Options Analysis}'],
+      ['Recommendation', true, '{Recommendation}'],
+      ['Consequences', false, '{Consequences}', undefined, 3],
+      ['Confirmation', false, '{Confirmation}', undefined, 3],
+      ['More Information', false, '{More Information}'],
+    ],
+  }),
+  def({
+    ...ext,
+    id: 'itd',
+    title: 'Important Technical Decision',
+    statusFrom: 'frontmatter',
+    fm,
+    description:
+      'Important Technical Decisions (ITD), a lean ADR by Ignacio Larrañaga (the problem, options considered, rationale, notes)',
+    secs: named([
+      ['The Problem', true],
+      ['Options Considered', true],
+      ['Rationale', true],
+      ['Notes', false],
+    ]),
+  }),
+  def({
+    ...ext,
+    id: 'arc42',
+    title: 'arc42',
+    statusFrom: 'frontmatter',
+    fm,
+    description:
+      'arc42 architecture documentation layout (eleven numbered sections; decisions are section 9)',
+    secs: named([
+      ['Introduction and Goals', true],
+      ['Constraints', false],
+      ['Context and Scope', true],
+      ['Solution Strategy', true],
+      ['Building Block View', false],
+      ['Runtime View', false],
+      ['Deployment View', false],
+      ['Crosscutting Concepts', false],
+      ['Architectural Decisions', true],
+      ['Quality Requirements', false],
+      ['Risks and Technical Debt', false],
+    ]),
   }),
 ];
 

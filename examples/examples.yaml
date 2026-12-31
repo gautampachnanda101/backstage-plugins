@@ -95,6 +95,7 @@ metadata:
     backstage.io/techdocs-ref: dir:./docs/checkout-web
     backstage.io/source-location: url:local://acme/checkout-web/
     topologue.dev/workspace: 6b1f0f4e-2c7a-4d0b-8a52-3d9e7a41c8b7
+    topologue.dev/path: storefront.checkout-web
     backstage.io/adr-location: docs/decisions
     backstage.io/linguist: url:local://acme/checkout-web/
 spec:
@@ -310,7 +311,12 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
-  { name: ledger-db, description: The PostgreSQL database behind the ledger }
+  name: ledger-db
+  description: The PostgreSQL database behind the ledger
+  annotations:
+    # the datastore box of the same picture
+    topologue.dev/workspace: 9c5c5a70-b502-4e4a-bc72-f7994fc91263
+    topologue.dev/path: payments.ledger-db
 spec: { type: database, owner: group:default/payments, system: payments }
 ---
 apiVersion: backstage.io/v1alpha1
