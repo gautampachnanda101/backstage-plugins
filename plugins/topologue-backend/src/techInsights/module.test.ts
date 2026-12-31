@@ -19,7 +19,10 @@ import { techInsightsFactRetrieversExtensionPoint } from '@backstage-community/p
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { parse } from 'yaml';
-import defaultExport, { techInsightsModuleTopologue } from '../techInsights';
+import defaultExport, {
+  createTopologueFactRetriever as exported,
+  techInsightsModuleTopologue,
+} from '../techInsights';
 import { createTopologueFactRetriever } from './retriever';
 
 describe('techInsightsModuleTopologue', () => {
@@ -40,6 +43,7 @@ describe('techInsightsModuleTopologue', () => {
       }),
     });
     expect(defaultExport).toBe(techInsightsModuleTopologue);
+    expect(exported).toBe(createTopologueFactRetriever);
   });
 
   it('T-TOPO-INS-1 ships checks that use only the facts the retriever holds, on the kinds it covers', () => {

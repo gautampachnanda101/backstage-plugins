@@ -30,3 +30,5 @@ backend.add(import('@gpachnanda/plugin-topologue-backend'));
 
 Start the app. The menu has **Architecture**, which lists every entity that names a workspace. Open a System or a
 Domain and choose **Catalog diagram**. See [the settings](configure.md#architecture-pictures-topologue).
+
+To feed Tech Insights, search and the organisation page from the same data, see [Architecture with Tech Insights, search and organisation units](topologue-integrations.md).

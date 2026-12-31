@@ -191,6 +191,27 @@ describe('elementsOf', () => {
     ).toEqual([]);
   });
 
+  it('T-TOPO-API-1 gives an empty workspace title when the summary has none', async () => {
+    const service = {
+      summary: async () => summary('shop', { workspace: undefined }),
+      text: async () => picture(1) as never,
+    };
+    const [one] = await elementsOf(service as never, [entity('shop')]);
+    expect(one.workspace).toBe('');
+  });
+
+  it('T-TOPO-INS-1 names an entity with no namespace in the default one when it cannot be read', async () => {
+    const service = {
+      summary: async () => {
+        throw new Error('boom');
+      },
+    };
+    const bare = entity('bare');
+    delete bare.metadata.namespace;
+    const [fact] = await factsOf(service as never, [bare]);
+    expect(fact.entityRef).toBe('component:default/bare');
+  });
+
   it('T-TOPO-API-1 leaves out the id of an element that has none', async () => {
     const service = {
       summary: async () => summary('shop'),

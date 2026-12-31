@@ -603,6 +603,7 @@ export the backstage format so each entity carries `topologue.dev/workspace`. To
 | `topologue.sourceCacheSeconds`    | How long the answer to "is the export out of date" is kept                                                                     | 300                   |
 | `topologue.maxEntities`           | How many entities one picture of a System or a Domain holds; the rest are counted, not drawn                                   | 300                   |
 | `topologue.library`               | The package, or the module path, that draws a workspace from text. Optional: without it the Catalog diagram tab gives the text | @gpachnanda/topologue |
+| `topologue.search.schedule`       | When the search module indexes workspaces and elements, as `topologue.schedule` (only when the search module is added)         | every 30 minutes      |
 
 ## Other Backstage settings these plugins rely on
 

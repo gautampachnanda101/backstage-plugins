@@ -164,7 +164,7 @@ nosniff` and a `Content-Security-Policy` that allows no script, so a browser tha
   installed, and when it is not, or answers an error, nothing changes and nothing is reported as an error.
 
 - [x] **T-TOPO-LINK-1** the page lists the workspaces, the card shows the first picture, each with its states in words (TOPO-LINK-1)
-- [ ] **T-TOPO-LINK-4** the Topologue plugin works with none of the plugins of §10 installed (TOPO-LINK-4)
+- [x] **T-TOPO-LINK-4** the Topologue plugin works with none of the plugins of §10 installed (TOPO-LINK-4)
 - [x] **T-TOPO-LINK-2** the cbom link shows when a bill of materials exists, and not when it does not or the check fails (TOPO-LINK-2)
 
 ## 9. Drawing the catalog
@@ -239,6 +239,6 @@ that does not add them loads none of them. They reach Topologue through its HTTP
 
 - [x] **T-TOPO-API-1** a service credential is accepted on the two routes and refused on the others, and the limits hold (TOPO-API-1)
 - [x] **T-TOPO-API-2** only entities owned by a named group are listed, and more than fifty groups are refused (TOPO-API-2)
-- [ ] **T-TOPO-INS-1** each fact has its value for each state, an unknown source is not current, and the module adds nothing else (TOPO-INS-1)
-- [ ] **T-TOPO-SRCH-1** a workspace and each element become documents with the right locations, and the tab picks `?path=` (TOPO-SRCH-1)
-- [ ] **T-TOPO-ORG-1** the list shows for a unit with workspaces, and nothing shows when the plugin is absent or fails (TOPO-ORG-1)
+- [x] **T-TOPO-INS-1** each fact has its value for each state, an unknown source is not current, and the module adds nothing else (TOPO-INS-1)
+- [x] **T-TOPO-SRCH-1** a workspace and each element become documents with the right locations, and the tab picks `?path=` (TOPO-SRCH-1)
+- [x] **T-TOPO-ORG-1** the list shows for a unit with workspaces, and nothing shows when the plugin is absent or fails (TOPO-ORG-1)

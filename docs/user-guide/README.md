@@ -77,4 +77,6 @@ If something goes wrong, start with [troubleshooting](troubleshooting.md). To re
 feature, open an issue at
 [github.com/gautampachnanda101/backstage-plugins/issues](https://github.com/gautampachnanda101/backstage-plugins/issues).
 
-Optional parts: [cryptography (CBOM)](cryptography.md) and [publishing to Confluence](confluence.md).
+Optional parts: [cryptography (CBOM)](cryptography.md), [publishing to Confluence](confluence.md),
+[architecture pictures (Topologue)](architecture.md) and, for those, [Tech Insights, search and organisation
+units](topologue-integrations.md).

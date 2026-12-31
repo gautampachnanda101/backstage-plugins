@@ -126,6 +126,23 @@ describe('the Tech Insights fact retriever', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('503'));
   });
 
+  it('T-TOPO-INS-1 calls fetch when no other way is given', async () => {
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(page([fact('a')], 1) as unknown as Response);
+    try {
+      const { ctx } = context();
+      const result = await createTopologueFactRetriever({}).handler(ctx);
+      expect(result).toHaveLength(1);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'http://x/api/topologue/facts?offset=0&limit=100',
+        { headers: { Authorization: 'Bearer tok' } },
+      );
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
   it('T-TOPO-INS-1 describes the facts it holds and nothing else, for the kinds that name a workspace', () => {
     const r = createTopologueFactRetriever({});
     expect(Object.keys(r.schema).sort()).toEqual([
