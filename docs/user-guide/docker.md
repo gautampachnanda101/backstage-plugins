@@ -16,6 +16,12 @@ Open <http://localhost:7007> and choose **Enter** as guest. The same image is at
 `ghcr.io/gautampachnanda101/decision-records-demo`. Tags are the version of `@gpachnanda/plugin-decision-records` and
 `latest`; it runs on Intel and Arm.
 
+**What is in the image.** The decision records plugins, the organisation tree, search, Tech Insights, the Confluence
+publisher, the cryptography (CBOM) plugin and the architecture plugin (Topologue), each with sample data. The
+architecture plugin includes its Tech Insights facts and checks and its search of workspaces and elements. The
+[architecture pictures](architecture.md) are on the **Architecture** page and on the tab of `payments-api`,
+`ledger-service` and `checkout-web`. Some boxes in them have a catalog page and some say they are in the diagram only.
+
 **Wait a minute before you search.** Search is Backstage's own search. It builds its first index after the app starts, once the catalog has filled, so for the first minute or so the search page can show "Error encountered while fetching search results" for ADRs and RFCs. Wait a moment and search again; it does not come back.
 
 It keeps everything in memory, so stopping it forgets what you did. It runs wherever Docker runs Linux containers:

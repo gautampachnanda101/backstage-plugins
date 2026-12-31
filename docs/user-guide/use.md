@@ -352,6 +352,42 @@ The **Cryptography** page in the sidebar shows, for the components you can read:
 A status is a first sort, not a security review. Your security team can
 [change the rules](configure.md#cryptography-cbom).
 
+## See your architecture
+
+The `topologue` plugin shows the pictures that [Topologue](https://gautampachnanda101.github.io/topologue/) exports.
+It never draws them itself: you run `topo export` in your pipeline, commit the result, and Backstage reads it. To set
+it up, see [Add architecture pictures](architecture.md).
+
+An entity that names a workspace, with the annotation `topologue.dev/workspace`, gets an **Architecture** tab and a card
+on its overview. The **Architecture** page in the menu lists every such entity, with the state of its export in words:
+current, out of date or cannot tell. Systems and Domains also get a **Catalog diagram** tab, drawn from the catalog.
+
+On the tab:
+
+- Show a picture as a **Picture** or as **Text**. The text lists the elements and the lines between them, for anyone who
+  cannot see the picture.
+- Pick a box with the pointer, or with the keyboard: Tab to it, then Enter or Space. Zoom with the buttons, or with the
+  mouse wheel while you hold Ctrl.
+- Each box says whether the catalog has a page for it, in words and not only by colour. A box with a catalog page ends
+  its name with "In the catalog" and its words are underlined. Picking it shows a link to that page. A box without one
+  says "Diagram only". People and external systems are usually like that, and picking one says that it appears only in
+  the diagram.
+
+To give a box a catalog page, put two annotations on the entity that stands for it. The path is the one shown when you
+pick the box:
+
+```yaml
+metadata:
+  annotations:
+    topologue.dev/workspace: 9c5c5a70-b502-4e4a-bc72-f7994fc91263
+    topologue.dev/path: payments.ledger-db
+```
+
+Any kind of entity can stand for a box, a Resource for a datastore for example. Only a Component, System or Domain gets
+its own Architecture tab. To feed Tech Insights and search with the same pictures, see
+[Architecture with Tech Insights, search and organisation units](topologue-integrations.md). The settings are in the
+[settings reference](configure.md#architecture-pictures-topologue).
+
 ## Tech Insights (optional)
 
 Tech Insights is a Backstage add-on that shows scorecards: pass or fail checks about your components. If you use it,

@@ -1,7 +1,7 @@
 # Upgrade
 
-> **In short:** upgrade all the decision-records packages together, to the same version, then restart. Read the
-> release notes first. Take a database backup before you upgrade if you run this in production.
+> **In short:** upgrade all the `@gpachnanda` packages together, then restart. Each package has its own version number,
+> so you upgrade to the newest of each, not to one shared number. Read the release notes first. Take a database backup before you upgrade if you run this in production.
 
 ## Before you upgrade
 
@@ -18,15 +18,19 @@
 
 ## Upgrade
 
-Upgrade every package you have installed to the same version. Pick the new version number from the releases
-page, then run this from the top folder of your app. Remove the names you do not use:
+Each package has its own version, and they are released together when they change. Upgrade every package you have
+installed from this suite to its newest version in one go, so that they stay in step. Run this from the top folder of
+your app. The quotes stop your shell from expanding the star:
 
 ```sh
-yarn --cwd packages/backend up @gpachnanda/plugin-decision-records-backend@NEW_VERSION @gpachnanda/plugin-catalog-backend-module-decision-records@NEW_VERSION @gpachnanda/plugin-org-units-backend@NEW_VERSION
-yarn --cwd packages/app up @gpachnanda/plugin-decision-records@NEW_VERSION @gpachnanda/plugin-org-units@NEW_VERSION
+yarn --cwd packages/backend up '@gpachnanda/*'
+yarn --cwd packages/app up '@gpachnanda/*'
 ```
 
-Replace `NEW_VERSION` with the version, for example `0.1.0`. Then start Backstage and check the pages.
+Yarn upgrades the packages with that scope that you already have, whichever of the decision records, organisation
+units, cryptography and architecture plugins they belong to. To go to a particular version instead, name the package
+and the version, for example `yarn --cwd packages/backend up @gpachnanda/plugin-decision-records-backend@0.7.2`. Then
+start Backstage and check the pages.
 
 ## Upgrading Backstage itself
 
