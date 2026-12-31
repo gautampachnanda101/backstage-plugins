@@ -1,5 +1,12 @@
 # @gpachnanda/plugin-decision-records-common
 
+## 0.3.1
+
+### Patch Changes
+
+- 5a30ae4: read a section name that has a number or an emoji in front (`## 1. Context`, `## 📝 Decision`), and read `Use cases`, `Use cases / motivation` and `Proposed solution` as sections of the proposal template.
+- 56cc99d: warn with `KIND_MISMATCH` when a record matches no template of its kind but has the layout of a template of the other kind, such as an RFC-shaped record in an ADR folder.
+
 ## 0.3.0
 
 ### Minor Changes

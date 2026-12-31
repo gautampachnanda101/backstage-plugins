@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-topologue",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Frontend for the topologue plugin: the architecture pictures that topo export writes, on the entity's Architecture tab",
   "keywords": [
     "backstage",
