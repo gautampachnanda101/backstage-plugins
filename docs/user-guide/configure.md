@@ -591,19 +591,23 @@ exported and you committed: it never runs `topo`. Run `topo uuid` in the workspa
 export the backstage format so each entity carries `topologue.dev/workspace`. To say where the export is, add
 `topologue.dev/location` to the entity: a folder or a `manifest.json`, as a URL or as a path below its source location.
 
-| Setting                           | What it does                                                                                                                   | Default               |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
-| `topologue`                       | Groups the architecture picture settings                                                                                       |                       |
-| `topologue.schedule`              | When the manifests are read                                                                                                    | every 30 minutes      |
-| `topologue.schedule.frequency`    | How often: `topologue.schedule.frequency.minutes`, `topologue.schedule.frequency.hours` or `topologue.schedule.frequency.cron` | 30 minutes            |
-| `topologue.schedule.timeout`      | How long one run may take: `topologue.schedule.timeout.minutes` or `topologue.schedule.timeout.hours`                          | 10 minutes            |
-| `topologue.schedule.initialDelay` | The wait after startup before the first run, in `topologue.schedule.initialDelay.seconds`                                      | 15 seconds            |
-| `topologue.maxManifestBytes`      | A larger manifest is not read                                                                                                  | 2 MiB                 |
-| `topologue.maxFileBytes`          | A larger picture or source file is not read                                                                                    | 5 MiB                 |
-| `topologue.sourceCacheSeconds`    | How long the answer to "is the export out of date" is kept                                                                     | 300                   |
-| `topologue.maxEntities`           | How many entities one picture of a System or a Domain holds; the rest are counted, not drawn                                   | 300                   |
-| `topologue.library`               | The package, or the module path, that draws a workspace from text. Optional: without it the Catalog diagram tab gives the text | @gpachnanda/topologue |
-| `topologue.search.schedule`       | When the search module indexes workspaces and elements, as `topologue.schedule` (only when the search module is added)         | every 30 minutes      |
+| Setting                                  | What it does                                                                                                                                        | Default               |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `topologue`                              | Groups the architecture picture settings                                                                                                            |                       |
+| `topologue.schedule`                     | When the manifests are read                                                                                                                         | every 30 minutes      |
+| `topologue.schedule.frequency`           | How often: `topologue.schedule.frequency.minutes`, `topologue.schedule.frequency.hours` or `topologue.schedule.frequency.cron`                      | 30 minutes            |
+| `topologue.schedule.timeout`             | How long one run may take: `topologue.schedule.timeout.minutes` or `topologue.schedule.timeout.hours`                                               | 10 minutes            |
+| `topologue.schedule.initialDelay`        | The wait after startup before the first run, in `topologue.schedule.initialDelay.seconds`                                                           | 15 seconds            |
+| `topologue.maxManifestBytes`             | A larger manifest is not read                                                                                                                       | 2 MiB                 |
+| `topologue.maxFileBytes`                 | A larger picture or source file is not read                                                                                                         | 5 MiB                 |
+| `topologue.sourceCacheSeconds`           | How long the answer to "is the export out of date" is kept                                                                                          | 300                   |
+| `topologue.maxEntities`                  | How many entities one picture of a System or a Domain holds; the rest are counted, not drawn                                                        | 300                   |
+| `topologue.library`                      | The package, or the module path, that draws a workspace from text. Optional: without it the Catalog diagram tab gives the text                      | @gpachnanda/topologue |
+| `topologue.search`                       | Groups the search module settings; used only when the search module is added                                                                        |                       |
+| `topologue.search.schedule`              | When workspaces and elements are indexed                                                                                                            | every 30 minutes      |
+| `topologue.search.schedule.frequency`    | How often: `topologue.search.schedule.frequency.minutes`, `topologue.search.schedule.frequency.hours` or `topologue.search.schedule.frequency.cron` | 30 minutes            |
+| `topologue.search.schedule.timeout`      | How long one run may take: `topologue.search.schedule.timeout.minutes` or `topologue.search.schedule.timeout.hours`                                 | 15 minutes            |
+| `topologue.search.schedule.initialDelay` | The wait after startup before the first run, in `topologue.search.schedule.initialDelay.seconds`                                                    | 30 seconds            |
 
 ## Other Backstage settings these plugins rely on
 
