@@ -231,6 +231,17 @@ describe('ArchitectureTab', () => {
     await passesAxe(container);
   });
 
+  it('T-TOPO-SRCH-1 opens with the element that ?path= names already picked, as a search result asks', async () => {
+    setup({}, '/?path=shop.web');
+    await picture();
+    expect(
+      await screen.findByRole('region', { name: 'Selected element' }),
+    ).toHaveTextContent('shop.web');
+    expect(
+      screen.queryByText('Pick an element in the picture.'),
+    ).not.toBeInTheDocument();
+  });
+
   it('T-TOPO-UI-5 ignores a click that is not on an element', async () => {
     setup();
     const region = await picture();

@@ -102,12 +102,16 @@ export function ArchitectureTab() {
             entity={name}
             file={current.path}
             workspace={summary.workspace?.uuid}
+            initialPath={params.get('path') ?? undefined}
           />
         </>
       ) : (
         <Notice>
           The export has no SVG picture. Run{' '}
-          <code>topo export &lt;workspace&gt; --format svg --out architecture</code>.
+          <code>
+            topo export &lt;workspace&gt; --format svg --out architecture
+          </code>
+          .
         </Notice>
       )}
     </>
