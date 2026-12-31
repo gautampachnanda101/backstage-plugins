@@ -1,0 +1,113 @@
+site_name: Backstage plugins
+site_description: Decision records, organisation units, cryptography and architecture pictures for Backstage, kept in git.
+site_url: https://gautampachnanda101.github.io/backstage-plugins/
+repo_url: https://github.com/gautampachnanda101/backstage-plugins
+repo_name: gautampachnanda101/backstage-plugins
+edit_uri: edit/main/docs/
+docs_dir: docs
+site_dir: site
+
+# Only the user guide is public. The spec, the design notes (including the security threat model), the decision records
+# and the notes for maintainers stay in the repository.
+exclude_docs: |
+  spec/
+  design/
+  architecture-decisions/
+  post-release.md
+  config-reference.md
+  migration-from-plugin-adr.md
+
+theme:
+  name: material
+  language: en
+  font:
+    text: Space Grotesk
+    code: IBM Plex Mono
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.instant
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - toc.follow
+  palette:
+    - media: '(prefers-color-scheme: light)'
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: fontawesome/solid/sun
+        name: Switch to dark mode
+    - media: '(prefers-color-scheme: dark)'
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: fontawesome/solid/moon
+        name: Switch to light mode
+
+extra_css:
+  - stylesheets/extra.css
+
+hooks:
+  - scripts/docs_hooks.py
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/gautampachnanda101/backstage-plugins
+      name: Backstage plugins on GitHub
+
+copyright: Backstage plugins. These pages say what works today, and they say plainly what does not.
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: index.md
+  - Start here:
+      - The plugins and where to begin: user-guide/README.md
+      - Install and try it: user-guide/install.md
+      - Connect your repositories: user-guide/connect-github.md
+      - Use it: user-guide/use.md
+      - Link decisions to services: user-guide/link-decisions.md
+      - Try it on real repositories: user-guide/real-repositories.md
+  - Add more:
+      - Search: user-guide/search.md
+      - Tech Insights: user-guide/tech-insights.md
+      - Cryptography (CBOM): user-guide/cryptography.md
+      - Architecture pictures: user-guide/architecture.md
+      - Architecture with Tech Insights and search: user-guide/topologue-integrations.md
+      - Publish to Confluence: user-guide/confluence.md
+  - Run and look after it:
+      - Settings reference: user-guide/configure.md
+      - Run it in Docker: user-guide/docker.md
+      - Upgrade: user-guide/upgrade.md
+      - Troubleshooting: user-guide/troubleshooting.md
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: '2-3'
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
