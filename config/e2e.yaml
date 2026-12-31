@@ -19,3 +19,6 @@ decisionRecords:
       - https://github.com/acme/payments-api
       - https://github.com/acme/checkout-web
       - https://github.com/acme/order-service
+topologue:
+  # the module that draws a workspace from text; unset, the diagrams of the catalog come as text only (TOPO-CAT-6)
+  library: ${TOPOLOGUE_LIBRARY}

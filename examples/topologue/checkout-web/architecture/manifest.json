@@ -1,0 +1,37 @@
+{
+  "schema": "topologue-manifest/1",
+  "workspace": {
+    "id": "storefront",
+    "uuid": "6b1f0f4e-2c7a-4d0b-8a52-3d9e7a41c8b7",
+    "title": "Storefront"
+  },
+  "tool": {
+    "name": "topo",
+    "version": "0.1.0"
+  },
+  "formats": [
+    "svg"
+  ],
+  "source": {
+    "root": "..",
+    "files": [
+      {
+        "path": "workspace.topo",
+        "sha256": "c9fdeb6cc47af54bb5c43ed568ecea02995951920e032ed11bd24421892f5ecf"
+      }
+    ],
+    "sha256": "c083f19449285fd4953bf5b4f5c1cd48996981974e89198f40df5ec3501c5c90"
+  },
+  "files": [
+    {
+      "format": "svg",
+      "path": "storefront-containers.svg",
+      "sha256": "c6b985c7282d031ea83559ec0349de278e93a077ffbab1ec5c8edd3e33b22d8c"
+    },
+    {
+      "format": "svg",
+      "path": "compliance.svg",
+      "sha256": "b68e0b1363c5976926c20bbf65440e712f6fab982430a3100de35d607d58f345"
+    }
+  ]
+}

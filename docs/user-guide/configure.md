@@ -560,6 +560,26 @@ cbom:
       versionBelow: '1.2'
 ```
 
+## Architecture pictures (`topologue`)
+
+The `topologue` plugin works without any setting. It reads the pictures that [Topologue](https://github.com/gautampachnanda101/topologue)
+exported and you committed: it never runs `topo`. Run `topo uuid` in the workspace once, commit the change, and
+export the backstage format so each entity carries `topologue.dev/workspace`. To say where the export is, add
+`topologue.dev/location` to the entity: a folder or a `manifest.json`, as a URL or as a path below its source location.
+
+| Setting                           | What it does                                                                                                                   | Default               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
+| `topologue`                       | Groups the architecture picture settings                                                                                       |                       |
+| `topologue.schedule`              | When the manifests are read                                                                                                    | every 30 minutes      |
+| `topologue.schedule.frequency`    | How often: `topologue.schedule.frequency.minutes`, `topologue.schedule.frequency.hours` or `topologue.schedule.frequency.cron` | 30 minutes            |
+| `topologue.schedule.timeout`      | How long one run may take: `topologue.schedule.timeout.minutes` or `topologue.schedule.timeout.hours`                          | 10 minutes            |
+| `topologue.schedule.initialDelay` | The wait after startup before the first run, in `topologue.schedule.initialDelay.seconds`                                      | 15 seconds            |
+| `topologue.maxManifestBytes`      | A larger manifest is not read                                                                                                  | 2 MiB                 |
+| `topologue.maxFileBytes`          | A larger picture or source file is not read                                                                                    | 5 MiB                 |
+| `topologue.sourceCacheSeconds`    | How long the answer to "is the export out of date" is kept                                                                     | 300                   |
+| `topologue.maxEntities`           | How many entities one picture of a System or a Domain holds; the rest are counted, not drawn                                   | 300                   |
+| `topologue.library`               | The package, or the module path, that draws a workspace from text. Optional: without it the Catalog diagram tab gives the text | @gpachnanda/topologue |
+
 ## Other Backstage settings these plugins rely on
 
 These are not ours, but you need them:

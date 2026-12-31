@@ -5,6 +5,11 @@ app:
 backend:
   baseUrl: http://localhost:7007
   listen: ':7007'
+  # the stock template asks for embedded-postgres, a development tool the image does not carry; the demo keeps
+  # its data in memory, as a demo should (TST-IMG-11)
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
 auth:
   providers:
     guest: {}

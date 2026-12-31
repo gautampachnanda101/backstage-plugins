@@ -51,6 +51,7 @@ audience: [humans, coding-agents]
 | SPEC-10 | [10-testing.md](10-testing.md)               | all                                                              | every milestone           |
 | SPEC-11 | [11-milestones.md](11-milestones.md)         | all                                                              | **task list: start here** |
 | SPEC-12 | [12-cbom.md](12-cbom.md)                     | cbom plugins                                                     | M10                       |
+| SPEC-13 | [13-topologue.md](13-topologue.md)           | topologue plugins                                                | M11                       |
 
 ## Related documents
 

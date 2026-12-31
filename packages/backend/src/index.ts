@@ -58,5 +58,6 @@ backend.add(
 );
 backend.add(import('@gpachnanda/plugin-decision-records-backend'));
 backend.add(import('@gpachnanda/plugin-cbom-backend'));
+backend.add(import('@gpachnanda/plugin-topologue-backend'));
 
 backend.start();

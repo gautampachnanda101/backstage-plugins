@@ -11,8 +11,16 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const OWN_SCOPE = '@gpachnanda/';
+/** Packages of the same author that live in other repositories and that these plugins name as optional. */
+const OUTSIDE = new Set(['@gpachnanda/topologue']);
 const OWN_REPO = 'gautampachnanda101/backstage-plugins';
-const CONFIG_ROOTS = ['decisionRecords', 'orgUnits', 'techInsights', 'cbom'];
+const CONFIG_ROOTS = [
+  'decisionRecords',
+  'orgUnits',
+  'techInsights',
+  'cbom',
+  'topologue',
+];
 const CONFIGURE = 'docs/user-guide/configure.md';
 
 /** GitHub's heading anchor: lower-case, punctuation removed, spaces to hyphens. */
@@ -106,7 +114,7 @@ export function checkDocs({ files, packages, declaredKeys, exists }) {
   for (const [path, content] of files) {
     if (userFacing(path)) {
       for (const m of content.matchAll(/@gpachnanda\/[a-z0-9-]+/g)) {
-        if (!known.has(m[0]))
+        if (!known.has(m[0]) && !OUTSIDE.has(m[0]))
           problems.push(
             `${path}: names ${m[0]}, which is not a package of this repository`,
           );

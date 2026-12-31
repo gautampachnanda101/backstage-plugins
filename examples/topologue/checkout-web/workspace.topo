@@ -1,0 +1,36 @@
+workspace storefront "Storefront" {
+  uuid "6b1f0f4e-2c7a-4d0b-8a52-3d9e7a41c8b7"
+}
+
+enterprise acme "Acme" {
+  org retail "Acme Retail" {
+    domain commerce "Commerce" {
+      pod checkout-pod "Checkout pod"
+    }
+  }
+}
+
+person shopper "Shopper" "Buys things on the shop"
+
+system storefront "Storefront" "The customer-facing shop" {
+  owner acme.retail.commerce.checkout-pod
+  lifecycle production
+
+  container checkout-web "Checkout web" {
+    technology "React"
+  }
+  container basket-service "Basket service" {
+    technology "Go"
+  }
+}
+
+shopper -> storefront.checkout-web "fills a basket and pays"
+storefront.checkout-web -> storefront.basket-service "keeps the basket"
+
+view storefront-containers "Storefront: containers" {
+  type container
+  scope storefront
+}
+
+external fraud-check "Fraud check" "Scores a payment before it is taken"
+storefront.checkout-web -> fraud-check "asks for a score before paying"

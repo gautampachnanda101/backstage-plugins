@@ -35,6 +35,13 @@ test('T-TST-DOC-2 the sample documents pass', () => {
   assert.deepEqual(run(), []);
 });
 
+test('T-TST-DOC-2 the optional package that draws pictures is named in a guide without being one of ours', () => {
+  assert.deepEqual(
+    run({}, [['README.md', '# T\n\nOptional: `@gpachnanda/topologue`.\n']]),
+    [],
+  );
+});
+
 test('T-TST-DOC-2 slugify follows GitHub heading anchors', () => {
   assert.equal(slugify('Install it'), 'install-it');
   assert.equal(slugify('What is `x`? (really)'), 'what-is-x-really');

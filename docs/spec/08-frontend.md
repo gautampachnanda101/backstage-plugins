@@ -96,6 +96,8 @@ export default createFrontendPlugin({
 - **FE-EXT-4** MUST also export legacy components (`DecisionsPage`, `EntityDecisionsCard`, and the rest) from `src/index.ts`, for apps on the legacy frontend system.
 - **FE-EXT-5** The demo app's sidebar (`DemoNav`) MUST list the sub-pages of the Decisions page under it, read from the sub-pages the page has registered (the `pages` input of its app node), with no list of titles or paths of its own. Backstage's `SidebarItem` opens a submenu on mouse and touch only, so the Decisions item itself is the disclosure control: one row, named "Decisions", with no second row for the same thing. The Decisions page only redirects to Explore, so nothing is lost by it not being a link.
 - **FE-EXT-6** The Decisions item MUST be a native `button` that the keyboard can reach and operate, with `aria-expanded` and `aria-controls`. When shown, the links follow it in the tab order. Nothing is available only on hover (WCAG 2.1.1, 4.1.2).
+- **FE-EXT-8** The other items of the demo app's sidebar MUST be sorted by title, as Backstage's own `rest({ sortBy: 'title' })` does, so that a plugin added to the app does not land in the order the packages happened to be discovered. Decisions stays after Catalog.
+- **FE-EXT-9** DevTools and then Settings MUST be the last two items of the sidebar, after a gap, as in Backstage's own sidebar, and not sorted in among the others.
 - **FE-EXT-7** The list MUST be shown while the current route is the Decisions page or one of its sub-pages.
 
 ## 2. API client
@@ -442,6 +444,8 @@ These tests cover MUST rules that the area test lists above do not.
 - [ ] **T-FE-COV-25** the sidebar lists the registered sub-pages of Decisions, in order, and none that are not registered (covers FE-EXT-5)
 - [ ] **T-FE-COV-26** the Decisions item is a `button` named "Decisions" with `aria-expanded` and `aria-controls`, and there is no other row for it; it starts closed, the links are absent, and a click shows them in the tab order after the button (covers FE-EXT-6)
 - [ ] **T-FE-COV-27** the list is already open on a route under `/decisions` and closed elsewhere (covers FE-EXT-7)
+- [x] **T-FE-COV-28** the other items are listed by title however they arrive, with Decisions after Catalog (covers FE-EXT-8)
+- [x] **T-FE-COV-29** DevTools and then Settings are the last two items, whatever their titles sort to (covers FE-EXT-9)
 
 ## Done when
 

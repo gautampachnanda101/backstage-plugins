@@ -1,10 +1,17 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Sidebar, SidebarGroup, SidebarItem } from '@backstage/core-components';
+import {
+  Sidebar,
+  SidebarGroup,
+  SidebarItem,
+  SidebarSpace,
+} from '@backstage/core-components';
 import type { NavContentComponentProps } from '@backstage/plugin-app-react';
 import { coreExtensionData } from '@backstage/frontend-plugin-api';
 
 const DECISIONS_PAGE = 'page:decision-records';
+// The last two items, in this order: Backstage's own sidebar puts the tools of the app at the bottom (FE-EXT-9).
+const BOTTOM_PAGES = ['page:devtools', 'page:user-settings'];
 // The icon of the one button the phone-width navigation shows; the group needs a label so that button has a name.
 const MENU_ICON = (
   <svg
@@ -48,7 +55,12 @@ const chevron = (open: boolean) => (
  */
 export function DemoNav({ navItems }: NavContentComponentProps) {
   const decisions = navItems.take(DECISIONS_PAGE);
-  const others = navItems.rest();
+  // Sorted by title, as Backstage's own `rest({ sortBy: 'title' })` does (FE-EXT-8): without it the order is the one in
+  // which the packages were discovered, so a new plugin lands wherever it happens to fall.
+  const bottom = BOTTOM_PAGES.flatMap(id => navItems.take(id) ?? []);
+  const others = [...navItems.rest()].sort((a, b) =>
+    a.title.localeCompare(b.title),
+  );
   const { pathname } = useLocation();
   const onDecisions =
     !!decisions &&
@@ -122,6 +134,15 @@ export function DemoNav({ navItems }: NavContentComponentProps) {
           </Fragment>
         ))}
         {!afterCatalog && decisionsItem}
+        <SidebarSpace />
+        {bottom.map(item => (
+          <SidebarItem
+            key={item.href}
+            to={item.href}
+            icon={() => item.icon}
+            text={item.title}
+          />
+        ))}
       </SidebarGroup>
     </Sidebar>
   );

@@ -50,6 +50,7 @@
     "@gpachnanda/plugin-cbom": "workspace:^",
     "@gpachnanda/plugin-decision-records": "workspace:^",
     "@gpachnanda/plugin-org-units": "workspace:^",
+    "@gpachnanda/plugin-topologue": "workspace:^",
     "react": "^18",
     "react-dom": "^18",
     "react-router-dom": "^6"

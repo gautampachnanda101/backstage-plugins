@@ -1,0 +1,173 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { TopologueClient } from './TopologueClient';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+function setup(respond: (url: string) => Response | Promise<Response>) {
+  const asked: string[] = [];
+  const queries: object[] = [];
+  const client = new TopologueClient({
+    discoveryApi: { getBaseUrl: async id => `http://backend/api/${id}` },
+    fetchApi: {
+      fetch: async (url: any) => {
+        asked.push(String(url));
+        return respond(String(url));
+      },
+    },
+    catalogApi: {
+      queryEntities: async (request: any) => {
+        queries.push(request);
+        return { items: [], totalItems: 0, pageInfo: {} };
+      },
+    },
+  });
+  return { client, asked, queries };
+}
+
+const entity = { kind: 'component', namespace: 'default', name: 'shop' };
+
+describe('TopologueClient', () => {
+  it('asks the topologue backend for the summary of an entity', async () => {
+    const { client, asked } = setup(() => json({ state: 'ok' }));
+    expect(await client.summary(entity)).toEqual({ state: 'ok' });
+    expect(asked).toEqual([
+      'http://backend/api/topologue/entities/default/component/shop',
+    ]);
+  });
+
+  it('asks for the diagram of a System of the catalog', async () => {
+    const { client, asked } = setup(() => json({ text: 'workspace x' }));
+    expect(
+      await client.diagram({
+        kind: 'system',
+        namespace: 'default',
+        name: 'pay ments',
+      }),
+    ).toEqual({ text: 'workspace x' });
+    expect(asked).toEqual([
+      'http://backend/api/topologue/entities/default/system/pay%20ments/diagram',
+    ]);
+  });
+
+  it('asks for a page of workspaces', async () => {
+    const { client, asked } = setup(() => json({ items: [], total: 0 }));
+    expect(await client.workspaces(50)).toEqual({ items: [], total: 0 });
+    expect(asked[0]).toBe(
+      'http://backend/api/topologue/workspaces?offset=50&limit=25',
+    );
+  });
+
+  it('encodes each part of a name and each part of a file path', async () => {
+    const { client, asked } = setup(() => new Response('<svg/>'));
+    expect(
+      await client.picture(
+        { kind: 'component', namespace: 'a b', name: 'c/d' },
+        'dir one/x y.svg',
+      ),
+    ).toBe('<svg/>');
+    expect(asked[0]).toBe(
+      'http://backend/api/topologue/entities/a%20b/component/c%2Fd/files/dir%20one/x%20y.svg',
+    );
+  });
+
+  it('asks for the text form of a file', async () => {
+    const { client, asked } = setup(() => json({ title: 't' }));
+    expect(await client.text(entity, 'a/b.svg')).toEqual({ title: 't' });
+    expect(asked[0]).toBe(
+      'http://backend/api/topologue/entities/default/component/shop/text?file=a%2Fb.svg',
+    );
+  });
+
+  it('reports a failed answer with its status', async () => {
+    const { client } = setup(() =>
+      json({ error: { name: 'NotFoundError', message: 'no' } }, 404),
+    );
+    await expect(client.summary(entity)).rejects.toThrow(/404/);
+  });
+
+  it('finds the entity that carries a path in the same workspace, or none', async () => {
+    const { client, queries } = setup(() => json({}));
+    expect(await client.entityForPath('uuid-1', 'shop.web')).toBeUndefined();
+    expect(queries[0]).toMatchObject({
+      filter: {
+        'metadata.annotations.topologue.dev/path': 'shop.web',
+        'metadata.annotations.topologue.dev/workspace': 'uuid-1',
+      },
+      limit: 1,
+    });
+    const found = new TopologueClient({
+      discoveryApi: { getBaseUrl: async () => '' },
+      fetchApi: { fetch: async () => json({}) },
+      catalogApi: {
+        queryEntities: async () => ({
+          items: [
+            {
+              apiVersion: 'backstage.io/v1alpha1',
+              kind: 'Component',
+              metadata: { name: 'orders' },
+            },
+          ],
+          totalItems: 1,
+          pageInfo: {},
+        }),
+      },
+    });
+    expect(await found.entityForPath('uuid-1', 'shop.orders')).toBe(
+      'component:default/orders',
+    );
+  });
+
+  it('knows a component has a bill of materials when the cbom backend says it is read', async () => {
+    const { client, asked } = setup(() => json({ state: 'ok' }));
+    expect(await client.hasCryptography(entity)).toBe(true);
+    expect(asked[0]).toBe('http://backend/api/cbom/components/default/shop');
+  });
+
+  it('says no when there is none, when cbom answers an error, and when it is not installed', async () => {
+    expect(
+      await setup(() => json({ state: 'missing' })).client.hasCryptography(
+        entity,
+      ),
+    ).toBe(false);
+    expect(
+      await setup(() => json({}, 404)).client.hasCryptography(entity),
+    ).toBe(false);
+    const absent = new TopologueClient({
+      discoveryApi: {
+        getBaseUrl: async () => {
+          throw new Error('no such plugin');
+        },
+      },
+      fetchApi: { fetch: async () => json({}) },
+      catalogApi: {
+        queryEntities: async () => ({ items: [], totalItems: 0, pageInfo: {} }),
+      } as never,
+    });
+    expect(await absent.hasCryptography(entity)).toBe(false);
+  });
+
+  it('does not look an entity up without a workspace uuid', async () => {
+    const { client, queries } = setup(() => json({}));
+    expect(await client.entityForPath(undefined, 'shop.web')).toBeUndefined();
+    expect(queries).toEqual([]);
+  });
+});

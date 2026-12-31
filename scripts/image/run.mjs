@@ -144,12 +144,13 @@ async function buildImage() {
     'decisions-builder:local',
     '.',
   ]);
-  // no registry: the builder installs from npmjs.com, which is what a user gets
+  // no registry: the builder installs from npmjs.com, which is what a user gets. IMAGE_REGISTRY names a throw-away one,
+  // to rehearse the release from this checkout before anything is published.
   run(
     'docker',
     builderArgs({
       outDir,
-      registry: undefined,
+      registry: process.env.IMAGE_REGISTRY,
       image: 'decisions-builder:local',
     }),
   );
@@ -176,10 +177,11 @@ function bake(tags, platforms, extra, version) {
 try {
   if (command === 'image') {
     // straight after a release the registries can take a while to serve the new version (TST-IMG-20)
-    await waitForVersion({
-      name: '@gpachnanda/plugin-decision-records',
-      version: pluginVersion(),
-    });
+    if (!process.env.IMAGE_REGISTRY)
+      await waitForVersion({
+        name: '@gpachnanda/plugin-decision-records',
+        version: pluginVersion(),
+      });
     await buildImage();
     bake([localImage], ['linux/amd64'], ['--load'], pluginVersion());
     console.log(`\n✓ built ${localImage}`);

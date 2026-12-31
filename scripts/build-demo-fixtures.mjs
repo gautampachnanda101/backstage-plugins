@@ -8,7 +8,13 @@
  * that stands in for pull-request data a plain checkout cannot contain.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { DIAGRAMS, PROMO_REPLACEMENT_SVG } from './demo-diagrams.mjs';
@@ -26,6 +32,27 @@ import { SCOPE_RECORDS } from './demo-scope-records.mjs';
 
 const root = join(process.cwd(), '.demo/repos/acme');
 rmSync(root, { recursive: true, force: true });
+
+/**
+ * The files of examples/topologue/<repo>: a Topologue workspace and the export that `topo export --out architecture`
+ * wrote for it, manifest included. They are real output, not made up here (SPEC-13); see examples/topologue/README.md.
+ */
+const topologueFiles = repo => {
+  const base = join(process.cwd(), 'examples/topologue', repo);
+  const out = {};
+  const walk = dir =>
+    readdirSync(join(base, dir), { withFileTypes: true }).forEach(e => {
+      const rel = join(dir, e.name);
+      if (e.isDirectory()) walk(rel);
+      else out[rel] = readFileSync(join(base, rel), 'utf8');
+    });
+  try {
+    walk('');
+  } catch {
+    return {};
+  }
+  return out;
+};
 
 const SALT = 'demo-identity-salt';
 const hash = login =>
@@ -648,6 +675,7 @@ for (const [name, { files, activity: prs }] of Object.entries(repos)) {
     ...files,
     ...docsFiles(name),
     ...cbomFiles(name),
+    ...topologueFiles(name),
   });
   entries.forEach(([path, content], i) => {
     const abs = join(dir, path);
