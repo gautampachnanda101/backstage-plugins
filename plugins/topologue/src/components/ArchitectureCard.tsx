@@ -25,6 +25,15 @@ import { REASONS } from './reasons';
 import { stateWords } from './stateWords';
 import { useAsync } from './useAsync';
 
+/** Makes a picture shrink to the width it is given, so that a wide one is not cut off (it keeps its viewBox). */
+const fit = (box: HTMLDivElement | null) => {
+  const drawing = box?.querySelector('svg');
+  if (!drawing) return;
+  drawing.removeAttribute('width');
+  drawing.removeAttribute('height');
+  drawing.setAttribute('style', 'display:block;width:100%;height:auto');
+};
+
 const viewName = (file: string) => file.replace(/\.svg$/, '');
 
 /** The first picture of an entity's architecture, on its overview, with a link to the tab (SPEC-13 §8). */
@@ -60,6 +69,7 @@ export function ArchitectureCard() {
     <section aria-label="Architecture">
       <h3>Architecture</h3>
       <div
+        ref={fit}
         role="img"
         aria-label={title}
         style={{ border: '1px solid #76767666', padding: 8, overflow: 'hidden' }}
