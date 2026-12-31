@@ -64,6 +64,8 @@ Hard-coded lists would force code changes, and they would break metrics that cou
 8. Status colours in the UI are derived from the category, using AAA-contrast tokens (ADR017). The
    label always appears as text.
 
+9. A template may bring a lifecycle of its own (`defaultLifecycle`) when its own documents use other status words (2026-12-31: `gareth-morgan`, `edgex`). The template that the parser finds in a record’s text chooses it, and configuration can name another with `defaults.templateLifecycles`. A folder’s or an org unit’s lifecycle still wins over both.
+
 ## Consequences
 
 - `common` exposes `LifecycleRegistry` and `resolveStatus(lifecycle, raw)` instead of status enums.

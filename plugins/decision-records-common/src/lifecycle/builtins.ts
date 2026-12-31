@@ -89,4 +89,48 @@ export const BUILTIN_LIFECYCLES: ReadonlyArray<Lifecycle> = [
       },
     ],
   },
+  {
+    id: 'gareth-morgan',
+    kind: 'ADR',
+    title: 'Gareth Morgan (draft, active, deprecated)',
+    initial: 'draft',
+    statuses: [
+      { id: 'draft', label: 'Draft', category: 'open' },
+      {
+        id: 'active',
+        label: 'Active',
+        category: 'accepted',
+        synonyms: ['accepted', 'approved'],
+      },
+      { id: 'deprecated', label: 'Deprecated', category: 'retired' },
+      {
+        id: 'superseded',
+        label: 'Superseded',
+        category: 'superseded',
+        synonyms: ['replaced'],
+      },
+    ],
+  },
+  {
+    id: 'edgex',
+    kind: 'ADR',
+    title: 'EdgeX Foundry (pending, approved, amended, deprecated)',
+    initial: 'pending',
+    statuses: [
+      {
+        id: 'pending',
+        label: 'Pending',
+        category: 'open',
+        synonyms: ['proposed', 'draft'],
+      },
+      {
+        id: 'approved',
+        label: 'Approved',
+        category: 'accepted',
+        synonyms: ['accepted'],
+      },
+      { id: 'amended', label: 'Amended', category: 'accepted' },
+      { id: 'deprecated', label: 'Deprecated', category: 'retired' },
+    ],
+  },
 ];

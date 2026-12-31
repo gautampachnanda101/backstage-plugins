@@ -1,4 +1,5 @@
 import { InputError } from '@backstage/errors';
+import { LifecycleRegistry } from '../lifecycle';
 import {
   BUILTIN_TEMPLATES,
   TemplateDefinition,
@@ -165,6 +166,43 @@ describe('TemplateRegistry', () => {
     const r = new TemplateRegistry();
     expect(r.get('madr-4-full')!.description).toMatch(/MADR/);
     expect(r.get('nygard')!.description).toMatch(/Nygard/);
+  });
+});
+
+describe('template lifecycles', () => {
+  it('T-COM-TPL-10 names a lifecycle only where the template needs words of its own, and the lifecycle exists for the same kind', () => {
+    const lifecycles = new LifecycleRegistry();
+    const named = BUILTIN_TEMPLATES.filter(t => t.defaultLifecycle).map(t => [
+      t.id,
+      t.defaultLifecycle,
+    ]);
+    expect(named).toEqual([
+      ['edgex', 'edgex'],
+      ['gareth-morgan', 'gareth-morgan'],
+    ]);
+    const kinds = BUILTIN_TEMPLATES.filter(t => t.defaultLifecycle).map(t => [
+      lifecycles.get(t.defaultLifecycle!)?.kind,
+      t.kind,
+    ]);
+    expect(kinds).toEqual([
+      ['ADR', 'ADR'],
+      ['ADR', 'ADR'],
+    ]);
+  });
+
+  it('T-COM-TPL-10 gives one registry another lifecycle for a template without changing the built-in or another registry', () => {
+    const a = new TemplateRegistry();
+    const b = new TemplateRegistry();
+    a.setDefaultLifecycle('nygard', 'acme');
+    expect(a.get('nygard')?.defaultLifecycle).toBe('acme');
+    expect(b.get('nygard')?.defaultLifecycle).toBeUndefined();
+    expect(
+      BUILTIN_TEMPLATES.find(t => t.id === 'nygard')?.defaultLifecycle,
+    ).toBeUndefined();
+    expect(a.list().map(t => t.id)).toEqual(b.list().map(t => t.id));
+    expect(() => a.setDefaultLifecycle('nope', 'acme')).toThrow(
+      /Template "nope"/,
+    );
   });
 });
 

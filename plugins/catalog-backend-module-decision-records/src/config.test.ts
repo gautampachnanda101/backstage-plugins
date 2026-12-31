@@ -365,4 +365,21 @@ describe('readModuleConfig stubs', () => {
       ),
     ).toThrow(InputError);
   });
+
+  it('T-CAT-DISC-1 reads defaults.templateLifecycles, which is empty unless set, and refuses anything but ids', () => {
+    expect(readModuleConfig(reader(minimal)).templateLifecycles).toEqual({});
+    expect(
+      readModuleConfig(
+        reader({
+          ...minimal,
+          defaults: { templateLifecycles: { 'gareth-morgan': 'acme-arb' } },
+        }),
+      ).templateLifecycles,
+    ).toEqual({ 'gareth-morgan': 'acme-arb' });
+    expect(() =>
+      readModuleConfig(
+        reader({ ...minimal, defaults: { templateLifecycles: { nygard: 3 } } }),
+      ),
+    ).toThrow(InputError);
+  });
 });

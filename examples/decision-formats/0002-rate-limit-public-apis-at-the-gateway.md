@@ -1,14 +1,8 @@
----
-status: accepted
-date: 2026-04-14
-template: gareth-morgan
----
-
 # [0002] Rate-limit public APIs at the gateway
 
 ## Status
 
-Active, agreed at the architecture forum on 14 April 2026.
+ACTIVE
 
 ## Context
 

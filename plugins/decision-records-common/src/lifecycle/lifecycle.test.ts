@@ -310,4 +310,29 @@ describe('no hard-coded status vocabulary (COM-LIFE-8)', () => {
     }
     expect(offenders).toEqual([]);
   });
+
+  it('T-COM-LIFE-9 reads the status words of Gareth Morgan and EdgeX as their own', () => {
+    const r = new LifecycleRegistry();
+    const morgan = r.get('gareth-morgan')!;
+    expect(morgan.kind).toBe('ADR');
+    expect(resolveStatus(morgan, 'ACTIVE, agreed at the forum')).toMatchObject({
+      id: 'active',
+      category: 'accepted',
+      matched: true,
+    });
+    expect(resolveStatus(morgan, 'DEPRECATED by [0007]').category).toBe(
+      'retired',
+    );
+    expect(resolveStatus(morgan, 'DRAFT').category).toBe('open');
+    const edgex = r.get('edgex')!;
+    expect(resolveStatus(edgex, 'approved').category).toBe('accepted');
+    expect(resolveStatus(edgex, 'amended').id).toBe('amended');
+    expect(resolveStatus(edgex, 'pending').category).toBe('open');
+  });
+
+  it('T-COM-LIFE-9 leaves the default lifecycle of each kind as it was', () => {
+    const r = new LifecycleRegistry();
+    expect(r.defaultFor('ADR').id).toBe('adr-default');
+    expect(r.defaultFor('RFC').id).toBe('rfc-default');
+  });
 });

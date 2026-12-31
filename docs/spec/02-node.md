@@ -458,7 +458,8 @@ export function resolveSettings(input: {
 - **NODE-SET-2** MUST make `matchScope` pick the scope with the most literal (non-glob) path segments. On a tie, the earlier entry wins.
 - **NODE-SET-3** MUST resolve each scalar key with the precedence frontmatter > scope > repo > org > app.
 - **NODE-SET-4** MUST compute `tags` as the de-duplicated, lower-cased union of all layers.
-- **NODE-SET-5** MUST resolve `lifecycle` with the precedence scope > org (per kind) > template `defaultLifecycle` > app (per kind) > `registry.defaultFor(kind)`.
+- **NODE-SET-5** MUST resolve `lifecycle` with the precedence scope > org (per kind) > template `defaultLifecycle` > app (per kind) > `registry.defaultFor(kind)`. The template is the one the parser found in the record’s text (NODE-SET-11), or else the one the scope, org or app layers name.
+- **NODE-SET-11** MUST take, as the template for NODE-SET-5, the `detectedTemplate` of the input when it is a registered template of the record’s kind. The app default template only names a template for a record that detection cannot place, so it does not outrank what the text turned out to be. A detected template that is unknown, of the other kind, or without a `defaultLifecycle` changes nothing, and a `defaultLifecycle` that is not registered falls back to the next layer with `UNKNOWN_LIFECYCLE` (NODE-SET-6).
 - **NODE-SET-6** MUST fall back to the next layer, and add `UNKNOWN_LIFECYCLE` to `warnings`, when a referenced lifecycle id is not registered.
 - **NODE-SET-7** MUST take `publish.confluence.allowPrivate` only from the org or app layer (ADR015 §3).
 - **NODE-SET-8** MUST drop a repo-layer or scope-layer `publish.confluence.space` that is not in `app.confluence.allowedSpaces`, and fall back to the next layer.
@@ -467,6 +468,7 @@ export function resolveSettings(input: {
 
 ### Tests
 
+- [x] **T-NODE-SET-11** a template found in the text gives its lifecycle, beats the app default template, loses to a scope or an org unit, and an unknown, other-kind or lifecycle-less template changes nothing (NODE-SET-11)
 - [ ] **T-NODE-SET-1** a table-driven test with at least 25 cases covering NODE-SET-1 … NODE-SET-10. It MUST include: each precedence layer winning; tag union; the private guard; the space guard; an unknown lifecycle; glob specificity ties; no match.
 
 ## 7. Store service and extension points

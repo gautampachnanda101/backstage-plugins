@@ -628,6 +628,7 @@ export interface ResolvedSettings {
 export interface ResolveInput {
   // (undocumented)
   app: AppDefaults;
+  detectedTemplate?: string;
   // (undocumented)
   frontmatter?: Partial<ParsedRecord>;
   // (undocumented)

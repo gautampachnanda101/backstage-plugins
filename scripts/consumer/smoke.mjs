@@ -152,11 +152,26 @@ export async function smoke({
             e => e.metadata?.annotations?.['decisions.backstage.io/template'],
           ),
         );
-        return FORMAT_TEMPLATES.every(t => found.has(t)) || undefined;
+        // the Gareth Morgan example has no front matter and says ACTIVE: it is read as active only if the template's own
+        // lifecycle was used (COM-LIFE-9, NODE-SET-11)
+        const morgan = (out.items ?? []).find(
+          e =>
+            e.metadata?.annotations?.['decisions.backstage.io/template'] ===
+            'gareth-morgan',
+        );
+        return (
+          (FORMAT_TEMPLATES.every(t => found.has(t)) &&
+            morgan?.spec?.status === 'active') ||
+          undefined
+        );
       },
       { timeoutMs: 5 * 60_000 },
     );
-    ok(`the catalog lists a record in each of ${FORMAT_TEMPLATES.join(', ')}`);
+    ok(
+      `the catalog lists a record in each of ${FORMAT_TEMPLATES.join(
+        ', ',
+      )}, and reads ACTIVE as active`,
+    );
   }
 
   if (search) {

@@ -144,20 +144,44 @@ decisionRecords:
 
 ### Defaults for new records (`decisionRecords.defaults`)
 
-| Setting                                     | What it does                                                                                                                                        | Default  |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `decisionRecords.defaults`                  | Groups defaults                                                                                                                                     |          |
-| `decisionRecords.defaults.authoring`        | Groups settings about writing records                                                                                                               |          |
-| `decisionRecords.defaults.authoring.mode`   | `readonly` (nobody writes from Backstage), `pr` (writes open a pull request) or `db` (kept in Backstage). For now you write records in git yourself | `pr`     |
-| `decisionRecords.defaults.authoring.target` | Where a new record goes: `central`, `component` or `ask`                                                                                            | `ask`    |
-| `decisionRecords.defaults.templates`        | Groups the default templates                                                                                                                        |          |
-| `decisionRecords.defaults.templates.ADR`    | The template used for a new ADR                                                                                                                     | built in |
-| `decisionRecords.defaults.templates.RFC`    | The template used for a new RFC                                                                                                                     | built in |
-| `decisionRecords.defaults.lifecycles`       | Groups the default lifecycles                                                                                                                       |          |
-| `decisionRecords.defaults.lifecycles.ADR`   | The set of statuses used for ADRs                                                                                                                   | built in |
-| `decisionRecords.defaults.lifecycles.RFC`   | The set of statuses used for RFCs                                                                                                                   | built in |
+| Setting                                       | What it does                                                                                                                                        | Default  |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `decisionRecords.defaults`                    | Groups defaults                                                                                                                                     |          |
+| `decisionRecords.defaults.authoring`          | Groups settings about writing records                                                                                                               |          |
+| `decisionRecords.defaults.authoring.mode`     | `readonly` (nobody writes from Backstage), `pr` (writes open a pull request) or `db` (kept in Backstage). For now you write records in git yourself | `pr`     |
+| `decisionRecords.defaults.authoring.target`   | Where a new record goes: `central`, `component` or `ask`                                                                                            | `ask`    |
+| `decisionRecords.defaults.templates`          | Groups the default templates                                                                                                                        |          |
+| `decisionRecords.defaults.templates.ADR`      | The template used for a new ADR                                                                                                                     | built in |
+| `decisionRecords.defaults.templates.RFC`      | The template used for a new RFC                                                                                                                     | built in |
+| `decisionRecords.defaults.lifecycles`         | Groups the default lifecycles                                                                                                                       |          |
+| `decisionRecords.defaults.lifecycles.ADR`     | The set of statuses used for ADRs                                                                                                                   | built in |
+| `decisionRecords.defaults.lifecycles.RFC`     | The set of statuses used for RFCs                                                                                                                   | built in |
+| `decisionRecords.defaults.templateLifecycles` | Which statuses a template uses, when you want other ones than it brings: a template id, then the id of a lifecycle of the same kind                 | none     |
 
 A repository can override these in its own `.backstage/decisions.yaml`. The repository wins over these defaults.
+
+#### Which statuses a template uses
+
+Most templates use the statuses of the default set for their kind. Two bring their own, because their own documents use other words: `gareth-morgan` reads Draft, Active, Deprecated and Superseded, and `edgex` reads Pending, Approved, Amended and Deprecated. The plugin picks the statuses from the template it finds in the record’s text, so a record that says `ACTIVE` under its `Status` heading is read as accepted, with no setting at all.
+
+To use other statuses with a template, name them in `decisionRecords.defaults.templateLifecycles`, with the lifecycle added under `decisionRecords.lifecycles`:
+
+```yaml
+decisionRecords:
+  lifecycles:
+    - id: acme-flow
+      kind: ADR
+      title: Acme flow
+      initial: raised
+      statuses:
+        - { id: raised, label: Raised, category: open }
+        - { id: live, label: Live, category: accepted, synonyms: [active] }
+  defaults:
+    templateLifecycles:
+      gareth-morgan: acme-flow
+```
+
+The template and the lifecycle must both exist and be of the same kind, an ADR template with an ADR lifecycle and an RFC template with an RFC lifecycle. If one is missing or they do not match, Backstage stops at start and says which. A repository can still choose a lifecycle for one folder with `lifecycle` in `.backstage/decisions.yaml`, and that wins over both.
 
 ### Your own statuses, templates and tags
 

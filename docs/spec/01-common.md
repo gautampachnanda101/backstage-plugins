@@ -151,6 +151,7 @@ export function isAllowedTransition(
 - **COM-LIFE-6** MUST, in `resolveStatus`, otherwise return the `initial` status with `matched: false`. It MUST NOT throw.
 - **COM-LIFE-7** MUST make `isAllowedTransition` return `true` when the lifecycle defines no `transitions`.
 - **COM-LIFE-8** MUST keep status names only in `lifecycle/builtins.ts`, as data.
+- **COM-LIFE-9** MUST ship, besides `adr-default` and `rfc-default`, a lifecycle for each template whose own documents use status words that the default ones do not read: `gareth-morgan` (Draft, Active, Deprecated, Superseded) and `edgex` (Pending, Approved, Amended, Deprecated). The default lifecycle of each kind stays the first one of the kind, so adding these changes no record that does not use their templates.
 
 ### Built-in lifecycles (data)
 
@@ -168,6 +169,14 @@ export function isAllowedTransition(
 |                                    | rejected    | rejected   | declined, postponed                   |
 |                                    | withdrawn   | rejected   | abandoned, closed                     |
 |                                    | implemented | retired    | done, shipped                         |
+| `gareth-morgan` (initial `draft`)  | draft       | open       |                                       |
+|                                    | active      | accepted   | accepted, approved                    |
+|                                    | deprecated  | retired    |                                       |
+|                                    | superseded  | superseded | replaced                              |
+| `edgex` (initial `pending`)        | pending     | open       | proposed, draft                       |
+|                                    | approved    | accepted   | accepted                              |
+|                                    | amended     | accepted   |                                       |
+|                                    | deprecated  | retired    |                                       |
 
 ### Examples
 
@@ -186,6 +195,7 @@ export function isAllowedTransition(
 - [ ] **T-COM-LIFE-3** every row of the built-in tables resolves via id and via each synonym (COM-LIFE-4, COM-LIFE-5)
 - [ ] **T-COM-LIFE-4** every row of the Examples table (COM-LIFE-3 … COM-LIFE-6)
 - [ ] **T-COM-LIFE-5** `isAllowedTransition` with and without transitions (COM-LIFE-7)
+- [x] **T-COM-LIFE-9** `ACTIVE`, `DEPRECATED by [0007]` and `DRAFT` are read by `gareth-morgan`, `approved`, `amended` and `pending` by `edgex`, and the default lifecycle of each kind is as before (COM-LIFE-9)
 - [ ] **T-COM-LIFE-6** a grep test fails if any file other than `builtins.ts` contains a built-in status id as a string literal (COM-LIFE-8)
 
 ## 3. Entity types and schema
@@ -333,6 +343,7 @@ export function renderSkeleton(
 - **COM-TPL-3** MUST ship the built-ins listed below as data files, with the upstream attribution comment (MADR 4.0.0, Nygard, Rust RFC).
 - **COM-TPL-5** MUST validate `naming`, `rules`, `disabledRules` and `defaultType` with zod; rule codes in one template are unique.
 - **COM-TPL-4** MUST make every built-in skeleton, once each placeholder paragraph is filled with ≥ 20 characters, parse back to its own template id with completeness 1.0.
+- **COM-TPL-10** MAY name a lifecycle in `defaultLifecycle`, and MUST do so only where the template’s own documents need status words of their own (`edgex`, `gareth-morgan`). A registry MUST let the lifecycle of a template be changed for that registry alone, with `setDefaultLifecycle`: the built-in definition and every other registry stay as they were.
 - **COM-TPL-9** MUST ship a template for every template in the architecture-decision-record/architecture-decision-record repository (its `locales/en-001/templates` folder, 11 of them: MADR, Nygard, Tyree and Akerman, Alexandrian, business case, Planguage, arc42, EdgeX, Gareth Morgan, GIG Cymru NHS Wales and Important Technical Decisions). A template names the sections of the original and its own guidance text, never the original text. The repository holds one example record for each template that is not an original one, in `examples/decision-formats`, and each is found to be that template and is complete.
 - **COM-TPL-7** MUST ship, besides `rfc-rust` and `rfc-design-doc`, an `rfc-rust-legacy` template (the layout rust-lang/rfcs used before 2018) and a generic `rfc-proposal` template (the shared shape of free-form proposals such as Kotlin KEEPs, which have no official template), so that detection (COM-PARSE-12) finds these layouts instead of leaving them `unknown`. A document that fits none of the RFC templates stays `unknown`.
 
@@ -372,6 +383,7 @@ Legend: `(R)` marks a required section; square brackets list aliases.
 - [ ] **T-COM-TPL-3** `list({kind:'RFC'})` returns 4 built-ins and `list({kind:'ADR'})` returns 18 (COM-TPL-3)
 - [ ] **T-COM-TPL-4** a generated round-trip test per built-in (COM-TPL-4)
 - [x] **T-COM-TPL-8** `Use cases`, `Use cases / motivation` and `Motivation / use cases` are read as the motivation, and `Proposed solution` as the proposal, of `rfc-proposal` (COM-TPL-7)
+- [x] **T-COM-TPL-10** only `edgex` and `gareth-morgan` name a lifecycle, it exists for the same kind, and `setDefaultLifecycle` changes one registry and not the built-in or another registry (COM-TPL-10)
 - [x] **T-COM-TPL-9** every example in `examples/decision-formats` is found to be its template, complete and without a layout warning, and the five templates are listed (COM-TPL-9)
 - [ ] **T-COM-TPL-7** RFCs laid out like the Rust template before 2018, like the current Rust template and like a free-form proposal are detected as `rfc-rust-legacy`, `rfc-rust` and `rfc-proposal`, and a document that matches none of them stays `unknown` (COM-TPL-7, COM-PARSE-12)
 
@@ -874,6 +886,7 @@ export function registriesFromConfig(config: {
 - **COM-REG-1** MUST start from the built-in lifecycles and templates, and add those in `decisionRecords.lifecycles` and `decisionRecords.templates`. A configured template without a `source` is `custom`.
 - **COM-REG-2** MUST apply `defaults.lifecycles` through `setDefault`, and require every `defaults.templates` id to exist and to be a template of that kind.
 - **COM-REG-3** MUST throw on any invalid or duplicate entry, so a bad configuration stops startup. Every backend plugin that reads lifecycles or templates (the catalog module and the backend) MUST build them this way, so they agree.
+- **COM-REG-6** MUST apply `defaults.templateLifecycles` (a template id to a lifecycle id), for templates of either kind, through `applyTemplateLifecycles`, which the catalog module, the backend and the search module all use. It MUST throw when the template or the lifecycle is not registered, or when their kinds differ (COM-REG-3). It is optional: without it each template keeps the lifecycle it brings, or the default of its kind.
 
 ### Tests
 
@@ -881,6 +894,7 @@ export function registriesFromConfig(config: {
 - [x] **T-COM-REG-2** configured lifecycles and templates are added (COM-REG-1)
 - [x] **T-COM-REG-3** a configured default lifecycle (COM-REG-2)
 - [x] **T-COM-REG-4** invalid, duplicate and unknown-default entries are rejected (COM-REG-3)
+- [x] **T-COM-REG-6** a configured lifecycle replaces the one a template brings, for ADR and RFC templates, and an unknown template, an unknown lifecycle and a lifecycle of the other kind are refused (COM-REG-6)
 - [x] **T-COM-REG-5** a default template must exist and match the kind (COM-REG-2)
 
 ## 14. Rules, types and layers (ADR022)

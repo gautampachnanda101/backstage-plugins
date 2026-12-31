@@ -45,6 +45,13 @@ export const ANNOTATION_SOURCE_LOCATION =
 export const ANNOTATION_TEMPLATE = 'decisions.backstage.io/template';
 
 // @public
+export function applyTemplateLifecycles(
+  templates: TemplateRegistry,
+  lifecycles: LifecycleRegistry,
+  map: Record<string, string>,
+): void;
+
+// @public
 export const BUILTIN_LIFECYCLES: ReadonlyArray<Lifecycle>;
 
 // @public
@@ -630,6 +637,7 @@ export interface RegistriesConfig {
   defaults?: {
     lifecycles?: Partial<Record<DecisionKind, string>>;
     templates?: Partial<Record<DecisionKind, string>>;
+    templateLifecycles?: Record<string, string>;
   };
   // (undocumented)
   lifecycles?: unknown[];
@@ -1301,6 +1309,7 @@ export class TemplateRegistry {
   list(filter?: { kind?: DecisionKind }): TemplateDefinition[];
   // (undocumented)
   register(t: TemplateDefinition): void;
+  setDefaultLifecycle(templateId: string, lifecycleId: string): void;
 }
 
 // @public

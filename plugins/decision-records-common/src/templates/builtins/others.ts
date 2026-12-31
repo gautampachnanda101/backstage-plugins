@@ -195,6 +195,7 @@ const extended: TemplateDefinition[] = [
     ...ext,
     id: 'edgex',
     title: 'EdgeX Foundry',
+    defaultLifecycle: 'edgex',
     statusFrom: 'frontmatter',
     fm,
     description:
@@ -216,6 +217,7 @@ const extended: TemplateDefinition[] = [
     ...ext,
     id: 'gareth-morgan',
     title: 'Gareth Morgan',
+    defaultLifecycle: 'gareth-morgan',
     statusFrom: 'either',
     fm,
     description:

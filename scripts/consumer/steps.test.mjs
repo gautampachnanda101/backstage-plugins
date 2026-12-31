@@ -367,13 +367,15 @@ test('T-TST-REL-19 the smoke check names the template of each example record, an
     f.endsWith('.md'),
   );
   assert.equal(examples.length, FORMAT_TEMPLATES.length);
+  const named = [];
   for (const name of examples) {
-    const template = /^template: (.+)$/m.exec(
-      readFileSync(`examples/decision-formats/${name}`, 'utf8'),
-    )?.[1];
-    assert.ok(
-      FORMAT_TEMPLATES.includes(template),
-      `${name} is written in ${template}`,
+    const text = readFileSync(`examples/decision-formats/${name}`, 'utf8');
+    // one example has no front matter on purpose: it says ACTIVE under Status, as people write it, so the
+    // template is found from its headings and its own lifecycle reads the status (COM-LIFE-9)
+    named.push(
+      /^template: (.+)$/m.exec(text)?.[1] ??
+        (text.includes('## Decided Approach') ? 'gareth-morgan' : name),
     );
   }
+  assert.deepEqual([...named].sort(), [...FORMAT_TEMPLATES].sort());
 });

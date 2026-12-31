@@ -15,6 +15,7 @@ import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
 import type { Config } from '@backstage/config';
 import { ScmIntegrations } from '@backstage/integration';
 import {
+  applyTemplateLifecycles,
   HostUsage,
   LifecycleRegistry,
   TemplateRegistry,
@@ -107,6 +108,7 @@ export function createDecisionRecordsCatalog(
   mc.lifecycles.forEach(l => lifecycles.register(l));
   const templates = new TemplateRegistry();
   mc.templates.forEach(t => templates.register(t));
+  applyTemplateLifecycles(templates, lifecycles, mc.templateLifecycles);
 
   const providers: ScmProvider[] = [...deps.extraProviders];
   let local: LocalRepoFiles | undefined;
