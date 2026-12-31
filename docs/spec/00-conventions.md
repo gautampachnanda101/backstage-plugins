@@ -118,7 +118,7 @@ The dev app lives in `packages/app` (new frontend system) and `packages/backend`
 ### Rules
 
 - **CNV-PKG-1** MUST set `backstage.pluginId: "decision-records"` and list all eight packages in `backstage.pluginPackages`.
-- **CNV-PKG-2** MUST set `repository.url` to this repository, `repository.directory: "plugins/<folder>"`, `homepage` and `bugs` to this repository, and `publishConfig.access: public`.
+- **CNV-PKG-2** MUST set `repository.url` to this repository, `repository.directory: "plugins/<folder>"`, `bugs` to this repository, `homepage` to the user guide site (`https://gautampachnanda101.github.io/backstage-plugins/`), and `publishConfig.access: public`.
 - **CNV-PKG-3** MUST respect the dependency direction `common ← node ← {catalog-module, backend, confluence-module, search-module}` and `common ← frontend`.
 - **CNV-PKG-4** MUST NOT import a node or backend package from the frontend.
 - **CNV-PKG-5** MUST name every package `@gpachnanda/<name>` (ADR025). The scopes `@backstage-community` and `@backstage` MUST NOT be used for our packages.

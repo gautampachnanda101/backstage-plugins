@@ -33,7 +33,7 @@
     "main": "dist/index.cjs.js",
     "types": "dist/index.d.ts"
   },
-  "homepage": "https://github.com/gautampachnanda101/backstage-plugins",
+  "homepage": "https://gautampachnanda101.github.io/backstage-plugins/",
   "bugs": {
     "url": "https://github.com/gautampachnanda101/backstage-plugins/issues"
   },

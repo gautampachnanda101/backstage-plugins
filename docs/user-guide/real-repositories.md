@@ -1,6 +1,6 @@
 # Try it on real repositories
 
-> **In short:** six public repositories already hold hundreds of real ADRs and RFCs. Point the plugin at them to
+> **In short:** nine public repositories already hold hundreds of real ADRs and RFCs. Point the plugin at them to
 > see it work on real writing, without writing a single record yourself. You need a GitHub token that can read
 > public repositories. About ten minutes.
 
@@ -9,12 +9,12 @@
 | Repository                                                                                      | Kind | Where the records are         | About how many | Why it is useful                                                  |
 | ----------------------------------------------------------------------------------------------- | ---- | ----------------------------- | -------------- | ----------------------------------------------------------------- |
 | [backstage/backstage](https://github.com/backstage/backstage)                                   | ADR  | `docs/architecture-decisions` | 17             | A small, tidy set that follows a template                         |
-| [adr/madr](https://github.com/adr/madr)                                                         | ADR  | `docs/decisions`              | 25             | The people who wrote the MADR template, using it                  |
+| [adr/madr](https://github.com/adr/madr)                                                         | ADR  | `docs/decisions`              | about 20       | The people who wrote the MADR template, using it                  |
 | [npryce/adr-tools](https://github.com/npryce/adr-tools)                                         | ADR  | `doc/adr`                     | a handful      | The original, plain "Nygard" layout, to show a different template |
 | [reactjs/rfcs](https://github.com/reactjs/rfcs)                                                 | RFC  | `text`                        | 19             | Proposals with pull request discussion                            |
-| [gautampachnanda101/backstage-plugins](https://github.com/gautampachnanda101/backstage-plugins) | ADR  | `docs/architecture-decisions` | 27             | This project's own decisions, with its real commit history        |
+| [gautampachnanda101/backstage-plugins](https://github.com/gautampachnanda101/backstage-plugins) | ADR  | `docs/architecture-decisions` | more than 30   | This project's own decisions, with its real commit history        |
 | [rust-lang/rfcs](https://github.com/rust-lang/rfcs)                                             | RFC  | `text`                        | 650 or more    | A large repository, to see paging, sorting and search at scale    |
-| [nodejs/node-eps](https://github.com/nodejs/node-eps)                                           | RFC  | repository root (`0NN-*.md`)  | 6              | Node.js enhancement proposals, with a status table in each file   |
+| [nodejs/node-eps](https://github.com/nodejs/node-eps)                                           | RFC  | repository root (`0NN-*.md`)  | about 7        | Node.js enhancement proposals, with a status table in each file   |
 | [Kotlin/KEEP](https://github.com/Kotlin/KEEP)                                                   | RFC  | `proposals`                   | about 100      | Language proposals from another ecosystem                         |
 | [golang/proposal](https://github.com/golang/proposal)                                           | RFC  | `design`                      | about 115      | Go design documents, named by issue number                        |
 

@@ -145,7 +145,7 @@ Prove that the packages an end user installs from npm work in a fresh Backstage 
 - [ ] **T-TST-DOC-1** the guide files exist and each has a title, a summary line and no unexplained abbreviation from the glossary list (covers TST-DOC-1)
 - [ ] **T-TST-DOC-2** the docs check reports an unknown package, a `@backstage-community` name, a foreign repository link and a broken link → fails; the repository's documents → pass (covers TST-DOC-2, CNV-REL-3)
 - [ ] **T-TST-DOC-3** the docs check reports a declared key missing from `configure.md` and a documented key that is not declared → fails (covers TST-DOC-3, CNV-REL-4)
-- [ ] **T-TST-REL-5** every package name in `plugins/*/package.json` starts with `@gpachnanda/`, and `repository` fields point at this repository (covers CNV-PKG-2, CNV-PKG-5)
+- [ ] **T-TST-REL-5** every package name in `plugins/*/package.json` starts with `@gpachnanda/`, `repository` fields point at this repository, and `homepage` fields point at the user guide site (`https://gautampachnanda101.github.io/backstage-plugins/`) (covers CNV-PKG-2, CNV-PKG-5)
 - [ ] **T-TST-REL-6** the release workflow publishes only on `main`, with provenance and an OIDC identity, no stored npm secret, after the consumer job succeeded (covers CNV-REL-1, CNV-REL-2, TST-CI-7)
 - [ ] **T-TST-REL-7** the harness removes cached files of our scope and keeps every other cached file; the compose file mounts the Yarn cache folder into the app (TST-REL-7)
 - [ ] **T-TST-REL-8** the release workflow's plan job runs before the consumer test, and the consumer and release jobs run only when the plan says to publish (covers TST-REL-8)

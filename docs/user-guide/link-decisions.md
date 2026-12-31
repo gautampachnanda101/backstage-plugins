@@ -7,10 +7,9 @@
 The catalog for every example is in [examples/catalog/decision-scopes.yaml](https://github.com/gautampachnanda101/backstage-plugins/blob/main/examples/catalog/decision-scopes.yaml).
 The demo loads it, and scans the records shown below from its offline repositories.
 
-**What is built today:** `decision-for` is read from the record, turned into a `decisionFor` relation, and shown on the
-component's decisions card. **What is not built yet:** the step that follows a decision to the repositories behind its
-components (planned for the record page). The sections below say what that step will find, so you can shape your
-catalog and records to suit it.
+**What it does:** `decision-for` is read from the record and turned into a `decisionFor` relation. The component's
+decisions card shows the record, and the record page shows what the decision is about and the repositories behind it.
+The sections below say how the page finds those repositories, so you can shape your catalog and records to suit it.
 
 ## How a record reaches a repository
 

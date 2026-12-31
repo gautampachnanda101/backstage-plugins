@@ -164,8 +164,10 @@ If a page is empty or something fails, see [troubleshooting](troubleshooting.md)
 
 Backstage has a plugin for this, DevTools. Add `@backstage/plugin-devtools` to the app and
 `@backstage/plugin-devtools-backend` to the backend (`backend.add(import('@backstage/plugin-devtools-backend'))`).
-Its **Info** tab then lists the Backstage version and the installed version of every plugin. It lists Backstage's own
-packages by default; add ours to the list in `app-config.yaml`:
+Its **Info** tab lists the Backstage version and the packages the app depends on, with their versions. DevTools
+reads them from the `yarn.lock` and `backstage.json` files at the root of the app, so they must be there when the
+backend runs. It lists `@backstage` and `@internal` packages by default; add ours to the list in `app-config.yaml`
+(a package is listed when its name starts with one of the prefixes):
 
 ```yaml
 devTools:
@@ -174,8 +176,8 @@ devTools:
       - '@gpachnanda/'
 ```
 
-The page needs the `devtools.read` permission, so if you use the permission framework, allow it for the people who
-should see it.
+The Info tab needs the `devtools.info` permission, so if you use the permission framework, allow it for the people
+who should see it.
 
 ## Next
 
