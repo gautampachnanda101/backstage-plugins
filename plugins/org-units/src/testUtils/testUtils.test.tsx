@@ -8,5 +8,8 @@ describe('makeApi', () => {
       api.create({ id: 'a', name: 'A', type: 'org' }),
     ).rejects.toThrow('not stubbed');
     await expect(api.remove('a')).rejects.toThrow('not stubbed');
+    // the architecture list is optional, so by default it is absent and empty
+    expect(await api.hasArchitecture()).toBe(false);
+    expect(await api.architecture([])).toEqual([]);
   });
 });

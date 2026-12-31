@@ -8,7 +8,14 @@ import { OrgUnitsApi, orgUnitsApiRef } from '../api/OrgUnitsClient';
 
 export function makeApi(over: Partial<OrgUnitsApi> = {}): OrgUnitsApi {
   const never = () => Promise.reject(new Error('not stubbed'));
-  return { list: async () => [], create: never, remove: never, ...over };
+  return {
+    list: async () => [],
+    create: never,
+    remove: never,
+    hasArchitecture: async () => false,
+    architecture: async () => [],
+    ...over,
+  };
 }
 
 export async function renderWith(

@@ -4,16 +4,24 @@ import {
   FetchApi,
 } from '@backstage/core-plugin-api';
 import { ResponseError } from '@backstage/errors';
-import type {
-  OrgUnit,
-  OrgUnitView,
-} from '@gpachnanda/plugin-org-units-common';
+import type { OrgUnit, OrgUnitView } from '@gpachnanda/plugin-org-units-common';
 
 /** Client for the org-units backend. @public */
+/** A workspace that a unit's groups own, as the topologue backend lists it (TOPO-ORG-1). */
+export interface ArchitectureItem {
+  entityRef: string;
+  state: string;
+  workspace?: { id: string; title: string };
+}
+
 export interface OrgUnitsApi {
   list(): Promise<OrgUnitView[]>;
   create(unit: OrgUnit): Promise<OrgUnit>;
   remove(id: string): Promise<void>;
+  /** Whether the topologue backend answers. Optional: without it the answer is no, and it never throws (TOPO-LINK-4). */
+  hasArchitecture(): Promise<boolean>;
+  /** The workspaces owned by any of the groups, at most 100; throws when the topologue backend answers an error. */
+  architecture(groupRefs: string[]): Promise<ArchitectureItem[]>;
 }
 
 /** @public */
@@ -61,5 +69,24 @@ export class OrgUnitsClient implements OrgUnitsApi {
     return this.request<void>(`/units/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
+  }
+
+  async hasArchitecture() {
+    try {
+      const base = await this.discoveryApi.getBaseUrl('topologue');
+      return (await this.fetchApi.fetch(`${base}/workspaces?limit=1`)).ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async architecture(groupRefs: string[]) {
+    const base = await this.discoveryApi.getBaseUrl('topologue');
+    const owners = groupRefs.map(r => `owner=${encodeURIComponent(r)}`);
+    const res = await this.fetchApi.fetch(
+      `${base}/workspaces?${['limit=100', ...owners].join('&')}`,
+    );
+    if (!res.ok) throw await ResponseError.fromResponse(res);
+    return ((await res.json()) as { items: ArchitectureItem[] }).items;
   }
 }
