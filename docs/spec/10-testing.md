@@ -238,7 +238,9 @@ Prove that the packages an end user installs from npm work in a fresh Backstage 
 - [x] **T-TST-IMG-30** the image builder asks for the `demo-readers` steps, which import and register the local reader before the backend starts, and the builder's Dockerfile copies them (covers TST-IMG-30)
 - [x] **T-TST-IMG-31** the image builder asks for the `architecture` extra and the builder's Dockerfile copies its guide (covers TST-IMG-31)
 - [x] **T-TST-IMG-32** the image builder asks for the `demo-topologue` extra after Tech Insights, search and architecture, its steps add both modules, and the consumer image copies the page (TST-IMG-32)
+- **TST-IMG-35** MUST, before it builds, wait until the npm registry lists every published package at the version in the checkout (`scripts/image/wait-published.mjs`), for up to five minutes, and fail naming the ones it does not list. The image is built from the registry, and a release that has just published can be ahead of what npm lists.
 - [x] **T-TST-IMG-33** every `@gpachnanda` plugin or module that the dev backend loads is added by a step of the demo image, or listed with a reason (TST-IMG-33)
+- [x] **T-TST-IMG-35** the image job waits for npm to list every package at this version, names the ones still missing after the attempts, and stops as soon as all are listed (TST-IMG-35)
 - [x] **T-TST-IMG-34** the image workflow runs by hand and by call, the release calls it, and it builds, smoke-tests and pushes (TST-IMG-34)
 
 ## Done when
