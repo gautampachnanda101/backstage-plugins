@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { STEPS, checkEnv, stepsFor, wantedNodeMajor } from './verify.mjs';
+import {
+  STEPS,
+  checkEnv,
+  isPlainPage,
+  scopeFor,
+  stepsFor,
+  wantedNodeMajor,
+} from './verify.mjs';
 
 const ci = readFileSync(
   new URL('../.github/workflows/ci.yml', import.meta.url),
@@ -12,18 +19,28 @@ const inCi = [...verifyJob.matchAll(/yarn-4\.19\.0\.cjs ([\w:-]+)/g)].map(
   m => m[1],
 );
 
-test('T-GATE-1 yarn verify runs every check the CI verify job runs, in the same order', () => {
-  const local = STEPS.map(s => s.script);
-  // install, the network audit and the report diff are not repeated locally (the diff is its own step)
-  const shared = inCi.filter(s => !['install', 'npm'].includes(s));
+test('T-GATE-1 the CI verify job runs yarn verify, so CI and a local run use one list of checks', () => {
+  // the only steps ci.yml keeps of its own: the install, and the audit that needs the network
+  assert.match(verifyJob, /node scripts\/verify\.mjs/);
   assert.deepEqual(
-    local,
-    shared.filter(s => local.includes(s)),
+    inCi.filter(s => s !== 'install'),
+    ['npm'],
+    'a check in ci.yml is not in scripts/verify.mjs',
   );
   assert.deepEqual(
-    shared.filter(s => !local.includes(s)),
-    [],
-    'a check in ci.yml is missing from scripts/verify.mjs',
+    STEPS.map(s => s.script),
+    [
+      'tsc',
+      'lint:all',
+      'lint:docs',
+      'check:deps',
+      'check:docs',
+      'test:scripts',
+      'test:all',
+      'build:api-reports',
+      'build:all',
+      'check:pack',
+    ],
   );
 });
 
@@ -90,4 +107,34 @@ test('T-GATE-5 yarn verify runs only the documentation checks when every changed
   }
   assert.deepEqual(stepsFor([]), STEPS);
   assert.deepEqual(stepsFor(undefined), STEPS);
+});
+
+test('T-GATE-6 a pull request that changes only Markdown pages skips the heavy checks, and --all or any other event runs everything (CNV-GATE-2)', () => {
+  const docs = ['docs/a.md', 'README.md'];
+  const list = ['plugins/x/src/a.ts'];
+  const pr = { GITHUB_EVENT_NAME: 'pull_request' };
+  assert.equal(scopeFor(docs, pr, []).code, false);
+  assert.equal(scopeFor([...docs, ...list], pr, []).code, true);
+  assert.equal(scopeFor(docs, pr, ['--all']).code, true);
+  assert.equal(scopeFor(docs, { GITHUB_EVENT_NAME: 'push' }, []).code, true);
+  assert.equal(scopeFor(undefined, pr, []).code, true);
+  assert.equal(scopeFor([], pr, []).code, true);
+  assert.equal(isPlainPage('docs/a.md'), true);
+  assert.equal(isPlainPage('plugins/x/src/a.md'), false);
+});
+
+test('T-GATE-7 every heavy job of ci.yml reports on every pull request and does its work only when the scope says so (CNV-GATE-2)', () => {
+  assert.doesNotMatch(ci.slice(0, ci.indexOf('jobs:')), /paths/);
+  for (const job of ['e2e', 'confluence-contract']) {
+    const body = ci.slice(ci.indexOf(`\n  ${job}:`)).split(/\n  [a-z-]+:\n/)[1];
+    assert.match(body, /node scripts\/verify\.mjs --scope/, job);
+    const after = body.slice(body.indexOf('id: scope'));
+    const steps = after.split('\n      - ').slice(1);
+    for (const s of steps)
+      assert.match(
+        s,
+        /steps\.scope\.outputs\.code == 'true'/,
+        `${job}: ${s.split('\n')[0]}`,
+      );
+  }
 });

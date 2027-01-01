@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'yaml';
+import { STEPS } from './verify.mjs';
 
 const load = name =>
   parse(
@@ -151,7 +152,9 @@ test('T-TST-REL-6 no step puts event data straight into a shell command', () => 
 });
 
 test('T-TST-REL-6 CI runs every gate of TST-CI-1 and TST-CI-3', () => {
-  const text = runs(ci);
+  // the job runs `node scripts/verify.mjs`, which holds the list (CNV-GATE-1); T-GATE-1 checks it
+  const text = [runs(ci), STEPS.map(s => s.script).join('\n')].join('\n');
+  assert.match(runs(ci), /node scripts\/verify\.mjs/);
   for (const gate of [
     'tsc',
     'lint:all',
@@ -182,7 +185,7 @@ test('T-TST-CI-8 CI runs the Playwright end-to-end suite on every pull request, 
     String(s.uses).startsWith('actions/upload-artifact@'),
   );
   assert.ok(upload, 'uploads the report');
-  assert.equal(upload.if, 'failure()');
+  assert.equal(upload.if, "steps.scope.outputs.code == 'true' && failure()");
   assert.equal(upload.with.path, 'playwright-report');
 });
 
