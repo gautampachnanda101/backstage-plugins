@@ -5,7 +5,7 @@ FROM base
 COPY --chown=node:node repos /data/repos
 COPY --chown=node:node examples /data/examples
 COPY --chown=node:node app-config.image.yaml app-config.demo.yaml ./
-# the stand-in Confluence the demo publishes to (TST-IMG-35); it listens on all addresses only so that its port can be mapped
+# the stand-in Confluence the demo publishes to (TST-IMG-37); it listens on all addresses only so that its port can be mapped
 COPY --chown=node:node confluence.mjs /data/confluence.mjs
 ENV CONFLUENCE_LOCAL_HOST=0.0.0.0
 # where the demo writes the pull requests it would open: a folder only the app user owns, not a shared /tmp

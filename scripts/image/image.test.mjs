@@ -365,7 +365,7 @@ test('T-TST-IMG-11 it starts Backstage with the demo settings, and neither Postg
 });
 
 test('T-TST-IMG-11 the image carries no secret of ours', () => {
-  // the stand-in Confluence's made-up sign-in is no secret (TST-IMG-26); it is checked for exactly in T-TST-IMG-35
+  // the stand-in Confluence's made-up sign-in is no secret (TST-IMG-26); it is checked for exactly in T-TST-IMG-37
   const { publishers, ...rest } = imageConfig.decisionRecords;
   assert.deepEqual(Object.keys(publishers), ['confluence']);
   assert.doesNotMatch(
@@ -788,7 +788,7 @@ test('T-TST-IMG-33 every plugin and module that the dev app loads is also in the
   }
 });
 
-test('T-TST-IMG-35 the image publishes to a stand-in Confluence that runs beside the backend', () => {
+test('T-TST-IMG-37 the image publishes to a stand-in Confluence that runs beside the backend', () => {
   const { confluence } = imageConfig.decisionRecords.publishers;
   assert.equal(confluence.enabled, true);
   assert.equal(confluence.baseUrl, 'http://localhost:8099/wiki');
@@ -803,7 +803,7 @@ test('T-TST-IMG-35 the image publishes to a stand-in Confluence that runs beside
   assert.match(demoDockerfile, /node \/data\/confluence\.mjs & exec/);
 });
 
-test('T-TST-IMG-35 the stand-in is bundled into one file, because the image has neither its source nor msw', () => {
+test('T-TST-IMG-37 the stand-in is bundled into one file, because the image has neither its source nor msw', () => {
   const args = stubBundleArgs('/o/confluence.mjs');
   assert.equal(args[0], 'scripts/confluence-local.mjs');
   for (const flag of ['--bundle', '--platform=node', '--format=esm', '--outfile=/o/confluence.mjs'])

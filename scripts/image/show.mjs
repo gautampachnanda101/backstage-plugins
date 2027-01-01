@@ -29,7 +29,7 @@ export function showRunArgs({ port, image, env }) {
     CONTAINER,
     '-p',
     `${port}:7007`,
-    // the published pages open in the browser, from this machine only (TST-IMG-35)
+    // the published pages open in the browser, from this machine only (TST-IMG-37)
     '-p',
     '127.0.0.1:8099:8099',
     ...(port === 7007

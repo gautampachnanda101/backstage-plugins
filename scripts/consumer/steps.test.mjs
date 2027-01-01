@@ -380,7 +380,7 @@ test('T-TST-REL-19 the smoke check names the template of each example record, an
   assert.deepEqual([...named].sort(), [...FORMAT_TEMPLATES].sort());
 });
 
-test('T-TST-IMG-36 the smoke check publishes the sample record and finds its page', async () => {
+test('T-TST-IMG-38 the smoke check publishes the sample record and finds its page', async () => {
   const { publishSample } = await import('./smoke.mjs');
   const sent = [];
   const get = async () => ({

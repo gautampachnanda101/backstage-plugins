@@ -7,10 +7,13 @@ organisation tree and Tech Insights, and the cryptography and architecture plugi
 The [user guide](https://gautampachnanda101.github.io/backstage-plugins/) shows how to put these plugins in your own Backstage.
 
 ```sh
-docker run --rm -p 7007:7007 gautampachnanda/decision-records-demo
+docker run --rm -p 7007:7007 -p 127.0.0.1:8099:8099 gautampachnanda/decision-records-demo
 ```
 
 Open <http://localhost:7007> and choose **Enter** to sign in as a guest.
+
+**Publish a record.** Open a record and choose **Publish to Confluence**. It goes to a stand-in inside the container, not to
+Confluence; <http://localhost:8099/wiki/preview> shows what arrived.
 
 **Wait a minute before you search.** Search is Backstage's own search. It builds its first index after the app starts, once the catalog has filled, so for the first minute or so the search page can show "Error encountered while fetching search results" for ADRs and RFCs. Wait a moment and search again; it does not come back.
 
@@ -25,7 +28,7 @@ APP_CONFIG_catalog_locations=[]
 and run (the same single line works in Bash, PowerShell and `cmd`):
 
 ```sh
-docker run --rm -p 7007:7007 --env-file no-examples.env gautampachnanda/decision-records-demo
+docker run --rm -p 7007:7007 -p 127.0.0.1:8099:8099 --env-file no-examples.env gautampachnanda/decision-records-demo
 ```
 
 It runs on Linux, macOS and Windows with Docker Desktop, on Intel and Arm.

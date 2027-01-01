@@ -22,7 +22,7 @@ test('T-TST-IMG-19 the show-off demo runs the published image, named, on the cho
   assert.deepEqual(args.slice(0, 3), ['run', '-d', '--rm']);
   assert.equal(args[args.indexOf('--name') + 1], CONTAINER);
   assert.equal(args[args.indexOf('-p') + 1], '7007:7007');
-  // the published pages open in the browser, from this machine only (TST-IMG-35)
+  // the published pages open in the browser, from this machine only (TST-IMG-37)
   assert.ok(args.includes('127.0.0.1:8099:8099'));
   assert.equal(args.at(-1), 'gautampachnanda/decision-records-demo:latest');
   assert.ok(

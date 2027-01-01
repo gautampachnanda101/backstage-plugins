@@ -56,7 +56,7 @@ async function until(what, fn, { timeoutMs, everyMs = 3000 }) {
   );
 }
 
-/** Publishes the sample record and reads its page back from the stand-in Confluence (TST-IMG-36). */
+/** Publishes the sample record and reads its page back from the stand-in Confluence (TST-IMG-38). */
 export async function publishSample({ sample, get, post, url, read }) {
   const out = await get(
     '/api/catalog/entities/by-query?filter=kind=adr&limit=500',

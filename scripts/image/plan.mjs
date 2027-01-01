@@ -53,7 +53,7 @@ export function builderArgs({ outDir, registry, image }) {
   ];
 }
 
-/** esbuild arguments: the stand-in Confluence and what it needs, as one file for the demo image (TST-IMG-35). */
+/** esbuild arguments: the stand-in Confluence and what it needs, as one file for the demo image (TST-IMG-37). */
 export function stubBundleArgs(outfile) {
   return [
     'scripts/confluence-local.mjs',

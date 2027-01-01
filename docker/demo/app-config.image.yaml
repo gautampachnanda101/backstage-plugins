@@ -19,7 +19,7 @@ decisionRecords:
   search:
     retryWhenEmpty:
       intervalSeconds: 10
-  # publishing goes to a stand-in Confluence inside this container (TST-IMG-35). The sign-in is made up: it is the one the
+  # publishing goes to a stand-in Confluence inside this container (TST-IMG-37). The sign-in is made up: it is the one the
   # stand-in accepts, and it opens nothing else. Its pages are at http://localhost:8099/wiki/preview.
   publishers:
     confluence:
