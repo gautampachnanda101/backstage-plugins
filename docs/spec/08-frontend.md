@@ -149,8 +149,9 @@ export interface DecisionRecordsApi {
     format: 'svg' | 'png',
   ): Promise<Blob>;
   getAsset(ref: CompoundEntityRef, path: string): Promise<Blob>;
-  getPublishState(ref: CompoundEntityRef): Promise<PublishState[]>;
-  publish(ref: CompoundEntityRef, target: string): Promise<PublishResult>;
+  publishTargets(): Promise<PublishTargets>; // GET /publish/targets
+  publishStates(ref: CompoundEntityRef): Promise<PublishState[]>; // GET /records/…/publish
+  publish(ref: CompoundEntityRef, target: string): Promise<PublishResult>; // POST /records/…/publish/:target
   getDashboard(q: MetricsQuery): Promise<DashboardMetrics>;
   getHealth(
     q: MetricsQuery & Page & { issue?: string },
@@ -243,7 +244,10 @@ export interface DecisionRecordsApi {
 - **FE-REC-3** MUST render `LifecycleTimeline` from the status history and the PR timestamps. Each step is text, never colour alone.
 - **FE-REC-4** MUST render `RelationsView` as `EntityRelationsGraph` (from `@backstage/plugin-catalog-graph`) with `relationPairs` including `DECISION_RELATION_PAIRS`. It has relation-category filters (decision links, catalog structure, ownership), a depth toggle (1 or 2), and a **"View as list"** toggle that shows the same relations as a grouped list of links.
 - **FE-REC-5** MUST show "Propose change (PR)" only when the resolved authoring mode is not `readonly`. The dialog offers only the statuses allowed by `isAllowedTransition`.
-- **FE-REC-6** MUST show "Publish to Confluence" only when the user has `record.publish` (`usePermission`). The button enters a busy state, and the result is announced through `aria-live`.
+- **FE-REC-6** MUST show a **Publish** panel on the record page only when the user has `record.publish` for that record (`usePermission` with the record's entity ref) and at least one publisher is enabled (`GET /publish/targets`). The backend checks both again for every request. With no permission, or no enabled publisher, the panel is not on the page.
+- **FE-REC-10** MUST show one button for each enabled publisher, named "Publish to <Name>", where the name is the publisher's id with a capital letter (`confluence` is "Confluence"). It MUST show, as text, where the record was last published to that publisher: the status, the version and a link to the page when there is one, or that it has not been published.
+- **FE-REC-11** MUST, while a request is running, disable the button and set `aria-busy`, and MUST announce the result in an `aria-live="polite"` region in words: published (with the version), already up to date, refused (with the reason), or failed. A request that fails is shown as an error in the panel and the button works again.
+- **FE-REC-12** MUST, after a result, read the state again so that the text of FE-REC-10 matches what was published.
 - **FE-REC-7** MUST show "Decided on" from the record's own `date`; when absent, from git: the merge time of the latest merged pull request that touched the file, else the first commit. The value always names its source in brackets. A proposal shows "not decided yet"; with no date and no git evidence it shows "not recorded" and says what was checked. The git evidence (first commit, latest merged pull request, and the latest merge that had an approval with the number of such reviewed merges) is also listed as facts of its own. "Review by" comes only from the record's `review-by`; when absent the page says so.
 - **FE-REC-8** MUST set a fenced code block apart from the text: padding, a border and a faint surface, all derived from the text colour so they hold in light and dark themes. The block takes focus so the keyboard can scroll it sideways, and is a region named "Code" or "Code: <language>". A `mermaid` fence is a diagram (FE-REC-2) and is not boxed as code.
 - **FE-REC-9** MUST NOT ask the backend for the text of a record that it will refuse to read (BE-API-5): one whose `decisions.backstage.io/source-location` differs from its `backstage.io/managed-by-location`, which is how a record declared by hand in a catalog file looks. The record page and the Overview card say that the record is declared in the catalog and its text is not shown, as information and not as an error, and link to the file (`backstage.io/view-url`, else the source location) when that is a web address.
@@ -282,6 +286,11 @@ export interface DecisionRecordsApi {
 - [ ] **T-FE-REC-1** markdown sanitisation strips `<script>` and `javascript:` links (FE-REC-1)
 - [ ] **T-FE-REC-2** "View as list" shows every relation that the graph shows (FE-REC-4)
 - [ ] **T-FE-REC-3** the propose dialog offers only allowed transitions (FE-REC-5)
+- [x] **T-FE-REC-10** the Publish panel is absent without `record.publish`, and absent when no publisher is enabled, and a failed look-up shows no panel and no error (FE-REC-6)
+- [x] **T-FE-REC-11** one named button for each enabled publisher, with the last state as text: not published, or status, version and a link (FE-REC-10)
+- [x] **T-FE-REC-12** a press disables the button and sets `aria-busy`, and the result is announced in words for published, up to date, refused and failed; a failed request is an error and the button works again (FE-REC-11)
+- [x] **T-FE-REC-13** the state is read again after a result (FE-REC-12)
+- [x] **T-FE-REC-14** the client calls the three publish routes with the record's kind, namespace and name, and the target (FE-REC-6)
 - [x] **T-FE-REC-7** the decision date falls back to the latest merged pull request, then the first commit, names its source, and says what was checked when nothing is found (FE-REC-7)
 - [ ] **T-FE-REC-8** a fenced block is a focusable, named region with padding, border and surface from the text colour; inline code is not boxed; a mermaid fence is not wrapped in it (covers FE-REC-8)
 - [x] **T-FE-REC-9** a record declared in the catalog is explained on the record page and the card, with a link to its file, without a call for its text (FE-REC-9)
@@ -430,7 +439,7 @@ These tests cover MUST rules that the area test lists above do not.
 - [ ] **T-FE-COV-10** header buttons toggle `aria-sort` and row click navigates to the unit (covers FE-DASH-4)
 - [ ] **T-FE-COV-11** relative image resolves through `getAsset` and renders a blob URL (covers FE-REC-2)
 - [ ] **T-FE-COV-12** timeline renders steps from status history with text labels (covers FE-REC-3)
-- [ ] **T-FE-COV-13** publish button hidden without permission; busy state and live announcement with permission (covers FE-REC-6)
+- [x] **T-FE-COV-13** publish button hidden without permission; busy state and live announcement with permission (covers FE-REC-6, FE-REC-11)
 - [ ] **T-FE-COV-14** non-mermaid diagram loads via `getDiagram`; renderer-missing response shows source with explanation (covers FE-DIA-3)
 - [ ] **T-FE-COV-15** every diagram is a figure with figcaption (covers FE-DIA-5)
 - [ ] **T-FE-COV-16** legend shows text labels and series colours differ in lightness by ≥ 20 L\* (covers FE-CHART-4)

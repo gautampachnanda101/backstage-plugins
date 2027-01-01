@@ -232,4 +232,20 @@ describe('DecisionRecordsClient', () => {
       client.savedSearches.save({ name: '', query: {}, shared: false }),
     ).rejects.toThrow();
   });
+
+  it('T-FE-REC-14 reads the publish targets and states and publishes a record, with its kind, namespace, name and target in the path', async () => {
+    const { client, fetch } = setup({ body: [] });
+    const ref = { kind: 'ADR', namespace: 'default', name: 'use postgres' };
+    await client.publishTargets();
+    await client.publishStates(ref);
+    await client.publish(ref, 'confluence');
+    expect(fetch.mock.calls.map(c => (c as unknown[])[0])).toEqual([
+      'http://be/api/decision-records/publish/targets',
+      'http://be/api/decision-records/records/adr/default/use%20postgres/publish',
+      'http://be/api/decision-records/records/adr/default/use%20postgres/publish/confluence',
+    ]);
+    const post = fetch.mock.calls[2] as unknown as [string, RequestInit];
+    expect(post[1]).toMatchObject({ method: 'POST' });
+    expect(post[1].body).toBe('{}');
+  });
 });

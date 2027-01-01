@@ -1,3 +1,5 @@
+import { permissionApiRef } from '@backstage/plugin-permission-react';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { TestApiProvider } from '@backstage/test-utils';
 import { fireEvent, render } from '@testing-library/react';
 import { axe } from 'jest-axe';
@@ -24,6 +26,9 @@ export function makeApi(
       remove: async () => {},
     },
     recordHealth: never,
+    publishTargets: async () => ({ publishers: [] }),
+    publishStates: async () => [],
+    publish: never,
     orgUnits: async () => [],
     findings: async () => {
       const c = new FindingCatalogue();
@@ -71,8 +76,20 @@ export async function renderWith(
   extra: Array<readonly [any, any]> = [],
   route = '/',
 ) {
+  // the page asks whether the reader may publish; unless a test says otherwise the answer is no
+  const denyAll = [
+    permissionApiRef,
+    { authorize: async () => ({ result: AuthorizeResult.DENY }) },
+  ] as const;
+  const asksPermission = extra.some(([ref]) => ref === permissionApiRef);
   const result = render(
-    <TestApiProvider apis={[[decisionRecordsApiRef, api], ...extra]}>
+    <TestApiProvider
+      apis={[
+        [decisionRecordsApiRef, api],
+        ...(asksPermission ? [] : [denyAll]),
+        ...extra,
+      ]}
+    >
       <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
     </TestApiProvider>,
   );
