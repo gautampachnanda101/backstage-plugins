@@ -19,6 +19,7 @@ jobs:
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
       packages: ${{ steps.plan.outputs.packages }}
+      image: ${{ steps.image.outputs.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,6 +34,10 @@ jobs:
         env:
           RELEASE_BASE: ${{ github.event.before }}
         run: node scripts/release-plan.mjs
+      # TST-IMG-36: a release that changed only pages and versions does not build the same image again.
+      - name: Decide whether the image needs building
+        id: image
+        run: node scripts/image/image-scope.mjs
   consumer:
     needs: plan
     if: needs.plan.outputs.publish == 'true'
@@ -115,7 +120,7 @@ jobs:
   # ADR028, TST-IMG-12: the demo image, built from the packages as they are on npm now (see image.yml).
   image:
     needs: [plan, release]
-    if: needs.plan.outputs.publish == 'true' && github.repository == 'gautampachnanda101/backstage-plugins'
+    if: needs.plan.outputs.publish == 'true' && needs.plan.outputs.image == 'true' && github.repository == 'gautampachnanda101/backstage-plugins'
     permissions:
       contents: read
       packages: write
