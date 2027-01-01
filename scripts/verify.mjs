@@ -50,7 +50,8 @@ const GIT_LOCATIONS = [
 ];
 
 /** The git to run, or undefined when it is in none of them (the change is then unreadable, so every check runs). */
-export const findGit = (exists = existsSync) => GIT_LOCATIONS.find(exists);
+export const findGit = (exists = existsSync) =>
+  GIT_LOCATIONS.find(path => exists(path));
 
 /**
  * Whether a CI job has code to check (CNV-GATE-2). Only a pull request that changes nothing but plain Markdown pages
