@@ -7015,6 +7015,8 @@ __metadata:
     "@backstage/frontend-test-utils": "npm:^1.0.1"
     "@backstage/plugin-catalog-react": "npm:^4.1.0"
     "@backstage/plugin-home-react": "npm:^0.1.45"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
+    "@backstage/plugin-permission-react": "npm:^0.5.8"
     "@backstage/plugin-search-react": "npm:^1.13.0"
     "@backstage/test-utils": "npm:^1.8.1"
     "@gpachnanda/plugin-decision-records-common": "workspace:^"

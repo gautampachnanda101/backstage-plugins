@@ -261,6 +261,9 @@ export interface DecisionRecordsApi {
   ): Promise<Page<LinkRow>>;
   // (undocumented)
   orgUnits(): Promise<OrgUnit[]>;
+  publish(ref: RecordRef, target: string): Promise<PublishResult>;
+  publishStates(ref: RecordRef): Promise<PublishState[]>;
+  publishTargets(): Promise<PublishTargets>;
   // (undocumented)
   recordBody(ref: RecordRef): Promise<RecordBody>;
   // (undocumented)
@@ -979,6 +982,58 @@ export interface PagedQuery {
   limit?: number;
   // (undocumented)
   unit?: string;
+}
+
+// @public
+export interface PublishPublisher {
+  // (undocumented)
+  allowedSpaces?: string[];
+  // (undocumented)
+  defaultSpace?: string;
+  // (undocumented)
+  enabled: boolean;
+  // (undocumented)
+  id: string;
+  // (undocumented)
+  mode: 'auto' | 'manual';
+}
+
+// @public
+export interface PublishResult {
+  // (undocumented)
+  entityRef: string;
+  // (undocumented)
+  externalUrl?: string;
+  // (undocumented)
+  reason?: string;
+  // (undocumented)
+  status: 'published' | 'skipped-unchanged' | 'refused' | 'failed';
+  // (undocumented)
+  version?: number;
+}
+
+// @public
+export interface PublishState {
+  // (undocumented)
+  entityRef: string;
+  // (undocumented)
+  externalId?: string;
+  // (undocumented)
+  externalUrl?: string;
+  // (undocumented)
+  lastStatus: string;
+  // (undocumented)
+  space?: string;
+  // (undocumented)
+  target: string;
+  // (undocumented)
+  version?: number;
+}
+
+// @public
+export interface PublishTargets {
+  // (undocumented)
+  publishers: PublishPublisher[];
 }
 
 // @public

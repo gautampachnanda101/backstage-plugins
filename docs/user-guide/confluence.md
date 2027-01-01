@@ -34,6 +34,14 @@ Publishing stays off until your configuration has a `decisionRecords.publishers.
 [Set up Confluence and configure it](https://github.com/gautampachnanda101/backstage-plugins/blob/main/plugins/decision-records-backend-module-confluence/README.md#set-up-confluence),
 and see the [settings reference](configure.md) for private repositories and other choices.
 
+## Publish from a record page
+
+Once publishing is on, a record page shows a **Publish** panel to anyone who holds the `decisionRecords.record.publish` permission for that record. It has one button for each publisher that is switched on, such as **Publish to Confluence**. Under the button it says where the record was last published: the version and a link to the page, or "Not published yet."
+
+After you press the button, the page says what happened in words: published (with the version), already up to date (nothing was sent), refused (with the reason), or failed. If the request itself fails, you see the error and can press the button again.
+
+Without the permission, or with no publisher switched on, the panel is not on the page. The backend checks the permission again on every request, so hiding the panel is a courtesy and not the lock.
+
 ## Several instances
 
 One organisation can publish to more than one Confluence site. Add another entry under `publishers` with its own id and `type: confluence`, and list the org units it serves:

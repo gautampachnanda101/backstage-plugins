@@ -1,5 +1,6 @@
 import { useFindingInfo } from './findings';
 import { useApi } from '@backstage/core-plugin-api';
+import { stringifyEntityRef } from '@backstage/catalog-model';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { Fragment } from 'react';
 import { useAsync } from './useAsync';
@@ -8,6 +9,7 @@ import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { entityPath } from './entityLink';
 import { EngagementPanel } from './EngagementPanel';
 import { LinksPanel } from './LinksPanel';
+import { PublishPanel } from './PublishPanel';
 import { LifecycleTimeline } from './LifecycleTimeline';
 import { Markdown } from './Markdown';
 import { SubjectsPanel } from './SubjectsPanel';
@@ -307,6 +309,8 @@ export function RecordContent() {
           </Table>
         </Panel>
       )}
+
+      <PublishPanel record={ref} entityRef={stringifyEntityRef(entity)} />
 
       {subjects.length > 0 && (
         <SubjectsPanel

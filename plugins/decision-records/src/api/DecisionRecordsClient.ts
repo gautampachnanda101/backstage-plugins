@@ -30,6 +30,9 @@ import type {
   Scoring,
   SavedSearch,
   SavedSearchInput,
+  PublishResult,
+  PublishState,
+  PublishTargets,
 } from './types';
 
 /** Client for the decision-records backend. @public */
@@ -48,6 +51,12 @@ export interface DecisionRecordsApi {
     remove(id: string): Promise<void>;
   };
   recordHealth(ref: RecordRef): Promise<Health>;
+  /** The publishers, and which are enabled (FE-REC-6). */
+  publishTargets(): Promise<PublishTargets>;
+  /** Where the record was last published to each publisher (FE-REC-10). */
+  publishStates(ref: RecordRef): Promise<PublishState[]>;
+  /** Publishes one record to one publisher (FE-REC-11). */
+  publish(ref: RecordRef, target: string): Promise<PublishResult>;
   orgUnits(): Promise<OrgUnit[]>;
   findings(): Promise<Findings>;
   scoring(): Promise<Scoring>;
@@ -272,6 +281,31 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
       `/records/${seg(r.kind.toLowerCase())}/${seg(r.namespace)}/${seg(
         r.name,
       )}/links`,
+    );
+  }
+
+  publishTargets() {
+    return this.request<PublishTargets>('/publish/targets');
+  }
+
+  publishStates(r: RecordRef) {
+    return this.request<PublishState[]>(
+      `/records/${seg(r.kind.toLowerCase())}/${seg(r.namespace)}/${seg(
+        r.name,
+      )}/publish`,
+    );
+  }
+
+  publish(r: RecordRef, target: string) {
+    return this.request<PublishResult>(
+      `/records/${seg(r.kind.toLowerCase())}/${seg(r.namespace)}/${seg(
+        r.name,
+      )}/publish/${seg(target)}`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      },
     );
   }
 

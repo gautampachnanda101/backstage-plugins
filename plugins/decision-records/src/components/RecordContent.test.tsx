@@ -1,4 +1,6 @@
 import { catalogApiRef, EntityProvider } from '@backstage/plugin-catalog-react';
+import { permissionApiRef } from '@backstage/plugin-permission-react';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { screen } from '@testing-library/react';
 import { RecordContent } from './RecordContent';
 import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
@@ -67,6 +69,41 @@ const view = (e: unknown, a = api) =>
   );
 
 describe('RecordContent', () => {
+  it('T-FE-REC-6 shows the Publish panel to a reader who may publish, and not to one who may not', async () => {
+    const publishable = makeApi({
+      ...api,
+      publishTargets: async () => ({
+        publishers: [{ id: 'confluence', enabled: true, mode: 'manual' }],
+      }),
+    });
+    const allow = {
+      authorize: async () => ({ result: AuthorizeResult.ALLOW }),
+    };
+    const { unmount } = await renderWith(
+      <EntityProvider entity={entity() as never}>
+        <RecordContent />
+      </EntityProvider>,
+      publishable,
+      [[permissionApiRef, allow]],
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Publish to Confluence' }),
+    ).toBeInTheDocument();
+    unmount();
+    // a different record: the permission answer for a record is kept for the whole file
+    await view(
+      {
+        ...entity(),
+        metadata: { name: 'a2', namespace: 'default' },
+      },
+      publishable,
+    );
+    expect(await screen.findByText('# Body text')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Publish to Confluence' }),
+    ).toBeNull();
+  });
+
   it('T-MET-ENG-8 shows the Engagement panel on the record page', async () => {
     await view(
       entity(),
