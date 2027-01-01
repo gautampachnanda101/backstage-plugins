@@ -25,7 +25,7 @@ export function publishedPackages() {
 
 async function listed(name, version) {
   const res = await fetch(
-    `https://registry.npmjs.org/${name.replace('/', '%2F')}/${version}`,
+    `https://registry.npmjs.org/${encodeURIComponent(name)}/${version}`,
   );
   return res.ok;
 }
