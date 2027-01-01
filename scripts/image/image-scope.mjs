@@ -8,10 +8,17 @@
  * It writes `image=true|false` to $GITHUB_OUTPUT.
  */
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const OURS = /^@gpachnanda\//;
+const OURS = '@gpachnanda/';
+
+/** Where git lives. It is looked up in these fixed folders, not along PATH. */
+const GIT_LOCATIONS = [
+  '/usr/bin/git',
+  '/opt/homebrew/bin/git',
+  '/usr/local/bin/git',
+];
 
 /** A package.json without the fields that a release changes by itself: its version, and its ranges on our packages. */
 export function withoutReleaseFields(json) {
@@ -20,7 +27,7 @@ export function withoutReleaseFields(json) {
   for (const key of ['dependencies', 'devDependencies', 'peerDependencies']) {
     if (!out[key]) continue;
     out[key] = Object.fromEntries(
-      Object.entries(out[key]).filter(([name]) => !OURS.test(name)),
+      Object.entries(out[key]).filter(([name]) => !name.startsWith(OURS)),
     );
   }
   return out;
@@ -56,8 +63,9 @@ export function imageNeeded(files, read) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const gitPath = GIT_LOCATIONS.find(path => existsSync(path));
   const git = (...args) =>
-    execFileSync('git', args, {
+    execFileSync(gitPath, args, {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
     });
