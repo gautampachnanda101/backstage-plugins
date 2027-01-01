@@ -101,6 +101,9 @@ function view(stub, path) {
   );
 }
 
+/** This machine only, unless the demo image's container says otherwise so that its port can be mapped (CONF-STUB-4). */
+export const listenHost = env => env.CONFLUENCE_LOCAL_HOST ?? '127.0.0.1';
+
 /** An HTTP server answering as Confluence Cloud does for the calls the publisher makes. */
 export function createConfluence(stub = new ConfluenceStub()) {
   const handlers = stub.handlers();
@@ -139,7 +142,7 @@ export function createConfluence(stub = new ConfluenceStub()) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  createConfluence().listen(8099, '127.0.0.1', () =>
+  createConfluence().listen(8099, listenHost(process.env), () =>
     console.log('Local Confluence: http://localhost:8099/wiki/preview'),
   );
 }

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'yaml';
-import { bakeConfig, builderArgs, imageTags, stockBuildArgs } from './plan.mjs';
+import { bakeConfig, builderArgs,
+  stubBundleArgs, imageTags, stockBuildArgs } from './plan.mjs';
 import { describeHub } from './describe.mjs';
 
 const compose = parse(
@@ -344,10 +345,11 @@ test('T-TST-IMG-11 the demo names its own in-memory database, because the stock 
 test('T-TST-IMG-11 it starts Backstage with the demo settings, and neither Postgres nor Vault nor a mount is needed', () => {
   const cmd = /^CMD (\[.*\])$/m.exec(demoDockerfile);
   const words = JSON.parse(cmd[1]);
-  assert.deepEqual(words.slice(0, 2), ['node', 'packages/backend']);
-  assert.ok(words.includes('app-config.demo.yaml'));
+  assert.deepEqual(words.slice(0, 2), ['sh', '-c']);
+  assert.match(words[2], /exec node packages\/backend /);
+  assert.ok(words[2].includes('app-config.demo.yaml'));
   assert.ok(
-    !words.includes('app-config.production.yaml'),
+    !words[2].includes('app-config.production.yaml'),
     'the production file would switch to Postgres',
   );
   assert.doesNotMatch(demoDockerfile, /VOLUME|vault|POSTGRES/i);
@@ -363,8 +365,11 @@ test('T-TST-IMG-11 it starts Backstage with the demo settings, and neither Postg
 });
 
 test('T-TST-IMG-11 the image carries no secret of ours', () => {
+  // the stand-in Confluence's made-up sign-in is no secret (TST-IMG-26); it is checked for exactly in T-TST-IMG-35
+  const { publishers, ...rest } = imageConfig.decisionRecords;
+  assert.deepEqual(Object.keys(publishers), ['confluence']);
   assert.doesNotMatch(
-    demoDockerfile + JSON.stringify(imageConfig),
+    demoDockerfile + JSON.stringify({ ...imageConfig, decisionRecords: rest }),
     /token|secret|password|ghp_/i,
   );
 });
@@ -781,4 +786,26 @@ test('T-TST-IMG-33 every plugin and module that the dev app loads is also in the
       `${name} is listed but the dev app does not load it`,
     );
   }
+});
+
+test('T-TST-IMG-35 the image publishes to a stand-in Confluence that runs beside the backend', () => {
+  const { confluence } = imageConfig.decisionRecords.publishers;
+  assert.equal(confluence.enabled, true);
+  assert.equal(confluence.baseUrl, 'http://localhost:8099/wiki');
+  assert.deepEqual(confluence.auth.cloud, {
+    email: 'svc@acme.io',
+    apiToken: 'tok',
+  });
+  assert.equal(confluence.mode, 'manual');
+  assert.match(demoDockerfile, /COPY .*confluence\.mjs \/data\/confluence\.mjs/);
+  assert.match(demoDockerfile, /CONFLUENCE_LOCAL_HOST=0\.0\.0\.0/);
+  assert.match(demoDockerfile, /EXPOSE 7007 8099/);
+  assert.match(demoDockerfile, /node \/data\/confluence\.mjs & exec/);
+});
+
+test('T-TST-IMG-35 the stand-in is bundled into one file, because the image has neither its source nor msw', () => {
+  const args = stubBundleArgs('/o/confluence.mjs');
+  assert.equal(args[0], 'scripts/confluence-local.mjs');
+  for (const flag of ['--bundle', '--platform=node', '--format=esm', '--outfile=/o/confluence.mjs'])
+    assert.ok(args.includes(flag), flag);
 });

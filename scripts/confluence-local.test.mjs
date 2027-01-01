@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { createConfluence, preview } from './confluence-local.mjs';
+import { createConfluence, listenHost, preview } from './confluence-local.mjs';
 
 test('T-CONF-STUB-5 the preview shows images, code and tables, and marks what only Confluence can draw', () => {
   const html = preview(
@@ -78,4 +78,9 @@ test('T-CONF-STUB-6 takes a page and its image over HTTP and shows them, with sc
   assert.equal(await image.text(), 'PNGDATA');
   assert.equal((await fetch(`${base}/preview/pages/999999`)).status, 404);
   assert.equal((await fetch(`${base}/api/v2/pages/100`)).status, 401);
+});
+
+test('T-CONF-STUB-7 the stub listens on this machine only, unless its container names another address', () => {
+  assert.equal(listenHost({}), '127.0.0.1');
+  assert.equal(listenHost({ CONFLUENCE_LOCAL_HOST: '0.0.0.0' }), '0.0.0.0');
 });

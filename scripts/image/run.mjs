@@ -35,6 +35,7 @@ import {
   imageTags,
   liveEnv,
   stockBuildArgs,
+  stubBundleArgs,
 } from './plan.mjs';
 
 const command = process.argv[2];
@@ -136,6 +137,10 @@ async function buildImage() {
     join(demoContext, 'app-config.image.yaml'),
   );
   writeDemoConfig(join(demoContext, 'app-config.demo.yaml'));
+  run(
+    'node_modules/.bin/esbuild',
+    stubBundleArgs(join(demoContext, 'confluence.mjs')),
+  );
   run('docker', [
     'build',
     '-f',
@@ -194,6 +199,8 @@ try {
       container,
       '-p',
       `${port}:7007`,
+      '-p',
+      '127.0.0.1:8099:8099',
       localImage,
     ]);
     try {
@@ -203,6 +210,7 @@ try {
         search: true,
         // a user opens the demo and searches: it has to work within 45 s of being ready (TST-IMG-16)
         searchWithinMs: 45_000,
+        confluence: 'http://localhost:8099',
         front: `http://localhost:${port}`,
         back: `http://localhost:${port}`,
       });
