@@ -77,6 +77,8 @@
     "@backstage/frontend-plugin-api": "^1.1.0",
     "@backstage/plugin-catalog-react": "^4.1.0",
     "@backstage/plugin-home-react": "^0.1.45",
+    "@backstage/plugin-permission-common": "^0.9.14",
+    "@backstage/plugin-permission-react": "^0.5.8",
     "@backstage/plugin-search-react": "^1.13.0",
     "@gpachnanda/plugin-decision-records-common": "workspace:^",
     "dompurify": "^3.5.2",

@@ -386,3 +386,37 @@ export interface AttentionPage extends Page<AttentionRow> {
   unranked: number;
   rank: AttentionRank;
 }
+
+/** A place that records can be published to, and what the backend knows about it (BE-PUB-6). No credential is in it. @public */
+export interface PublishPublisher {
+  id: string;
+  enabled: boolean;
+  mode: 'auto' | 'manual';
+  allowedSpaces?: string[];
+  defaultSpace?: string;
+}
+
+/** The publishers, for the record page to offer a button for each enabled one (FE-REC-6). @public */
+export interface PublishTargets {
+  publishers: PublishPublisher[];
+}
+
+/** Where one record was last published to one publisher (FE-REC-10). @public */
+export interface PublishState {
+  entityRef: string;
+  target: string;
+  space?: string;
+  externalId?: string;
+  externalUrl?: string;
+  version?: number;
+  lastStatus: string;
+}
+
+/** What publishing one record did (FE-REC-11). @public */
+export interface PublishResult {
+  entityRef: string;
+  status: 'published' | 'skipped-unchanged' | 'refused' | 'failed';
+  externalUrl?: string;
+  version?: number;
+  reason?: string;
+}
