@@ -4,7 +4,7 @@
  * failure. Use it before you push, so that CI has nothing left to tell you (CNV-GATE-1).
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,7 +29,7 @@ export const STEPS = [
 const DOCS_ONLY = ['docs lint', 'docs match the code'];
 
 /** A Markdown page that no test or demo reads: not under a source folder, the examples or the demo repositories. */
-const isPlainPage = file =>
+export const isPlainPage = file =>
   file.endsWith('.md') && !/(^|\/)(src|examples|\.demo)\//.test(file);
 
 /**
@@ -42,10 +42,41 @@ export function stepsFor(changed) {
   return docsOnly ? STEPS.filter(s => DOCS_ONLY.includes(s.label)) : STEPS;
 }
 
-/** The files this branch changes against what it is pushed to, or against main; undefined when git cannot say. */
+/** Where git lives. It is looked up in these fixed folders, not along PATH, which a checkout could write to. */
+const GIT_LOCATIONS = [
+  '/usr/bin/git',
+  '/opt/homebrew/bin/git',
+  '/usr/local/bin/git',
+];
+
+/** The git to run, or undefined when it is in none of them (the change is then unreadable, so every check runs). */
+export const findGit = (exists = existsSync) =>
+  GIT_LOCATIONS.find(path => exists(path));
+
+/**
+ * Whether a CI job has code to check (CNV-GATE-2). Only a pull request that changes nothing but plain Markdown pages
+ * says no, and `--all` always says yes.
+ */
+export function scopeFor(changed, env, argv) {
+  if (argv.includes('--all') || env.GITHUB_EVENT_NAME !== 'pull_request')
+    return { code: true };
+  return { code: stepsFor(changed) === STEPS };
+}
+
+/**
+ * The files this change touches. In CI the checked-out commit is the merge of the pull request into its base, so its
+ * first parent is the base. Locally it is what the branch adds to what it is pushed to, or to main. Undefined when git
+ * cannot say.
+ */
 function changedFiles() {
-  for (const base of ['@{upstream}', 'origin/main']) {
-    const r = spawnSync('git', ['diff', '--name-only', `${base}...HEAD`], {
+  const inPullRequest = process.env.GITHUB_EVENT_NAME === 'pull_request';
+  for (const base of inPullRequest
+    ? ['HEAD^1']
+    : ['@{upstream}', 'origin/main']) {
+    const range = inPullRequest ? ['HEAD^1', 'HEAD'] : [`${base}...HEAD`];
+    const git = findGit();
+    if (!git) return undefined;
+    const r = spawnSync(git, ['diff', '--name-only', ...range], {
       cwd: root,
       encoding: 'utf8',
       env: checkEnv(process.env),
@@ -90,6 +121,19 @@ function run(command, args) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  if (args.includes('--scope')) {
+    // A CI job asks this before it sets Node up, so it must not look for the Node version that .tool-versions wants.
+    const { code } = scopeFor(changedFiles(), process.env, args);
+    console.log(
+      code
+        ? 'There is code to check.'
+        : 'Only Markdown pages changed, so this job has nothing to do. It still reports as passed.',
+    );
+    if (process.env.GITHUB_OUTPUT)
+      appendFileSync(process.env.GITHUB_OUTPUT, `code=${code}\n`);
+    process.exit(0);
+  }
   const wanted = wantedNodeMajor(
     readFileSync(join(root, '.tool-versions'), 'utf8'),
   );
@@ -114,10 +158,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     process.exit(again.status ?? 1);
   }
-  const steps = stepsFor(changedFiles());
+  const event = process.env.GITHUB_EVENT_NAME;
+  const steps =
+    args.includes('--all') || (event && event !== 'pull_request')
+      ? STEPS
+      : stepsFor(changedFiles());
   if (steps !== STEPS) {
     console.log(
-      '\nOnly Markdown pages changed, so only the documentation checks run here. CI runs every check.',
+      '\nOnly Markdown pages changed, so only the documentation checks run. Use --all to run every check.',
     );
   }
   for (const { label, script } of steps) {
@@ -130,7 +178,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
   }
   console.log('\n▶ API reports are committed');
-  if (run('git', ['diff', '--exit-code', '--', '**/report.api.md']) !== 0) {
+  const git = findGit();
+  if (
+    !git ||
+    run(git, ['diff', '--exit-code', '--', '**/report.api.md']) !== 0
+  ) {
     console.error(
       '\n✖ The API reports changed. Commit the updated report.api.md files.',
     );

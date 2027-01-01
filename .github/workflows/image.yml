@@ -30,6 +30,9 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Install the script dependencies
         run: node .yarn/releases/yarn-4.19.0.cjs install --immutable --mode=skip-build
+      # TST-IMG-35: npm can take a minute to list what the release has just published.
+      - name: Wait until npm lists every package at this version
+        run: node scripts/image/wait-published.mjs
       - name: Build the image from the published packages
         run: node scripts/image/run.mjs image
       - name: Smoke test the image with a plain docker run

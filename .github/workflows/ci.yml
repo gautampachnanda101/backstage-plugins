@@ -35,17 +35,9 @@ jobs:
         with:
           node-version-file: .tool-versions
       - run: node .yarn/releases/yarn-4.19.0.cjs install --immutable
-      - run: node .yarn/releases/yarn-4.19.0.cjs tsc
-      - run: node .yarn/releases/yarn-4.19.0.cjs lint:all
-      - run: node .yarn/releases/yarn-4.19.0.cjs lint:docs
-      - run: node .yarn/releases/yarn-4.19.0.cjs check:deps
-      - run: node .yarn/releases/yarn-4.19.0.cjs check:docs
-      - run: node .yarn/releases/yarn-4.19.0.cjs test:scripts
-      - run: node .yarn/releases/yarn-4.19.0.cjs test:all
-      - run: node .yarn/releases/yarn-4.19.0.cjs build:api-reports
-      - run: git diff --exit-code -- '**/report.api.md'
-      - run: node .yarn/releases/yarn-4.19.0.cjs build:all
-      - run: node .yarn/releases/yarn-4.19.0.cjs check:pack
+      # CNV-GATE-2: the same command as a local run. A pull request that changes only Markdown pages runs the
+      # documentation checks alone. The job still reports, so the required check is satisfied.
+      - run: node scripts/verify.mjs
       - run: node .yarn/releases/yarn-4.19.0.cjs npm audit --severity high --environment production
   # TST-CI-1: Playwright with axe, on the demo app and the offline fixtures (config/e2e.yaml).
   e2e:
@@ -55,19 +47,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      # CNV-GATE-2: this check is required on every pull request, so it always reports. Nothing below runs when only
+      # Markdown pages changed.
+      - id: scope
+        run: node scripts/verify.mjs --scope
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.scope.outputs.code == 'true'
         with:
           node-version-file: .tool-versions
       - run: node .yarn/releases/yarn-4.19.0.cjs install --immutable
+        if: steps.scope.outputs.code == 'true'
       - run: node scripts/build-demo-fixtures.mjs
+        if: steps.scope.outputs.code == 'true'
       - run: node .yarn/releases/yarn-4.19.0.cjs playwright install --with-deps chromium
+        if: steps.scope.outputs.code == 'true'
       - run: node .yarn/releases/yarn-4.19.0.cjs e2e
+        if: steps.scope.outputs.code == 'true'
       # TST-CI-6: the same suite again, with every request that leaves localhost refused and reported.
       - run: node .yarn/releases/yarn-4.19.0.cjs e2e
+        if: steps.scope.outputs.code == 'true'
         env:
           E2E_OFFLINE: '1'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: steps.scope.outputs.code == 'true' && failure()
         with:
           name: playwright-report
           path: playwright-report
@@ -83,11 +86,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      # CNV-GATE-2: this check is required on every pull request, so it always reports. Nothing below runs when only
+      # Markdown pages changed.
+      - id: scope
+        run: node scripts/verify.mjs --scope
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.scope.outputs.code == 'true'
         with:
           node-version-file: .tool-versions
       - run: node .yarn/releases/yarn-4.19.0.cjs install --immutable
+        if: steps.scope.outputs.code == 'true'
       - run: node .yarn/releases/yarn-4.19.0.cjs test --watchAll=false --coverage=false plugins/decision-records-backend-module-confluence/src/contract
+        if: steps.scope.outputs.code == 'true'
       - run: curl --fail --silent --show-error --retry 3 --output "$RUNNER_TEMP/v1.json" https://dac-static.atlassian.com/cloud/confluence/swagger.v3.json
+        if: steps.scope.outputs.code == 'true'
       - run: curl --fail --silent --show-error --retry 3 --output "$RUNNER_TEMP/v2.json" https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json
+        if: steps.scope.outputs.code == 'true'
       - run: node scripts/check-confluence-contract.mjs "$CONFLUENCE_EXCHANGES" "$RUNNER_TEMP/v1.json" "$RUNNER_TEMP/v2.json"
+        if: steps.scope.outputs.code == 'true'
