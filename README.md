@@ -2,12 +2,12 @@
 
 A suite of Backstage plugins that puts four things next to your catalog:
 
-- **Decision records**: **Architecture Decision Records** and **RFCs** as first-class catalog entities, with health and adoption metrics.
+- **Decision records**: **Architecture Decision Records** and **RFCs** as catalog entities, with health and adoption numbers.
 - **Organisation units**: an organisation tree of its own, which rolls the decision metrics up and shows each team's architecture.
 - **Cryptography (CBOM)**: each service's cryptography, read from CycloneDX bills of materials, across the organisation.
 - **Architecture (Topologue)**: the pictures that the [`topo`](https://github.com/gautampachnanda101/topologue) command exports, on an entity's Architecture tab, with Tech Insights facts, search and organisation links.
 
-It works end to end on local git checkouts and on GitHub, and it is honest about what is not built yet (see [Status](#status)). Every plugin works alone; the others add to it when they are installed.
+They read decisions from local git checkouts and from GitHub. You can install any one plugin on its own, and when you install more of them they work together. What is not built yet is listed under [Status](#status).
 
 **Using these plugins? Start with the [user guide](https://gautampachnanda101.github.io/backstage-plugins/).** It shows how to install them, connect your repositories, set them up and use them, and it is written for the people who run Backstage and the people who use it. The rest of this page is for people who work on the plugins.
 
@@ -19,7 +19,7 @@ It works end to end on local git checkouts and on GitHub, and it is honest about
 
 ## Plugins
 
-Each plugin is a frontend, a backend and a common library. The optional modules add to a plugin and never break it when they are left out.
+Each plugin has a frontend, a backend and a common library. The optional modules add features, and leaving one out never breaks the plugin.
 
 ### Decision records
 
@@ -43,7 +43,7 @@ Each plugin is a frontend, a backend and a common library. The optional modules 
 | `@gpachnanda/plugin-org-units-backend` | Backend: the tree, its API and database                      |
 | `@gpachnanda/plugin-org-units-common`  | Shared types, permission and validation for org units        |
 
-The org-units plugins are independent of decisions (ADR024): install them alone, or with decision records, which reads the tree to roll metrics up. With Topologue installed, a unit lists the architecture its groups own.
+The org-units plugins do not need the decision records plugins (ADR024). Install them alone, or together with decision records, which reads the tree to add up its numbers by team. With Topologue installed, a unit lists the architecture its groups own.
 
 ### Cryptography (CBOM)
 
@@ -63,13 +63,26 @@ The org-units plugins are independent of decisions (ADR024): install them alone,
 | `@gpachnanda/plugin-topologue-backend/tech-insights` (subpath) | Optional: export facts and checks for Tech Insights                           |
 | `@gpachnanda/plugin-topologue-backend/search` (subpath)        | Optional: puts workspaces and their elements in Backstage search              |
 
-The Topologue plugins show what the `topo` command wrote; `topo` itself is a separate tool and is not required to run Backstage. How the integrations fit together, and what each one needs, is in [Topologue with other plugins](docs/user-guide/topologue-integrations.md).
+The Topologue plugins show the files that the `topo` command writes. `topo` is a separate tool, and Backstage does not need it to run. [Topologue with other plugins](docs/user-guide/topologue-integrations.md) explains how the pieces fit together and what each one needs.
 
 ## Status
 
-Works: discovery and parsing of ADRs and RFCs from local checkouts and GitHub, catalog entities and relations, the Decisions page (Explore, Dashboard, Attention, Health, Adoption, Engagement and Quality), the record page with the repositories behind a decision and a before and after view, home widgets, Tech Insights checks and repository facts, search for ADRs and RFCs (the text and the words inside diagrams), the organisation tree with permissions, configurable lifecycles, templates, rules and findings, publishing to Confluence Cloud (through the backend API, [set up here](plugins/decision-records-backend-module-confluence/README.md)), cryptography from CycloneDX CBOMs per service and across the organisation, with a dialog that proposes a decision as a pull request, and architecture pictures from Topologue exports per entity, with Tech Insights facts and checks, search over workspaces and elements, and a team's architecture on its organisation unit.
+What works today:
 
-Not built yet: source control providers for GitLab, Bitbucket and Azure DevOps (GitHub works; other hosts need a provider registered through the extension point); a screen for proposing a decision outside the cryptography tab (the `POST /records/pr` API exists); a screen for Confluence publishing; Confluence Data Center; reading catalog `Group` entities as a source of units.
+- Finding and reading ADRs and RFCs from local checkouts and from GitHub, with catalog entities and relations.
+- The Decisions page (Explore, Dashboard, Attention, Health, Adoption, Engagement and Quality), and a page for each record that shows the repositories behind the decision and how pull requests looked before and after it.
+- Home widgets, Tech Insights checks and repository facts, and search for ADRs and RFCs, including the words inside their diagrams.
+- The organisation tree with permissions, and lifecycles, templates, rules and findings that you can change in settings.
+- Publishing records to Confluence Cloud through the backend API ([set up here](plugins/decision-records-backend-module-confluence/README.md)).
+- Cryptography from CycloneDX bills of materials, for each service and across the organisation, with a dialog that proposes a decision as a pull request.
+- Architecture pictures from Topologue exports on each entity, with Tech Insights facts and checks, search over workspaces and elements, and a team's architecture on its organisation unit.
+
+What is not built yet:
+
+- Source control providers for GitLab, Bitbucket and Azure DevOps. GitHub works, and another host needs a provider registered through the extension point.
+- A screen for proposing a decision anywhere except the cryptography tab. The `POST /records/pr` API exists.
+- A screen for publishing to Confluence, and support for Confluence Data Center.
+- Reading catalog `Group` entities as a source of organisation units.
 
 Know before you deploy: Backstage shows a record to whoever your permission policy allows, and does **not** check who can read its repository. Records of private repositories are therefore visible to signed-in users unless your policy limits them.
 

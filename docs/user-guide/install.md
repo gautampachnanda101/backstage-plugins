@@ -8,7 +8,7 @@
 You need:
 
 - a Backstage app that uses the **new backend system** and the **new frontend system**. Apps made with a recent
-  `npx @backstage/create-app` already do. These plugins were tested with Backstage 1.57.4;
+  `npx @backstage/create-app` already do. These plugins were tested with Backstage 1.58.0;
 - **Node 24 or 26**, and **Yarn**;
 - a place to run it. Your own computer is fine. By default Backstage keeps its data in memory, so it forgets
   everything when you stop it. That is fine for trying.
