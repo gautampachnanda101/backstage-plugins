@@ -1,6 +1,6 @@
 {
   "name": "@gpachnanda/plugin-org-units-common",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Shared types, permissions and validation for the org-units plugins",
   "keywords": [
     "backstage",
