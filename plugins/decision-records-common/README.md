@@ -1,7 +1,7 @@
 # @gpachnanda/plugin-decision-records-common
 
-Isomorphic domain library for the decision-records plugins: kinds, lifecycles, relations, templates,
-the markdown parser, repo configuration, entity naming, permissions and the SVG sanitising policy.
+Code that the frontend and the backend of the decision records plugins share: kinds, lifecycles, relations, templates,
+the Markdown parser, repository settings, entity naming, permissions and the rules for cleaning SVG pictures.
 
 > **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/install/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
 

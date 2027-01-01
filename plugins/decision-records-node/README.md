@@ -1,8 +1,8 @@
 # @gpachnanda/plugin-decision-records-node
 
-Backend shared library for the decision-records plugins: repository references, the SCM provider
-interface, git activity types, settings resolution (repo YAML > org > app), extension points, and
-redaction/limits helpers. See `docs/spec/02-node.md`.
+Code that the backends of the decision records plugins share: repository references, the source control provider
+interface, git activity types, how settings are resolved (repository YAML, then organisation, then app), extension
+points, and helpers that hide secrets and keep results within limits. See `docs/spec/02-node.md`.
 
 > **User guide:** how to install, set up and use this plugin is in the [user guide](https://gautampachnanda101.github.io/backstage-plugins/user-guide/install/), and the other plugins are listed [there](https://gautampachnanda101.github.io/backstage-plugins/user-guide/).
 
