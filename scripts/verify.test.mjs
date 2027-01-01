@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   STEPS,
   checkEnv,
+  findGit,
   isPlainPage,
   scopeFor,
   stepsFor,
@@ -137,4 +138,15 @@ test('T-GATE-7 every heavy job of ci.yml reports on every pull request and does 
         `${job}: ${s.split('\n')[0]}`,
       );
   }
+});
+
+test('T-GATE-8 git is looked up in fixed folders, not along PATH, and a missing git leaves the change unreadable (CNV-GATE-1)', () => {
+  assert.equal(
+    findGit(p => p === '/opt/homebrew/bin/git'),
+    '/opt/homebrew/bin/git',
+  );
+  assert.equal(
+    findGit(() => false),
+    undefined,
+  );
 });

@@ -4,7 +4,7 @@
  * failure. Use it before you push, so that CI has nothing left to tell you (CNV-GATE-1).
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -42,6 +42,16 @@ export function stepsFor(changed) {
   return docsOnly ? STEPS.filter(s => DOCS_ONLY.includes(s.label)) : STEPS;
 }
 
+/** Where git lives. It is looked up in these fixed folders, not along PATH, which a checkout could write to. */
+const GIT_LOCATIONS = [
+  '/usr/bin/git',
+  '/opt/homebrew/bin/git',
+  '/usr/local/bin/git',
+];
+
+/** The git to run, or undefined when it is in none of them (the change is then unreadable, so every check runs). */
+export const findGit = (exists = existsSync) => GIT_LOCATIONS.find(exists);
+
 /**
  * Whether a CI job has code to check (CNV-GATE-2). Only a pull request that changes nothing but plain Markdown pages
  * says no, and `--all` always says yes.
@@ -63,7 +73,9 @@ function changedFiles() {
     ? ['HEAD^1']
     : ['@{upstream}', 'origin/main']) {
     const range = inPullRequest ? ['HEAD^1', 'HEAD'] : [`${base}...HEAD`];
-    const r = spawnSync('git', ['diff', '--name-only', ...range], {
+    const git = findGit();
+    if (!git) return undefined;
+    const r = spawnSync(git, ['diff', '--name-only', ...range], {
       cwd: root,
       encoding: 'utf8',
       env: checkEnv(process.env),
@@ -165,7 +177,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
   }
   console.log('\n▶ API reports are committed');
-  if (run('git', ['diff', '--exit-code', '--', '**/report.api.md']) !== 0) {
+  const git = findGit();
+  if (
+    !git ||
+    run(git, ['diff', '--exit-code', '--', '**/report.api.md']) !== 0
+  ) {
     console.error(
       '\n✖ The API reports changed. Commit the updated report.api.md files.',
     );
