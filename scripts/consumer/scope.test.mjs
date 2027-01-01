@@ -34,3 +34,12 @@ test('T-TST-CI-9 one relevant file among others is enough, and similar names do 
     false,
   );
 });
+
+test('T-TST-CI-9 a package page (README, CHANGELOG) is not needed, but a guide page and source are', () => {
+  assert.equal(
+    needsConsumer(['plugins/cbom-common/README.md', 'plugins/x/CHANGELOG.md']),
+    false,
+  );
+  assert.equal(needsConsumer(['plugins/x/src/notes.md']), true);
+  assert.equal(needsConsumer(['docs/user-guide/install.md']), true);
+});

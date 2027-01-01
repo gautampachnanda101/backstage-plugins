@@ -19,8 +19,12 @@ const RELEVANT = [
   /^\.github\/workflows\/consumer\.yml$/,
 ];
 
+/** A page inside a package (README, CHANGELOG) that the test never runs: Markdown outside a source folder. */
+const isPackagePage = f =>
+  /^plugins\//.test(f) && f.endsWith('.md') && !/(^|\/)src\//.test(f);
+
 export const needsConsumer = files =>
-  files.some(f => RELEVANT.some(re => re.test(f)));
+  files.some(f => !isPackagePage(f) && RELEVANT.some(re => re.test(f)));
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let run = true;
