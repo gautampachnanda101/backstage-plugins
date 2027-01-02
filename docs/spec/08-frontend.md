@@ -98,6 +98,7 @@ export default createFrontendPlugin({
 - **FE-EXT-6** The Decisions item MUST be a native `button` that the keyboard can reach and operate, with `aria-expanded` and `aria-controls`. When shown, the links follow it in the tab order. Nothing is available only on hover (WCAG 2.1.1, 4.1.2).
 - **FE-EXT-8** The other items of the demo app's sidebar MUST be sorted by title, as Backstage's own `rest({ sortBy: 'title' })` does, so that a plugin added to the app does not land in the order the packages happened to be discovered. Decisions stays after Catalog.
 - **FE-EXT-9** DevTools and then Settings MUST be the last two items of the sidebar, after a gap, as in Backstage's own sidebar, and not sorted in among the others.
+- **FE-EXT-10** Home MUST be the first item of the demo app's sidebar when the app has a Home page, as in Backstage's own sidebar, and not sorted in among the others by its title.
 - **FE-EXT-7** The list MUST be shown while the current route is the Decisions page or one of its sub-pages.
 
 ## 2. API client
@@ -455,6 +456,7 @@ These tests cover MUST rules that the area test lists above do not.
 - [ ] **T-FE-COV-27** the list is already open on a route under `/decisions` and closed elsewhere (covers FE-EXT-7)
 - [x] **T-FE-COV-28** the other items are listed by title however they arrive, with Decisions after Catalog (covers FE-EXT-8)
 - [x] **T-FE-COV-29** DevTools and then Settings are the last two items, whatever their titles sort to (covers FE-EXT-9)
+- [x] **T-FE-COV-30** Home is the first item, before Architecture and Catalog, whatever the order it arrives in, and the sidebar works without it (covers FE-EXT-10)
 
 ## Done when
 

@@ -77,6 +77,25 @@ describe('DemoNav', () => {
     expect(screen.getByRole('link', { name: 'Docs' })).toBeInTheDocument();
   });
 
+  it('T-FE-COV-30 puts Home first, before the items that sort ahead of it', async () => {
+    const items = navItems();
+    await renderInTestApp(
+      <DemoNav
+        navItems={{
+          ...items,
+          take: (id: string) =>
+            id === 'page:home' ? item('Home', '/home') : items.take(id),
+          rest: () => [item('APIs', '/api-docs'), item('Catalog', '/catalog')],
+        }}
+      />,
+      { routeEntries: ['/'] },
+    );
+    expect(
+      screen.getAllByRole('link').map(a => a.textContent),
+    ).toEqual(expect.arrayContaining(['Home', 'APIs', 'Catalog']));
+    expect(screen.getAllByRole('link')[0]).toHaveTextContent('Home');
+  });
+
   it('T-FE-COV-28 lists the other items by title however they arrive, with Decisions after Catalog', async () => {
     const items = navItems();
     await renderInTestApp(

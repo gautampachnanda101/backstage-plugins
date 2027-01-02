@@ -10,6 +10,8 @@ import type { NavContentComponentProps } from '@backstage/plugin-app-react';
 import { coreExtensionData } from '@backstage/frontend-plugin-api';
 
 const DECISIONS_PAGE = 'page:decision-records';
+// The first item, as in Backstage's own sidebar (FE-EXT-10).
+const HOME_PAGE = 'page:home';
 // The last two items, in this order: Backstage's own sidebar puts the tools of the app at the bottom (FE-EXT-9).
 const BOTTOM_PAGES = ['page:devtools', 'page:user-settings'];
 // The icon of the one button the phone-width navigation shows; the group needs a label so that button has a name.
@@ -55,6 +57,7 @@ const chevron = (open: boolean) => (
  */
 export function DemoNav({ navItems }: NavContentComponentProps) {
   const decisions = navItems.take(DECISIONS_PAGE);
+  const home = navItems.take(HOME_PAGE);
   // Sorted by title, as Backstage's own `rest({ sortBy: 'title' })` does (FE-EXT-8): without it the order is the one in
   // which the packages were discovered, so a new plugin lands wherever it happens to fall.
   const bottom = BOTTOM_PAGES.flatMap(id => navItems.take(id) ?? []);
@@ -123,6 +126,9 @@ export function DemoNav({ navItems }: NavContentComponentProps) {
   return (
     <Sidebar>
       <SidebarGroup label="Menu" icon={MENU_ICON}>
+        {home && (
+          <SidebarItem to={home.href} icon={() => home.icon} text={home.title} />
+        )}
         {others.map(item => (
           <Fragment key={item.href}>
             <SidebarItem

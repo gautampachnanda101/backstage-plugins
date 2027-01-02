@@ -205,7 +205,7 @@ for (const [mode, emulate] of MODES)
       ).toEqual([]);
     });
 
-test('T-FE-COV-29 the menu is sorted by title, with DevTools and then Settings last', async ({
+test('T-FE-COV-29 T-FE-COV-30 the menu has Home first, then sorted by title, with DevTools and then Settings last', async ({
   page,
 }) => {
   await open(page, '/');
@@ -216,7 +216,8 @@ test('T-FE-COV-29 the menu is sorted by title, with DevTools and then Settings l
     .allInnerTexts();
   const clean = names.map(n => n.trim()).filter(Boolean);
   expect(clean.slice(-2)).toEqual(['DevTools', 'Settings']);
-  const rest = clean.slice(0, -2).filter(n => n !== 'Decisions');
+  expect(clean[0]).toBe('Home');
+  const rest = clean.slice(1, -2).filter(n => n !== 'Decisions');
   expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b)));
   expect(rest).toContain('Architecture');
 });
