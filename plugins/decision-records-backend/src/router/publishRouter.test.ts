@@ -70,6 +70,29 @@ describe('publishRouter', () => {
     await request(app).post('/publish/confluence').expect(200);
   });
 
+  it('T-BE-PUB-20 takes a short list of records, never an empty one, and not together with org units', async () => {
+    const { app, publishing } = build();
+    const send = (body: object) =>
+      request(app).post('/publish/confluence').send(body);
+    await send({ records: ['adr:default/a', 'rfc:default/b'] }).expect(200);
+    expect(publishing.publishMany).toHaveBeenCalledWith(
+      expect.anything(),
+      'confluence',
+      { records: ['adr:default/a', 'rfc:default/b'] },
+    );
+    publishing.publishMany.mockClear();
+    await send({ records: [] }).expect(400);
+    await send({ records: ['component:default/a'] }).expect(400);
+    await send({
+      records: Array.from({ length: 101 }, (_, i) => `adr:default/a${i}`),
+    }).expect(400);
+    await send({
+      records: ['adr:default/a'],
+      orgs: [{ org: 'pay' }],
+    }).expect(400);
+    expect(publishing.publishMany).not.toHaveBeenCalled();
+  });
+
   it('answers where a record was published, to anyone signed in', async () => {
     const { app, publishing } = build(false);
     await request(app)
