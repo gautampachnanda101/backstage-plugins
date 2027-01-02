@@ -13,7 +13,7 @@ docker run --rm -p 7007:7007 -p 127.0.0.1:8099:8099 gautampachnanda/decision-rec
 Open <http://localhost:7007> and choose **Enter** to sign in as a guest.
 
 **Publish a record.** Search for a record, open it and choose **Publish to Confluence**. It goes to a stand-in inside the container, not to
-Confluence; <http://localhost:8099/wiki/preview> shows what arrived. To publish many at once, open **Decisions**, then **Publish**, and tick org units or records.
+Confluence; <http://localhost:8099/wiki/preview> shows what arrived. To publish many at once, open **Decisions**, then **Publish**, and tick org units or records. A superseded record's page, such as the one for event sourcing, gets a banner within a minute of being published.
 
 **Wait a minute before you search.** Search is Backstage's own search. It builds its first index after the app starts, once the catalog has filled, so for the first minute or so the search page can show "Error encountered while fetching search results" for ADRs and RFCs. Wait a moment and search again; it does not come back.
 

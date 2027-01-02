@@ -790,6 +790,14 @@ test('T-TST-IMG-33 every plugin and module that the dev app loads is also in the
   }
 });
 
+test('T-TST-IMG-39 the image runs the publisher often enough to show a superseded banner', () => {
+  const { confluence } = imageConfig.decisionRecords.publishers;
+  assert.deepEqual(confluence.schedule, {
+    frequency: { minutes: 1 },
+    timeout: { minutes: 10 },
+  });
+});
+
 test('T-TST-IMG-37 the image publishes to a stand-in Confluence that runs beside the backend', () => {
   const { confluence } = imageConfig.decisionRecords.publishers;
   assert.equal(confluence.enabled, true);

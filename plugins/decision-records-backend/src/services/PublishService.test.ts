@@ -73,6 +73,7 @@ async function setup(
   over: Partial<Omit<PublishServiceOptions, 'config'>> & {
     answer?: (c: Call) => PublishResult | Promise<PublishResult>;
     settings?: Record<string, unknown>;
+    retire?: (id: string) => PublishResult | Promise<PublishResult>;
     others?: Record<string, Record<string, unknown>>;
   } = {},
 ) {
@@ -84,6 +85,7 @@ async function setup(
   const audits: Array<[string, string, string]> = [];
   const slept: number[] = [];
   const warned: string[] = [];
+  const retired: string[][] = [];
   const answer =
     over.answer ??
     ((c: Call): PublishResult => ({
@@ -113,6 +115,14 @@ async function setup(
       ids.includes(id)
         ? {
             id,
+            ...(over.retire
+              ? {
+                  retire: async (externalId: string, reason: string) => {
+                    retired.push([externalId, reason]);
+                    return over.retire!(externalId);
+                  },
+                }
+              : {}),
             publish: async (record, settings, previous) => {
               const call = { record, settings, previous };
               calls.push(call);
@@ -148,7 +158,7 @@ async function setup(
     },
     ...over,
   });
-  return { service, calls, audits, slept, store, warned };
+  return { service, calls, audits, slept, store, warned, retired };
 }
 
 describe('configuredPublishers', () => {
@@ -688,6 +698,142 @@ describe('PublishService', () => {
     });
     expect(results.map(r => r.reason)).toEqual(['other-instance', undefined]);
     expect(calls.map(c => c.settings.target.space)).toEqual(['DATA']);
+  });
+
+  describe('superseded records (BE-PUB-21)', () => {
+    const supersede = (e: Entity) => {
+      (e.spec as Record<string, unknown>).statusCategory = 'superseded';
+    };
+    const banner = (id: string): PublishResult => ({
+      status: 'published',
+      externalId: id,
+      version: 2,
+    });
+
+    it('T-BE-PUB-21 gives a published page the banner once, in manual mode too', async () => {
+      const a = entity('a');
+      const { service, retired, store, audits } = await setup(
+        [a, entity('b'), entity('never-published')],
+        { retire: banner },
+      );
+      await service.publishRecord(user, 'confluence', 'adr:default/a');
+      await service.publishRecord(user, 'confluence', 'adr:default/b');
+      await service.retireSuperseded(user, 'confluence');
+      expect(retired).toEqual([]);
+      supersede(a);
+      await service.retireSuperseded(user, 'confluence');
+      await service.retireSuperseded(user, 'confluence');
+      expect(retired).toEqual([['page-Title a', 'superseded']]);
+      expect(await store.get('adr:default/a', 'confluence')).toMatchObject({
+        lastStatus: 'retired',
+        version: 2,
+        externalId: 'page-Title a',
+      });
+      expect(audits.at(-1)).toEqual([
+        'adr:default/a',
+        'confluence',
+        'published',
+      ]);
+    });
+
+    it('T-BE-PUB-21 leaves a hand edit detectable, and a page that already says so unchanged', async () => {
+      const a = entity('a');
+      const b = entity('b');
+      supersede(a);
+      supersede(b);
+      const { service, store, audits } = await setup([a, b], {
+        retire: id =>
+          id === 'page-Title a'
+            ? { status: 'published', externalId: id, version: 7 }
+            : { status: 'skipped-unchanged', externalId: id, version: 9 },
+      });
+      await service.publishMany(user, 'confluence', {});
+      const before = audits.length;
+      await service.retireSuperseded(user, 'confluence');
+      for (const ref of ['adr:default/a', 'adr:default/b'])
+        expect(await store.get(ref, 'confluence')).toMatchObject({
+          lastStatus: 'retired',
+          version: 1,
+        });
+      expect(audits).toHaveLength(before + 1);
+    });
+
+    it('T-BE-PUB-21 says a failure once, tries again, and stops nothing else', async () => {
+      const a = entity('a');
+      const b = entity('b');
+      supersede(a);
+      supersede(b);
+      const { service, retired, warned, store } = await setup([a, b], {
+        retire: id => {
+          if (id === 'page-Title a') throw new Error('boom');
+          return { status: 'failed', reason: 'gone' };
+        },
+      });
+      await service.publishMany(user, 'confluence', {});
+      await service.retireSuperseded(user, 'confluence');
+      await service.retireSuperseded(user, 'confluence');
+      expect(retired).toHaveLength(4);
+      expect(warned).toHaveLength(2);
+      expect(await store.get('adr:default/a', 'confluence')).toMatchObject({
+        lastStatus: 'retire-failed',
+        version: 1,
+      });
+    });
+
+    it('T-BE-PUB-21 leaves a page alone when its unit has publishing off, and a record never published', async () => {
+      const a = entity('a', 'quiet');
+      const b = entity('b');
+      supersede(a);
+      supersede(b);
+      const { service, retired, store } = await setup([a, b], {
+        retire: banner,
+        units: async () => [
+          {
+            id: 'quiet',
+            name: 'Quiet',
+            type: 'org',
+            settings: { confluence: { enabled: false } },
+          },
+        ],
+      });
+      await store.save({
+        entityRef: 'adr:default/a',
+        target: 'confluence',
+        externalId: 'x',
+        version: 1,
+        lastStatus: 'published',
+      });
+      await service.retireSuperseded(user, 'confluence');
+      expect(retired).toEqual([]);
+    });
+
+    it('T-BE-PUB-21 does nothing when the publisher is off, cannot retire, or another instance serves the record', async () => {
+      const a = entity('a', 'pay');
+      supersede(a);
+      const off = await setup([a], {
+        retire: banner,
+        settings: { enabled: false },
+      });
+      await off.service.retireSuperseded(user, 'confluence');
+      await off.service.retireSuperseded(user, 'nothing');
+      expect(off.retired).toEqual([]);
+      const plain = await setup([a]);
+      await plain.service.publishMany(user, 'confluence', {});
+      await plain.service.retireSuperseded(user, 'confluence');
+      const claimed = await setup([a], {
+        retire: banner,
+        others: { wiki: { type: 'confluence', enabled: true, units: ['pay'] } },
+      });
+      await claimed.store.save({
+        entityRef: 'adr:default/a',
+        target: 'confluence',
+        externalId: 'x',
+        version: 1,
+        lastStatus: 'published',
+      });
+      await claimed.service.retireSuperseded(user, 'confluence');
+      expect(claimed.retired).toEqual([]);
+    });
   });
 
   it('T-BE-PUB-2 the automatic run sends only changed records that are in auto mode', async () => {

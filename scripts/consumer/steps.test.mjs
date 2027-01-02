@@ -430,3 +430,32 @@ test('T-TST-IMG-38 the smoke check publishes the sample record and finds its pag
     /refused PRIVATE/,
   );
 });
+
+test('T-TST-IMG-39 the smoke check publishes a superseded record and waits for its banner', async () => {
+  const { bannerSample } = await import('./smoke.mjs');
+  const run = (status, page) =>
+    bannerSample({
+      sample: 'event sourcing',
+      url: 'http://localhost:8099',
+      timeoutMs: 30,
+      everyMs: 1,
+      get: async path =>
+        path.includes('/publish')
+          ? [{ target: 'confluence', externalId: '1007', lastStatus: status }]
+          : {
+              items: [
+                {
+                  metadata: { namespace: 'default', name: 'es', title: 'Use event sourcing' },
+                },
+              ],
+            },
+      post: async () => ({ status: 'published' }),
+      read: async address => {
+        assert.equal(address, 'http://localhost:8099/wiki/preview/pages/1007');
+        return page;
+      },
+    });
+  await run('retired', '<aside>This decision is superseded.</aside>');
+  await assert.rejects(run('published', ''), /banner/);
+  await assert.rejects(run('retired', '<p>no notice</p>'), /does not say/);
+});

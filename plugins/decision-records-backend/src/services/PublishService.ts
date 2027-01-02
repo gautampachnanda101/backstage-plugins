@@ -451,6 +451,66 @@ export class PublishService {
   }
 
   /**
+   * Puts the banner on the pages of records that are now superseded (BE-PUB-21). It touches published pages only, in
+   * both modes. A later publish writes the page again and drops the banner, so the state then no longer says
+   * `retired` and the next run puts it back.
+   */
+  async retireSuperseded(
+    credentials: BackstageCredentials,
+    target: string,
+  ): Promise<void> {
+    const publisher = this.o.publisher(target);
+    if (!publisher?.retire || !this.o.config(target).enabled) return;
+    const units = await this.o.units();
+    for (const entity of await this.records(credentials, {
+      'spec.statusCategory': 'superseded',
+    })) {
+      // the catalog filter is not trusted alone: a banner on a live decision would mislead
+      if (entity.spec?.statusCategory !== 'superseded') continue;
+      if (!this.servesRecord(target, entity, units)) continue;
+      await this.retireOne(publisher, refOf(entity), entity, units);
+    }
+  }
+
+  private async retireOne(
+    publisher: DecisionRecordPublisher,
+    entityRef: string,
+    entity: Entity,
+    units: OrgUnit[],
+  ): Promise<void> {
+    const state = await this.o.store.get(entityRef, publisher.id);
+    if (!state?.externalId || !state.version) return;
+    if (state.lastStatus === 'retired') return;
+    let result: PublishResult;
+    try {
+      const unit = chain(entity, units)[0]?.settings?.confluence;
+      if (!(repoPublish(entity).enabled ?? unit?.enabled ?? true)) return;
+      result = await publisher.retire!(state.externalId, 'superseded');
+    } catch (error) {
+      result = { status: 'failed', reason: failureCause(error) };
+    }
+    const wrote = result.status === 'published';
+    const done = wrote || result.status === 'skipped-unchanged';
+    // a failure is tried again on the next run, and said once
+    if (!done && state.lastStatus === 'retire-failed') return;
+    // the page is ahead by more than the banner when someone edited it, so the next publish still sees that
+    const ours = wrote && result.version === state.version + 1;
+    await this.o.store.save({
+      ...state,
+      version: ours ? result.version : state.version,
+      lastStatus: done ? 'retired' : 'retire-failed',
+    });
+    if (!done)
+      this.o.logger.warn(
+        `Marking ${entityRef} as superseded in ${
+          publisher.id
+        } failed: ${failureCause(result.reason)}`,
+      );
+    if (result.status !== 'skipped-unchanged')
+      await this.o.audit(entityRef, publisher.id, result);
+  }
+
+  /**
    * Whether this publisher takes a record of these units, nearest first. The nearest unit that a publisher of the same
    * type lists belongs to the publishers that list it; a record no listed unit covers belongs to those with no list
    * (BE-PUB-17, BE-PUB-18).
@@ -516,11 +576,14 @@ export class PublishService {
     return entity;
   }
 
-  private async records(credentials: BackstageCredentials): Promise<Entity[]> {
+  private async records(
+    credentials: BackstageCredentials,
+    only: Record<string, string> = {},
+  ): Promise<Entity[]> {
     const all: Entity[] = [];
     for (let offset = 0; ; offset += PAGE) {
       const { items } = await this.o.catalog.getEntities(
-        { filter: { kind: ['ADR', 'RFC'] }, offset, limit: PAGE },
+        { filter: { kind: ['ADR', 'RFC'], ...only }, offset, limit: PAGE },
         { credentials },
       );
       all.push(...items);

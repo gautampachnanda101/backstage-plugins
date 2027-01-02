@@ -33,3 +33,5 @@ decisionRecords:
       allowedSpaces: [ARCH, PAY]
       defaultSpace: ARCH
       mode: manual
+      # the scheduled run also marks superseded pages (BE-PUB-21); often, so a demo sees it
+      schedule: { frequency: { minutes: 1 }, timeout: { minutes: 10 } }
