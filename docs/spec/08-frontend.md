@@ -93,7 +93,7 @@ export default createFrontendPlugin({
   - the search blueprints from `@backstage/plugin-search-react/alpha`
 - **FE-EXT-2** MUST lazy-load every page and card through `loader: () => import(...)`.
 - **FE-EXT-3** MUST express the entity filters as filter strings (e.g. `'kind:adr,rfc'`), checked against the installed `FilterPredicate` syntax.
-- **FE-EXT-4** MUST also export legacy components (`DecisionsPage`, `EntityDecisionsCard`, and the rest) from `src/index.ts`, for apps on the legacy frontend system.
+- **FE-EXT-4** MUST also export, from `src/index.ts`, for apps on the legacy frontend system: the plugin (`decisionRecordsLegacyPlugin`, which registers the API client), `DecisionsPage`, `EntityDecisionContent`, `EntityDecisionCard`, `EntityDecisionsCard`, `OpenProposalsHomeWidget`, `DecisionHealthHomeWidget`, `DecisionSearchResultListItem`, `DecisionSearchFacets` and the filters `isDecisionRecord` and `isDecidable`. Each component is loaded lazily (FE-EXT-2). The page is mounted at `/decisions`; it takes its section from the path (`/decisions/health`), which the cards and widgets link to, or from `?tab=`.
 - **FE-EXT-5** The demo app's sidebar (`DemoNav`) MUST list the sub-pages of the Decisions page under it, read from the sub-pages the page has registered (the `pages` input of its app node), with no list of titles or paths of its own. Backstage's `SidebarItem` opens a submenu on mouse and touch only, so the Decisions item itself is the disclosure control: one row, named "Decisions", with no second row for the same thing. The Decisions page only redirects to Explore, so nothing is lost by it not being a link.
 - **FE-EXT-6** The Decisions item MUST be a native `button` that the keyboard can reach and operate, with `aria-expanded` and `aria-controls`. When shown, the links follow it in the tab order. Nothing is available only on hover (WCAG 2.1.1, 4.1.2).
 - **FE-EXT-8** The other items of the demo app's sidebar MUST be sorted by title, as Backstage's own `rest({ sortBy: 'title' })` does, so that a plugin added to the app does not land in the order the packages happened to be discovered. Decisions stays after Catalog.
@@ -438,7 +438,7 @@ These tests cover MUST rules that the area test lists above do not.
 - [ ] **T-FE-COV-1** compile-time import test plus a snapshot of the plugin extension ids (covers FE-EXT-1)
 - [ ] **T-FE-COV-2** each page and card module is not loaded until its route renders (jest module registry spy) (covers FE-EXT-2)
 - [ ] **T-FE-COV-3** record cards appear for kind ADR and RFC only; decisions card appears for component, system, api, resource, domain (covers FE-EXT-3)
-- [ ] **T-FE-COV-4** legacy exports exist and render in a legacy test app (covers FE-EXT-4)
+- [x] **T-FE-COV-4** legacy exports exist and render in a legacy test app (covers FE-EXT-4)
 - [ ] **T-FE-COV-5** shell shows the six tabs and the header action (covers FE-PAGE-1)
 - [ ] **T-FE-COV-6** empty result shows a reset button and no link to the wizard (covers FE-EXP-4)
 - [ ] **T-FE-A11Y-1** a page link, an outside link, a Source link and a link in a record are underlined by their own style, and have no accessibility violation (FE-A11Y-1)

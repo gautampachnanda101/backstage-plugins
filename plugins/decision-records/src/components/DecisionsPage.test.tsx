@@ -1,5 +1,6 @@
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { fireEvent, screen, within } from '@testing-library/react';
+import { Route, Routes } from 'react-router-dom';
 import { DecisionsPage } from './DecisionsPage';
 import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
 
@@ -110,6 +111,30 @@ describe('DecisionsPage', () => {
     expect(screen.getByRole('link', { name: 'Explore' })).not.toHaveAttribute(
       'aria-current',
     );
+  });
+
+  it('T-FE-COV-4 takes the section from the path under /decisions, which the cards and widgets link to', async () => {
+    await renderWith(
+      <Routes>
+        <Route path="/decisions/*" element={<DecisionsPage />} />
+      </Routes>,
+      api,
+      [[catalogApiRef, catalog]],
+      '/decisions/dashboard',
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Key figures' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Health' })).toHaveAttribute(
+      'href',
+      '/decisions/health',
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Health' }));
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Records that need attention',
+      }),
+    ).toBeInTheDocument();
   });
 
   it('T-FE-TBL-6 reads the table settings and applies them to the tables of the page', async () => {

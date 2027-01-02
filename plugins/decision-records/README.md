@@ -21,6 +21,18 @@ yarn --cwd packages/app add @gpachnanda/plugin-decision-records
 
 Then follow [Install and try it](https://github.com/gautampachnanda101/backstage-plugins/blob/main/docs/user-guide/install.md) to switch it on.
 
+## Apps on the legacy frontend system
+
+The same screens are exported as components. Mount the page at `/decisions`, which the cards and widgets link to:
+
+```tsx title="packages/app/src/App.tsx"
+import { DecisionsPage } from '@gpachnanda/plugin-decision-records';
+
+<Route path="/decisions" element={<DecisionsPage />} />;
+```
+
+On the entity page, show `EntityDecisionContent` and `EntityDecisionCard` for ADRs and RFCs (`isDecisionRecord`), and `EntityDecisionsCard` for the entities decisions are about (`isDecidable`). `OpenProposalsHomeWidget`, `DecisionHealthHomeWidget`, `DecisionSearchResultListItem` and `DecisionSearchFacets` cover the home and search pages. These are tested with a Backstage test app, not in a full legacy app.
+
 ## More
 
 - [User guide](https://github.com/gautampachnanda101/backstage-plugins/tree/main/docs/user-guide)

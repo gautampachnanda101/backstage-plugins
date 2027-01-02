@@ -1,5 +1,10 @@
 import { useApi } from '@backstage/core-plugin-api';
-import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { decisionRecordsApiRef } from '../api/DecisionRecordsClient';
 import { useAsync } from './useAsync';
 import { TableSettingsProvider } from './ui';
@@ -23,12 +28,30 @@ const TABS = [
   { id: 'publish', label: 'Publish', render: () => <PublishTab /> },
 ] as const;
 
+/**
+ * The section comes from the path under the page (`/decisions/health`), which is what the cards and widgets link to,
+ * or else from `?tab=`. `base` is where the app mounted the page.
+ */
+function useSection() {
+  const { '*': rest = '' } = useParams();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const base = pathname.slice(0, pathname.length - rest.length);
+  const id = rest.split('/')[0] || params.get('tab');
+  return {
+    current: TABS.find(t => t.id === id) ?? TABS[0],
+    linkTo: (tab: string) =>
+      rest || !params.has('tab')
+        ? `${base.replace(/\/$/, '')}/${tab}`
+        : `?tab=${tab}`,
+  };
+}
+
 /** The /decisions page: explore every record, then see how healthy and how widely adopted the practice is. */
 export function DecisionsPage() {
-  const [params] = useSearchParams();
+  const { current, linkTo } = useSection();
   const api = useApi(decisionRecordsApiRef);
   const settings = useAsync(() => api.about(), [api]).value?.tables;
-  const current = TABS.find(t => t.id === params.get('tab')) ?? TABS[0];
   return (
     <div style={{ padding: 24 }}>
       <h1 style={{ marginTop: 0 }}>Decision records</h1>
@@ -46,7 +69,7 @@ export function DecisionsPage() {
           {TABS.map(t => (
             <li key={t.id}>
               <Link
-                to={`?tab=${t.id}`}
+                to={linkTo(t.id)}
                 aria-current={t.id === current.id ? 'page' : undefined}
                 style={{
                   display: 'inline-block',

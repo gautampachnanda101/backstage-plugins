@@ -59,3 +59,15 @@ export type {
   SavedSearch,
   SavedSearchInput,
 } from './api/types';
+export {
+  decisionRecordsLegacyPlugin,
+  DecisionsPage,
+  EntityDecisionContent,
+  EntityDecisionCard,
+  EntityDecisionsCard,
+  OpenProposalsHomeWidget,
+  DecisionHealthHomeWidget,
+  DecisionSearchResultListItem,
+  DecisionSearchFacets,
+} from './legacy';
+export { isDecisionRecord, isDecidable } from './loaders';
