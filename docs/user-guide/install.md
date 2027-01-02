@@ -1,7 +1,10 @@
 # Install and try it
 
-> **In short:** add three packages to your Backstage app, switch them on, and point them at a folder of sample
-> records. About ten minutes. When it works, [connect your real repositories](connect-github.md).
+> **In short:** add five packages to your Backstage app (three for the backend, two for the frontend), switch them on,
+> and point them at a folder of sample records. About ten minutes. When it works,
+> [connect your real repositories](connect-github.md).
+>
+> To look around first without changing your app, [run the demo container](docker.md): one `docker run` command.
 
 ## Before you start
 

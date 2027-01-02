@@ -18,7 +18,7 @@ backend.add(
 );
 ```
 
-Publishing is asked for through the backend API: see the [configuration guide](../../docs/user-guide/configure.md). There is no button in the app yet. Images kept in the repository are attached to the page. A diagram written as text (Mermaid, PlantUML and so on) is shown as its source until a renderer is installed.
+Publish from the Publish panel on a record page, from the **Publish** sub-page of Decisions (chosen records or whole org units), on a schedule, or through the backend API: see [Publish to Confluence](https://gautampachnanda101.github.io/backstage-plugins/user-guide/confluence/). Images kept in the repository are attached to the page. A diagram written as text (Mermaid, PlantUML and so on) is shown as its source until a renderer is installed.
 
 ## Set up Confluence
 

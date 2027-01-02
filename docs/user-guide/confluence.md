@@ -42,6 +42,14 @@ After you press the button, the page says what happened in words: published (wit
 
 Without the permission, or with no publisher switched on, the panel is not on the page. The backend checks the permission again on every request, so hiding the panel is a courtesy and not the lock.
 
+## Publish many at once
+
+Open **Decisions**, then **Publish**. Choose **whole org units** (a ticked unit includes the units below it) or **single records** (find them by text and tick up to 100). The page asks you to confirm what will be sent and where, then shows how many were published, already up to date, refused or failed, with the reason for each. Only people who hold `decisionRecords.record.publish` can use it.
+
+## When a decision is superseded
+
+The next scheduled run puts a "superseded" banner on the page of a record that has been published and is now superseded. This also applies to publishers with `mode: manual`. The page is never deleted. A record that is removed from git is not marked.
+
 ## Several instances
 
 One organisation can publish to more than one Confluence site. Add another entry under `publishers` with its own id and `type: confluence`, and list the org units it serves:
