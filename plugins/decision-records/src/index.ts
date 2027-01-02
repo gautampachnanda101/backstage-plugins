@@ -28,6 +28,8 @@ export type {
   RepositoryFacts,
   ScmUsage,
   RecordBody,
+  PublishChoice,
+  PublishOrg,
   PublishPublisher,
   PublishResult,
   PublishState,

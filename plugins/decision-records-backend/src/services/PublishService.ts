@@ -160,6 +160,8 @@ export interface PublishRequest {
   /** the id of the page to publish under */
   parent?: string;
   orgs?: Array<{ org: string; space?: string; parent?: string }>;
+  /** entity refs, to publish these records only (BE-PUB-20) */
+  records?: string[];
 }
 
 /** What one request asked for one record; `under` is the org unit the parent page stands for. */
@@ -339,7 +341,7 @@ export class PublishService {
     });
   }
 
-  /** Publishes the records of the chosen org units and their descendants, or every record when none is chosen. */
+  /** Publishes the named records; else those of the chosen org units and their descendants, else every record. */
   async publishMany(
     credentials: BackstageCredentials,
     target: string,
@@ -347,6 +349,14 @@ export class PublishService {
   ): Promise<{ results: RecordResult[] }> {
     this.publisherFor(target, request);
     const units = await this.o.units();
+    if (request.records)
+      return this.publishNamed(
+        credentials,
+        target,
+        units,
+        request.records,
+        request,
+      );
     for (const { org } of request.orgs ?? []) {
       if (!units.some(u => u.id === org))
         throw new InputError(`Unknown org unit "${org}"`);
@@ -381,6 +391,32 @@ export class PublishService {
             reason: 'not-permitted',
           }),
     );
+    return { results: await Promise.all(results) };
+  }
+
+  /** One answer for each record named, whether or not it can be sent (BE-PUB-20). */
+  private async publishNamed(
+    credentials: BackstageCredentials,
+    target: string,
+    units: OrgUnit[],
+    records: string[],
+    { space, parent }: PublishRequest,
+  ): Promise<{ results: RecordResult[] }> {
+    const refs = [...new Set(records)];
+    const may = await this.o.permitted(credentials, refs);
+    const refused = (entityRef: string, reason: string): RecordResult => ({
+      entityRef,
+      status: 'refused',
+      reason,
+    });
+    const results = refs.map(async (ref, at) => {
+      if (!may[at]) return refused(ref, 'not-permitted');
+      const entity = await this.o.catalog.getEntityByRef(ref, { credentials });
+      if (!entity) return refused(ref, 'not-found');
+      if (!this.servesRecord(target, entity, units))
+        return refused(ref, 'other-instance');
+      return this.send(credentials, target, entity, units, { space, parent });
+    });
     return { results: await Promise.all(results) };
   }
 

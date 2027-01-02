@@ -248,4 +248,15 @@ describe('DecisionRecordsClient', () => {
     expect(post[1]).toMatchObject({ method: 'POST' });
     expect(post[1].body).toBe('{}');
   });
+
+  it('T-FE-PUB-2 sends what was chosen to the bulk publish route', async () => {
+    const { client, fetch } = setup({ body: { results: [] } });
+    await client.publishMany('confluence', { orgs: [{ org: 'pay' }] });
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://be/api/decision-records/publish/confluence');
+    expect(init).toMatchObject({
+      method: 'POST',
+      body: '{"orgs":[{"org":"pay"}]}',
+    });
+  });
 });

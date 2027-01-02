@@ -399,7 +399,22 @@ export interface PublishPublisher {
 /** The publishers, for the record page to offer a button for each enabled one (FE-REC-6). @public */
 export interface PublishTargets {
   publishers: PublishPublisher[];
+  /** the org units, for publishing many records at once (FE-PUB-3) */
+  orgs?: PublishOrg[];
 }
+
+/** An org unit, with the publishers that serve it (BE-PUB-19). @public */
+export interface PublishOrg {
+  id: string;
+  name: string;
+  parentId?: string;
+  publishers: Record<string, unknown>;
+}
+
+/** What to publish at once: whole org units, or named records (BE-PUB-5, BE-PUB-20). @public */
+export type PublishChoice =
+  | { orgs: Array<{ org: string }> }
+  | { records: string[] };
 
 /** Where one record was last published to one publisher (FE-REC-10). @public */
 export interface PublishState {

@@ -8,7 +8,7 @@ import { useAsync, useAsyncRetry } from './useAsync';
 import { ActionButton, Notice, Panel, SafeLink } from './ui';
 
 /** A publisher's id with a capital letter: `confluence` is "Confluence" (FE-REC-10). */
-const nameOf = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
+export const nameOf = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
 /** What publishing did, in words, for the live region (FE-REC-11). */
 function wordsFor(name: string, r: PublishResult): string {

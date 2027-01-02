@@ -40,8 +40,20 @@ const many = one
       )
       .max(100)
       .optional(),
+    // never empty: an empty choice must not fall back to every record (BE-PUB-20)
+    records: z
+      .array(
+        z
+          .string()
+          .max(600)
+          .regex(/^(adr|rfc):[^/]+\/[^/]+$/, 'records are ADR or RFC refs'),
+      )
+      .min(1)
+      .max(100)
+      .optional(),
   })
-  .strict();
+  .strict()
+  .refine(b => !(b.records && b.orgs), 'choose records or org units, not both');
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   const parsed = schema.safeParse(body);

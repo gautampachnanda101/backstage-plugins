@@ -56,7 +56,7 @@ async function until(what, fn, { timeoutMs, everyMs = 3000 }) {
   );
 }
 
-/** Publishes the sample record and reads its page back from the stand-in Confluence (TST-IMG-38). */
+/** Publishes the sample record, then again through the bulk route, and reads its page back from the stand-in Confluence (TST-IMG-38). */
 export async function publishSample({ sample, get, post, url, read }) {
   const out = await get(
     '/api/catalog/entities/by-query?filter=kind=adr&limit=500',
@@ -71,6 +71,13 @@ export async function publishSample({ sample, get, post, url, read }) {
   if (!['published', 'skipped-unchanged'].includes(result.status))
     throw new Error(
       `publishing the sample ADR: ${result.status} ${result.reason ?? ''}`,
+    );
+  const many = await post('/api/decision-records/publish/confluence', {
+    records: [`adr:${namespace}/${name}`],
+  });
+  if (many.results?.[0]?.status !== 'skipped-unchanged')
+    throw new Error(
+      `publishing many: ${many.results?.[0]?.status ?? 'no result'}`,
     );
   if (!(await read(`${url}/wiki/preview`)).includes(sample))
     throw new Error('the published page is not shown by the stand-in');
@@ -261,14 +268,14 @@ export async function smoke({
       get,
       url: confluence,
       read: async address => (await fetch(address)).text(),
-      post: async path => {
+      post: async (path, body = {}) => {
         const r = await fetch(`${BACK}${path}`, {
           method: 'POST',
           headers: {
             authorization: `Bearer ${token}`,
             'content-type': 'application/json',
           },
-          body: '{}',
+          body: JSON.stringify(body),
         });
         if (!r.ok) throw new Error(`${path} answered ${r.status}`);
         return r.json();

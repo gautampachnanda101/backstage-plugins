@@ -152,6 +152,7 @@ export interface DecisionRecordsApi {
   publishTargets(): Promise<PublishTargets>; // GET /publish/targets
   publishStates(ref: CompoundEntityRef): Promise<PublishState[]>; // GET /records/…/publish
   publish(ref: CompoundEntityRef, target: string): Promise<PublishResult>; // POST /records/…/publish/:target
+  publishMany(target: string, choice: PublishChoice): Promise<{ results: PublishResult[] }>; // POST /publish/:target
   getDashboard(q: MetricsQuery): Promise<DashboardMetrics>;
   getHealth(
     q: MetricsQuery & Page & { issue?: string },
@@ -298,6 +299,15 @@ export interface DecisionRecordsApi {
 - [x] **T-FE-REC-9** a record declared in the catalog is explained on the record page and the card, with a link to its file, without a call for its text (FE-REC-9)
 - [ ] **T-FE-WIZ-1** keyboard-only completion of all 4 steps (FE-WIZ-1 … FE-WIZ-5)
 - [ ] **T-FE-ORG-1** keyboard "Move to…" re-parents the unit (FE-ORG-2)
+
+### Publish many records (the Publish page)
+
+- **FE-PUB-1** MUST offer a **Publish** sub-page of Decisions, after Quality, that reads `GET /publish/targets`. With no enabled publisher it says so; when the request fails, such as for someone without `record.publish`, it says why. With several publishers the person chooses one.
+- **FE-PUB-2** MUST let the person choose **whole org units** or **single records**.
+- **FE-PUB-3** MUST show the org units the chosen publisher serves as nested checkboxes, and say that a ticked unit includes the units below it.
+- **FE-PUB-4** MUST let records be found by text, a page of 25 at a time from the catalog (ADR011), and ticked. Ticked records are kept across searches and listed with a way to remove each. No more than 100 can be ticked, and the page says so when the limit is reached.
+- **FE-PUB-5** MUST keep the publish button disabled while nothing is chosen, so it can never publish everything, and MUST ask for confirmation, naming what will be sent and where, before sending.
+- **FE-PUB-6** MUST, while publishing, say so and prevent a second send, and then show the counts of published, already up to date, refused and failed in a live region and a table with each record, its result, the reason and a link to the page.
 
 ## 5. Diagrams (ADR016)
 
@@ -459,6 +469,12 @@ These tests cover MUST rules that the area test lists above do not.
 - [x] **T-FE-COV-28** the other items are listed by title however they arrive, with Decisions after Catalog (covers FE-EXT-8)
 - [x] **T-FE-COV-29** DevTools and then Settings are the last two items, whatever their titles sort to (covers FE-EXT-9)
 - [x] **T-FE-COV-30** Home is the first item, before Architecture and Catalog, whatever the order it arrives in, and the sidebar works without it (covers FE-EXT-10)
+
+- [x] **T-FE-PUB-1** no publisher and a failed look-up are each explained, and a publisher can be chosen (FE-PUB-1)
+- [x] **T-FE-PUB-2** ticked units are sent as `orgs`, only units of the chosen publisher are offered, nested (FE-PUB-2, FE-PUB-3)
+- [x] **T-FE-PUB-3** records are searched, ticked across searches, removed, capped at 100 and sent as `records` (FE-PUB-4)
+- [x] **T-FE-PUB-4** nothing chosen cannot be sent, and nothing is sent before confirmation (FE-PUB-5)
+- [x] **T-FE-PUB-5** the counts and each result are shown, and a failed request is an error (FE-PUB-6)
 
 ## Done when
 

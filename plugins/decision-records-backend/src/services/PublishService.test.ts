@@ -654,6 +654,42 @@ describe('PublishService', () => {
     expect(calls).toEqual([]);
   });
 
+  it('T-BE-PUB-20 publishes the named records only, once each, and answers for every one named', async () => {
+    const { service, calls } = await setup(
+      [entity('a', 'pay'), entity('b'), entity('c')],
+      { permitted: async (_c, refs) => refs.map(r => !r.endsWith('/c')) },
+    );
+    const { results } = await service.publishMany(user, 'confluence', {
+      records: [
+        'adr:default/a',
+        'adr:default/a',
+        'adr:default/c',
+        'adr:default/nope',
+      ],
+    });
+    expect(results.map(r => [r.entityRef, r.status, r.reason])).toEqual([
+      ['adr:default/a', 'published', undefined],
+      ['adr:default/c', 'refused', 'not-permitted'],
+      ['adr:default/nope', 'refused', 'not-found'],
+    ]);
+    expect(calls.map(c => c.record.entityRef)).toEqual(['adr:default/a']);
+  });
+
+  it('T-BE-PUB-20 refuses a named record that another instance serves, and sends it to a chosen space', async () => {
+    const { service, calls } = await setup(
+      [entity('a', 'pay'), entity('b', 'data')],
+      {
+        others: { wiki: { type: 'confluence', enabled: true, units: ['pay'] } },
+      },
+    );
+    const { results } = await service.publishMany(user, 'confluence', {
+      records: ['adr:default/a', 'adr:default/b'],
+      space: 'DATA',
+    });
+    expect(results.map(r => r.reason)).toEqual(['other-instance', undefined]);
+    expect(calls.map(c => c.settings.target.space)).toEqual(['DATA']);
+  });
+
   it('T-BE-PUB-2 the automatic run sends only changed records that are in auto mode', async () => {
     const list = [entity('p', 'pay'), entity('d', 'data')];
     const { service, calls } = await setup(list);

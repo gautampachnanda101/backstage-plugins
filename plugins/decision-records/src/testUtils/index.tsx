@@ -29,6 +29,7 @@ export function makeApi(
     publishTargets: async () => ({ publishers: [] }),
     publishStates: async () => [],
     publish: never,
+    publishMany: never,
     orgUnits: async () => [],
     findings: async () => {
       const c = new FindingCatalogue();

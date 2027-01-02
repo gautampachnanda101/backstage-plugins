@@ -5,6 +5,7 @@ import {
   isDecidable,
   isDecisionRecord,
   loadAdoption,
+  loadPublish,
   loadAttention,
   loadEngagement,
   loadQuality,
@@ -18,6 +19,7 @@ import {
   loadHealth,
   loadRecordContent,
 } from './loaders';
+import { PublishTab } from './components/PublishTab';
 import { AdoptionTab } from './components/AdoptionTab';
 import { AttentionTab } from './components/AttentionTab';
 import { EngagementTab } from './components/EngagementTab';
@@ -44,6 +46,7 @@ describe('loaders', () => {
     expect((await loadDashboard()).type).toBe(DashboardTab);
     expect((await loadHealth()).type).toBe(HealthTab);
     expect((await loadAdoption()).type).toBe(AdoptionTab);
+    expect((await loadPublish()).type).toBe(PublishTab);
     expect((await loadAttention()).type).toBe(AttentionTab);
     expect((await loadEngagement()).type).toBe(EngagementTab);
     expect((await loadQuality()).type).toBe(QualityTab);

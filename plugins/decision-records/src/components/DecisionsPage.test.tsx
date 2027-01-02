@@ -85,6 +85,7 @@ describe('DecisionsPage', () => {
     ['health', 'Records that need attention'],
     ['engagement', 'Engagement by record'],
     ['quality', 'Template compliance'],
+    ['publish', 'Publish records'],
   ])('shows the %s section from the URL', async (tab, heading) => {
     await page(`/?tab=${tab}`);
     expect(

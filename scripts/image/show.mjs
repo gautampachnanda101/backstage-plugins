@@ -67,7 +67,7 @@ export function talkingPoints(origin) {
     '3. A record: open one to see its history, links and checks.',
     '4. Organisations: the organisation tree and who owns what.',
     '5. Tech Insights: scorecards built from the records.',
-    '6. Publish: on a record, choose Publish to Confluence, then see the page at http://localhost:8099/wiki/preview (a stand-in, not Confluence).',
+    '6. Publish: on a record, choose Publish to Confluence, or many at once under Decisions, Publish; see the pages at http://localhost:8099/wiki/preview (a stand-in, not Confluence).',
     'Search can show an error for the first minute after a start: it is Backstage building its first index.',
   ];
 }

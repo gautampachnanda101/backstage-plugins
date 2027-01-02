@@ -248,6 +248,7 @@ export interface AuthoringRequest {
 - **BE-PUB-17** MUST, when several publishers of one type are configured (`decisionRecords.publishers.<id>.type`, default the id), send a record only to those that serve it: publishers may list org units in `units`; the nearest unit, from the record's own unit up, that one of them lists belongs to the publishers that list it, and a record that no listed unit covers belongs to those with no list. `publishMany` and `autoPublish` leave the other records out; publishing one of them by name answers `refused` with reason `other-instance`.
 - **BE-PUB-18** MUST hold a unit's claim whether or not the claiming publisher is switched on, and when the org tree does not know the record's unit, so a claimed unit's records never fall back to another instance.
 - **BE-PUB-19** MUST list under each org unit in `GET /publish/targets` only the publishers that serve it, and MUST log, once, a listed unit that is not an org unit.
+- **BE-PUB-20** MUST also take `records?: string[]` in `POST /publish/:target`, 1 to 100 ADR or RFC entity refs, and then publish those records only, each once. It answers for every ref: a record the caller may not publish is `refused` with `not-permitted`, one the caller cannot see `not-found`, one another instance serves `other-instance`. `records` with `orgs`, an empty list, or more than 100 are refused with 400, so an empty choice never publishes everything.
 
 #### Tests
 
@@ -256,6 +257,7 @@ export interface AuthoringRequest {
 - [x] **T-BE-PUB-17** a claimed unit's records go to its instance only, on request, in bulk and automatically (BE-PUB-17)
 - [x] **T-BE-PUB-18** claims cover descendants, the nearest wins, they hold when off or unknown, and other types are unaffected (BE-PUB-17, BE-PUB-18)
 - [x] **T-BE-PUB-19** the targets show who serves each unit, and an unknown listed unit is warned about once (BE-PUB-19)
+- [x] **T-BE-PUB-20** named records are published once each with an answer for every one, and an empty, long or mixed request is refused (BE-PUB-20)
 - [x] **T-BE-PUB-1** each refusal step in order, then the happy path (BE-PUB-1, BE-PUB-2)
 - [x] **T-BE-PUB-2** the auto job publishes only changed records (BE-PUB-3)
 - [x] **T-BE-PUB-3** retry, then warning (BE-PUB-4)
@@ -377,7 +379,7 @@ export interface AuthoringRequest {
 | GET               | `/records/:kind/:ns/:name/assets`                            | AccessService                  | `path`                                                   | image (BE-API-4)                                                              |
 | GET               | `/records/:kind/:ns/:name/publish`                           | AccessService                  | none                                                     | `publish_state[]`                                                             |
 | GET               | `/publish/targets`                                           | record.publish                 | none                                                     | publishers and org units (BE-PUB-6)                                           |
-| POST              | `/publish/:target`                                           | record.publish + AccessService | none                                                     | `{ results }` (BE-PUB-5)                                                      |
+| POST              | `/publish/:target`                                           | record.publish + AccessService | none                                                     | `{ results }` (BE-PUB-5, 20)                                                  |
 | POST              | `/records/:kind/:ns/:name/publish/:target`                   | record.publish + AccessService | none                                                     | `PublishResult`                                                               |
 | GET               | `/metrics/dashboard`, `/metrics/health`, `/metrics/adoption` | metrics.read                   | `unit, includeSubOrgs, from, to[, issue, cursor, limit]` | SPEC-09                                                                       |
 | GET               | `/integrations/status`                                       | admin                          | none                                                     | posture, never secrets                                                        |
