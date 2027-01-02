@@ -1,10 +1,10 @@
 import type { Entity } from '@backstage/catalog-model';
 
-/** Entity kinds this plugin owns. */
+/** Entity kinds this plugin owns. @public */
 export const isDecisionRecord = (e: Pick<Entity, 'kind'>) =>
   e.kind === 'ADR' || e.kind === 'RFC';
 
-/** Entity kinds that decisions can be about. */
+/** Entity kinds that decisions can be about. @public */
 export const isDecidable = (e: Pick<Entity, 'kind'>) =>
   ['Component', 'System', 'API', 'Domain', 'Resource', 'Group'].includes(
     e.kind,

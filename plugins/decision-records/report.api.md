@@ -6,6 +6,7 @@
 import { AnyRouteRefParams } from '@backstage/frontend-plugin-api';
 import { ApiFactory } from '@backstage/frontend-plugin-api';
 import { ApiRef } from '@backstage/frontend-plugin-api';
+import { BackstagePlugin } from '@backstage/core-plugin-api';
 import { ConfigurableExtensionDataRef } from '@backstage/frontend-plugin-api';
 import { Entity } from '@backstage/catalog-model';
 import { EntityCardType } from '@backstage/plugin-catalog-react/alpha';
@@ -24,6 +25,7 @@ import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { ReactElement } from 'react';
 import type { RepositoryInsights } from '@gpachnanda/plugin-decision-records-common';
 import { RouteRef } from '@backstage/frontend-plugin-api';
+import { RouteRef as RouteRef_2 } from '@backstage/core-plugin-api';
 import { SearchFilterBlueprintParams } from '@backstage/plugin-search-react/alpha';
 import { SearchFilterExtensionComponent } from '@backstage/plugin-search-react/alpha';
 import { SearchResultItemExtensionComponent } from '@backstage/plugin-search-react/alpha';
@@ -204,6 +206,9 @@ export interface Dashboard {
 }
 
 // @public
+export const DecisionHealthHomeWidget: () => JSX.Element | null;
+
+// @public
 export interface DecisionRecordsApi {
   // (undocumented)
   about(): Promise<About>;
@@ -305,6 +310,15 @@ export interface DecisionRecordsApi {
 
 // @public (undocumented)
 export const decisionRecordsApiRef: ApiRef<DecisionRecordsApi>;
+
+// @public
+export const decisionRecordsLegacyPlugin: BackstagePlugin<
+  {
+    root: RouteRef_2<undefined>;
+  },
+  {},
+  {}
+>;
 
 // @public
 const decisionRecordsPlugin: OverridableFrontendPlugin<
@@ -741,6 +755,20 @@ const decisionRecordsPlugin: OverridableFrontendPlugin<
 export default decisionRecordsPlugin;
 
 // @public
+export const DecisionSearchFacets: (props: {
+  className?: string;
+}) => JSX.Element | null;
+
+// @public
+export const DecisionSearchResultListItem: (props: {
+  result?: object;
+  rank?: number;
+}) => JSX.Element | null;
+
+// @public
+export const DecisionsPage: () => JSX.Element;
+
+// @public
 export interface EngagementRow {
   // (undocumented)
   approvals: number;
@@ -771,6 +799,15 @@ export interface EngagementRow {
   // (undocumented)
   unresolvedThreads: number;
 }
+
+// @public
+export const EntityDecisionCard: () => JSX.Element | null;
+
+// @public
+export const EntityDecisionContent: () => JSX.Element | null;
+
+// @public
+export const EntityDecisionsCard: () => JSX.Element | null;
 
 // @public
 export interface Findings {
@@ -860,6 +897,12 @@ export interface ImpactRow {
   // (undocumented)
   unit?: string;
 }
+
+// @public
+export const isDecidable: (e: Pick<Entity, 'kind'>) => boolean;
+
+// @public
+export const isDecisionRecord: (e: Pick<Entity, 'kind'>) => boolean;
 
 // @public
 export interface Kpis {
@@ -956,6 +999,9 @@ export interface NonCompliantRecord {
   // (undocumented)
   title: string;
 }
+
+// @public
+export const OpenProposalsHomeWidget: () => JSX.Element | null;
 
 // @public
 export interface OrgUnit {
