@@ -1,4 +1,6 @@
 import { EntityProvider } from '@backstage/plugin-catalog-react';
+import { permissionApiRef } from '@backstage/plugin-permission-react';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { screen } from '@testing-library/react';
 import { DecisionCard } from './DecisionCard';
 import { expectNoA11yViolations, makeApi, renderWith } from '../testUtils';
@@ -60,6 +62,36 @@ describe('DecisionCard', () => {
     );
     expect(screen.queryByRole('alert')).toBeNull();
     expect(recordBody).not.toHaveBeenCalled();
+    await expectNoA11yViolations(container);
+  });
+
+  it('T-FE-REC-15 offers to publish on the Overview, above the record text, to someone who may', async () => {
+    const { container } = await renderWith(
+      <EntityProvider
+        entity={{ ...entity, metadata: { name: 'adr-publish' } } as never}
+      >
+        <DecisionCard />
+      </EntityProvider>,
+      makeApi({
+        recordBody: async () => ({ markdown: 'We use Postgres.' }),
+        publishTargets: async () => ({
+          publishers: [{ id: 'confluence', enabled: true, mode: 'manual' }],
+        }),
+      }),
+      [
+        [
+          permissionApiRef,
+          { authorize: async () => ({ result: AuthorizeResult.ALLOW }) },
+        ],
+      ],
+    );
+    const button = await screen.findByRole('button', {
+      name: 'Publish to Confluence',
+    });
+    const text = await screen.findByText('We use Postgres.');
+    expect(button.compareDocumentPosition(text)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     await expectNoA11yViolations(container);
   });
 

@@ -12,7 +12,7 @@ docker run --rm -p 7007:7007 -p 127.0.0.1:8099:8099 gautampachnanda/decision-rec
 
 Open <http://localhost:7007> and choose **Enter** to sign in as a guest.
 
-**Publish a record.** Open a record and choose **Publish to Confluence**. It goes to a stand-in inside the container, not to
+**Publish a record.** Search for a record, open it and choose **Publish to Confluence**. It goes to a stand-in inside the container, not to
 Confluence; <http://localhost:8099/wiki/preview> shows what arrived.
 
 **Wait a minute before you search.** Search is Backstage's own search. It builds its first index after the app starts, once the catalog has filled, so for the first minute or so the search page can show "Error encountered while fetching search results" for ADRs and RFCs. Wait a moment and search again; it does not come back.

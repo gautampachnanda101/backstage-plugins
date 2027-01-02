@@ -22,7 +22,7 @@ architecture plugin includes its Tech Insights facts and checks and its search o
 [architecture pictures](architecture.md) are on the **Architecture** page and on the tab of `payments-api`,
 `ledger-service` and `checkout-web`. Some boxes in them have a catalog page and some say they are in the diagram only.
 
-**Publish a record.** Open a record and choose **Publish to Confluence**. The demo has no Confluence account: it publishes
+**Publish a record.** Search for a record, open it and choose **Publish to Confluence**. The demo has no Confluence account: it publishes
 to a stand-in inside the container, and <http://localhost:8099/wiki/preview> shows what arrived. That preview is not how
 Confluence draws a page.
 
