@@ -29,6 +29,9 @@ export function showRunArgs({ port, image, env }) {
     CONTAINER,
     '-p',
     `${port}:7007`,
+    // the published pages open in the browser, from this machine only (TST-IMG-37)
+    '-p',
+    '127.0.0.1:8099:8099',
     ...(port === 7007
       ? []
       : [
@@ -64,6 +67,7 @@ export function talkingPoints(origin) {
     '3. A record: open one to see its history, links and checks.',
     '4. Organisations: the organisation tree and who owns what.',
     '5. Tech Insights: scorecards built from the records.',
+    '6. Publish: on a record, choose Publish to Confluence, then see the page at http://localhost:8099/wiki/preview (a stand-in, not Confluence).',
     'Search can show an error for the first minute after a start: it is Backstage building its first index.',
   ];
 }
@@ -95,6 +99,9 @@ async function main(command) {
   }
   // a demo left from last time holds the port: clear our own container, then check the port
   run(['rm', '-f', CONTAINER], { stdio: 'ignore' });
+  if (!(await ensurePort(8099, 'the stand-in Confluence', realDeps()))) {
+    process.exit(2);
+  }
   if (!(await ensurePort(port, 'the demo', realDeps()))) {
     console.error('Or pick another port: DECISIONS_PORT=7100 make show');
     process.exit(2);
@@ -111,6 +118,9 @@ async function main(command) {
       search: !process.env.NO_EXAMPLES,
       front: origin,
       back: origin,
+      confluence: process.env.NO_EXAMPLES
+        ? undefined
+        : 'http://localhost:8099',
     });
   } catch (e) {
     console.error(`\n✗ ${e.message}`);

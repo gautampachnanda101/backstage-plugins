@@ -56,12 +56,33 @@ async function until(what, fn, { timeoutMs, everyMs = 3000 }) {
   );
 }
 
+/** Publishes the sample record and reads its page back from the stand-in Confluence (TST-IMG-38). */
+export async function publishSample({ sample, get, post, url, read }) {
+  const out = await get(
+    '/api/catalog/entities/by-query?filter=kind=adr&limit=500',
+  );
+  const found = out.items.find(e =>
+    String(e.metadata.title ?? e.metadata.name).includes(sample),
+  );
+  const { namespace, name } = found.metadata;
+  const result = await post(
+    `/api/decision-records/records/adr/${namespace}/${name}/publish/confluence`,
+  );
+  if (!['published', 'skipped-unchanged'].includes(result.status))
+    throw new Error(
+      `publishing the sample ADR: ${result.status} ${result.reason ?? ''}`,
+    );
+  if (!(await read(`${url}/wiki/preview`)).includes(sample))
+    throw new Error('the published page is not shown by the stand-in');
+}
+
 /** Runs every check; returns the list of what passed. Throws on the first failure. */
 export async function smoke({
   sample = 'PostgreSQL',
   rich = false,
   search = false,
   searchWithinMs,
+  confluence,
   front,
   back,
 } = {}) {
@@ -233,6 +254,27 @@ export async function smoke({
     if (!drawn.text.includes('system system-payments'))
       throw new Error('the diagram text does not hold the payments System');
     ok('the payments System is drawn from the catalog');
+  }
+  if (confluence) {
+    await publishSample({
+      sample,
+      get,
+      url: confluence,
+      read: async address => (await fetch(address)).text(),
+      post: async path => {
+        const r = await fetch(`${BACK}${path}`, {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+          },
+          body: '{}',
+        });
+        if (!r.ok) throw new Error(`${path} answered ${r.status}`);
+        return r.json();
+      },
+    });
+    ok('the sample ADR is published to the stand-in Confluence');
   }
   return passed;
 }

@@ -5,6 +5,9 @@ FROM base
 COPY --chown=node:node repos /data/repos
 COPY --chown=node:node examples /data/examples
 COPY --chown=node:node app-config.image.yaml app-config.demo.yaml ./
+# the stand-in Confluence the demo publishes to (TST-IMG-37); it listens on all addresses only so that its port can be mapped
+COPY --chown=node:node confluence.mjs /data/confluence.mjs
+ENV CONFLUENCE_LOCAL_HOST=0.0.0.0
 # where the demo writes the pull requests it would open: a folder only the app user owns, not a shared /tmp
 USER root
 RUN mkdir -p /data/pull-requests && chown node:node /data/pull-requests
@@ -12,6 +15,6 @@ RUN mkdir -p /data/pull-requests && chown node:node /data/pull-requests
 ENV NODE_ENV=development
 # the base image already runs as node; saying so here keeps it true if the base changes
 USER node
-EXPOSE 7007
+EXPOSE 7007 8099
 # no app-config.production.yaml: it switches to Postgres. Without it the database is in memory.
-CMD ["node", "packages/backend", "--config", "app-config.yaml", "--config", "app-config.local.yaml", "--config", "app-config.image.yaml", "--config", "app-config.demo.yaml"]
+CMD ["sh", "-c", "node /data/confluence.mjs & exec node packages/backend --config app-config.yaml --config app-config.local.yaml --config app-config.image.yaml --config app-config.demo.yaml"]

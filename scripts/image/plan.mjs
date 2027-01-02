@@ -53,6 +53,19 @@ export function builderArgs({ outDir, registry, image }) {
   ];
 }
 
+/** esbuild arguments: the stand-in Confluence and what it needs, as one file for the demo image (TST-IMG-37). */
+export function stubBundleArgs(outfile) {
+  return [
+    'scripts/confluence-local.mjs',
+    '--bundle',
+    '--platform=node',
+    '--format=esm',
+    // some of what it bundles is CommonJS and asks for Node's own modules with require
+    "--banner:js=import { createRequire } from 'node:module';const require = createRequire(import.meta.url);",
+    `--outfile=${outfile}`,
+  ];
+}
+
 /** `docker build` arguments for Backstage's own Dockerfile, from the generated app. */
 export function stockBuildArgs(outDir, tag) {
   const app = join(outDir, 'app');

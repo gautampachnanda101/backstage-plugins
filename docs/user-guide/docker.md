@@ -9,7 +9,7 @@
 Each npm release also publishes a demo image, with sample records and search already in it. You need only Docker:
 
 ```sh
-docker run --rm -p 7007:7007 gautampachnanda/decision-records-demo
+docker run --rm -p 7007:7007 -p 127.0.0.1:8099:8099 gautampachnanda/decision-records-demo
 ```
 
 Open <http://localhost:7007> and choose **Enter** as guest. The same image is at
@@ -21,6 +21,10 @@ publisher, the cryptography (CBOM) plugin and the architecture plugin (Topologue
 architecture plugin includes its Tech Insights facts and checks and its search of workspaces and elements. The
 [architecture pictures](architecture.md) are on the **Architecture** page and on the tab of `payments-api`,
 `ledger-service` and `checkout-web`. Some boxes in them have a catalog page and some say they are in the diagram only.
+
+**Publish a record.** Open a record and choose **Publish to Confluence**. The demo has no Confluence account: it publishes
+to a stand-in inside the container, and <http://localhost:8099/wiki/preview> shows what arrived. That preview is not how
+Confluence draws a page.
 
 **Wait a minute before you search.** Search is Backstage's own search. It builds its first index after the app starts, once the catalog has filled, so for the first minute or so the search page can show "Error encountered while fetching search results" for ADRs and RFCs. Wait a moment and search again; it does not come back.
 
@@ -41,7 +45,7 @@ GITHUB_TOKEN=your-github-token
 Then run:
 
 ```sh
-docker run --rm -p 7007:7007 --env-file demo.env gautampachnanda/decision-records-demo
+docker run --rm -p 7007:7007 -p 127.0.0.1:8099:8099 --env-file demo.env gautampachnanda/decision-records-demo
 ```
 
 The image holds no token of ours.
@@ -73,7 +77,7 @@ APP_CONFIG_catalog_locations=[]
 and start the demo with it:
 
 ```sh
-docker run --rm -p 7007:7007 --env-file no-examples.env gautampachnanda/decision-records-demo
+docker run --rm -p 7007:7007 -p 127.0.0.1:8099:8099 --env-file no-examples.env gautampachnanda/decision-records-demo
 ```
 
 To keep only some, give the list you want instead of `[]`. For example, a file called `only-go.env` with one line, to

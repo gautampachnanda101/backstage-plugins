@@ -54,6 +54,8 @@ export function demoConfig(appConfig, techdocs) {
           root: '/data/repos',
           outDir: '/data/pull-requests',
           hostAlias: localRepos.hostAlias ?? 'github.com',
+          // the demo's checkouts are public projects and made-up ones, so they may be published (TST-IMG-37)
+          visibility: 'public',
         },
       },
     },

@@ -379,3 +379,35 @@ test('T-TST-REL-19 the smoke check names the template of each example record, an
   }
   assert.deepEqual([...named].sort(), [...FORMAT_TEMPLATES].sort());
 });
+
+test('T-TST-IMG-38 the smoke check publishes the sample record and finds its page', async () => {
+  const { publishSample } = await import('./smoke.mjs');
+  const sent = [];
+  const get = async () => ({
+    items: [
+      { metadata: { namespace: 'default', name: 'other', title: 'Other' } },
+      { metadata: { namespace: 'default', name: 'g', title: 'Use gRPC' } },
+    ],
+  });
+  const post = async path => {
+    sent.push(path);
+    return { status: 'published' };
+  };
+  const url = 'http://localhost:8099';
+  await publishSample({ sample: 'gRPC', get, post, url, read: async () => '<li>Use gRPC</li>' });
+  assert.deepEqual(sent, ['/api/decision-records/records/adr/default/g/publish/confluence']);
+  await assert.rejects(
+    publishSample({ sample: 'gRPC', get, url, read: async () => '', post }),
+    /not shown/,
+  );
+  await assert.rejects(
+    publishSample({
+      sample: 'gRPC',
+      get,
+      url,
+      read: async () => 'Use gRPC',
+      post: async () => ({ status: 'refused', reason: 'PRIVATE' }),
+    }),
+    /refused PRIVATE/,
+  );
+});
