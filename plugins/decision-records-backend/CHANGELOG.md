@@ -1,5 +1,11 @@
 # @gpachnanda/plugin-decision-records-backend
 
+## 0.8.0
+
+### Minor Changes
+
+- c90ca8f: `POST /publish/:target` also takes `records`, a list of up to 100 ADR or RFC refs, to publish only those.
+
 ## 0.7.4
 
 ### Patch Changes

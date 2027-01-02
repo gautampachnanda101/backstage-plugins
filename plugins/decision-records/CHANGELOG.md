@@ -1,5 +1,12 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.8.0
+
+### Minor Changes
+
+- c90ca8f: A new Publish page under Decisions publishes many records at once: whole org units, or records picked by hand.
+- c2f1e45: The Overview card of an ADR or RFC now has the Publish panel, above the record's text, so publishing no longer means finding the Decision tab first.
+
 ## 0.7.0
 
 ### Minor Changes
