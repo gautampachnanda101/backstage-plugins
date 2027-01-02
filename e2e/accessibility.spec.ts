@@ -13,6 +13,7 @@ const PAGES = [
   ['engagement', 'Engagement', 'Engagement by record'],
   ['quality', 'Quality', 'Template compliance'],
   ['health', 'Health', 'Records that need attention'],
+  ['publish', 'Publish', 'Publish records'],
 ] as const;
 const MODES = [
   ['light', { colorScheme: 'light' }],

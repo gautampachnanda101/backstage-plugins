@@ -30,6 +30,7 @@ import type {
   Scoring,
   SavedSearch,
   SavedSearchInput,
+  PublishChoice,
   PublishResult,
   PublishState,
   PublishTargets,
@@ -57,6 +58,10 @@ export interface DecisionRecordsApi {
   publishStates(ref: RecordRef): Promise<PublishState[]>;
   /** Publishes one record to one publisher (FE-REC-11). */
   publish(ref: RecordRef, target: string): Promise<PublishResult>;
+  publishMany(
+    target: string,
+    choice: PublishChoice,
+  ): Promise<{ results: PublishResult[] }>;
   orgUnits(): Promise<OrgUnit[]>;
   findings(): Promise<Findings>;
   scoring(): Promise<Scoring>;
@@ -293,6 +298,17 @@ export class DecisionRecordsClient implements DecisionRecordsApi {
       `/records/${seg(r.kind.toLowerCase())}/${seg(r.namespace)}/${seg(
         r.name,
       )}/publish`,
+    );
+  }
+
+  publishMany(target: string, choice: PublishChoice) {
+    return this.request<{ results: PublishResult[] }>(
+      `/publish/${seg(target)}`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(choice),
+      },
     );
   }
 

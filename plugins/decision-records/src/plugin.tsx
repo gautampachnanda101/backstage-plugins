@@ -30,6 +30,7 @@ import {
   loadExplore,
   loadHealth,
   loadQuality,
+  loadPublish,
   loadRecordContent,
   loadSearchResult,
 } from './loaders';
@@ -70,6 +71,7 @@ const subPages = [
   ['adoption', 'Adoption', loadAdoption],
   ['engagement', 'Engagement', loadEngagement],
   ['quality', 'Quality', loadQuality],
+  ['publish', 'Publish', loadPublish],
 ].map(([path, title, loader]) =>
   SubPageBlueprint.make({
     attachTo: { id: 'page:decision-records', input: 'pages' },

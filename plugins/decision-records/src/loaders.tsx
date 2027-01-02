@@ -24,6 +24,8 @@ export const loadEngagement = () =>
   import('./components/EngagementTab').then(m => <m.EngagementTab />);
 export const loadQuality = () =>
   import('./components/QualityTab').then(m => <m.QualityTab />);
+export const loadPublish = () =>
+  import('./components/PublishTab').then(m => <m.PublishTab />);
 export const loadDecisionsPage = () =>
   import('./components/DecisionsPage').then(m => <m.DecisionsPage />);
 export const loadRecordContent = () =>

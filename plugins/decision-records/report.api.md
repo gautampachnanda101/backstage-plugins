@@ -262,6 +262,13 @@ export interface DecisionRecordsApi {
   // (undocumented)
   orgUnits(): Promise<OrgUnit[]>;
   publish(ref: RecordRef, target: string): Promise<PublishResult>;
+  // (undocumented)
+  publishMany(
+    target: string,
+    choice: PublishChoice,
+  ): Promise<{
+    results: PublishResult[];
+  }>;
   publishStates(ref: RecordRef): Promise<PublishState[]>;
   publishTargets(): Promise<PublishTargets>;
   // (undocumented)
@@ -985,6 +992,29 @@ export interface PagedQuery {
 }
 
 // @public
+export type PublishChoice =
+  | {
+      orgs: Array<{
+        org: string;
+      }>;
+    }
+  | {
+      records: string[];
+    };
+
+// @public
+export interface PublishOrg {
+  // (undocumented)
+  id: string;
+  // (undocumented)
+  name: string;
+  // (undocumented)
+  parentId?: string;
+  // (undocumented)
+  publishers: Record<string, unknown>;
+}
+
+// @public
 export interface PublishPublisher {
   // (undocumented)
   allowedSpaces?: string[];
@@ -1032,6 +1062,7 @@ export interface PublishState {
 
 // @public
 export interface PublishTargets {
+  orgs?: PublishOrg[];
   // (undocumented)
   publishers: PublishPublisher[];
 }

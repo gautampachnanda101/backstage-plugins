@@ -10,6 +10,7 @@ import { EngagementTab } from './EngagementTab';
 import { QualityTab } from './QualityTab';
 import { ExploreTab } from './ExploreTab';
 import { HealthTab } from './HealthTab';
+import { PublishTab } from './PublishTab';
 
 const TABS = [
   { id: 'explore', label: 'Explore', render: () => <ExploreTab /> },
@@ -19,6 +20,7 @@ const TABS = [
   { id: 'engagement', label: 'Engagement', render: () => <EngagementTab /> },
   { id: 'quality', label: 'Quality', render: () => <QualityTab /> },
   { id: 'health', label: 'Health', render: () => <HealthTab /> },
+  { id: 'publish', label: 'Publish', render: () => <PublishTab /> },
 ] as const;
 
 /** The /decisions page: explore every record, then see how healthy and how widely adopted the practice is. */

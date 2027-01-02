@@ -389,13 +389,32 @@ test('T-TST-IMG-38 the smoke check publishes the sample record and finds its pag
       { metadata: { namespace: 'default', name: 'g', title: 'Use gRPC' } },
     ],
   });
-  const post = async path => {
+  const bodies = [];
+  const post = async (path, body) => {
     sent.push(path);
-    return { status: 'published' };
+    bodies.push(body);
+    return path.endsWith('/publish/confluence') && body?.records
+      ? { results: [{ status: 'skipped-unchanged' }] }
+      : { status: 'published' };
   };
   const url = 'http://localhost:8099';
   await publishSample({ sample: 'gRPC', get, post, url, read: async () => '<li>Use gRPC</li>' });
-  assert.deepEqual(sent, ['/api/decision-records/records/adr/default/g/publish/confluence']);
+  assert.deepEqual(sent, [
+    '/api/decision-records/records/adr/default/g/publish/confluence',
+    '/api/decision-records/publish/confluence',
+  ]);
+  assert.deepEqual(bodies[1], { records: ['adr:default/g'] });
+  await assert.rejects(
+    publishSample({
+      sample: 'gRPC',
+      get,
+      url,
+      read: async () => 'Use gRPC',
+      post: async (_path, body) =>
+        body?.records ? { results: [] } : { status: 'published' },
+    }),
+    /publishing many/,
+  );
   await assert.rejects(
     publishSample({ sample: 'gRPC', get, url, read: async () => '', post }),
     /not shown/,
