@@ -104,7 +104,8 @@ The optional parts each have their own page:
 - show them in the catalog, with the Decisions pages, the record page (including the repositories behind a decision, and how pull request flow changed before and after it), home widgets, and Tech Insights checks and facts;
 - find them in Backstage search, including words inside their diagrams;
 - let you build an organisation tree, roll the numbers up by team, and give each team its permissions;
-- publish records to Confluence Cloud as read-only pages;
+- publish records to Confluence Cloud as read-only pages, from a record page, from the Publish page (one record, many,
+  or whole org units) or on a schedule;
 - show the cryptography of each component and of the whole organisation from CycloneDX bills of materials, with a
   dialog that proposes a decision as a pull request;
 - show the architecture pictures that `topo export` wrote, per entity, say in words whether each box has a catalog
@@ -116,7 +117,7 @@ The optional parts each have their own page:
   extension point;
 - offer a screen for proposing a decision outside the cryptography tab. The `POST /records/pr` API exists, and until
   there is a screen you write the record and open the pull request yourself;
-- offer a screen for Confluence publishing, or publish to Confluence Data Center;
+- publish to Confluence Data Center;
 - turn Backstage `Group` entities into organisation units.
 
 Where a number comes from sample data, the page says "Demo data".

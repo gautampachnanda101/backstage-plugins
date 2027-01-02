@@ -73,7 +73,7 @@ What works today:
 - The Decisions page (Explore, Dashboard, Attention, Health, Adoption, Engagement and Quality), and a page for each record that shows the repositories behind the decision and how pull requests looked before and after it.
 - Home widgets, Tech Insights checks and repository facts, and search for ADRs and RFCs, including the words inside their diagrams.
 - The organisation tree with permissions, and lifecycles, templates, rules and findings that you can change in settings.
-- Publishing records to Confluence Cloud through the backend API ([set up here](plugins/decision-records-backend-module-confluence/README.md)).
+- Publishing records to Confluence Cloud, from a record page, from the Publish page (one record, many, or whole org units), on a schedule, or through the backend API ([set up here](plugins/decision-records-backend-module-confluence/README.md)).
 - Cryptography from CycloneDX bills of materials, for each service and across the organisation, with a dialog that proposes a decision as a pull request.
 - Architecture pictures from Topologue exports on each entity, with Tech Insights facts and checks, search over workspaces and elements, and a team's architecture on its organisation unit.
 
@@ -81,7 +81,7 @@ What is not built yet:
 
 - Source control providers for GitLab, Bitbucket and Azure DevOps. GitHub works, and another host needs a provider registered through the extension point.
 - A screen for proposing a decision anywhere except the cryptography tab. The `POST /records/pr` API exists.
-- A screen for publishing to Confluence, and support for Confluence Data Center.
+- Support for Confluence Data Center.
 - Reading catalog `Group` entities as a source of organisation units.
 
 Know before you deploy: Backstage shows a record to whoever your permission policy allows, and does **not** check who can read its repository. Records of private repositories are therefore visible to signed-in users unless your policy limits them.
