@@ -138,6 +138,8 @@ test('T-TST-IMG-5 the demo configuration comes from the repository demo app: its
     root: '/data/repos',
     outDir: '/data/pull-requests',
     hostAlias: 'github.com',
+    // public projects and made-up ones: without this they count as private and cannot be published (TST-IMG-37)
+    visibility: 'public',
   });
 });
 
@@ -529,7 +531,7 @@ test('T-TST-IMG-15 the workflow sets the Docker Hub page after the push, only wh
   );
   assert.match(
     readme,
-    /docker run --rm -p 7007:7007 gautampachnanda\/decision-records-demo/,
+    /docker run --rm -p 7007:7007 -p 127\.0\.0\.1:8099:8099 gautampachnanda\/decision-records-demo/,
   );
 });
 
