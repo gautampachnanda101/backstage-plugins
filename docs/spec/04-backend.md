@@ -249,6 +249,7 @@ export interface AuthoringRequest {
 - **BE-PUB-18** MUST hold a unit's claim whether or not the claiming publisher is switched on, and when the org tree does not know the record's unit, so a claimed unit's records never fall back to another instance.
 - **BE-PUB-19** MUST list under each org unit in `GET /publish/targets` only the publishers that serve it, and MUST log, once, a listed unit that is not an org unit.
 - **BE-PUB-20** MUST also take `records?: string[]` in `POST /publish/:target`, 1 to 100 ADR or RFC entity refs, and then publish those records only, each once. It answers for every ref: a record the caller may not publish is `refused` with `not-permitted`, one the caller cannot see `not-found`, one another instance serves `other-instance`. `records` with `orgs`, an empty list, or more than 100 are refused with 400, so an empty choice never publishes everything.
+- **BE-PUB-21** MUST, on each scheduled run of a publisher, in `auto` and `manual` mode alike, call `retire(externalId, 'superseded')` for every record it serves whose status category is `superseded` and whose page it has published, unless the publisher, the org unit or the repository has publishing switched off. It runs after BE-PUB-3, records the state `retired`, and does not call again while the state says so; publishing the record again clears it, and the next run restores the banner. The stored version advances only when the banner is the sole change since the last publish, so drift is still detected. A failure is logged once and tried again. A record that has left the catalog is not marked: a scanning fault could otherwise mark live decisions as removed.
 
 #### Tests
 
@@ -258,6 +259,7 @@ export interface AuthoringRequest {
 - [x] **T-BE-PUB-18** claims cover descendants, the nearest wins, they hold when off or unknown, and other types are unaffected (BE-PUB-17, BE-PUB-18)
 - [x] **T-BE-PUB-19** the targets show who serves each unit, and an unknown listed unit is warned about once (BE-PUB-19)
 - [x] **T-BE-PUB-20** named records are published once each with an answer for every one, and an empty, long or mixed request is refused (BE-PUB-20)
+- [x] **T-BE-PUB-21** superseded pages get the banner once in either mode, hand edits stay detectable, failures are retried and said once, and a switched-off or unserved publisher does nothing (BE-PUB-21)
 - [x] **T-BE-PUB-1** each refusal step in order, then the happy path (BE-PUB-1, BE-PUB-2)
 - [x] **T-BE-PUB-2** the auto job publishes only changed records (BE-PUB-3)
 - [x] **T-BE-PUB-3** retry, then warning (BE-PUB-4)

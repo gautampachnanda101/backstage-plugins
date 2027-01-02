@@ -83,6 +83,34 @@ export async function publishSample({ sample, get, post, url, read }) {
     throw new Error('the published page is not shown by the stand-in');
 }
 
+/** Publishes a superseded record and waits for the scheduled run to put the banner on its page (TST-IMG-39). */
+export async function bannerSample({
+  sample,
+  get,
+  post,
+  url,
+  read,
+  timeoutMs = 5 * 60_000,
+  everyMs = 5000,
+}) {
+  const out = await get(
+    '/api/catalog/entities/by-query?filter=kind=adr,spec.statusCategory=superseded&limit=500',
+  );
+  const { namespace, name } = out.items.find(e =>
+    String(e.metadata.title).includes(sample),
+  ).metadata;
+  const path = `/api/decision-records/records/adr/${namespace}/${name}/publish`;
+  await post(`${path}/confluence`);
+  const state = await until(
+    'the superseded banner',
+    async () => (await get(path)).find(s => s.lastStatus === 'retired'),
+    { timeoutMs, everyMs },
+  );
+  const page = await read(`${url}/wiki/preview/pages/${state.externalId}`);
+  if (!page.includes('This decision is superseded.'))
+    throw new Error('the page does not say the decision is superseded');
+}
+
 /** Runs every check; returns the list of what passed. Throws on the first failure. */
 export async function smoke({
   sample = 'PostgreSQL',
@@ -263,8 +291,7 @@ export async function smoke({
     ok('the payments System is drawn from the catalog');
   }
   if (confluence) {
-    await publishSample({
-      sample,
+    const publishing = {
       get,
       url: confluence,
       read: async address => (await fetch(address)).text(),
@@ -280,8 +307,11 @@ export async function smoke({
         if (!r.ok) throw new Error(`${path} answered ${r.status}`);
         return r.json();
       },
-    });
+    };
+    await publishSample({ ...publishing, sample });
     ok('the sample ADR is published to the stand-in Confluence');
+    await bannerSample({ ...publishing, sample: 'event sourcing' });
+    ok('the page of a superseded record says so');
   }
   return passed;
 }

@@ -281,10 +281,10 @@ export const decisionRecordsPlugin = createBackendPlugin({
             id: `decision-records-publish-${id}`,
             ...schedule,
             fn: async () => {
-              await publishing.autoPublish(
-                await auth.getOwnServiceCredentials(),
-                id,
-              );
+              const credentials = await auth.getOwnServiceCredentials();
+              await publishing.autoPublish(credentials, id);
+              // after publishing, so a page just rewritten gets its banner back in the same run
+              await publishing.retireSuperseded(credentials, id);
             },
           });
         }
