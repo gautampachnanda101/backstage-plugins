@@ -1,5 +1,14 @@
 # @gpachnanda/plugin-decision-records-backend
 
+## 0.7.4
+
+### Patch Changes
+
+- f48e1a8: Plainer wording in the readmes, and a fix for a line in the `cbom-common` readme that said the backend and screens were still to come.
+- Updated dependencies [f48e1a8]
+  - @gpachnanda/plugin-decision-records-common@0.4.2
+  - @gpachnanda/plugin-decision-records-node@0.4.2
+
 ## 0.7.3
 
 ### Patch Changes

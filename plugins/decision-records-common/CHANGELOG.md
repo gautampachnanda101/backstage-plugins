@@ -1,5 +1,11 @@
 # @gpachnanda/plugin-decision-records-common
 
+## 0.4.2
+
+### Patch Changes
+
+- f48e1a8: Plainer wording in the readmes, and a fix for a line in the `cbom-common` readme that said the backend and screens were still to come.
+
 ## 0.4.1
 
 ### Patch Changes

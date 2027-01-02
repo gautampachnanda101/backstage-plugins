@@ -1,5 +1,16 @@
 # @gpachnanda/plugin-decision-records
 
+## 0.7.0
+
+### Minor Changes
+
+- aad6533: A record page has a Publish panel, with one button for each publisher that is switched on (such as "Publish to Confluence"). It shows for a reader with the `record.publish` permission, says where the record was last published, and reports the result in words. Adds `@backstage/plugin-permission-react` and `@backstage/plugin-permission-common` as dependencies.
+
+### Patch Changes
+
+- Updated dependencies [f48e1a8]
+  - @gpachnanda/plugin-decision-records-common@0.4.2
+
 ## 0.6.7
 
 ### Patch Changes
